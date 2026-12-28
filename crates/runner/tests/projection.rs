@@ -161,3 +161,17 @@ fn history_changes_once_a_week_and_keeps_what_each_week_ended_with() {
         assert!((value - expected).abs() < 0.01, "{:?}: {value}", week.ends);
     }
 }
+
+#[test]
+fn a_published_snapshot_does_not_change_when_the_world_moves_on() {
+    let mut world = World::new(scenario(), 42);
+    let mut projector = Projector::default();
+    let published = projector.snapshot(&world, TickSpeed::Pause, None);
+    // Past New Year, which adds to the shared log, and many weeks of history.
+    let later = run(&mut world, &mut projector, 366);
+    assert_eq!(later.log.len(), 1);
+    assert_eq!(later.history.weeks().count(), 52);
+    assert_eq!(published.date, scenario().scenario.start);
+    assert!(published.log.is_empty());
+    assert_eq!(published.history.weeks().count(), 0);
+}
