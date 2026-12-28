@@ -67,6 +67,24 @@ impl<'a> Facts<'a> {
         matches!(self.snapshot.wars[war].phase, WarPhase::Fought { .. })
     }
 
+    /// Why one country cannot make demands of the other now.
+    pub fn peace_kept_by(self, country: CountryId, target: CountryId) -> Option<String> {
+        for party in [country, target] {
+            if self.conflict_of(party).is_some() {
+                return Some(format!("{} is already in a conflict", self.country(party)));
+            }
+        }
+        let mut treaties = self.treaties_between(country, target);
+        let binding = treaties.find(|(_, row)| {
+            let binds = matches!(
+                row.terms,
+                TreatyTerms::Truce | TreatyTerms::Pact(Pact::Defense | Pact::Alliance)
+            );
+            binds && matches!(row.phase, TreatyPhase::InForce { .. })
+        });
+        binding.map(|(_, row)| format!("{} in force", self.terms(row.terms)))
+    }
+
     /// Everything that the player could demand of another country now.
     pub fn demandable(self, target: CountryId) -> Vec<Demand> {
         let player = self.player();

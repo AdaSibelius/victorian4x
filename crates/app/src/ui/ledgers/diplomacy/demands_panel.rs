@@ -31,7 +31,9 @@ fn builder(ui: &mut egui::Ui, view: &mut View<'_>, player: CountryId, power: Cou
         demands,
     };
     line(ui, |ui| {
-        if demands == Demands::default() {
+        if let Some(obstacle) = view.facts.peace_kept_by(player, power) {
+            ui.weak(obstacle);
+        } else if demands == Demands::default() {
             ui.weak("Tick what to demand");
         } else {
             let hover = "It leads to war unless one side gives in. Allies join both sides.";

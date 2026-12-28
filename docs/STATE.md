@@ -1,29 +1,30 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: M8a (#12) built on `claude/m8a-diplomacy`: relations, treaties, plays, wars, fronts, blockades, conquest, and save version 7 in `crates/defs` and `crates/sim`. Proven headless; nothing of it is on screen yet.
-phase: Phase 1 — Vertical Slice (M0 to M8a merged)
+focus: M8b (#13) built on `claude/m8b-ai-diplomacy`: rivals that act, F10, the live Military lens, diplomatic alerts, and F9 missions. Proven headless; not yet seen running on macOS.
+phase: Phase 1 — Vertical Slice (M0 to M8a merged, M8b in review)
 active_locks: none
-next_issue: "#13 — [M8b] AI Country Loop & Diplomacy Console (F10)"
-next_step: Merge PR 33 (`Move to…` fix), then start #13 on `claude/m8b-ai-diplomacy` (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/runner`, `crates/app`)
-awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS GUI checks (M7b below); send back F12 p95 ms and any visual/UX notes
+next_issue: "#14 — [M9a] Criterion Benchmarks, 500-Row Stress Harness & 50-Year/20-Seed QA"
+next_step: Merge the pull request of #13, then start #14 (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/cli`, `crates/app`)
+awaiting_operator: M5 (#7), M6b (#9), M7b (#11), and M8b (#13) macOS GUI checks (the last two below); send back F12 p95 ms and any visual/UX notes
 
 ## Last Completed
-- M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`. Ten-year hash `bae0ad9b67bc1d17563f170e5b457536efeeb074747f8c5d0c2555e725817c29` (Linux, seed 42).
-- M8a merged as PR 32; M7b (#11): ADR-037, merged as PR 31.
-- F9 `Move to…` could not be clicked while no yard had orders: the empty queue covered the fleet table. Found by the operator on macOS, fixed, and confirmed there.
+- M8b (#13): ADR-043 to ADR-046. Ten-year hash with rivals `ed0d1e8f378066ffc8fb9cfb5e4fcf6e3af8eaf20bede4a814e1ff1391f2a3b6` (Linux, seed 42).
+- M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`.
 
-## For #13
-- Nobody answers for France and Prussia yet: the AI should sign pacts and peace when `explain_treaty_acceptance` or `explain_peace_acceptance` is 0 or more, and give its forces missions.
-- F9 needs its Mission column and the `strength` of each formation (deferred by ADR-037 until missions exist).
-- `Snapshot`, interrupts, and measures for treaties, wars, and fronts do not exist; `crates/sim` offers an `explain_*` for each number.
+## M8b GUI Check (awaiting_operator)
+1. Run `cargo run --release -p app`, open `F10`, and run at speed 4: by summer 1836 a rival offers a pact, the clock stops, and top-bar `Diplomatic` counts it. Click its `Worth to us` number: the terms add up to the total. `Sign` it.
+2. Pick the other power, tick `Reparations`, and click the `Would give in` number: the Inspector lists the cost of the demand. `Make demands` shows `Ordered` until the next day.
+3. Refuse all pacts and raise no forces for a few years: a rival makes demands, `Ultimatum` leads the alerts, and `Give in` or `Declare war` ends the wait.
+4. In the war, pick the lens `Military Supply / Fronts`: fronts are red with a badge that moves, taken nodes read `Held by …`, and closed sea lanes are orange. `Sign peace` on `F10` ends it.
+5. Commission a fleet and give it a `Mission` on `F9`: its status changes to `On a mission`, and the lane shows `Patrol`. `F12` p95 CPU/GPU stay `<= 8.3 ms`.
 
 ## M7b GUI Check (awaiting_operator)
 Operator screenshots show the empty draft message, the Timber breakdown, and both queued orders. Still open: the other two messages of step 1, `Cancel`/reorder of step 3, and steps 4 and 5.
 1. Run `cargo run --release -p app` and open `F9` (`Designs & Forces`): verify empty draft shows `"Add at least one component to the design."`, hull-only shows `"A ship class needs an engine or sail rig."`, and coal engine without bunker shows `"A coal-burning engine needs a coal bunker."`.
 2. Assemble a sailing frigate (`Wooden Frigate Hull` + `Full Sail Rig` + `Seasoned Oak Bulwarks` + 8× `Long 32-Pounder`), click live `Disp (t)` and `Timber` cost to confirm Inspector shows component terms summing to `Total`, then click `Save Design` and step 1 day.
 3. Queue the saved class at both `Shipyard, London` and `Shipyard, Liverpool`; verify both appear in `Shipyard & Arsenal Queues` with `Goods`, `Work`, and working `⏶`/`⏷`/`Cancel` controls.
-4. Run at speed 4/5 until both fleets commission: verify `Fleets & Armies` shows `Fleet 1`/`Fleet 2` with live `Readiness` bars, `Arms`/`Grain` stores, `Range (km)`, and NO `Mission` column, and top-bar `Readiness` switches from `–` to a clickable percentage opening `NationalReadiness`.
+4. Run at speed 4/5 until both fleets commission: verify `Fleets & Armies` shows `Fleet 1`/`Fleet 2` with live `Readiness` bars, `Arms`/`Grain` stores, and `Range (km)`, and top-bar `Readiness` switches from `–` to a clickable percentage opening `NationalReadiness`.
 5. Order a fleet to move to another British port via `Move to…`: confirm status changes to `→ Ordered to <Node>` and the Move control locks until arrival; verify `F12` p95 CPU/GPU stay `<= 8.3 ms`.
 
 ## Open problems
@@ -38,6 +39,7 @@ Operator screenshots show the empty draft message, the Timber breakdown, and bot
 ## Deferred
 | item | reason |
 |---|---|
-| Move built-in `economy.ron`, `governance.ron`, `military.ron`, and `diplomacy.ron` to `data/` and make required | Outside lock of #4/#5/#8/#9/#10/#12 (ADR-017, ADR-028, ADR-033, ADR-038) |
+| Move built-in `economy.ron`, `governance.ron`, `military.ron`, `diplomacy.ron`, and `ai.ron` to `data/` and make required | Outside lock of #4/#5/#8/#9/#10/#12/#13 (ADR-017, ADR-028, ADR-033, ADR-038, ADR-043) |
+| Rivals that claim frontiers | Not in #13, and a first claim shuts out the player (ADR-043); operator decides |
 | Figures only for what is on screen; `SLICE-ONLY` Floyd-Warshall | Phase 2 `#16`/`#17` |
 | Unused workspace deps (`rand`, `criterion`); build time per link mode | `criterion` waits for #14; `link_modes.ron` unchanged |

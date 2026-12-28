@@ -38,6 +38,7 @@ fn peace_is_offered_and_signed_from_the_console() {
     let mut window = console_against(&INVADED);
     let drawn = window.settled();
     assert!(drawn.shows("Peace terms") && drawn.shows("At war with us"));
+    assert!(!drawn.shows("Propose"), "no pacts with an enemy");
     let (country, war) = (BRITAIN, WAR);
     let demands = Demands::default();
     let offer = WorldCommand::OfferPeace {

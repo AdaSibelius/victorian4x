@@ -38,7 +38,13 @@ pub(super) fn status(facts: Facts<'_>) -> String {
     if fronts + closed == 0 {
         return "No active fronts or blockades".to_owned();
     }
-    format!("{fronts} front(s), {closed} blockaded sea lane(s)")
+    let (fronts, closed) = (counted(fronts, "front"), counted(closed, "closed sea lane"));
+    format!("{fronts}, {closed}")
+}
+
+fn counted(count: usize, name: &str) -> String {
+    let plural = if count == 1 { "" } else { "s" };
+    format!("{count} {name}{plural}")
 }
 
 fn blockade(facts: Facts<'_>, lane: LinkId) -> f64 {
@@ -126,7 +132,6 @@ pub(super) fn node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
     let works = works
         .into_iter()
         .filter(|&(key, _)| node_has_building(facts, meta.node, key));
-    tags.extend(works.map(|(_, label)| label.to_owned()));
     let forces: Vec<_> = snapshot
         .formations
         .ids()
@@ -136,7 +141,11 @@ pub(super) fn node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
         })
         .collect();
     if !forces.is_empty() {
-        tags.push(format!("{} force(s)", forces.len()));
+        tags.push(counted(forces.len(), "force"));
+    }
+    // Forces matter more, and a badge with everything would cover the nodes around it.
+    if tags.is_empty() {
+        tags.extend(works.map(|(_, label)| label.to_owned()));
     }
     let fill = if !forces.is_empty() {
         FORCES

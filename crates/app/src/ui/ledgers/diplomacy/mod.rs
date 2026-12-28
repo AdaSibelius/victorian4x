@@ -66,7 +66,16 @@ fn halves(
         ui.columns(2, |columns| {
             for (ui, (id, panel)) in columns.iter_mut().zip(panels) {
                 let area = egui::ScrollArea::vertical().id_salt(id).auto_shrink(false);
-                area.show(ui, |ui| panel(ui, view));
+                area.show(ui, |ui| {
+                    // Numbers at the end of one panel stand clear of names in the next.
+                    let margin = egui::Margin {
+                        right: 12,
+                        ..Default::default()
+                    };
+                    egui::Frame::new()
+                        .inner_margin(margin)
+                        .show(ui, |ui| panel(ui, view));
+                });
             }
         });
     });

@@ -50,9 +50,14 @@ fn proposal(
         partner,
         pact,
     };
+    let is_enemy = view.facts.conflict_with(partner).is_some();
     line(ui, |ui| {
-        let hover = "It answers on the first of the month, and signs from 0 points on";
-        order(ui, view, "Propose", hover, command);
+        if is_enemy {
+            ui.weak("Not with an enemy");
+        } else {
+            let hover = "It answers on the first of the month, and signs from 0 points on";
+            order(ui, view, "Propose", hover, command);
+        }
         view.number(
             ui,
             Measure::PactAcceptance {

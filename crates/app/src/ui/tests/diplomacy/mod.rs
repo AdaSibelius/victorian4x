@@ -260,3 +260,22 @@ fn colonies_are_launched_and_abandoned_from_the_console() {
     let abandon = WorldCommand::AbandonColony { country, node };
     assert_eq!(window.click("Abandon"), ordered(abandon));
 }
+#[test]
+fn a_treaty_that_keeps_the_peace_takes_the_place_of_the_button() {
+    let mut window = console(CAMPAIGN.clone());
+    window.click("Reparations");
+    let alliance = defs::TreatyRow {
+        terms: defs::TreatyTerms::Pact(Pact::Alliance),
+        countries: [BRITAIN, FRANCE],
+        phase: defs::TreatyPhase::InForce { until: None },
+    };
+    window.snapshot.treaties = window
+        .snapshot
+        .treaties
+        .iter()
+        .copied()
+        .chain([alliance])
+        .collect();
+    let drawn = window.settled();
+    assert!(drawn.shows("Alliance pact in force") && !drawn.shows("Make demands"));
+}

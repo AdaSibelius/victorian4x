@@ -10,24 +10,24 @@ use crate::ui::view::View;
 const POWERS: [Column<CountryId>; 6] = [
     Column::new(
         "Country",
-        130.0,
+        100.0,
         Cell::Name(|facts, id| Some((facts.country(*id).to_owned(), Subject::Country(*id)))),
     ),
     Column::new(
         "Relations",
-        85.0,
+        80.0,
         Cell::Number(|facts, id| Some(Measure::Relations(*id, facts.player()?))),
     ),
     Column::new(
         "Power",
-        80.0,
+        65.0,
         Cell::Number(|_, id| Some(Measure::NationalPower(*id))),
     ),
-    Column::new("Treaties", 210.0, Cell::Text(treaties)),
-    Column::new("Status", 150.0, Cell::Text(status)),
+    Column::new("Treaties", 150.0, Cell::Text(treaties)),
+    Column::new("Status", 145.0, Cell::Text(status)),
     Column::new(
         "Threat",
-        80.0,
+        65.0,
         Cell::Number(|facts, id| {
             Some(Measure::Threat {
                 country: *id,
