@@ -1,5 +1,7 @@
 //! Fleets on sea lanes: control, blockades, and landings.
 
+use defs::Cause;
+
 use super::*;
 
 /// Power of a ship when it is ready: ten guns of 2, and 10% more for each of 4 points of armor.
@@ -72,6 +74,38 @@ fn the_weaker_fleet_loses_faster_and_a_blockade_ends_with_the_war() {
     let country = FRANCE;
     order(&mut world, WorldCommand::Concede { country, war: WAR });
     assert!(world.state().links.open.iter().all(|open| *open == 1.0));
+}
+
+#[test]
+fn a_lost_battle_and_a_closed_sea_count_for_the_other_side() {
+    // Britain starts the war, so what it wins counts above 0.
+    for (ships, sign) in [([3, 1], 1.0), ([1, 3], -1.0)] {
+        let (mut world, _) = fleets(ships, |_| {});
+        war_for(&mut world, &[Demand::Reparations]);
+        run(&mut world, 30);
+        let mut terms = Vec::new();
+        world.explain_war_score(WAR, Some(&mut terms));
+        let of = |cause| {
+            let term = terms.iter().find(|term| term.cause == cause);
+            sign * term.expect("it counts").amount
+        };
+        // On the first of 31 days the smaller fleet loses 0.75% of all its country has, and the
+        // larger one 0.25%. Losing everything costs 50 points.
+        let (mut large, mut small, mut battles) = (3.0, 1.0, 0.0);
+        for _ in 0..31 {
+            let lost = [small, large].map(|enemy| 0.01 * enemy / (large + small));
+            battles += 50.0 * (lost[1] - lost[0]);
+            large *= 1.0 - lost[0];
+            small *= 1.0 - lost[1];
+        }
+        assert!((of(Cause::Battles) - battles).abs() < 0.01, "{terms:?}");
+        // All lanes of France are closed, or one of two of Britain, at 0.1 points a day.
+        let stopped = if sign > 0.0 { 3.1 } else { 1.55 };
+        assert!(
+            (of(Cause::TradeStopped) - stopped).abs() < 0.11,
+            "{terms:?}"
+        );
+    }
 }
 
 #[test]

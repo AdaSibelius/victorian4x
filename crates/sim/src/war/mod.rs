@@ -57,7 +57,8 @@ pub(crate) fn led_side(
 }
 
 /// Both sides of a battle lose strength by the `power` they face: `rate * enemy / (own + enemy)`.
-/// Whoever is worn down gives up its mission.
+/// In terms of power that is the same for both, so the side with fewer forces is hurt more. Whoever
+/// is worn down gives up its mission.
 fn clash(
     state: &mut State,
     defs: &Defs,
@@ -71,9 +72,16 @@ fn clash(
     }
     for (side, formations) in sides.iter().enumerate() {
         let lost = rate * power[1 - side] / (power[0] + power[1]);
+        let members = &state.diplomacy.wars[war].sides[side].members;
+        let all: f64 = members
+            .iter()
+            .map(|country| forces::national_power(state, defs, *country))
+            .sum();
         for id in formations {
             let before = forces::explain_power(state, defs, *id, None);
-            state.diplomacy.wars[war].sides[side].losses += lost * before;
+            if before > 0.0 {
+                state.diplomacy.wars[war].sides[side].losses += lost * before / all;
+            }
             forces::lose_strength(state, defs, *id, lost);
         }
     }

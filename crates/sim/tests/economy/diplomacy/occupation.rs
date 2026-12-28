@@ -68,3 +68,74 @@ fn an_army_cannot_cross_a_sea_that_the_enemy_closed() {
     assert_eq!(world.state().links.open[lane], 0.0);
     assert_eq!(world.submit(overseas), Err(CommandRejection::NoWay));
 }
+
+/// Britain's only node falls to France, whose army of 40,000 attacks from Paris, while the only
+/// British army is a guest at the Cape. Then Prussia sends it away.
+fn london_lost_and_its_army_expelled() -> (World, FormationId, FormationId) {
+    let mut world = theater(|defs| {
+        defs.scenario.links[LinkId(2)].distance_km = 100.0;
+        defs.diplomacy.plays.truce_days = 1;
+        defs.diplomacy.recovery.recruits_per_week = 0.0;
+    });
+    let treaty = sign(&mut world, PRUSSIA, BRITAIN, Pact::Transit);
+    let guests = raise(&mut world, BRITAIN, ARMY, 1);
+    submit(&mut world, send(BRITAIN, guests, CAPE));
+    let landing = raise(&mut world, FRANCE, ARMY, 40);
+    let fleet = raise(&mut world, FRANCE, SHIP, 2);
+    order(&mut world, assign(FRANCE, fleet, Mission::SeaLane(CHANNEL)));
+    run(&mut world, 60);
+    war_for(&mut world, &[Demand::Reparations]);
+    let front = front_at(&world, PARIS);
+    order(&mut world, assign(FRANCE, landing, Mission::Front(front)));
+    run(&mut world, 60);
+    assert_eq!(world.state().holder(LONDON), Some(FRANCE));
+    let formations = &world.state().forces.formations;
+    assert_eq!(
+        (formations.node[guests], formations.strength[guests]),
+        (CAPE, 1.0)
+    );
+
+    let country = PRUSSIA;
+    order(&mut world, WorldCommand::EndTreaty { country, treaty });
+    (world, guests, landing)
+}
+
+#[test]
+fn an_army_with_nowhere_to_go_is_scattered_and_has_to_be_raised_again() {
+    let (world, guests, _) = london_lost_and_its_army_expelled();
+    let formations = &world.state().forces.formations;
+    assert_eq!(
+        (formations.node[guests], formations.strength[guests]),
+        (LONDON, 0.0)
+    );
+    assert_eq!(formations.voyage[guests], None);
+}
+
+#[test]
+fn a_country_whose_army_is_scattered_has_nothing_left_to_lose_in_battle() {
+    let (mut world, _, landing) = london_lost_and_its_army_expelled();
+    let white_peace = WorldCommand::OfferPeace {
+        country: BRITAIN,
+        war: WAR,
+        demands: demands(&[]),
+    };
+    order(&mut world, white_peace);
+    let country = FRANCE;
+    order(&mut world, WorldCommand::AcceptPeace { country, war: WAR });
+    run(&mut world, 5);
+    let play = WorldCommand::StartPlay {
+        country,
+        target: BRITAIN,
+        demands: demands(&[Demand::Reparations]),
+    };
+    order(&mut world, play);
+    let war = WarId(1);
+    order(&mut world, WorldCommand::DeclareWar { country, war });
+    let front = Mission::Front(front_at(&world, PARIS));
+    order(&mut world, assign(FRANCE, landing, front));
+    run(&mut world, 3);
+    // Only the people of London fight for it.
+    let sides = &world.state().diplomacy.wars[war].sides;
+    assert!(sides[0].losses > 0.0);
+    assert_eq!(sides[1].losses, 0.0);
+}

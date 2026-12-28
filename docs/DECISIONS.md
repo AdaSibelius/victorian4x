@@ -344,7 +344,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#12`)
 - **Decision:**
   1. A node taken in battle is occupied, not owned. Its owner gets no taxes from it and gives no orders there, it pays and charges no duties, and nobody migrates from or to it. The occupier's armies can stay. Its owner can take it back.
-  2. The war score runs from -100 to 100: the share of the enemy's people in occupied nodes, war goals held, battles, and sea trade stopped.
+  2. The war score runs from -100 to 100: the share of the enemy's people in occupied nodes, war goals held, losses in battle, and sea trade stopped. Losses count as a share of all forces of a side, because both sides of a battle lose the same amount of power.
   3. `OfferPeace` waits for the enemy's `AcceptPeace`. The acceptance score weighs the war score and weariness against what each demand costs. From a war score of 75 on, an offer that would be acceptable is signed at once, so a beaten country cannot refuse forever.
   4. A ceded node changes its owner with its people, buildings, and civil queue. Orders in its yards end, and politics is counted again that day. Taxes, duties, and markets follow the owner without rules of their own. All other occupied nodes return, all blockades end, and a truce of five years follows.
   5. A treaty port takes the winner's goods free of duty and admits its forces, until the winner ends the treaty. Reparations are 10% of the income tax for 260 weeks, booked under `IncomeTax` with a term for the other country, since a new `Posting` would reach outside the lock.

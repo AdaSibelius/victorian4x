@@ -49,7 +49,7 @@
     peace: (
         occupation: 100.0,
         war_goal: 20.0,
-        battles: 1.0,
+        battles: 50.0,
         trade_stopped: 0.1,
         dictated_at: 75.0,
         weariness_per_month: 1.0,

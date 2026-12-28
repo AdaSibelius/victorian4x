@@ -66,7 +66,7 @@ pub struct War {
 pub struct Side {
     /// The first one leads, and signs the peace for all.
     pub members: Vec<CountryId>,
-    /// Power lost in battle.
+    /// Sum of the shares of all its forces that it lost in each battle.
     pub losses: f64,
     /// Days of its whole sea trade that the enemy stopped.
     pub trade_stopped: f64,

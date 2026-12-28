@@ -133,7 +133,7 @@ pub struct PeaceRules {
     pub occupation: f64,
     /// For holding a node that was demanded before the war.
     pub war_goal: f64,
-    /// For each point of power that the enemy lost in battle.
+    /// For as many losses in battle as all forces of the enemy together.
     pub battles: f64,
     /// For each day on which every sea lane of the enemy was closed.
     pub trade_stopped: f64,

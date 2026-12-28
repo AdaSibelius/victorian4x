@@ -200,80 +200,10 @@ fn reparations_pass_a_tenth_of_the_income_tax_to_the_winner_for_five_years() {
 }
 
 #[test]
-fn a_treaty_port_takes_goods_without_duty_and_receives_fleets() {
-    let mut world = theater(|defs| defs.economy.freight.starting_tariff = 0.5);
-    let fleet = raise(&mut world, BRITAIN, SHIP, 1);
-    order(
-        &mut world,
-        WorldCommand::StartPlay {
-            country: BRITAIN,
-            target: FRANCE,
-            demands: demands(&[Demand::TreatyPort(PARIS)]),
-        },
-    );
-    let country = FRANCE;
-    order(&mut world, WorldCommand::Concede { country, war: WAR });
-    let treaties = &world.state().diplomacy.treaties;
-    let port = treaties
-        .ids()
-        .find(|id| treaties[*id].terms == TreatyTerms::TreatyPort(PARIS));
-    let port = port.expect("France granted it");
-    order(&mut world, send(BRITAIN, fleet, PARIS));
-    run(&mut world, 10);
-    assert_eq!(world.state().forces.formations.node[fleet], PARIS);
-    let end = |country| WorldCommand::EndTreaty {
-        country,
-        treaty: port,
-    };
-    let bound = Err(CommandRejection::UnknownTreaty);
-    assert_eq!(world.submit(end(FRANCE)), bound);
-    order(&mut world, end(BRITAIN));
-    let voyage = world.state().forces.formations.voyage[fleet];
-    assert_eq!(voyage.map(|voyage| voyage.to), Some(LONDON));
-}
-
-#[test]
 fn no_country_can_lose_a_war_by_more_than_everything() {
     let world = wigan_occupied(|defs| defs.diplomacy.peace.occupation = 1000.0);
     let mut terms = Vec::new();
     assert_eq!(world.explain_war_score(WAR, Some(&mut terms)), 100.0);
     assert_eq!(terms.last().map(|term| term.cause), Some(Cause::Limit));
     assert_explained(100.0, |out| world.explain_war_score(WAR, out));
-}
-
-#[test]
-fn goods_of_the_winner_enter_a_treaty_port_free_of_duty() {
-    let mut world = theater(|defs| {
-        defs.professions[CLERKS].basic_needs = vec![amount(COAL, 1.0)];
-        defs.economy.population.savings_weeks = 500.0;
-        for mode in defs.link_modes.iter_mut() {
-            mode.cost_per_ton_km = 1e-5;
-        }
-    });
-    // Pounds of duty on each shipment that leaves London for Paris in eight weeks.
-    let duties = |world: &mut World| {
-        let mut pounds = Vec::new();
-        for _ in 0..56 {
-            world.tick_day();
-            let state = world.state();
-            let shipments = state.shipments.iter();
-            let sent = shipments.filter(|s| s.departed == state.days_elapsed);
-            let abroad = sent.filter(|s| (s.from, s.to) == (LONDON, PARIS));
-            pounds.extend(abroad.filter_map(|s| s.duty).map(|duty| duty.pounds));
-        }
-        pounds
-    };
-    let before = duties(&mut world.clone());
-    assert!(!before.is_empty() && before.iter().all(|pounds| *pounds > 0.0));
-    let country = BRITAIN;
-    let play = WorldCommand::StartPlay {
-        country,
-        target: FRANCE,
-        demands: demands(&[Demand::TreatyPort(PARIS)]),
-    };
-    order(&mut world, play);
-    let country = FRANCE;
-    order(&mut world, WorldCommand::Concede { country, war: WAR });
-    let after = duties(&mut world);
-    assert!(!after.is_empty() && after.iter().all(|pounds| *pounds == 0.0));
 }
