@@ -161,3 +161,31 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   5. The harvest scales `base_output` of the goods listed as `crops`, one draw per node on 1 January. The first year is normal.
   6. A version 1 command log can be read, but its replay is refused, as ADR-015 foresaw: the rules it was recorded with are gone.
 - **Consequences:** Real wages react to local prices, because the reference wage does not follow them. `#8` needs this for its tariff test.
+
+## ADR-021: Who Trades, and What a Trade Costs
+- **Status:** Accepted (`#5`)
+- **Context:** ADR-006 lets goods move when `price_B - price_A > freight_cost + tariff`. ADR-018 requires that goods and money move between owners. Nobody in the simulation is a merchant.
+- **Decision:**
+  1. A shipment stays the property of the buildings that made its goods. At the destination it waits in a depot, counts as supply there, and pays its makers the local price once a buyer takes it.
+  2. The makers pay freight and tariff on departure, from their cash. A building that cannot pay sends less.
+  3. Freight goes to the pops at both ends of each link, by size, and is taxed as income. A link with nobody at either end carries nothing.
+  4. A trade is limited to the supply at which the ADR-006 price formula targets the landed cost, and to `stock_weeks` of demand. Goods already on their way and markets held before the arrival are counted. The origin keeps what its own buyers will need next week. Volume therefore falls smoothly as a tariff rises, instead of stopping at a threshold.
+  5. A tariff is a share of the price at the origin, set by importer, partner, and good. The importer's treasury receives it. Every rate starts at `starting_tariff` (10%). Frontiers neither charge nor pay, and transit through a third country is free.
+  6. Trade is settled once a week, after wages and before dividends. Shipments move daily.
+- **Consequences:** A maker carries the risk that the price falls while its goods travel. Letting owner pops advance the charges was tried and dropped: over 20 seeds it neither raised living standards nor saved firms. Treaties (`#8`) change tariffs through `countries.tariffs`.
+
+## ADR-022: Capacity, Congestion, and Ports
+- **Status:** Accepted (`#5`)
+- **Decision:**
+  1. The tons entering a link in any seven days in a row never exceed its capacity. Load is the last seven days' tons over capacity. Later legs of a route are booked for the day the cargo gets there.
+  2. Links fill to 90% first and then in four equal steps. A booking pays the ADR-006 surcharge at the load it leads to, and between steps traffic may turn to a cheaper route.
+  3. A sea lane needs a port at both ends. `freight.berths` in `economy.ron` gives the tons a week per level; changing ships uses a port twice. Levels count, not staff: a port short of timber could otherwise never receive any.
+  4. `SetLinkPriority` lets `Necessities` or `Materials` book a link before everything else. The default is profit per ton. The military class of design brief section 4 follows with formations in `#10`.
+  5. `UpgradeLink` queues a level in the construction queue of a node at one end, with `upgrade_cost` delivered by the market there and `link_upgrade_days` of work. A port is expanded with `Build`.
+  6. `links.open` multiplies the capacity of a sea lane. Blockades (`#12`) will set it; until then it is 1.
+- **Consequences:** ADR-019 now also covers links, including its open point that a queue cannot be reordered.
+
+## ADR-023: Save Version 3
+- **Status:** Accepted (`#5`)
+- **Decision:** Version 3 adds shipments, depots, link and berth traffic, tariffs, priorities, and link projects. Version 1 and 2 saves load with nothing on its way, the tariffs of a new campaign, and the built-in freight rules. The command log format stays at version 1: new commands were appended, and a log is refused on other definitions (ADR-015).
+- **Consequences:** `save_v3.bin` joins the fixtures that must never be regenerated.

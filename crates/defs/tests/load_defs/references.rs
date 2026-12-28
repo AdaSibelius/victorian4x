@@ -30,6 +30,7 @@ fn an_unknown_reference_names_the_file_entry_and_field() {
     let cases = [
         ("economy.ron", "\"clerks\"", "owners", "professions.ron"),
         ("economy.ron", "\"grain\"", "crops", "goods.ron"),
+        ("economy.ron", "\"coal_mine\"", "berths", "buildings.ron"),
         (
             "buildings.ron",
             "good: \"iron\"",

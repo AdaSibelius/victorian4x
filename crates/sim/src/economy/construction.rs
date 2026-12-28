@@ -1,36 +1,45 @@
 //! Construction queues: each node builds its first project from delivered goods.
 
-use defs::{BuildingTypeId, CountryId, Defs, GoodId, MethodId, NodeId};
+use defs::{Amount, BuildingTypeId, CountryId, Defs, GoodId, LinkModeDef, MethodId, NodeId};
 
 use super::{is_public, running_cost};
-use crate::state::{no_goods, Goods, Posting, Project, State};
+use crate::state::{no_goods, Goods, Posting, Project, State, Work};
 
-pub(crate) fn queue(
-    state: &mut State,
-    defs: &Defs,
-    node: NodeId,
-    building_type: BuildingTypeId,
-    method: MethodId,
-) {
+pub(crate) fn queue(state: &mut State, defs: &Defs, node: NodeId, work: Work) {
     state.nodes.projects[node].push(Project {
-        building_type,
-        method,
+        work,
         delivered: no_goods(defs),
         days_worked: 0,
     });
 }
 
-/// The materials of one level and the equipment for its method.
+/// The materials of one level and, for a building, the equipment for its method.
 fn needed(defs: &Defs, project: &Project) -> Goods {
+    let (materials, equipment): (&[Amount], &[Amount]) = match project.work {
+        Work::Building {
+            building_type,
+            method,
+        } => (
+            &defs.buildings[building_type].construction_cost,
+            &defs.methods[method].equipment,
+        ),
+        Work::Link(link) => {
+            let mode: &LinkModeDef = &defs.link_modes[defs.scenario.links[link].mode];
+            (&mode.upgrade_cost, &[])
+        }
+    };
     let mut needed = no_goods(defs);
-    let materials = &defs.buildings[project.building_type].construction_cost;
-    for item in materials
-        .iter()
-        .chain(&defs.methods[project.method].equipment)
-    {
+    for item in materials.iter().chain(equipment) {
         needed[item.good] += item.amount;
     }
     needed
+}
+
+fn days(defs: &Defs, work: Work) -> u32 {
+    match work {
+        Work::Building { building_type, .. } => defs.buildings[building_type].construction_days,
+        Work::Link(_) => defs.economy.freight.link_upgrade_days,
+    }
 }
 
 pub(super) fn missing(defs: &Defs, project: &Project) -> Vec<(GoodId, f64)> {
@@ -52,7 +61,7 @@ pub(super) fn work(state: &mut State, defs: &Defs) {
         let Some(project) = state.nodes.projects[node].first_mut() else {
             continue;
         };
-        let days = defs.buildings[project.building_type].construction_days;
+        let days = days(defs, project.work);
         let needed = needed(defs, project);
         let supplied = needed
             .ids()
@@ -65,19 +74,26 @@ pub(super) fn work(state: &mut State, defs: &Defs) {
         }
         project.days_worked += 1;
         if project.days_worked == days {
-            let project = state.nodes.projects[node].remove(0);
-            open(state, defs, node, country, &project);
+            match state.nodes.projects[node].remove(0).work {
+                Work::Building {
+                    building_type,
+                    method,
+                } => open(state, defs, node, country, building_type, method),
+                Work::Link(link) => state.links.level[link] += 1,
+            }
         }
     }
 }
 
 /// Add the finished level, with its equipment and, if it is to earn money, starting cash.
-fn open(state: &mut State, defs: &Defs, node: NodeId, country: CountryId, project: &Project) {
-    let Project {
-        building_type,
-        method,
-        ..
-    } = *project;
+fn open(
+    state: &mut State,
+    defs: &Defs,
+    node: NodeId,
+    country: CountryId,
+    building_type: BuildingTypeId,
+    method: MethodId,
+) {
     let standing = state.building_at(node, building_type);
     let building = match standing {
         Some(building) => {

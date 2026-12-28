@@ -55,6 +55,8 @@ fn a_directory_without_an_economy_uses_the_built_in_one() {
     assert_eq!(defs.economy.market.price_swing, 0.75);
     assert_eq!(defs.economy.market.price_speed, 0.5);
     assert_eq!(defs.economy.industry.wear_per_month, 0.02);
+    assert_eq!(defs.economy.freight.free_load, 0.9);
+    assert_eq!(defs.economy.freight.full_surcharge, 2.0);
 
     let dir = copy_of_valid("missing_economy");
     fs::remove_file(dir.join("economy.ron")).expect("copied fixture exists");

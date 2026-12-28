@@ -1,9 +1,9 @@
 //! What each world command requires and does.
 
-use defs::{BuildingTypeId, CountryId, Defs, MethodId, NodeId, TechId, WorldCommand};
+use defs::{BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, TechId, WorldCommand};
 
 use crate::economy;
-use crate::state::State;
+use crate::state::{State, Work};
 
 /// Why the world refused a command. The world is unchanged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -28,6 +28,14 @@ pub enum CommandRejection {
     MethodNotOffered,
     #[error("this needs tech number {}", .0 .0)]
     MissingTech(TechId),
+    #[error("there is no such good")]
+    UnknownGood,
+    #[error("a country charges no tariff on its own goods")]
+    TariffOnItself,
+    #[error("there is no such link")]
+    UnknownLink,
+    #[error("the link does not start or end at this node")]
+    LinkElsewhere,
 }
 
 /// Commands are checked when submitted and applied by the next tick, before anything else in it.
@@ -74,7 +82,50 @@ pub(crate) fn check(
             }
             unlocked(state, defs, country, method)
         }
+        WorldCommand::SetTariff {
+            country,
+            partner,
+            good,
+            ..
+        } => {
+            known_country(defs, country)?;
+            known_country(defs, partner)?;
+            if country == partner {
+                return Err(CommandRejection::TariffOnItself);
+            }
+            let def = defs.goods.get(good);
+            def.map(|_| ()).ok_or(CommandRejection::UnknownGood)
+        }
+        WorldCommand::UpgradeLink {
+            country,
+            node,
+            link,
+        } => {
+            controls(state, defs, country, node)?;
+            if !ends(defs, link)?.contains(&node) {
+                return Err(CommandRejection::LinkElsewhere);
+            }
+            let mode = defs.scenario.links[link].mode;
+            knows(state, country, defs.link_modes[mode].unlocked_by)
+        }
+        WorldCommand::SetLinkPriority { country, link, .. } => {
+            known_country(defs, country)?;
+            let mut owners = ends(defs, link)?
+                .map(|node| state.nodes.owner[node])
+                .into_iter();
+            if owners.any(|owner| owner == Some(country)) {
+                Ok(())
+            } else {
+                Err(CommandRejection::NotInControl)
+            }
+        }
     }
+}
+
+fn ends(defs: &Defs, link: LinkId) -> Result<[NodeId; 2], CommandRejection> {
+    let def = defs.scenario.links.get(link);
+    def.map(|def| [def.from, def.to])
+        .ok_or(CommandRejection::UnknownLink)
 }
 
 fn known_country(defs: &Defs, country: CountryId) -> Result<(), CommandRejection> {
@@ -102,7 +153,15 @@ fn unlocked(
     country: CountryId,
     method: MethodId,
 ) -> Result<(), CommandRejection> {
-    match defs.methods[method].unlocked_by {
+    knows(state, country, defs.methods[method].unlocked_by)
+}
+
+fn knows(
+    state: &State,
+    country: CountryId,
+    needed: Option<TechId>,
+) -> Result<(), CommandRejection> {
+    match needed {
         Some(tech) if !state.countries.techs[country].contains(&tech) => {
             Err(CommandRejection::MissingTech(tech))
         }
@@ -144,13 +203,31 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         } => {
             let method = method_to_build(state, defs, country, node, building)
                 .expect("I2: a checked command stays valid until the next tick");
-            economy::queue_construction(state, defs, node, building, method);
+            let work = Work::Building {
+                building_type: building,
+                method,
+            };
+            economy::queue_construction(state, defs, node, work);
         }
         WorldCommand::SetMethod {
             building, method, ..
         } => {
             let current = state.buildings.method[building];
             state.buildings.pending[building] = (method != current).then_some(method);
+        }
+        WorldCommand::SetTariff {
+            country,
+            partner,
+            good,
+            permille,
+        } => {
+            state.countries.tariffs[country][partner][good] = f64::from(permille) / 1000.0;
+        }
+        WorldCommand::UpgradeLink { node, link, .. } => {
+            economy::queue_construction(state, defs, node, Work::Link(link));
+        }
+        WorldCommand::SetLinkPriority { link, priority, .. } => {
+            state.links.priority[link] = priority;
         }
     }
 }

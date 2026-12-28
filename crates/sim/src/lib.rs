@@ -19,8 +19,8 @@ pub use command::CommandRejection;
 pub use envelope::FormatError;
 pub use replay::{CommandLog, ReplayError};
 pub use state::{
-    Buildings, Countries, Goods, Ledger, Links, LoggedCommand, Market, Nodes, Pops, Posting,
-    Project, Run, State,
+    Buildings, Countries, Depot, Duty, Goods, Ledger, Leg, Links, LoggedCommand, Market, Nodes,
+    Parcel, Pops, Posting, Project, Run, Shipment, State, Traffic, Work,
 };
 
 /// The definitions of a campaign and its current state. Only [`World::submit`] and

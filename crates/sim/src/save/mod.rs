@@ -8,6 +8,7 @@
 //! version.
 
 mod v1;
+mod v2;
 
 use std::sync::Arc;
 
@@ -18,11 +19,12 @@ use crate::envelope::{Format, FormatError};
 use crate::state::State;
 use crate::World;
 use v1::ContentsV1;
+use v2::ContentsV2;
 
 const SAVE: Format = Format {
     kind: "save",
     magic: *b"ILSV",
-    version: 2,
+    version: 3,
 };
 
 /// Written from borrowed parts, read as owned ones.
@@ -43,8 +45,10 @@ impl World {
     /// Continue a saved campaign with the definitions it was started with.
     pub fn load(bytes: &[u8]) -> Result<Self, FormatError> {
         let (version, payload) = SAVE.open(bytes)?;
-        if version == 1 {
-            return SAVE.decode(payload).map(ContentsV1::migrate);
+        match version {
+            1 => return SAVE.decode(payload).map(ContentsV1::migrate),
+            2 => return SAVE.decode(payload).map(ContentsV2::migrate),
+            _ => {}
         }
         let contents: Contents<Defs, State> = SAVE.decode(payload)?;
         Ok(Self {

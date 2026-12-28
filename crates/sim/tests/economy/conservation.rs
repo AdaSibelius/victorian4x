@@ -18,7 +18,7 @@ fn listed(amounts: &[defs::Amount]) -> impl Iterator<Item = (defs::GoodId, f64)>
     amounts.iter().map(|item| (item.good, item.amount))
 }
 
-/// Every unit in stores, machines, and building sites.
+/// Every unit in stores, machines, and building sites, in depots, and on its way.
 fn stocks(state: &State, defs: &Defs) -> Goods {
     let mut total: Goods = defs.goods.iter().map(|_| 0.0).collect();
     let b = &state.buildings;
@@ -26,6 +26,12 @@ fn stocks(state: &State, defs: &Defs) -> Goods {
     let stores = [&b.inputs, &b.outputs, &b.equipment, &b.buffer];
     for store in stores.into_iter().flat_map(|s| s.iter()).chain(sites) {
         add(&mut total, store.ids().map(|good| (good, store[good])), 1.0);
+    }
+    for ((good, _), amount) in state.nodes.depot.iter().flatten() {
+        total[*good] += amount;
+    }
+    for shipment in state.in_transit() {
+        total[shipment.good] += shipment.amount();
     }
     total
 }
@@ -56,6 +62,12 @@ fn expected(before: &World, after: &World) -> Goods {
             add(&mut total, listed(&def.construction_cost), -1.0);
         }
     }
+    for link in new.links.level.ids() {
+        if new.links.level[link] > old.links.level[link] {
+            let mode = &defs.link_modes[defs.scenario.links[link].mode];
+            add(&mut total, listed(&mode.upgrade_cost), -1.0);
+        }
+    }
     for pop in new.pops.node.ids() {
         let def = &defs.professions[new.pops.profession[pop]];
         let thousands = new.pops.size[pop] / 1000.0;
@@ -71,9 +83,10 @@ fn expected(before: &World, after: &World) -> Goods {
     total
 }
 
-/// Run a year with an expansion under way, checking every weekly tick that does not share its
-/// day with the monthly wear.
-fn check_goods(defs: Arc<Defs>, seed: u64) -> u32 {
+/// Run a year with an expansion and link upgrades under way, checking every weekly tick that
+/// does not share its day with the monthly wear. Returns the number of ticks checked and how many
+/// of them left goods on their way.
+fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
     let mut world = World::new(defs.clone(), seed);
     let site = &defs.scenario.buildings[0];
     world
@@ -83,7 +96,18 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> u32 {
             building: site.building,
         })
         .expect("the first building stands in Britain");
-    let mut checked = 0;
+    let mut upgrades = 0;
+    for link in defs.scenario.links.ids() {
+        let (country, node) = (BRITAIN, defs.scenario.links[link].from);
+        let upgrade = defs::WorldCommand::UpgradeLink {
+            country,
+            node,
+            link,
+        };
+        upgrades += u32::from(world.submit(upgrade).is_ok());
+    }
+    assert!(upgrades > 0, "Britain can upgrade a link");
+    let (mut checked, mut trading) = (0, 0);
     for day in 1..=365 {
         if day % 7 != 0 {
             world.tick_day();
@@ -103,9 +127,10 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> u32 {
             );
             assert!(actual[good] >= 0.0, "seed {seed}, day {day}: {good:?}");
         }
+        trading += u32::from(world.state().in_transit().count() > 0);
         checked += 1;
     }
-    checked
+    (checked, trading)
 }
 
 fn money(state: &State) -> f64 {
@@ -119,8 +144,12 @@ fn money(state: &State) -> f64 {
 fn every_good_is_made_used_or_still_in_stock() {
     let (separate, connected) = (Arc::new(scenario_defs()), Arc::new(one_market_defs()));
     for seed in 0..10 {
-        assert!(check_goods(separate.clone(), seed) >= 48);
-        assert!(check_goods(connected.clone(), 10 + seed) >= 48);
+        let (checked, trading) = check_goods(separate.clone(), seed);
+        assert!(
+            checked >= 48 && trading == checked,
+            "seed {seed}: {trading}"
+        );
+        assert!(check_goods(connected.clone(), 10 + seed).0 >= 48);
     }
 }
 

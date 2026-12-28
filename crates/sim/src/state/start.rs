@@ -10,7 +10,9 @@ use defs::{
 use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
-use super::{Buildings, Countries, Goods, Ledger, Links, Market, Nodes, Pops, State};
+use super::{
+    Buildings, Countries, Depot, Goods, Ledger, Links, Market, Nodes, Pops, State, Traffic,
+};
 use crate::economy;
 
 impl State {
@@ -31,6 +33,7 @@ impl State {
             log: Arc::default(),
             commands: Vec::new(),
             countries: Countries::new(
+                defs,
                 countries.iter().map(|c| c.treasury).collect(),
                 countries
                     .iter()
@@ -48,9 +51,8 @@ impl State {
                     })
                     .collect(),
             ),
-            links: Links {
-                level: links.iter().map(|l| l.level).collect(),
-            },
+            links: Links::new(links.iter().map(|l| l.level).collect()),
+            shipments: Vec::new(),
             buildings: Buildings::default(),
             pops: Pops::default(),
         };
@@ -73,7 +75,9 @@ impl State {
 }
 
 impl Countries {
+    /// Every country starts with the same tariff on everything.
     pub(crate) fn new(
+        defs: &Defs,
         treasury: IdVec<CountryId, f64>,
         techs: IdVec<CountryId, BTreeSet<TechId>>,
         research: IdVec<CountryId, Option<TechId>>,
@@ -84,12 +88,13 @@ impl Countries {
             techs,
             research,
             ledger,
+            tariffs: starting_tariffs(defs),
         }
     }
 }
 
 impl Nodes {
-    /// Markets at base prices, a normal harvest, and nothing under construction.
+    /// Markets at base prices, a normal harvest, and nothing under construction or on its way.
     pub(crate) fn new(defs: &Defs, owner: IdVec<NodeId, Option<CountryId>>) -> Self {
         let market = Market {
             price: base_prices(defs),
@@ -102,6 +107,8 @@ impl Nodes {
             market: owner.iter().map(|_| market.clone()).collect(),
             harvest: owner.iter().map(|_| 1.0).collect(),
             projects: owner.iter().map(|_| Vec::new()).collect(),
+            depot: owner.iter().map(|_| Depot::new()).collect(),
+            berths: owner.iter().map(|_| Traffic::default()).collect(),
             owner,
         }
     }
@@ -198,6 +205,15 @@ impl Pops {
 
 pub(crate) fn no_goods(defs: &Defs) -> Goods {
     defs.goods.iter().map(|_| 0.0).collect()
+}
+
+pub(crate) fn starting_tariffs(defs: &Defs) -> IdVec<CountryId, IdVec<CountryId, Goods>> {
+    let rate = defs.economy.freight.starting_tariff;
+    let on_every_good: Goods = defs.goods.iter().map(|_| rate).collect();
+    let countries = &defs.scenario.countries;
+    let on_everyone: IdVec<CountryId, Goods> =
+        countries.iter().map(|_| on_every_good.clone()).collect();
+    countries.iter().map(|_| on_everyone.clone()).collect()
 }
 
 fn base_prices(defs: &Defs) -> Goods {

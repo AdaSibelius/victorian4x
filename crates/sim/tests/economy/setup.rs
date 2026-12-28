@@ -5,8 +5,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use defs::{
-    load_defs, Amount, BuildingId, BuildingTypeId, Defs, GoodId, MethodId, NodeId, PopId,
-    ProfessionId, StartBuilding, StartPop, WorldCommand,
+    load_defs, Amount, BuildingId, BuildingTypeId, Defs, GoodId, LinkId, LinkModeId, MethodId,
+    NodeId, PopId, ProfessionId, StartBuilding, StartPop, WorldCommand,
 };
 use sim::World;
 
@@ -16,7 +16,9 @@ use crate::common::{fixture_defs, run, BRITAIN};
 pub const GRAIN: GoodId = GoodId(0);
 pub const COAL: GoodId = GoodId(1);
 pub const IRON: GoodId = GoodId(2);
+pub const LONDON: NodeId = NodeId(0);
 pub const WIGAN: NodeId = NodeId(1);
+pub const ROAD: LinkId = LinkId(0);
 pub const HAND_MINING: MethodId = MethodId(0);
 pub const SMELTING: MethodId = MethodId(1);
 pub const COAL_MINE: BuildingTypeId = BuildingTypeId(0);
@@ -73,6 +75,24 @@ pub fn assert_close(actual: f64, expected: f64) {
         (actual - expected).abs() < 1e-6,
         "{actual} is not {expected}"
     );
+}
+
+/// One mine at Wigan and 40,000 clerks in London who need 40 coal a week and have savings for
+/// years. Nobody at Wigan wants any. Bringing a unit of coal down the road between them takes
+/// 11 days and costs `freight` pounds.
+///
+/// The first week leaves 150 coal at Wigan at 10 -> 6.25 (halfway to 2.5) and an empty market in
+/// London at 10 -> 13.75 (halfway to 17.5): a spread of 7.5.
+pub fn coal_for_london(freight: f64, change: impl FnOnce(&mut Defs)) -> World {
+    world(|defs| {
+        defs.scenario.buildings.truncate(1);
+        defs.professions[LABORERS].luxury_needs.clear();
+        defs.professions[CLERKS].basic_needs = vec![amount(COAL, 1.0)];
+        defs.economy.population.savings_weeks = 500.0;
+        // Coal weighs 2 tons per unit, and the road is 320 km long.
+        defs.link_modes[LinkModeId(0)].cost_per_ton_km = freight / 2.0 / 320.0;
+        change(defs);
+    })
 }
 
 /// The real scenario of `data/`.

@@ -3,6 +3,7 @@
 mod construction;
 mod equipment;
 mod finance;
+mod freight;
 mod harvest;
 mod labor;
 mod market;
@@ -18,16 +19,22 @@ use crate::state::{Goods, State};
 use roster::Roster;
 
 pub(crate) use construction::queue as queue_construction;
+pub(crate) use freight::{
+    explain_congestion_surcharge, explain_link_capacity, explain_link_cost, explain_link_load,
+    explain_net_flow, explain_tariff_revenue, transit_days,
+};
 pub(crate) use labor::{explain_wage, reference_wage};
 pub(crate) use market::explain_price;
 pub(crate) use production::{explain_output, throughput};
 pub(crate) use welfare::explain_standard_of_living;
 
 pub(crate) fn daily(state: &mut State, defs: &Defs) {
+    freight::travel(state);
     construction::work(state, defs);
 }
 
 /// Physical production, then clearing at new prices, then cash settlement at those prices.
+/// What local buyers left goes on its way before owners take out their profit.
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     state.countries.open_ledgers();
     let roster = Roster::new(state);
@@ -37,6 +44,7 @@ pub(crate) fn weekly(state: &mut State, defs: &Defs) {
         market::clear(state, defs, &roster, &payroll, node);
     }
     finance::pay_wages(state, defs, &payroll);
+    freight::dispatch(state, defs, &roster);
     finance::pay_dividends(state, defs, &roster);
     equipment::install(state, defs);
 }

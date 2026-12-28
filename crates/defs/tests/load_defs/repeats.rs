@@ -79,6 +79,11 @@ fn a_reference_repeated_within_one_list_is_rejected() {
         ),
         ("economy.ron", "\"clerks\"", "owners"),
         ("economy.ron", "\"grain\"", "crops"),
+        (
+            "economy.ron",
+            "(building: \"coal_mine\", tons_per_level: 500.0)",
+            "berths",
+        ),
         ("buildings.ron", "\"hand_mining\"", "methods"),
         ("techs.ron", "\"puddling\"", "requires"),
         ("scenario.ron", "\"puddling\"", "techs"),

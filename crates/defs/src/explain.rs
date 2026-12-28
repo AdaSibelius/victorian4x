@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::GoodId;
+use crate::{CountryId, GoodId, NodeId};
 
 /// One line of a derivation. The amounts of all lines sum to the explained value.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -44,4 +44,22 @@ pub enum Cause {
     ConstructionMaterials,
     /// Working capital granted to newly built levels.
     StartupCapital,
+    Tariffs,
+    /// The part of the tariffs charged on one good from one country.
+    TariffOn {
+        partner: CountryId,
+        good: GoodId,
+    },
+
+    // Freight
+    /// Moving one ton the length of a link.
+    Distance,
+    /// The surcharge on a link that is nearly full.
+    Congestion,
+    LinkLevels,
+    Blockade,
+    /// A good's part in the load of a link.
+    Cargo(GoodId),
+    ArrivedFrom(NodeId),
+    SentTo(NodeId),
 }
