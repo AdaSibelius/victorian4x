@@ -1,0 +1,62 @@
+// The numbers behind relations, pacts, war, and peace. A data directory can replace this whole
+// file with its own `diplomacy.ron`. Points of relations and of the war score are not limited to
+// a range by themselves; 100 of them is a lot.
+(
+    relations: (
+        // Points lost if two countries charged 100% on all of each other's goods.
+        tariffs: 40.0,
+        at_war: 100.0,
+        demands_made: 20.0,
+        pact_broken: 15.0,
+        war_fought: 30.0,
+        fading_per_month: 0.02,
+    ),
+    pacts: (
+        proposal_days: 60,
+        // `appeal` is what a country makes of the pact with a stranger; `relations` is what the
+        // pact does for relations.
+        trade: (appeal: 5.0, relations: 10.0),
+        transit: (appeal: -5.0, relations: 5.0),
+        defense: (appeal: -15.0, relations: 20.0),
+        alliance: (appeal: -30.0, relations: 35.0),
+        tariff_cut: 0.5,
+        relations_weight: 0.5,
+        tariffs_weight: 50.0,
+        strength_weight: 20.0,
+    ),
+    plays: (
+        days: 60,
+        truce_days: 1825,
+    ),
+    fronts: (
+        militia_per_thousand: 0.05,
+        advance_per_day: 0.1,
+        losses_per_day: 0.01,
+        power_without_supplies: 0.25,
+        landing: 0.5,
+        withdraws_at: 0.2,
+    ),
+    seas: (
+        armor_weight: 0.1,
+        power_per_1000_km: 100.0,
+        losses_per_day: 0.01,
+        fuel_on_patrol: 0.5,
+    ),
+    recovery: (
+        refit_per_week: 0.1,
+        recruits_per_week: 0.005,
+    ),
+    peace: (
+        occupation: 100.0,
+        war_goal: 20.0,
+        battles: 1.0,
+        trade_stopped: 0.1,
+        dictated_at: 75.0,
+        weariness_per_month: 1.0,
+        cession: 100.0,
+        treaty_port: 10.0,
+        reparations: 15.0,
+        reparations_share: 0.1,
+        reparations_weeks: 260,
+    ),
+)

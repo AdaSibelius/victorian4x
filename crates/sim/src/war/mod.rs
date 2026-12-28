@@ -1,0 +1,80 @@
+//! From the first demand to the peace: plays, fronts, battles, and blockades.
+
+mod fronts;
+mod navy;
+mod peace;
+mod plays;
+mod score;
+
+use defs::{CountryId, Defs, FormationId, WarId};
+
+use crate::forces;
+use crate::state::{State, WarPhase};
+use crate::CommandRejection;
+
+pub(crate) use fronts::{explain_advance, explain_attack, explain_defense};
+pub(crate) use navy::{explain_blockade, explain_control};
+pub(crate) use peace::{accept, can_accept, can_concede, can_offer, concede, offer};
+pub(crate) use plays::{can_declare, can_start, declare, start};
+pub(crate) use score::{explain as explain_score, explain_acceptance};
+
+/// Whoever wages no war skips all of this.
+pub(crate) fn daily(state: &mut State, defs: &Defs) {
+    plays::meet_deadlines(state, defs);
+    let wars: Vec<WarId> = state.diplomacy.fought().collect();
+    if wars.is_empty() {
+        return;
+    }
+    fronts::refresh(state, defs);
+    for war in &wars {
+        navy::fight(state, defs, *war);
+    }
+    for front in state.diplomacy.fronts.ids() {
+        if state.diplomacy.fronts[front].open {
+            fronts::fight(state, defs, front);
+        }
+    }
+    fronts::refresh(state, defs);
+    navy::enforce_blockades(state, defs);
+    for war in wars {
+        navy::count_stopped_trade(state, defs, war);
+        peace::dictate(state, defs, war);
+    }
+}
+
+/// The side of a play or war that a country leads.
+pub(crate) fn led_side(
+    state: &State,
+    country: CountryId,
+    war: WarId,
+) -> Result<usize, CommandRejection> {
+    let found = state.diplomacy.wars.get(war);
+    let found = found.filter(|war| war.phase != WarPhase::Over);
+    let found = found.ok_or(CommandRejection::UnknownWar)?;
+    let mut leaders = found.sides.iter().map(|side| side.leader());
+    let led = leaders.position(|leader| leader == country);
+    led.ok_or(CommandRejection::NotTheLeader)
+}
+
+/// Both sides of a battle lose strength by the `power` they face: `rate * enemy / (own + enemy)`.
+/// Whoever is worn down gives up its mission.
+fn clash(
+    state: &mut State,
+    defs: &Defs,
+    war: WarId,
+    sides: [Vec<FormationId>; 2],
+    power: [f64; 2],
+    rate: f64,
+) {
+    if power[0] <= 0.0 || power[1] <= 0.0 {
+        return;
+    }
+    for (side, formations) in sides.iter().enumerate() {
+        let lost = rate * power[1 - side] / (power[0] + power[1]);
+        for id in formations {
+            let before = forces::explain_power(state, defs, *id, None);
+            state.diplomacy.wars[war].sides[side].losses += lost * before;
+            forces::lose_strength(state, defs, *id, lost);
+        }
+    }
+}

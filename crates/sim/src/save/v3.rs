@@ -14,8 +14,8 @@ use serde::Deserialize;
 use super::revive;
 use super::v4::DefsV4;
 use crate::state::{
-    Buildings, Census, Countries, Depot, Forces, Goods, Ledger, Links, LoggedCommand, Market,
-    Nodes, Pops, Project, Savings, Shipment, State, Traffic,
+    Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, LoggedCommand,
+    Market, Nodes, Pops, Project, Savings, Shipment, State, Traffic,
 };
 use crate::World;
 
@@ -147,6 +147,7 @@ impl ContentsV3 {
             buildings: old.buildings,
             pops: old.pops.migrate(),
             forces: Forces::default(),
+            diplomacy: Diplomacy::default(),
         };
         revive(defs, state)
     }

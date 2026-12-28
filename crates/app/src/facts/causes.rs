@@ -1,6 +1,6 @@
 //! What a term of a derivation is called, and where a click on it leads.
 
-use defs::{Cause, Measure, Posting};
+use defs::{Cause, Demand, Measure, Posting};
 
 use super::names::posting_name;
 use super::Facts;
@@ -91,6 +91,42 @@ impl Facts<'_> {
             Cause::Provisions => "Provisions on board",
             Cause::CoalAboard => "Coal on board",
             Cause::AtAnchor => "Low fires in port",
+            Cause::OnPatrol => "Lower fires on patrol",
+            Cause::Strength => "Strength left after losses",
+            Cause::Firepower => "Firepower",
+            Cause::Armor => "Armor",
+            Cause::Readiness => "Readiness",
+            Cause::SuppliesAtHand => "Supplies at hand",
+            Cause::Treaty(id) => return format!("Treaty {}", id.0 + 1),
+            Cause::TariffsBetween => "Tariffs between them",
+            Cause::PastDeeds => "Past deeds",
+            Cause::AtWar => "At war",
+            Cause::Relations => "Relations",
+            Cause::PactItself => "The pact itself",
+            Cause::MilitaryStrength => "Fleets and armies",
+            Cause::Reparations(country) => {
+                return format!("Reparations with {}", self.country(country));
+            }
+            Cause::Militia(node) => return format!("People of {}", self.node(node)),
+            Cause::Landing => "Landing from ships",
+            Cause::SeaControl => "Control of the sea lane",
+            Cause::LaneLength => "Length of the sea lane",
+            Cause::Attack => "Attack",
+            Cause::Defense => "Defense",
+            Cause::Limit => "Limit",
+            Cause::Occupied(node) => return format!("{} occupied", self.node(node)),
+            Cause::WarGoal(node) => return format!("{} as a war goal", self.node(node)),
+            Cause::Battles => "Battles",
+            Cause::TradeStopped => "Sea trade stopped",
+            Cause::WarScore => "War score",
+            Cause::WarWeariness => "War weariness",
+            Cause::Demanded(Demand::Cession(node)) => {
+                return format!("Ceding {}", self.node(node));
+            }
+            Cause::Demanded(Demand::TreatyPort(node)) => {
+                return format!("A treaty port at {}", self.node(node));
+            }
+            Cause::Demanded(Demand::Reparations) => "Reparations",
         };
         name.to_owned()
     }

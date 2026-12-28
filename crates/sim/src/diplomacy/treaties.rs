@@ -1,0 +1,195 @@
+//! How treaties come about, end, and change what countries charge each other.
+
+use defs::{Cause, CountryId, Defs, GoodId, NodeId, Pact, Posting, Term, TreatyId};
+
+use super::access::has_treaty_port;
+use super::relations::remember;
+use crate::explain::Sum;
+use crate::state::{Source, State, Treaty, TreatyPhase, TreatyTerms};
+use crate::CommandRejection;
+
+/// Whether two countries could sign a pact today.
+pub(crate) fn can_agree(
+    state: &State,
+    a: CountryId,
+    b: CountryId,
+    pact: Pact,
+) -> Result<(), CommandRejection> {
+    let diplomacy = &state.diplomacy;
+    if a == b {
+        return Err(CommandRejection::WithItself);
+    }
+    if let (Some(a), Some(b)) = (diplomacy.role_of(a), diplomacy.role_of(b)) {
+        if a.war == b.war && a.side != b.side {
+            return Err(CommandRejection::Opponents);
+        }
+    }
+    match diplomacy.pact(a, b, pact) {
+        Some(_) => Err(CommandRejection::AlreadyAgreed),
+        None => Ok(()),
+    }
+}
+
+pub(crate) fn can_propose(
+    state: &State,
+    country: CountryId,
+    partner: CountryId,
+    pact: Pact,
+) -> Result<(), CommandRejection> {
+    can_agree(state, country, partner, pact)?;
+    let same = |treaty: &Treaty| {
+        matches!(treaty.phase, TreatyPhase::Proposed { .. })
+            && treaty.terms == TreatyTerms::Pact(pact)
+            && treaty.binds(country, partner)
+    };
+    if state.diplomacy.treaties.iter().any(same) {
+        return Err(CommandRejection::AlreadyProposed);
+    }
+    Ok(())
+}
+
+/// The treaty must be waiting for this country's answer.
+pub(crate) fn can_answer(
+    state: &State,
+    country: CountryId,
+    treaty: TreatyId,
+    accept: bool,
+) -> Result<(), CommandRejection> {
+    let Some(found) = state.diplomacy.treaties.get(treaty) else {
+        return Err(CommandRejection::UnknownTreaty);
+    };
+    match (found.phase, found.terms) {
+        (TreatyPhase::Proposed { .. }, TreatyTerms::Pact(pact))
+            if found.countries[1] == country =>
+        {
+            if accept {
+                can_agree(state, found.countries[0], country, pact)?;
+            }
+            Ok(())
+        }
+        _ => Err(CommandRejection::UnknownTreaty),
+    }
+}
+
+/// Either side may break a pact, but only the proposer takes back a proposal, and only the
+/// winner gives up what a war brought. A truce binds both.
+pub(crate) fn can_end(
+    state: &State,
+    country: CountryId,
+    treaty: TreatyId,
+) -> Result<(), CommandRejection> {
+    let Some(found) = state.diplomacy.treaties.get(treaty) else {
+        return Err(CommandRejection::UnknownTreaty);
+    };
+    let [first, second] = found.countries;
+    match (found.phase, found.terms) {
+        (TreatyPhase::Over, _) => Err(CommandRejection::UnknownTreaty),
+        (TreatyPhase::InForce { .. }, TreatyTerms::Pact(_)) if country == second => Ok(()),
+        (_, TreatyTerms::Truce) if [first, second].contains(&country) => {
+            Err(CommandRejection::BoundByTreaty)
+        }
+        _ if country == first => Ok(()),
+        _ => Err(CommandRejection::UnknownTreaty),
+    }
+}
+
+pub(crate) fn propose(
+    state: &mut State,
+    defs: &Defs,
+    country: CountryId,
+    partner: CountryId,
+    pact: Pact,
+) {
+    let until = state.days_elapsed + u64::from(defs.diplomacy.pacts.proposal_days);
+    state.diplomacy.treaties.push(Treaty {
+        terms: TreatyTerms::Pact(pact),
+        countries: [country, partner],
+        phase: TreatyPhase::Proposed { until },
+    });
+}
+
+pub(crate) fn answer(state: &mut State, treaty: TreatyId, accept: bool) {
+    state.diplomacy.treaties[treaty].phase = if accept {
+        TreatyPhase::InForce { until: None }
+    } else {
+        TreatyPhase::Over
+    };
+}
+
+pub(crate) fn end(state: &mut State, defs: &Defs, treaty: TreatyId) {
+    let Treaty {
+        terms, countries, ..
+    } = state.diplomacy.treaties[treaty];
+    let broken = state.diplomacy.treaties[treaty].is_in_force();
+    if let (true, TreatyTerms::Pact(_)) = (broken, terms) {
+        remember(state, countries, defs.diplomacy.relations.pact_broken);
+    }
+    state.diplomacy.treaties[treaty].phase = TreatyPhase::Over;
+}
+
+/// Proposals that nobody answered, and treaties whose time is up.
+pub(super) fn expire(state: &mut State) {
+    let today = state.days_elapsed;
+    for treaty in state.diplomacy.treaties.iter_mut() {
+        let until = match treaty.phase {
+            TreatyPhase::Proposed { until } => Some(until),
+            TreatyPhase::InForce { until } => until,
+            TreatyPhase::Over => None,
+        };
+        if until.is_some_and(|until| until <= today) {
+            treaty.phase = TreatyPhase::Over;
+        }
+    }
+}
+
+/// Share of the price that `importer` charges on a good from `partner`, after what a trade pact
+/// takes off.
+pub(crate) fn explain_tariff_rate(
+    state: &State,
+    defs: &Defs,
+    [importer, partner]: [CountryId; 2],
+    good: GoodId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let mut sum = Sum::new(out);
+    let rate = state.countries.tariffs[importer][partner][good];
+    sum.add(Cause::AsSet, rate);
+    if let Some(treaty) = state.diplomacy.pact(importer, partner, Pact::Trade) {
+        sum.scale(Cause::Treaty(treaty), 1.0 - defs.diplomacy.pacts.tariff_cut);
+    }
+    sum.total()
+}
+
+/// Countries charge tariffs on each other's goods, except at a treaty port of the seller.
+/// Frontiers and occupied nodes neither charge nor pay any.
+pub(crate) fn duty_rate(state: &State, defs: &Defs, good: GoodId, from: NodeId, to: NodeId) -> f64 {
+    match (state.governor(from), state.governor(to)) {
+        (Some(partner), Some(importer))
+            if partner != importer && !has_treaty_port(state, to, partner) =>
+        {
+            explain_tariff_rate(state, defs, [importer, partner], good, None)
+        }
+        _ => 0.0,
+    }
+}
+
+/// Part of the income tax of the last weekly settlement goes to those who won a war.
+pub(super) fn pay_reparations(state: &mut State, defs: &Defs) {
+    let share = defs.diplomacy.peace.reparations_share;
+    let tax = Posting::IncomeTax;
+    let due: Vec<_> = state
+        .diplomacy
+        .in_force()
+        .filter(|(_, treaty)| treaty.terms == TreatyTerms::Reparations)
+        .map(|(_, treaty)| {
+            let [receiver, payer] = treaty.countries;
+            let taxed = state.countries.ledger[payer].posted[tax as usize];
+            (receiver, payer, taxed * share)
+        })
+        .collect();
+    for (receiver, payer, pounds) in due {
+        let countries = &mut state.countries;
+        countries.post(payer, tax, Source::Country(receiver), -pounds);
+        countries.post(receiver, tax, Source::Country(payer), pounds);
+    }
+}

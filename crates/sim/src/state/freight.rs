@@ -13,8 +13,7 @@ pub type Depot = BTreeMap<(GoodId, BuildingId), f64>;
 pub struct Links {
     pub level: IdVec<LinkId, u32>,
     pub priority: IdVec<LinkId, LinkPriority>,
-    /// Share of a sea lane's capacity that blockades leave open, from 0 to 1. Always 1 until
-    /// navies exist (`#12`).
+    /// Share of a sea lane's capacity that blockades leave open, from 0 to 1.
     pub open: IdVec<LinkId, f64>,
     /// Tons entering the link, both ways together.
     pub traffic: IdVec<LinkId, Traffic>,

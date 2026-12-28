@@ -31,7 +31,7 @@ pub(super) fn pay(state: &mut State, node: NodeId, order: &Order) {
                 | Purpose::Upgrade(building) => {
                     (Posting::PublicPurchases, Source::Building(building))
                 }
-                Purpose::Supplies(formation) => {
+                Purpose::Supplies(formation) | Purpose::Refit(formation) => {
                     (Posting::PublicPurchases, Source::Formation(formation))
                 }
                 Purpose::Units(yard) => (Posting::ConstructionMaterials, Source::Building(yard)),
@@ -70,6 +70,7 @@ pub(super) fn deliver(state: &mut State, defs: &Defs, node: NodeId, order: &Orde
             }
         }
         Purpose::Supplies(formation) => state.forces.formations.stores[formation][good] += amount,
+        Purpose::Refit(formation) => state.forces.formations.refit[formation][good] += amount,
         // Only the first project of a queue orders anything.
         Purpose::Project => state.nodes.projects[node][0].delivered[good] += amount,
     }

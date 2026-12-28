@@ -1,0 +1,216 @@
+//! Shape of `diplomacy.ron`: the tunable numbers behind relations, pacts, war, and peace.
+
+use serde::{Deserialize, Serialize};
+
+use super::check::Entry;
+use super::error::DefsError;
+use crate::Pact;
+
+pub(super) const FILE: &str = "diplomacy.ron";
+/// Used by every data directory without its own file.
+pub(super) const STANDARD: &str = include_str!("diplomacy.ron");
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiplomacyDef {
+    pub relations: RelationRules,
+    pub pacts: PactRules,
+    pub plays: PlayRules,
+    pub fronts: FrontRules,
+    pub seas: SeaRules,
+    pub recovery: RecoveryRules,
+    pub peace: PeaceRules,
+}
+
+/// Points of relations lost. 0 is indifference.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelationRules {
+    /// If both charged 100% on everything that the other makes.
+    pub tariffs: f64,
+    pub at_war: f64,
+    pub demands_made: f64,
+    pub pact_broken: f64,
+    pub war_fought: f64,
+    /// Share of what past deeds count for that is forgotten each month.
+    pub fading_per_month: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PactRules {
+    /// Days until a proposal without an answer lapses.
+    pub proposal_days: u32,
+    pub trade: PactTerms,
+    pub transit: PactTerms,
+    pub defense: PactTerms,
+    pub alliance: PactTerms,
+    /// Share of every tariff that a trade pact takes off.
+    pub tariff_cut: f64,
+    /// Points of acceptance for each point of relations.
+    pub relations_weight: f64,
+    /// Points for a trade pact with a country that charges 100% more than it is charged.
+    pub tariffs_weight: f64,
+    /// Points for a military pact with a country that has all the fleets and armies of both.
+    pub strength_weight: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PactTerms {
+    /// Points of acceptance, below 0 for a pact that a country is reluctant to make.
+    pub appeal: f64,
+    /// Points of relations while it is in force.
+    pub relations: f64,
+}
+
+impl PactRules {
+    pub fn terms(&self, pact: Pact) -> PactTerms {
+        match pact {
+            Pact::Trade => self.trade,
+            Pact::Transit => self.transit,
+            Pact::Defense => self.defense,
+            Pact::Alliance => self.alliance,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlayRules {
+    /// Days from a demand to war, if nobody gives in.
+    pub days: u32,
+    /// Days after a peace in which neither side may make new demands of the other.
+    pub truce_days: u32,
+}
+
+/// Combat on land. Power is counted in firepower.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FrontRules {
+    /// Power with which 1,000 people defend their own node.
+    pub militia_per_thousand: f64,
+    /// Share of the way between two nodes that an attack without any resistance covers in a day.
+    pub advance_per_day: f64,
+    /// Share of its strength that an army would lose in a day to an infinitely stronger enemy.
+    pub losses_per_day: f64,
+    /// Share of its power left to a fleet or army without any supplies.
+    pub power_without_supplies: f64,
+    /// Share of its power that an army brings to bear when it lands from ships.
+    pub landing: f64,
+    /// Strength below which a fleet or army gives up its mission.
+    pub withdraws_at: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeaRules {
+    /// Added share of power for each point of armor.
+    pub armor_weight: f64,
+    /// Power that closes a sea lane of 1,000 km.
+    pub power_per_1000_km: f64,
+    /// Share of its strength that a fleet would lose in a day to an infinitely stronger enemy.
+    pub losses_per_day: f64,
+    /// Share of the fuel for full steam that a ship burns on patrol.
+    pub fuel_on_patrol: f64,
+}
+
+/// How fleets and armies make up for their losses.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecoveryRules {
+    /// Most of its full strength that a fleet or army regains in a week.
+    pub refit_per_week: f64,
+    /// Most of a node's people who join the army there in a week.
+    pub recruits_per_week: f64,
+}
+
+/// Points of the war score, which runs from -100 to 100, and what demands cost in them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeaceRules {
+    /// For occupying every node of the enemy. Nodes count by their people.
+    pub occupation: f64,
+    /// For holding a node that was demanded before the war.
+    pub war_goal: f64,
+    /// For each point of power that the enemy lost in battle.
+    pub battles: f64,
+    /// For each day on which every sea lane of the enemy was closed.
+    pub trade_stopped: f64,
+    /// Score at which the other side can no longer refuse terms that are worth no more.
+    pub dictated_at: f64,
+    /// What each month of war adds to the wish to accept any peace.
+    pub weariness_per_month: f64,
+    /// Cost of ceding all nodes. Each counts by its people.
+    pub cession: f64,
+    pub treaty_port: f64,
+    pub reparations: f64,
+    /// Share of the income tax paid as reparations.
+    pub reparations_share: f64,
+    pub reparations_weeks: u32,
+}
+
+impl DiplomacyDef {
+    /// The built-in numbers, for definitions that came without any.
+    pub fn standard() -> Self {
+        ron::from_str(STANDARD).expect("the built-in diplomacy is valid")
+    }
+
+    pub(super) fn check(&self) -> Result<(), DefsError> {
+        let at = |entry| Entry { file: FILE, entry };
+
+        let (relations, rules) = (at("relations"), &self.relations);
+        relations.not_negative("tariffs", rules.tariffs)?;
+        relations.not_negative("at_war", rules.at_war)?;
+        relations.not_negative("demands_made", rules.demands_made)?;
+        relations.not_negative("pact_broken", rules.pact_broken)?;
+        relations.not_negative("war_fought", rules.war_fought)?;
+        relations.share("fading_per_month", rules.fading_per_month)?;
+
+        let (pacts, rules) = (at("pacts"), &self.pacts);
+        pacts.positive("proposal_days", rules.proposal_days.into())?;
+        for pact in Pact::ALL {
+            pacts.finite("appeal", rules.terms(pact).appeal)?;
+            pacts.finite("relations", rules.terms(pact).relations)?;
+        }
+        pacts.share("tariff_cut", rules.tariff_cut)?;
+        pacts.not_negative("relations_weight", rules.relations_weight)?;
+        pacts.not_negative("tariffs_weight", rules.tariffs_weight)?;
+        pacts.not_negative("strength_weight", rules.strength_weight)?;
+
+        let (plays, rules) = (at("plays"), &self.plays);
+        plays.positive("days", rules.days.into())?;
+        plays.positive("truce_days", rules.truce_days.into())?;
+
+        let (fronts, rules) = (at("fronts"), &self.fronts);
+        fronts.not_negative("militia_per_thousand", rules.militia_per_thousand)?;
+        fronts.share("advance_per_day", rules.advance_per_day)?;
+        fronts.below_one("losses_per_day", rules.losses_per_day)?;
+        fronts.share("power_without_supplies", rules.power_without_supplies)?;
+        fronts.share("landing", rules.landing)?;
+        fronts.below_one("withdraws_at", rules.withdraws_at)?;
+
+        let (seas, rules) = (at("seas"), &self.seas);
+        seas.not_negative("armor_weight", rules.armor_weight)?;
+        seas.positive("power_per_1000_km", rules.power_per_1000_km)?;
+        seas.below_one("losses_per_day", rules.losses_per_day)?;
+        seas.share("fuel_on_patrol", rules.fuel_on_patrol)?;
+
+        let (recovery, rules) = (at("recovery"), &self.recovery);
+        recovery.share("refit_per_week", rules.refit_per_week)?;
+        recovery.below_one("recruits_per_week", rules.recruits_per_week)?;
+
+        let (peace, rules) = (at("peace"), &self.peace);
+        peace.not_negative("occupation", rules.occupation)?;
+        peace.not_negative("war_goal", rules.war_goal)?;
+        peace.not_negative("battles", rules.battles)?;
+        peace.not_negative("trade_stopped", rules.trade_stopped)?;
+        peace.positive("dictated_at", rules.dictated_at)?;
+        peace.not_negative("weariness_per_month", rules.weariness_per_month)?;
+        peace.not_negative("cession", rules.cession)?;
+        peace.not_negative("treaty_port", rules.treaty_port)?;
+        peace.not_negative("reparations", rules.reparations)?;
+        peace.share("reparations_share", rules.reparations_share)?;
+        peace.positive("reparations_weeks", rules.reparations_weeks.into())
+    }
+}

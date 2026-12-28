@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, ComponentId, CountryId, Date, FormationId, GoodId, IgId, LawId, LinkId, NodeId,
-    PopId, ProfessionId, TechId,
+    BuildingId, ComponentId, CountryId, Date, Demand, FormationId, GoodId, IgId, LawId, LinkId,
+    NodeId, PopId, ProfessionId, TechId, TreatyId,
 };
 
 /// One line of a derivation. The amounts of all lines sum to the explained value.
@@ -157,4 +157,52 @@ pub enum Cause {
     CoalAboard,
     /// Share of the coal for full steam that a ship burns in port.
     AtAnchor,
+    /// The same for a ship that patrols a sea lane.
+    OnPatrol,
+    /// Share of its soldiers or fighting power that a fleet or army has left.
+    Strength,
+    /// Of a ship, or of 1,000 soldiers.
+    Firepower,
+    Armor,
+    Readiness,
+    /// Share of the supplies needed today that there were, less what can be done without.
+    SuppliesAtHand,
+
+    // Relations and treaties
+    Treaty(TreatyId),
+    /// What two countries charge on each other's goods.
+    TariffsBetween,
+    /// Demands made, pacts broken, and wars fought.
+    PastDeeds,
+    AtWar,
+    Relations,
+    /// What a pact gives or costs a country, whoever it is made with.
+    PactItself,
+    /// Fleets and armies of a possible ally.
+    MilitaryStrength,
+    /// Paid by, or to, a country after a war.
+    Reparations(CountryId),
+
+    // War
+    /// People who defend their own node.
+    Militia(NodeId),
+    /// An army that lands from ships fights at a disadvantage.
+    Landing,
+    /// Share of a sea lane under the control of one side.
+    SeaControl,
+    /// The longer a sea lane, the more ships it takes to control it.
+    LaneLength,
+    Attack,
+    Defense,
+    /// What lies outside the range of possible values.
+    Limit,
+    Occupied(NodeId),
+    /// Holding a node that the war is about.
+    WarGoal(NodeId),
+    Battles,
+    /// Sea trade kept from the enemy since the war began.
+    TradeStopped,
+    WarScore,
+    WarWeariness,
+    Demanded(Demand),
 }

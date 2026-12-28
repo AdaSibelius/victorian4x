@@ -5,6 +5,7 @@ use defs::{Defs, GoodId, LinkPriority, NodeId};
 use super::links::transit_days;
 use super::outlook::Outlook;
 use super::routes::Routes;
+use crate::diplomacy::{duty_rate, may_trade};
 use crate::state::State;
 
 /// Bringing one good from one market to another.
@@ -34,11 +35,14 @@ pub(super) fn worthwhile(
                 continue;
             }
             for to in state.nodes.owner.ids().filter(|to| *to != from) {
+                if !may_trade(state, from, to) {
+                    continue;
+                }
                 let Some(freight) = routes.cost(from, to) else {
                     continue;
                 };
-                let duty = duty_per_unit(state, good, from, to);
                 let price = |node: NodeId| state.nodes.market[node].price[good];
+                let duty = duty_rate(state, defs, good, from, to) * price(from);
                 let profit = price(to) - price(from) - freight * tons - duty;
                 if profit <= 0.0 {
                     continue;
@@ -66,17 +70,6 @@ pub(super) fn worthwhile(
     // Stable, so equal trades keep the order of their IDs.
     trades.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
     trades.into_iter().map(|(_, _, trade)| trade).collect()
-}
-
-/// Countries charge tariffs on each other's goods; frontiers neither charge nor pay any.
-fn duty_per_unit(state: &State, good: GoodId, from: NodeId, to: NodeId) -> f64 {
-    match (state.nodes.owner[from], state.nodes.owner[to]) {
-        (Some(partner), Some(importer)) if partner != importer => {
-            let rate = state.countries.tariffs[importer][partner][good];
-            rate * state.nodes.market[from].price[good]
-        }
-        _ => 0.0,
-    }
 }
 
 fn carries_first(defs: &Defs, priority: LinkPriority, good: GoodId) -> bool {

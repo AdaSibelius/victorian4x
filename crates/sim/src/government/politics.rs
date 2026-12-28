@@ -105,7 +105,7 @@ fn mood(state: &State, defs: &Defs, country: CountryId, group: IgId) -> Mood {
     }
     let interests = rules.tariff_interests.iter();
     for interest in interests.filter(|interest| interest.group == group) {
-        let rate = explain_average_tariff(state, country, interest.good, None);
+        let rate = explain_average_tariff(state, defs, country, interest.good, None);
         mood.tariffs.insert(interest.good, interest.approval * rate);
     }
     mood

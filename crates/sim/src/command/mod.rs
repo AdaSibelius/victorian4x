@@ -1,6 +1,7 @@
 //! What each world command requires.
 
 mod apply;
+mod diplomacy;
 mod forces;
 mod government;
 mod rejection;
@@ -82,7 +83,7 @@ pub(crate) fn check(
         WorldCommand::SetLinkPriority { country, link, .. } => {
             known_country(defs, country)?;
             let mut owners = ends(defs, link)?
-                .map(|node| state.nodes.owner[node])
+                .map(|node| state.governor(node))
                 .into_iter();
             if owners.any(|owner| owner == Some(country)) {
                 Ok(())
@@ -127,6 +128,22 @@ pub(crate) fn check(
             formation,
             node,
         } => forces::movement(state, defs, country, formation, node),
+        WorldCommand::SetMission {
+            country,
+            formation,
+            mission,
+        } => forces::mission(state, defs, country, formation, mission),
+        WorldCommand::ProposePact { country, .. }
+        | WorldCommand::AnswerPact { country, .. }
+        | WorldCommand::EndTreaty { country, .. }
+        | WorldCommand::StartPlay { country, .. }
+        | WorldCommand::DeclareWar { country, .. }
+        | WorldCommand::Concede { country, .. }
+        | WorldCommand::OfferPeace { country, .. }
+        | WorldCommand::AcceptPeace { country, .. } => {
+            known_country(defs, country)?;
+            diplomacy::check(state, defs, command)
+        }
     }
 }
 
@@ -165,11 +182,13 @@ fn controls(
     node: NodeId,
 ) -> Result<(), CommandRejection> {
     known_country(defs, country)?;
-    match state.nodes.owner.get(node) {
-        None => Err(CommandRejection::UnknownNode),
-        Some(owner) if *owner != Some(country) => Err(CommandRejection::NotInControl),
-        Some(_) => Ok(()),
+    if state.nodes.owner.get(node).is_none() {
+        return Err(CommandRejection::UnknownNode);
     }
+    if state.governor(node) != Some(country) {
+        return Err(CommandRejection::NotInControl);
+    }
+    Ok(())
 }
 
 fn unlocked(

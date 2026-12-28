@@ -46,6 +46,8 @@ define_ids! {
     FormationId(u32);
     TreatyId(u32);
     FrontId(u32);
+    /// A conflict from the first demand to the peace that ends it.
+    WarId(u32);
     /// A project in a construction queue. Never used twice.
     ProjectId(u32);
 

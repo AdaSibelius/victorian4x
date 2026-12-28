@@ -74,7 +74,7 @@ fn total_work(state: &State, defs: &Defs, order: &UnitOrder) -> f64 {
 fn current(state: &State, yard: BuildingId) -> Option<&UnitOrder> {
     let order = state.forces.yards.get(&yard)?.first()?;
     let client = state.forces.designs.country[order.design];
-    let owner = state.nodes.owner[state.buildings.node[yard]];
+    let owner = state.governor(state.buildings.node[yard]);
     (owner == Some(client)).then_some(order)
 }
 
@@ -151,6 +151,9 @@ fn commission(state: &mut State, defs: &Defs, yard: BuildingId, order: &UnitOrde
     formations.node.push(state.buildings.node[yard]);
     formations.voyage.push(None);
     formations.stores.push(no_goods(defs));
+    formations.strength.push(1.0);
+    formations.refit.push(no_goods(defs));
+    formations.mission.push(None);
     let readiness = defs.military.supply.starting_readiness;
     formations.readiness.push(readiness);
     formations.last_day.push(None);

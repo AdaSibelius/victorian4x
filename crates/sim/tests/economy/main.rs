@@ -5,6 +5,7 @@ mod common;
 
 mod conservation;
 mod construction;
+mod diplomacy;
 mod dividends;
 mod explain;
 mod explain_people;

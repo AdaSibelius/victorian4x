@@ -1,0 +1,149 @@
+//! Diplomatic plays: who may demand what, who joins, and how they end.
+
+use sim::CommandRejection;
+
+use super::*;
+
+const CEDE_WIGAN: Demand = Demand::Cession(WIGAN);
+
+fn play(country: CountryId, target: CountryId, list: &[Demand]) -> WorldCommand {
+    WorldCommand::StartPlay {
+        country,
+        target,
+        demands: demands(list),
+    }
+}
+
+#[test]
+fn only_what_the_target_can_give_may_be_demanded() {
+    let mut world = theater(|defs| {
+        // Wigan loses its port.
+        let mines = |start: &StartBuilding| start.node != WIGAN;
+        defs.scenario.buildings.retain(mines);
+    });
+    let refused = [
+        (
+            play(BRITAIN, BRITAIN, &[CEDE_WIGAN]),
+            CommandRejection::WithItself,
+        ),
+        (
+            play(BRITAIN, FRANCE, &[]),
+            CommandRejection::NothingDemanded,
+        ),
+        (
+            play(BRITAIN, PRUSSIA, &[CEDE_WIGAN]),
+            CommandRejection::NotTheirs,
+        ),
+        (
+            play(BRITAIN, FRANCE, &[Demand::Cession(PARIS)]),
+            CommandRejection::Capital,
+        ),
+        (
+            play(BRITAIN, FRANCE, &[Demand::TreatyPort(WIGAN)]),
+            CommandRejection::NoPort,
+        ),
+        (
+            play(BRITAIN, FRANCE, &[Demand::Cession(NodeId(9))]),
+            CommandRejection::UnknownNode,
+        ),
+        (
+            play(BRITAIN, FRANCE, &[CEDE_WIGAN, Demand::TreatyPort(WIGAN)]),
+            CommandRejection::DemandedTwice,
+        ),
+    ];
+    for (command, reason) in refused {
+        assert_eq!(world.submit(command), Err(reason), "{command:?}");
+    }
+    order(&mut world, play(BRITAIN, FRANCE, &[CEDE_WIGAN]));
+    let engaged = Err(CommandRejection::AlreadyEngaged);
+    assert_eq!(world.submit(play(PRUSSIA, FRANCE, &[CEDE_WIGAN])), engaged);
+}
+
+#[test]
+fn a_play_that_nobody_ends_becomes_a_war_on_its_day() {
+    let mut world = theater(|defs| defs.diplomacy.plays.days = 20);
+    order(&mut world, play(BRITAIN, FRANCE, &[CEDE_WIGAN]));
+    run(&mut world, 19);
+    assert!(!at_war(&world));
+    run(&mut world, 1);
+    assert!(at_war(&world));
+}
+
+#[test]
+fn giving_in_before_the_war_grants_the_demands_or_drops_them() {
+    let mut world = theater(|_| {});
+    order(&mut world, play(BRITAIN, FRANCE, &[CEDE_WIGAN]));
+    let concede = |country| WorldCommand::Concede { country, war: WAR };
+    for (country, owner) in [(FRANCE, BRITAIN), (BRITAIN, FRANCE)] {
+        let mut world = world.clone();
+        order(&mut world, concede(country));
+        assert_eq!(world.state().nodes.owner[WIGAN], Some(owner));
+        assert_eq!(world.state().diplomacy.wars[WAR].phase, WarPhase::Over);
+        let again = play(BRITAIN, FRANCE, &[Demand::Reparations]);
+        assert_eq!(world.submit(again), Err(CommandRejection::BoundByTreaty));
+        // The truce lasts five years.
+        run(&mut world, 5 * 365);
+        assert_eq!(world.submit(again), Ok(()));
+    }
+    let declare = |country| WorldCommand::DeclareWar { country, war: WAR };
+    let outsider = Err(CommandRejection::NotTheLeader);
+    assert_eq!(world.submit(declare(PRUSSIA)), outsider);
+    order(&mut world, declare(FRANCE));
+    // Whoever started it must win it or sign a peace.
+    let too_late = Err(CommandRejection::AtWarAlready);
+    assert_eq!(world.submit(concede(BRITAIN)), too_late);
+    order(&mut world, concede(FRANCE));
+    assert_eq!(world.state().nodes.owner[WIGAN], Some(BRITAIN));
+}
+
+/// The members of both sides when Britain starts a play against France after Prussia signed
+/// `pacts` with either.
+fn sides(pacts: &[(CountryId, Pact)]) -> [Vec<CountryId>; 2] {
+    let mut world = theater(|_| {});
+    for (partner, pact) in pacts {
+        sign(&mut world, *partner, PRUSSIA, *pact);
+    }
+    order(&mut world, play(BRITAIN, FRANCE, &[CEDE_WIGAN]));
+    let sides = &world.state().diplomacy.wars[WAR].sides;
+    [0, 1].map(|side| sides[side].members.clone())
+}
+
+#[test]
+fn allies_join_and_defensive_pacts_count_only_for_the_defender() {
+    let alone = [vec![BRITAIN], vec![FRANCE]];
+    let with_britain = [vec![BRITAIN, PRUSSIA], vec![FRANCE]];
+    let with_france = [vec![BRITAIN], vec![FRANCE, PRUSSIA]];
+    assert_eq!(sides(&[(FRANCE, Pact::Transit)]), alone);
+    assert_eq!(sides(&[(BRITAIN, Pact::Alliance)]), with_britain);
+    assert_eq!(sides(&[(BRITAIN, Pact::Defense)]), alone);
+    assert_eq!(sides(&[(FRANCE, Pact::Alliance)]), with_france);
+    assert_eq!(sides(&[(FRANCE, Pact::Defense)]), with_france);
+    // Bound to both, Prussia stays out.
+    let both = [(BRITAIN, Pact::Alliance), (FRANCE, Pact::Defense)];
+    assert_eq!(sides(&both), alone);
+}
+
+#[test]
+fn war_ends_all_treaties_between_the_sides_and_no_others() {
+    let mut world = theater(|_| {});
+    let between = sign(&mut world, BRITAIN, FRANCE, Pact::Trade);
+    let other = sign(&mut world, BRITAIN, PRUSSIA, Pact::Trade);
+    let friendly = world.explain_relations(BRITAIN, FRANCE, None);
+    war_for(&mut world, &[CEDE_WIGAN]);
+    let treaties = &world.state().diplomacy.treaties;
+    assert_eq!(treaties[between].phase, TreatyPhase::Over);
+    assert!(treaties[other].is_in_force());
+    // 100 points for the war, 30 for starting one, 20 for the demands, and 10 of the pact.
+    let hostile = world.explain_relations(BRITAIN, FRANCE, None);
+    assert!(hostile <= friendly - 160.0, "{friendly} {hostile}");
+}
+
+#[test]
+fn friends_cannot_make_demands_of_each_other() {
+    for pact in [Pact::Defense, Pact::Alliance] {
+        let mut world = theater(|_| {});
+        sign(&mut world, FRANCE, BRITAIN, pact);
+        let refused = Err(CommandRejection::BoundByTreaty);
+        assert_eq!(world.submit(play(BRITAIN, FRANCE, &[CEDE_WIGAN])), refused);
+    }
+}

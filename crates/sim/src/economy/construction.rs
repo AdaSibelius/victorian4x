@@ -92,7 +92,7 @@ pub(super) fn missing(defs: &Defs, project: &Project) -> Vec<(GoodId, f64)> {
 /// good, so work stands still until enough of all of them has arrived.
 pub(super) fn work(state: &mut State, defs: &Defs) {
     for node in state.nodes.owner.ids() {
-        let Some(country) = state.nodes.owner[node] else {
+        let Some(country) = state.governor(node) else {
             continue;
         };
         let Some(project) = state.nodes.projects[node].first_mut() else {

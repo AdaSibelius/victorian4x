@@ -4,11 +4,13 @@
 //! Each `World::explain_*` returns the value and, if asked, appends the terms that sum to it. IDs
 //! must come from that world.
 
+mod diplomacy;
 mod forces;
 mod government;
 mod people;
 mod places;
 mod treasury;
+mod war;
 
 use defs::{Cause, Term};
 

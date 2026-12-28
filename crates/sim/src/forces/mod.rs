@@ -2,16 +2,20 @@
 
 mod design;
 mod movement;
+mod power;
+mod recovery;
 mod supply;
 mod yards;
 
-use defs::Defs;
+use defs::{Arm, Defs, FormationId};
 
 use crate::state::State;
 
 pub(crate) use design::check as check_parts;
 pub use design::{explain_design, DesignFlaw};
-pub(crate) use movement::{explain_range, order_move, plan_move};
+pub(crate) use movement::{explain_range, order_move, plan_move, plan_patrol};
+pub(crate) use power::{explain_power, lose_strength, national_power};
+pub(crate) use recovery::missing as missing_refit;
 pub(crate) use supply::{
     explain_readiness, explain_stores, explain_upkeep, missing_stores, supplied_at,
 };
@@ -24,8 +28,16 @@ pub(crate) use yards::{
 /// tomorrow.
 pub(crate) fn daily(state: &mut State, defs: &Defs) {
     movement::arrive(state);
+    movement::withdraw(state, defs);
+    recovery::refit(state, defs);
     supply::consume(state, defs);
     yards::work(state, defs);
+}
+
+pub(crate) fn arm_of(state: &State, defs: &Defs, formation: FormationId) -> Arm {
+    let design = state.forces.formations.design[formation];
+    design::check(defs, &state.forces.designs.parts[design])
+        .expect("I2: only sound designs are saved")
 }
 
 #[cfg(test)]
@@ -40,9 +52,9 @@ mod tests {
 
     use crate::World;
 
-    /// The iron of an army at Wigan and of the next army on order there, after two months in
-    /// which Wigan belongs to `owner`.
-    fn iron_at_wigan(owner: CountryId) -> [f64; 2] {
+    /// Whether an army of Britain is still at Wigan, and the iron of the next army on order there,
+    /// after two months in which Wigan belongs to `owner`.
+    fn two_months_at_wigan(owner: CountryId) -> (bool, f64) {
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../defs/tests/fixtures/valid");
         let mut defs = defs::load_defs(&data).expect("the fixture is valid");
         let mut clerks = defs.scenario.pops[0].clone();
@@ -75,13 +87,14 @@ mod tests {
             world.tick_day();
         }
         let forces = &world.state.forces;
-        let army = forces.formations.stores[FormationId(0)][iron];
-        [army, forces.yards[&building][0].delivered[iron]]
+        let stayed = forces.formations.node[FormationId(0)] == NodeId(1);
+        (stayed, forces.yards[&building][0].delivered[iron])
     }
 
     #[test]
-    fn a_conqueror_neither_supplies_enemy_armies_nor_builds_more_of_them() {
-        assert!(iron_at_wigan(CountryId(0)).iter().all(|iron| *iron > 0.0));
-        assert_eq!(iron_at_wigan(CountryId(1)), [0.0, 0.0]);
+    fn a_conqueror_neither_keeps_enemy_armies_nor_builds_more_of_them() {
+        let (stayed, iron) = two_months_at_wigan(CountryId(0));
+        assert!(stayed && iron > 0.0, "{stayed} {iron}");
+        assert_eq!(two_months_at_wigan(CountryId(1)), (false, 0.0));
     }
 }
