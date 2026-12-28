@@ -3,6 +3,7 @@
 mod files;
 mod fixture;
 mod references;
+mod repeats;
 mod values;
 
 use defs::{
