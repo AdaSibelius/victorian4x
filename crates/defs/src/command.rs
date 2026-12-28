@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{BuildingId, BuildingTypeId, CountryId, MethodId, NodeId, TechId};
+use crate::{BuildingId, BuildingTypeId, CountryId, GoodId, LinkId, MethodId, NodeId, TechId};
 
 /// How fast the simulation thread advances days.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +33,18 @@ pub enum Command {
     StepDay,
 }
 
+/// Which goods a link carries first when it cannot carry all. Saves store the variant's position.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LinkPriority {
+    /// Whatever earns the most per ton.
+    #[default]
+    Profit,
+    /// Goods that some profession needs to live.
+    Necessities,
+    /// Goods that some production method uses up.
+    Materials,
+}
+
 /// Changes the world. Applied at the start of the next daily tick, and logged for replay.
 /// Command logs and saves store the variant's position: add new variants at the end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,5 +64,25 @@ pub enum WorldCommand {
         country: CountryId,
         building: BuildingId,
         method: MethodId,
+    },
+    /// Charge `permille` thousandths of the price on imports of a good from another country.
+    SetTariff {
+        country: CountryId,
+        partner: CountryId,
+        good: GoodId,
+        permille: u16,
+    },
+    /// Queue one more level of a link at a node at one of its ends. The state pays for the
+    /// materials, which that node's market must supply.
+    UpgradeLink {
+        country: CountryId,
+        node: NodeId,
+        link: LinkId,
+    },
+    /// Decide what a link that starts or ends in the country carries first.
+    SetLinkPriority {
+        country: CountryId,
+        link: LinkId,
+        priority: LinkPriority,
     },
 }

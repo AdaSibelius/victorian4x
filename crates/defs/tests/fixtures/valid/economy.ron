@@ -36,4 +36,13 @@
         spread: 0.2,
         crops: ["grain"],
     ),
+    freight: (
+        free_load: 0.9,
+        full_surcharge: 2.0,
+        stock_weeks: 2.0,
+        smallest_shipment: 0.1,
+        starting_tariff: 0.1,
+        link_upgrade_days: 90,
+        berths: [(building: "coal_mine", tons_per_level: 500.0)],
+    ),
 )

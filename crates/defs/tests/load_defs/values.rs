@@ -160,6 +160,12 @@ fn economy_numbers_outside_their_range_are_rejected() {
         ("income_tax: 0.1", "1.0"),
         ("credit_limit: 100000.0", "-1.0"),
         ("spread: 0.2", "1.0"),
+        ("free_load: 0.9", "1.0"),
+        ("full_surcharge: 2.0", "-1.0"),
+        ("stock_weeks: 2.0", "0.0"),
+        ("smallest_shipment: 0.1", "0.0"),
+        ("starting_tariff: 0.1", "inf"),
+        ("link_upgrade_days: 90", "0"),
     ];
     for (from, bad) in cases {
         let (field, _) = from.split_once(':').expect("each case is `field: value`");

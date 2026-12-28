@@ -7,12 +7,13 @@ mod explain;
 mod id;
 mod snapshot;
 
-pub use command::{Command, TickSpeed, WorldCommand};
+pub use command::{Command, LinkPriority, TickSpeed, WorldCommand};
 pub use content::{
-    load_defs, Amount, BuildingDef, ComponentDef, ComponentKind, Control, CountryDef, Defs,
-    DefsError, EconomyDef, GoodDef, HarvestRules, IndustryRules, InterestGroupDef, LaborRules,
-    LinkDef, LinkModeDef, MarketRules, MethodDef, NodeDef, PopulationRules, ProfessionDef,
-    Scenario, Site, Staff, StartBuilding, StartPop, StateRules, Support, TechBranch, TechDef,
+    load_defs, Amount, Berths, BuildingDef, ComponentDef, ComponentKind, Control, CountryDef, Defs,
+    DefsError, EconomyDef, FreightRules, GoodDef, HarvestRules, IndustryRules, InterestGroupDef,
+    LaborRules, LinkDef, LinkModeDef, MarketRules, MethodDef, NodeDef, PopulationRules,
+    ProfessionDef, Scenario, Site, Staff, StartBuilding, StartPop, StateRules, Support, TechBranch,
+    TechDef,
 };
 pub use date::{Date, NoSuchDate};
 pub use explain::{Cause, Term};

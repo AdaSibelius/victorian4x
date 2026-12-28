@@ -17,7 +17,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub use economy::{
-    EconomyDef, HarvestRules, IndustryRules, LaborRules, MarketRules, PopulationRules, StateRules,
+    Berths, EconomyDef, FreightRules, HarvestRules, IndustryRules, LaborRules, MarketRules,
+    PopulationRules, StateRules,
 };
 pub use error::{DefsError, Site};
 pub use scenario::{Control, CountryDef, LinkDef, NodeDef, Scenario, StartBuilding, StartPop};
@@ -57,10 +58,11 @@ impl Defs {
     /// A calendar and nothing else, for drivers that have no data directory.
     pub fn empty(start: Date) -> Self {
         let (goods, professions) = (IdVec::default(), IdVec::default());
+        let buildings = IdVec::default();
         Self {
-            economy: EconomyDef::standard(&goods, &professions),
+            economy: EconomyDef::standard(&goods, &professions, &buildings),
             goods,
-            buildings: IdVec::default(),
+            buildings,
             methods: IdVec::default(),
             techs: IdVec::default(),
             components: IdVec::default(),
@@ -135,7 +137,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         definitions::interest_group(at, raw, &profession_keys)
     })?;
 
-    let economy = economy::link(economy, &good_keys, &profession_keys)?;
+    let economy = economy::link(economy, &good_keys, &profession_keys, &building_keys)?;
 
     let refs = start::Refs {
         buildings: &building_keys,

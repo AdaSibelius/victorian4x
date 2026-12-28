@@ -4,24 +4,25 @@ use serde::{Deserialize, Serialize};
 
 use super::check::{Entry, Keys};
 use super::error::DefsError;
-use super::schema::{GoodDef, ProfessionDef};
-use crate::{GoodId, IdVec, ProfessionId};
+use super::schema::{BuildingDef, GoodDef, ProfessionDef};
+use crate::{BuildingTypeId, GoodId, IdVec, ProfessionId};
 
 pub(super) const FILE: &str = "economy.ron";
 /// Used by every data directory without its own file.
 pub(super) const STANDARD: &str = include_str!("economy.ron");
 
-pub(super) type RawEconomy = EconomyDef<String, String>;
+pub(super) type RawEconomy = EconomyDef<String, String, String>;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct EconomyDef<G = GoodId, P = ProfessionId> {
+pub struct EconomyDef<G = GoodId, P = ProfessionId, B = BuildingTypeId> {
     pub market: MarketRules,
     pub industry: IndustryRules,
     pub labor: LaborRules,
     pub population: PopulationRules<P>,
     pub state: StateRules,
     pub harvest: HarvestRules<G>,
+    pub freight: FreightRules<B>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -103,20 +104,54 @@ pub struct HarvestRules<G = GoodId> {
     pub crops: Vec<G>,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FreightRules<B = BuildingTypeId> {
+    /// Share of a link's capacity that can be used without a surcharge.
+    pub free_load: f64,
+    /// Surcharge on a full link, as a share of its normal cost. Between `free_load` and full it
+    /// grows evenly.
+    pub full_surcharge: f64,
+    /// Weeks of local demand in stock at which nobody sends a market more, however cheap.
+    pub stock_weeks: f64,
+    /// Tons. Smaller loads are not worth a journey.
+    pub smallest_shipment: f64,
+    /// What every country charges on every import at the start, as a share of its price where
+    /// it was bought.
+    pub starting_tariff: f64,
+    /// Days of work to add one level to a link, whatever its mode.
+    pub link_upgrade_days: u32,
+    /// Building types that load and land ships. Without one, a node has no trade by sea.
+    pub berths: Vec<Berths<B>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Berths<B = BuildingTypeId> {
+    pub building: B,
+    /// Tons per week for each level, loaded and landed together.
+    pub tons_per_level: f64,
+}
+
 impl EconomyDef {
     /// The built-in numbers, for definitions that came without an economy. References to
-    /// goods and professions that do not exist there are left out.
+    /// goods, professions, and buildings that do not exist there are left out.
     pub fn standard(
         goods: &IdVec<GoodId, GoodDef>,
         professions: &IdVec<ProfessionId, ProfessionDef>,
+        buildings: &IdVec<BuildingTypeId, BuildingDef>,
     ) -> Self {
         let valid = "definitions and the built-in economy are valid";
         let goods = Keys::collect("goods.ron", goods).expect(valid);
         let professions = Keys::collect("professions.ron", professions).expect(valid);
+        let buildings = Keys::collect("buildings.ron", buildings).expect(valid);
         let mut raw: RawEconomy = ron::from_str(STANDARD).expect(valid);
         raw.population.owners.retain(|key| professions.has(key));
         raw.harvest.crops.retain(|key| goods.has(key));
-        link(raw, &goods, &professions).expect(valid)
+        raw.freight
+            .berths
+            .retain(|berths| buildings.has(&berths.building));
+        link(raw, &goods, &professions, &buildings).expect(valid)
     }
 }
 
@@ -124,6 +159,7 @@ pub(super) fn link(
     raw: RawEconomy,
     goods: &Keys<GoodId>,
     professions: &Keys<ProfessionId>,
+    buildings: &Keys<BuildingTypeId>,
 ) -> Result<EconomyDef, DefsError> {
     let at = |entry| Entry { file: FILE, entry };
 
@@ -181,5 +217,41 @@ pub(super) fn link(
             spread: raw.harvest.spread,
             crops: harvest.ids("crops", goods, &raw.harvest.crops)?,
         },
+        freight: freight(raw.freight, buildings)?,
+    })
+}
+
+fn freight(
+    raw: FreightRules<String>,
+    buildings: &Keys<BuildingTypeId>,
+) -> Result<FreightRules, DefsError> {
+    let entry = "freight";
+    let at = Entry { file: FILE, entry };
+    at.below_one("free_load", raw.free_load)?;
+    at.not_negative("full_surcharge", raw.full_surcharge)?;
+    at.positive("stock_weeks", raw.stock_weeks)?;
+    at.positive("smallest_shipment", raw.smallest_shipment)?;
+    at.not_negative("starting_tariff", raw.starting_tariff)?;
+    at.positive("link_upgrade_days", raw.link_upgrade_days.into())?;
+    let berths = raw
+        .berths
+        .iter()
+        .map(|berths| {
+            at.positive("berths", berths.tons_per_level)?;
+            Ok(Berths {
+                building: at.id("berths", buildings, &berths.building)?,
+                tons_per_level: berths.tons_per_level,
+            })
+        })
+        .collect::<Result<Vec<_>, DefsError>>()?;
+    at.distinct("berths", berths.iter().map(|berths| berths.building))?;
+    Ok(FreightRules {
+        berths,
+        free_load: raw.free_load,
+        full_surcharge: raw.full_surcharge,
+        stock_weeks: raw.stock_weeks,
+        smallest_shipment: raw.smallest_shipment,
+        starting_tariff: raw.starting_tariff,
+        link_upgrade_days: raw.link_upgrade_days,
     })
 }
