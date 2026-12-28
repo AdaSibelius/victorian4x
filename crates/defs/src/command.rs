@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, CountryId, GoodId, LawId, LinkId, MethodId, NodeId, ProjectId,
-    TechId,
+    BuildingId, BuildingTypeId, CountryId, DesignId, FormationId, GoodId, LawId, LinkId, MethodId,
+    NodeId, Parts, ProjectId, TechId,
 };
 
 /// How fast the simulation thread advances days.
@@ -89,13 +89,14 @@ pub enum WorldCommand {
         link: LinkId,
         priority: LinkPriority,
     },
-    /// Take a project out of its queue. The goods on its site are scrapped.
+    /// Take a project or an order for ships or armies out of its queue. The goods on its site are
+    /// scrapped.
     CancelProject {
         country: CountryId,
         project: ProjectId,
     },
-    /// Move a project to `place` in the queue of its node, counted from 0, or to the end if the
-    /// queue is shorter. It keeps its goods and its progress.
+    /// Move a project or an order for ships or armies to `place` in its queue, counted from 0, or
+    /// to the end if the queue is shorter. It keeps its goods and its progress.
     MoveProject {
         country: CountryId,
         project: ProjectId,
@@ -117,6 +118,23 @@ pub enum WorldCommand {
     ClaimFrontier { country: CountryId, node: NodeId },
     /// Give up a colony under way. Its supplies are lost.
     AbandonColony { country: CountryId, node: NodeId },
+    /// Keep a ship class or army pattern, so that it can be ordered. All its components must be
+    /// unlocked.
+    SaveDesign { country: CountryId, parts: Parts },
+    /// Queue ships or armies of one design at a shipyard or arsenal. The state pays for the
+    /// materials, which the market there must supply. Finished, they form one fleet or army.
+    OrderUnits {
+        country: CountryId,
+        building: BuildingId,
+        design: DesignId,
+        count: u16,
+    },
+    /// Send a fleet to another port of the country, or an army to another of its nodes.
+    MoveFormation {
+        country: CountryId,
+        formation: FormationId,
+        node: NodeId,
+    },
 }
 
 /// What a construction project adds a level to. Saves store the variant's position.

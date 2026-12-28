@@ -4,6 +4,7 @@ mod command;
 mod economy;
 mod envelope;
 mod explain;
+mod forces;
 mod government;
 mod replay;
 mod save;
@@ -18,11 +19,12 @@ use serde::Serialize;
 pub use blake3::Hash;
 pub use command::CommandRejection;
 pub use envelope::FormatError;
+pub use forces::{explain_design, DesignFlaw};
 pub use replay::{CommandLog, ReplayError};
 pub use state::{
-    Buildings, Census, Colony, ColonyMonth, Countries, Depot, Duty, Goods, Ledger, Leg, Links,
-    LoggedCommand, Market, Mood, Nodes, Parcel, Pops, Project, Research, Run, Savings, Shipment,
-    Source, Standing, State, Traffic,
+    Buildings, Census, Colony, ColonyMonth, Countries, Depot, Designs, Duty, Forces, Formations,
+    Goods, Ledger, Leg, Links, LoggedCommand, Market, Mood, Nodes, Parcel, Pops, Project, Research,
+    Run, Savings, Shipment, Source, Standing, State, SupplyDay, Traffic, UnitOrder, Voyage,
 };
 
 /// The definitions of a campaign and its current state. Only [`World::submit`] and

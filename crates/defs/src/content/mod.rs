@@ -5,6 +5,7 @@ mod definitions;
 mod economy;
 mod error;
 mod governance;
+mod military;
 mod scenario;
 mod schema;
 mod start;
@@ -27,6 +28,7 @@ pub use governance::{
     PerThousand, PoliticsRules, ResearchRules, ResearchShares, School, Stance, TariffInterest,
     TechBonus,
 };
+pub use military::{ArmyRules, MilitaryDef, ShipRules, SupplyRules, Yard};
 pub use scenario::{Control, CountryDef, LinkDef, NodeDef, Scenario, StartBuilding, StartPop};
 pub use schema::{
     Amount, BuildingDef, ComponentDef, ComponentKind, GoodDef, InterestGroupDef, LinkModeDef,
@@ -43,6 +45,7 @@ use definitions::{
 };
 use economy::RawEconomy;
 use governance::RawGovernance;
+use military::RawMilitary;
 use scenario::RawScenario;
 
 /// Every definition, with IDs numbered in file order. All references are valid when it comes
@@ -60,6 +63,7 @@ pub struct Defs {
     pub scenario: Scenario,
     pub economy: EconomyDef,
     pub governance: GovernanceDef,
+    pub military: MilitaryDef,
 }
 
 impl Defs {
@@ -71,6 +75,7 @@ impl Defs {
         Self {
             economy: EconomyDef::standard(&goods, &professions, &buildings),
             governance: GovernanceDef::standard(&goods, &professions, &methods, &techs, &groups),
+            military: MilitaryDef::standard(&goods, &buildings),
             goods,
             buildings,
             methods,
@@ -114,6 +119,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let scenario: RawScenario = read(dir, SCENARIO)?;
     let economy: RawEconomy = read_or(dir, economy::FILE, economy::STANDARD)?;
     let governance: RawGovernance = read_or(dir, governance::FILE, governance::STANDARD)?;
+    let military: RawMilitary = read_or(dir, military::FILE, military::STANDARD)?;
 
     let good_keys = Keys::collect(GOODS, &goods)?;
     let building_keys = Keys::collect(BUILDINGS, &buildings)?;
@@ -157,6 +163,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         groups: &group_keys,
     };
     let governance = governance::link(governance, &refs)?;
+    let military = military::link(military, &good_keys, &building_keys)?;
 
     let refs = start::Refs {
         buildings: &building_keys,
@@ -180,6 +187,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         scenario,
         economy,
         governance,
+        military,
     })
 }
 

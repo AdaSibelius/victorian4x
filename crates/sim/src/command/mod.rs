@@ -1,17 +1,18 @@
-//! What each world command requires and does.
+//! What each world command requires.
 
+mod apply;
+mod forces;
 mod government;
 mod rejection;
 
 use defs::{
-    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, ResearchShares, TechId,
-    Work, WorldCommand,
+    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, TechId, WorldCommand,
 };
 
-use crate::economy;
-use crate::government::{enact, tariff_limits, tax_limits};
+use crate::government::{tariff_limits, tax_limits};
 use crate::state::State;
 
+pub(crate) use apply::apply;
 pub use rejection::CommandRejection;
 
 /// Commands are checked when submitted and applied by the next tick, before anything else in it.
@@ -114,6 +115,18 @@ pub(crate) fn check(
         WorldCommand::AbandonColony { country, node } => {
             government::abandon(state, defs, country, node)
         }
+        WorldCommand::SaveDesign { country, parts } => forces::design(state, defs, country, &parts),
+        WorldCommand::OrderUnits {
+            country,
+            building,
+            design,
+            count,
+        } => forces::order(state, defs, country, building, design, count),
+        WorldCommand::MoveFormation {
+            country,
+            formation,
+            node,
+        } => forces::movement(state, defs, country, formation, node),
     }
 }
 
@@ -127,8 +140,10 @@ fn queued(
     country: CountryId,
     project: ProjectId,
 ) -> Result<(), CommandRejection> {
-    let found = state.find_project(project);
-    let (node, _) = found.ok_or(CommandRejection::UnknownProject)?;
+    let site = state.find_project(project).map(|(node, _)| node);
+    let yard = state.find_unit_order(project).map(|(yard, _)| yard);
+    let node = site.or_else(|| yard.map(|yard| state.buildings.node[yard]));
+    let node = node.ok_or(CommandRejection::UnknownProject)?;
     controls(state, defs, country, node)
 }
 
@@ -197,79 +212,5 @@ fn method_to_build(
         Some(method) => Ok(*method),
         None => Err(unlocked(state, defs, country, methods[0])
             .expect_err("a method that cannot be used has a reason")),
-    }
-}
-
-/// `command` has passed [`check`].
-pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
-    match command {
-        WorldCommand::SetResearch { country, tech } => {
-            let branch = defs.techs[tech].branch;
-            state.countries.research[country].active[branch as usize] = Some(tech);
-        }
-        WorldCommand::Build {
-            country,
-            node,
-            building,
-        } => {
-            let method = method_to_build(state, defs, country, node, building)
-                .expect("I2: a checked command stays valid until the next tick");
-            let work = Work::Building {
-                building_type: building,
-                method,
-            };
-            economy::queue_construction(state, defs, node, work);
-        }
-        WorldCommand::SetMethod {
-            building, method, ..
-        } => {
-            let current = state.buildings.method[building];
-            state.buildings.pending[building] = (method != current).then_some(method);
-        }
-        WorldCommand::SetTariff {
-            country,
-            partner,
-            good,
-            permille,
-        } => {
-            // A law enacted earlier on the same day may forbid the rate.
-            let limits = tariff_limits(defs, state.countries.laws[country]);
-            state.countries.tariffs[country][partner][good] = limits.nearest(share(permille));
-        }
-        WorldCommand::UpgradeLink { node, link, .. } => {
-            economy::queue_construction(state, defs, node, Work::Link(link));
-        }
-        WorldCommand::SetLinkPriority { link, priority, .. } => {
-            state.links.priority[link] = priority;
-        }
-        // An earlier command of the same day may have cancelled the project. Then nothing is left
-        // to do.
-        WorldCommand::CancelProject { project, .. } => economy::cancel_project(state, project),
-        WorldCommand::MoveProject { project, place, .. } => {
-            economy::move_project(state, project, place);
-        }
-        WorldCommand::SetIncomeTax { country, permille } => {
-            let limits = tax_limits(defs, state.countries.laws[country]);
-            state.countries.income_tax[country] = limits.nearest(share(permille));
-        }
-        WorldCommand::EnactLaw { country, law } => enact(state, defs, country, law),
-        WorldCommand::SetResearchShares {
-            country,
-            industry,
-            society,
-            military,
-        } => {
-            state.countries.research[country].shares = ResearchShares {
-                industry: share(industry),
-                society: share(society),
-                military: share(military),
-            };
-        }
-        WorldCommand::ClaimFrontier { country, node } => {
-            crate::government::claim(state, defs, country, node);
-        }
-        WorldCommand::AbandonColony { country, node } => {
-            crate::government::abandon(state, country, node);
-        }
     }
 }

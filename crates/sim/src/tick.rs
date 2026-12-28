@@ -5,7 +5,7 @@ use std::sync::Arc;
 use defs::{Date, Defs, Interrupt, LogEntry};
 
 use crate::state::State;
-use crate::{command, economy, government};
+use crate::{command, economy, forces, government};
 
 /// A step of the tick. Systems run in the stage of their cadence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,7 +47,10 @@ pub(crate) fn tick_day(state: &mut State, defs: &Defs) -> Option<Interrupt> {
     for stage in Stage::due(state.date, state.days_elapsed) {
         match stage {
             Stage::Commands => apply_commands(state, defs),
-            Stage::Daily => economy::daily(state, defs),
+            Stage::Daily => {
+                economy::daily(state, defs);
+                forces::daily(state, defs);
+            }
             Stage::Weekly => {
                 economy::weekly(state, defs);
                 government::weekly(state, defs);

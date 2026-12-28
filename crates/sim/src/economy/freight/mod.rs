@@ -26,7 +26,7 @@ pub(crate) use flows::{
 };
 pub(crate) use links::{
     connects, explain_congestion_surcharge, explain_link_capacity, explain_link_cost,
-    explain_transit_days, transit_days,
+    explain_transit_days, is_port, joined, transit_days,
 };
 
 /// Links are filled to these shares of the capacity above `free_load`, one after the other.

@@ -5,7 +5,7 @@ use defs::{
     ProjectId, Term, Work,
 };
 
-use super::{is_public, running_cost};
+use super::{is_public, materials, running_cost};
 use crate::explain::Sum;
 use crate::state::{no_goods, Goods, Project, Source, State};
 
@@ -52,15 +52,7 @@ pub(crate) fn explain_materials(
     project: &Project,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    let needed = needed(defs, project);
-    let cost = |good: GoodId| needed[good] * defs.goods[good].base_price;
-    let total: f64 = needed.ids().map(cost).sum();
-    let mut sum = Sum::new(out);
-    for good in needed.ids().filter(|good| needed[*good] > 0.0) {
-        let share = (project.delivered[good] / needed[good]).min(1.0);
-        sum.add(Cause::Good(good), share * cost(good) / total);
-    }
-    sum.total()
+    materials::explain_delivered(defs, &needed(defs, project), &project.delivered, out)
 }
 
 /// The materials of one level and, for a building, the equipment for its method.
@@ -93,12 +85,7 @@ fn days(defs: &Defs, work: Work) -> u32 {
 }
 
 pub(super) fn missing(defs: &Defs, project: &Project) -> Vec<(GoodId, f64)> {
-    let needed = needed(defs, project);
-    needed
-        .ids()
-        .map(|good| (good, needed[good] - project.delivered[good]))
-        .filter(|(_, amount)| *amount > 0.0)
-        .collect()
+    materials::missing(&needed(defs, project), &project.delivered)
 }
 
 /// One day of work on the first project of every queue. A day uses up its part of every
@@ -112,12 +99,7 @@ pub(super) fn work(state: &mut State, defs: &Defs) {
             continue;
         };
         let days = days(defs, project.work);
-        let needed = needed(defs, project);
-        let supplied = needed
-            .ids()
-            .filter(|good| needed[*good] > 0.0)
-            .map(|good| project.delivered[good] / needed[good])
-            .fold(1.0, f64::min);
+        let supplied = materials::supplied(&needed(defs, project), &project.delivered);
         // The margin forgives rounding in deliveries.
         if f64::from(project.days_worked + 1) > supplied * f64::from(days) + 1e-6 {
             continue;

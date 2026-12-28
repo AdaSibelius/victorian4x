@@ -56,11 +56,16 @@ pub(crate) fn explain_output(
     if defs.economy.harvest.crops.contains(&good) {
         sum.scale(Cause::Harvest, run.harvest);
     }
+    scale_by_run(&mut sum, defs, run);
+    sum.total()
+}
+
+/// From what the levels of a building would do to what they did.
+pub(crate) fn scale_by_run(sum: &mut Sum, defs: &Defs, run: &Run) {
     sum.scale(Cause::Throughput, throughput(defs, run.level));
     sum.scale(Cause::Staffing, run.staffing);
     sum.scale(Cause::InputFill, run.input_fill);
     sum.scale(Cause::EquipmentCondition, run.equipment_factor);
-    sum.total()
 }
 
 /// Larger buildings get more out of each level.

@@ -266,3 +266,36 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#8`)
 - **Decision:** Version 5 adds laws, research by branch, interest group standing, and colonies to the state, and governance to the embedded definitions. Saves of versions 1 to 4 load with the built-in governance, less what refers to goods, groups, or techs that they lack; with the starting laws; and with the tech they were researching in its branch. They keep their rates.
 - **Consequences:** `save_v5.bin` joins the fixtures that must never be regenerated.
+
+## ADR-033: Military Rules Are Data, and Designs Are Lists of Parts
+- **Status:** Accepted (`#10`)
+- **Context:** Section 4 of the brief asks for hulls, drives, bunkers, armor, and guns whose tonnage, speed, and range follow from physics, but gives no formulas.
+- **Decision:**
+  1. Yards, hull weight, the Admiralty coefficient, endurance, supplies, and readiness live in `military.ron`. As with `economy.ron` (ADR-017), `crates/defs` has a built-in one until `data/` brings its own.
+  2. A design is up to eight different components with counts. A ship has exactly one hull, an engine or sails, a bunker if an engine burns coal, and no more load than the hull carries. An army has infantry and artillery. Every other list is refused with a `DesignFlaw`, and components without their tech with `MissingTech`.
+  3. `displacement = load + hull_weight * capacity`; `knots = (coefficient * horsepower)^(1/3) * displacement^(-2/9)`, the Admiralty formula; `range = km a day * min(endurance, days of coal)`. Everything else is a sum over the components, so each contributes a term of its own.
+  4. `explain_design` needs no saved design, so that a designer screen can show numbers while the player edits.
+- **Consequences:** Designs cannot be renamed, changed, or deleted; the UI can number them. Weather, wear at sea, and coal used by slower cruising are not modelled.
+
+## ADR-034: Shipyards and Arsenals
+- **Status:** Accepted (`#10`)
+- **Decision:**
+  1. Each yard has its own queue, next to the civil one of its node. Orders take their IDs from the same numbers as projects, so `CancelProject` and `MoveProject` work on both.
+  2. The state buys the materials of the first order at the yard's own market, in the class of construction (ADR-006) and paid as `ConstructionMaterials`. What the place does not make has to come by freight.
+  3. Work is measured in tons of displacement or in soldiers, and never gets ahead of the scarcest material. A yard without a product works at the pace of its last week: its staff, inputs, and equipment. One that also sells something, like an arsenal, has hands to spare for the state, so only its size and equipment count; otherwise a yard that cannot sell its product would never finish an order.
+  4. One finished order becomes one fleet or army at the yard's node, with empty stores.
+- **Consequences:** A yard that needs a good which local industry uses up first waits, as London does for sailcloth. Soldiers are not taken from the population yet; `#12` needs that for losses. Formations cannot be split, merged, or disbanded.
+
+## ADR-035: Supply, Readiness, and Coaling
+- **Status:** Accepted (`#10`)
+- **Decision:**
+  1. Fleets and armies at a node of their own country fill their stores at its weekly market, right after the basic needs of pops and before industry (ADR-006, priority 2). The treasury pays as `PublicPurchases`, with one term for each formation.
+  2. They use up supplies every day: coal at full steam under way and a small share of it in port, arms and grain by displacement or number of soldiers.
+  3. `readiness += speed * (supply - readiness)` each day, where supply is the share of the day's needs that was there, weighted by cost at base prices. The whole day is stored, so the breakdown is exact.
+  4. A coaling port is any port of the own country. A fleet can go wherever a chain of sea lanes no longer than the range of the coal *on board* leads, to a port of its own country. Armies move at the pace of freight and only over links between nodes of their own country.
+- **Consequences:** Cutting links starves whoever lies behind them without a rule of its own. Foreign ports and enemy territory wait for treaties and fronts (`#12`).
+
+## ADR-036: Save Version 6
+- **Status:** Accepted (`#10`)
+- **Decision:** Version 6 adds designs, unit orders, fleets, and armies to the state, and military rules to the embedded definitions. Saves of versions 1 to 5 load without any forces and with the built-in rules, less what refers to goods or buildings that they lack.
+- **Consequences:** `save_v6.bin` joins the fixtures that must never be regenerated. `crates/app` names every `Cause` exhaustively, so the operator allowed `#10` to add the names of its nine new terms in `crates/app/src/facts/causes.rs`, outside its crate lock.

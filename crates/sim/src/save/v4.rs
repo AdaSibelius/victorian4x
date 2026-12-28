@@ -14,9 +14,10 @@ use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
+use super::v5::DefsV5;
 use crate::state::{
-    Buildings, Countries, Depot, Goods, Ledger, Links, LoggedCommand, Market, Nodes, Pops, Project,
-    Shipment, State, Traffic,
+    Buildings, Countries, Depot, Forces, Goods, Ledger, Links, LoggedCommand, Market, Nodes, Pops,
+    Project, Shipment, State, Traffic,
 };
 use crate::World;
 
@@ -114,6 +115,7 @@ impl ContentsV4 {
             shipments: old.shipments,
             buildings: old.buildings,
             pops: old.pops,
+            forces: Forces::default(),
         };
         revive(defs, state)
     }
@@ -122,7 +124,7 @@ impl ContentsV4 {
 impl DefsV4 {
     /// The campaign goes on under the built-in governance.
     pub(super) fn migrate(self) -> Defs {
-        Defs {
+        let defs = DefsV5 {
             governance: GovernanceDef::standard(
                 &self.goods,
                 &self.professions,
@@ -140,6 +142,7 @@ impl DefsV4 {
             interest_groups: self.interest_groups,
             scenario: self.scenario,
             economy: self.economy,
-        }
+        };
+        defs.migrate()
     }
 }

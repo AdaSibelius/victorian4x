@@ -3,9 +3,9 @@
 use defs::{BuildingId, Defs, NodeId, PopId, Posting};
 
 use super::labor::{funding, Payroll};
-use super::market::spend;
 use super::orders::weekly_cost;
 use super::roster::Roster;
+use super::settlement::spend;
 use super::{equipment, is_public};
 use crate::state::{Savings, Source, State};
 

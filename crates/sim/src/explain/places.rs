@@ -3,8 +3,8 @@
 use defs::{BuildingId, GoodId, LinkId, NodeId, ProjectId, Term};
 
 use super::as_set;
-use crate::state::Project;
-use crate::{economy, World};
+use crate::state::{Project, UnitOrder};
+use crate::{economy, forces, World};
 
 impl World {
     /// Units of `good` a building made in its last weekly production.
@@ -39,16 +39,22 @@ impl World {
         economy::explain_condition(&self.state, &self.defs, building, out)
     }
 
-    /// Share of the days of work on a project that are done. 0 for a project that is over.
+    /// Share of the work on a project or an order for units that is done. 0 for one that is over.
     pub fn explain_progress(&self, project: ProjectId, out: Option<&mut Vec<Term>>) -> f64 {
+        if let Some(order) = self.unit_order(project) {
+            return forces::explain_progress(&self.state, &self.defs, order, out);
+        }
         self.project(project).map_or(0.0, |project| {
             economy::explain_progress(&self.defs, project, out)
         })
     }
 
-    /// Share of the goods a project needs that are on site, by their cost at base prices. 0 for a
-    /// project that is over.
+    /// Share of the goods a project or an order for units needs that are on site, by their cost at
+    /// base prices. 0 for one that is over.
     pub fn explain_materials(&self, project: ProjectId, out: Option<&mut Vec<Term>>) -> f64 {
+        if let Some(order) = self.unit_order(project) {
+            return forces::explain_materials(&self.state, &self.defs, order, out);
+        }
         self.project(project).map_or(0.0, |project| {
             economy::explain_materials(&self.defs, project, out)
         })
@@ -132,5 +138,10 @@ impl World {
     fn project(&self, project: ProjectId) -> Option<&Project> {
         let (node, at) = self.state.find_project(project)?;
         Some(&self.state.nodes.projects[node][at])
+    }
+
+    fn unit_order(&self, order: ProjectId) -> Option<&UnitOrder> {
+        let (yard, at) = self.state.find_unit_order(order)?;
+        Some(&self.state.forces.yards[&yard][at])
     }
 }

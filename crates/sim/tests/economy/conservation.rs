@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use defs::{Defs, MethodDef};
-use sim::{Goods, State, World};
+use defs::{BuildingId, Defs, DesignId, DesignStat, MethodDef, Part, Parts, WorldCommand};
+use sim::{explain_design, Goods, State, World};
 
 use crate::common::{run, BRITAIN};
 use crate::setup::{one_market_defs, scenario_defs};
@@ -18,13 +18,17 @@ fn listed(amounts: &[defs::Amount]) -> impl Iterator<Item = (defs::GoodId, f64)>
     amounts.iter().map(|item| (item.good, item.amount))
 }
 
-/// Every unit in stores, machines, and building sites, in depots, and on its way.
+/// Every unit in stores, machines, building sites, and yards, in depots, with fleets and armies,
+/// and on its way.
 fn stocks(state: &State, defs: &Defs) -> Goods {
     let mut total: Goods = defs.goods.iter().map(|_| 0.0).collect();
     let b = &state.buildings;
     let sites = state.nodes.projects.iter().flatten().map(|p| &p.delivered);
     let stores = [&b.inputs, &b.outputs, &b.equipment, &b.buffer];
-    for store in stores.into_iter().flat_map(|s| s.iter()).chain(sites) {
+    let yards = state.forces.yards.values().flatten().map(|o| &o.delivered);
+    let forces = state.forces.formations.stores.iter().chain(yards);
+    let stores = stores.into_iter().flat_map(|s| s.iter());
+    for store in stores.chain(sites).chain(forces) {
         add(&mut total, store.ids().map(|good| (good, store[good])), 1.0);
     }
     for ((good, _), amount) in state.nodes.depot.iter().flatten() {
@@ -62,6 +66,19 @@ fn expected(before: &World, after: &World) -> Goods {
             add(&mut total, listed(&def.construction_cost), -1.0);
         }
     }
+    let formations = &new.forces.formations;
+    for id in formations.node.ids() {
+        if let Some(day) = &formations.last_day[id] {
+            add(&mut total, defs.goods.ids().map(|g| (g, day.used[g])), -1.0);
+        }
+        if old.forces.formations.node.get(id).is_none() {
+            // The materials became ships and arms.
+            let parts = &new.forces.designs.parts[formations.design[id]];
+            let count = f64::from(formations.count[id]);
+            let cost = |good| explain_design(defs, parts, DesignStat::Cost(good), None);
+            add(&mut total, defs.goods.ids().map(|g| (g, cost(g))), -count);
+        }
+    }
     for link in new.links.level.ids() {
         if new.links.level[link] > old.links.level[link] {
             let mode = &defs.link_modes[defs.scenario.links[link].mode];
@@ -83,14 +100,48 @@ fn expected(before: &World, after: &World) -> Goods {
     total
 }
 
-/// Run a year with an expansion and link upgrades under way, checking every weekly tick that
+/// Order a frigate at every British shipyard, and an army at every arsenal.
+fn arm(world: &mut World) {
+    let defs = world.defs().clone();
+    let part = |key: &str, count| {
+        let mut components = defs.components.ids();
+        let component = components.find(|c| defs.components[*c].key == key);
+        let component = component.expect("the component is in components.ron");
+        Part { component, count }
+    };
+    let country = BRITAIN;
+    let frigate = [part("wooden_frigate_hull", 1), part("full_sail_rig", 1)];
+    let army = [part("line_infantry", 2), part("field_battery", 1)];
+    for parts in [frigate, army] {
+        let parts = Parts::new(&parts).expect("they are few");
+        let save = WorldCommand::SaveDesign { country, parts };
+        world.submit(save).expect("Britain can make these");
+    }
+    run(world, 1);
+    let yards: Vec<BuildingId> = world.state().buildings.node.ids().collect();
+    let mut accepted = 0;
+    for building in yards {
+        for design in [DesignId(0), DesignId(1)] {
+            let order = WorldCommand::OrderUnits {
+                country,
+                building,
+                design,
+                count: 1,
+            };
+            accepted += u32::from(world.submit(order).is_ok());
+        }
+    }
+    assert!(accepted >= 2, "Britain has a shipyard and an arsenal");
+}
+
+/// Run a year with orders for units, an expansion, and link upgrades under way, checking every weekly tick that
 /// does not share its day with the monthly wear. Returns the number of ticks checked and how many
 /// of them left goods on their way.
 fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
     let mut world = World::new(defs.clone(), seed);
     let site = &defs.scenario.buildings[0];
     world
-        .submit(defs::WorldCommand::Build {
+        .submit(WorldCommand::Build {
             country: BRITAIN,
             node: site.node,
             building: site.building,
@@ -99,7 +150,7 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
     let mut upgrades = 0;
     for link in defs.scenario.links.ids() {
         let (country, node) = (BRITAIN, defs.scenario.links[link].from);
-        let upgrade = defs::WorldCommand::UpgradeLink {
+        let upgrade = WorldCommand::UpgradeLink {
             country,
             node,
             link,
@@ -108,7 +159,8 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
     }
     assert!(upgrades > 0, "Britain can upgrade a link");
     let (mut checked, mut trading) = (0, 0);
-    for day in 1..=365 {
+    arm(&mut world);
+    for day in 2..=365 {
         if day % 7 != 0 {
             world.tick_day();
             continue;
@@ -130,6 +182,8 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
         trading += u32::from(world.state().in_transit().count() > 0);
         checked += 1;
     }
+    let formations = world.state().forces.formations.node.len();
+    assert!(formations > 0, "seed {seed}: nothing was built");
     (checked, trading)
 }
 
@@ -159,6 +213,7 @@ fn money_changes_hands_but_is_never_made_or_lost() {
         for seed in 0..20 {
             let mut world = World::new(defs.clone(), seed);
             let start = money(world.state());
+            arm(&mut world);
             // Past New Year, so the harvests differ between seeds.
             run(&mut world, 420);
             let change = money(world.state()) - start;

@@ -1,14 +1,15 @@
-//! Weekly clearing of one node's market: prices, rationing, and payment at the new prices.
+//! Weekly clearing of one node's market: prices and rationing.
 
 use std::collections::BTreeMap;
 
-use defs::{BuildingId, Cause, Defs, GoodId, NodeId, Posting, Term};
+use defs::{BuildingId, Cause, Defs, GoodId, NodeId, Term};
 
 use super::labor::Payroll;
-use super::orders::{self, Order, Payer, Priority, Purpose};
+use super::orders::{self, Order, Priority};
 use super::roster::Roster;
+use super::settlement::{deliver, pay, pay_producers};
 use crate::explain::Sum;
-use crate::state::{no_goods, Goods, Market, Source, State};
+use crate::state::{no_goods, Goods, Market, State};
 
 pub(super) fn clear(
     state: &mut State,
@@ -147,92 +148,15 @@ fn shares_served(
     })
 }
 
-/// Orders never exceed the purse, except by a rounding trace. That is dropped, because a
-/// purse below zero would turn shares of it negative.
-pub(super) fn spend(purse: &mut f64, pounds: f64) {
-    *purse = (*purse - pounds).max(0.0);
-}
-
-fn pay(state: &mut State, node: NodeId, order: &Order) {
-    let pounds = order.amount * state.nodes.market[node].price[order.good];
-    match order.payer {
-        Payer::Pop(pop) => {
-            spend(&mut state.pops.wealth[pop], pounds);
-            let savings = &mut state.pops.savings[pop];
-            match order.priority() {
-                Priority::Luxuries => savings.luxuries -= pounds,
-                _ => savings.basic_needs -= pounds,
-            }
-        }
-        Payer::Building(building) => spend(&mut state.buildings.cash[building], pounds),
-        Payer::State(country) => {
-            let (posting, source) = match order.purpose {
-                Purpose::Input(building)
-                | Purpose::Spare(building)
-                | Purpose::Upgrade(building) => {
-                    (Posting::PublicPurchases, Source::Building(building))
-                }
-                _ => (Posting::ConstructionMaterials, Source::Node(node)),
-            };
-            state.countries.post(country, posting, source, -pounds);
-        }
-    }
-}
-
-fn deliver(state: &mut State, defs: &Defs, node: NodeId, order: &Order) {
-    let Order { good, amount, .. } = *order;
-    match order.purpose {
-        Purpose::BasicNeed { pop, need } => {
-            let def = &defs.professions[state.pops.profession[pop]];
-            let full = def.basic_needs[need].amount * state.pops.size[pop] / 1000.0;
-            state.pops.basic[pop][need] = amount / full;
-        }
-        Purpose::LuxuryNeed { pop, need } => {
-            let def = &defs.professions[state.pops.profession[pop]];
-            let basket = def.luxury_needs[need].amount * state.pops.size[pop] / 1000.0;
-            state.pops.luxury[pop][need] = amount / basket;
-        }
-        Purpose::Input(building) => state.buildings.inputs[building][good] += amount,
-        Purpose::Spare(building) => state.buildings.equipment[building][good] += amount,
-        Purpose::Upgrade(building) => state.buildings.buffer[building][good] += amount,
-        Purpose::Colony => {
-            if let Some(colony) = &mut state.nodes.colony[node] {
-                colony.delivered[good] += amount;
-            }
-        }
-        // Only the first project of a queue orders anything.
-        Purpose::Project => state.nodes.projects[node][0].delivered[good] += amount,
-    }
-}
-
-/// Everyone with goods for sale here, local or not, sells the same share of them.
-fn pay_producers(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) {
-    let (market, depot) = (&state.nodes.market[node], &mut state.nodes.depot[node]);
-    for good in defs.goods.ids().filter(|good| market.sold[*good] > 0.0) {
-        let share = (market.sold[good] / market.supply[good]).min(1.0);
-        for building in &roster.buildings[node] {
-            let store = &mut state.buildings.outputs[*building][good];
-            let sold = *store * share;
-            *store -= sold;
-            state.buildings.cash[*building] += sold * market.price[good];
-        }
-        for ((_, owner), stored) in depot.iter_mut().filter(|((g, _), _)| *g == good) {
-            let sold = *stored * share;
-            *stored -= sold;
-            state.buildings.cash[*owner] += sold * market.price[good];
-        }
-    }
-    depot.retain(|_, stored| *stored > 0.0);
-}
-
 #[cfg(test)]
 mod tests {
-    use defs::PopId;
+    use defs::{FormationId, PopId};
 
+    use super::super::orders::{Payer, Purpose};
     use super::*;
 
     #[test]
-    fn scarce_goods_go_to_needs_then_inputs_then_building_then_luxuries() {
+    fn scarce_goods_go_to_needs_then_forces_then_inputs_then_building_then_luxuries() {
         let (pop, building) = (PopId(0), BuildingId(0));
         // Listed backwards, since the place in the list must not matter.
         let wanted = [
@@ -240,7 +164,9 @@ mod tests {
             (Purpose::Upgrade(building), 5.0),
             (Purpose::Spare(building), 5.0),
             (Purpose::Project, 20.0),
+            (Purpose::Units(building), 10.0),
             (Purpose::Input(building), 50.0),
+            (Purpose::Supplies(FormationId(0)), 30.0),
             (Purpose::BasicNeed { pop, need: 0 }, 40.0),
         ];
         let filled = |supply: f64| {
@@ -254,10 +180,11 @@ mod tests {
             orders.map(|order| order.amount)
         };
         // Each supply runs out in the middle of another class.
-        assert_eq!(filled(20.0), [0.0, 0.0, 0.0, 0.0, 0.0, 20.0]);
-        assert_eq!(filled(65.0), [0.0, 0.0, 0.0, 0.0, 25.0, 40.0]);
-        assert_eq!(filled(105.0), [0.0, 2.5, 2.5, 10.0, 50.0, 40.0]);
-        assert_eq!(filled(125.0), [5.0, 5.0, 5.0, 20.0, 50.0, 40.0]);
+        assert_eq!(filled(20.0), [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 20.0]);
+        assert_eq!(filled(55.0), [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 15.0, 40.0]);
+        assert_eq!(filled(95.0), [0.0, 0.0, 0.0, 0.0, 0.0, 25.0, 30.0, 40.0]);
+        assert_eq!(filled(140.0), [0.0, 2.5, 2.5, 10.0, 5.0, 50.0, 30.0, 40.0]);
+        assert_eq!(filled(165.0), [5.0, 5.0, 5.0, 20.0, 10.0, 50.0, 30.0, 40.0]);
     }
 
     #[test]
@@ -266,15 +193,6 @@ mod tests {
         for (rank, class) in Priority::ORDER.into_iter().enumerate() {
             assert_eq!(class as usize, rank);
         }
-    }
-
-    #[test]
-    fn military_supply_ranks_between_basic_needs_and_inputs() {
-        // Nothing orders it yet, so only the ranking can be checked: 100 units for
-        // 40 + 30 + 40 + 20 + 10 leave the third class 30 of its 40.
-        let served = shares_served(100.0, [40.0, 30.0, 40.0, 20.0, 10.0]);
-        assert_eq!(served, [1.0, 1.0, 0.75, 0.0, 0.0]);
-        assert_eq!(Priority::ORDER[1], Priority::Military);
     }
 
     #[test]

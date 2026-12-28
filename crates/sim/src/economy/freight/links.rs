@@ -122,6 +122,21 @@ fn has_ports(defs: &Defs, state: &State, roster: &Roster, link: LinkId) -> bool 
     !defs.link_modes[def.mode].sea || (port(def.from) && port(def.to))
 }
 
+/// Whether ships can call at a node.
+pub(crate) fn is_port(defs: &Defs, state: &State, node: NodeId) -> bool {
+    berth_capacity(defs, state, &Roster::new(state), node) > 0.0
+}
+
+/// Links that can be used now, and whether they are sea lanes.
+pub(crate) fn joined(defs: &Defs, state: &State) -> Vec<(LinkId, bool)> {
+    let roster = Roster::new(state);
+    let links = state.links.level.ids();
+    links
+        .filter(|link| has_ports(defs, state, &roster, *link))
+        .map(|link| (link, defs.link_modes[defs.scenario.links[link].mode].sea))
+        .collect()
+}
+
 /// Whether goods can go straight from a node that `country` owns to `node`.
 pub(crate) fn connects(defs: &Defs, state: &State, country: CountryId, node: NodeId) -> bool {
     let roster = Roster::new(state);
