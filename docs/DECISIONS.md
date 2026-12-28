@@ -66,3 +66,26 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Context:** The Phase 0 task prompt referenced `iron_ledger_design_brief_v2.md` and root-level governance docs, whereas the initialized repository contains the evolved v3 brief at `docs/DESIGN_BRIEF.md` and enforces doc paths/budgets under `docs/` via `scripts/gate.json` and `scripts/verify.py`.
 - **Decision:** Treat `docs/DESIGN_BRIEF.md` (v3) as the single source of truth superseding `iron_ledger_design_brief_v2.md`. Maintain a single set of governance docs aligned with `scripts/gate.json`: root `AGENTS.md` and `CLAUDE.md` (combined `<= 200` lines), `ARCHITECTURE.md` (`<= 150` lines), `docs/STATE.md` (`<= 60` lines), `docs/ROADMAP.md`, `docs/DECISIONS.md`, and `docs/DESIGN_INTENT.md`. Enforce strict per-issue crate locks, mandatory full gate (`fmt`, `clippy -D warnings`, `test`, `build`), and the 4-item Next-Step Handoff Block (`AGENTS.md` section 11).
 - **Consequences:** Zero duplicate/drifting governance files, full compatibility with `scripts/verify.py` and `stop_verify.py`, and unambiguous multi-agent handoffs.
+
+## ADR-011: `egui` 0.33 Family Pins (`egui_plot` Numbered One Minor Ahead)
+- **Status:** Accepted (`#1`); clarifies the "exact same minor release" wording of ADR-001
+- **Context:** `egui_plot` left the egui repository, and since 0.32 its version runs one minor ahead of the egui it is built on. `puffin_egui` lags behind egui: its newest release (0.30) needs egui 0.33. The last release where all four crates carry the same number and `puffin_egui` also fits is egui 0.28 (mid-2024).
+- **Decision:** Read "same minor" as "one egui version in the build". Pin `eframe`, `egui`, `egui-wgpu`, and `egui_extras` to `=0.33.3`, `egui_plot` to `=0.34.1` (built on egui 0.33), `puffin` to `=0.20.0`, and `puffin_egui` to `=0.30.0`. `egui-wgpu` is a direct dependency because its default features select the Metal backend; eframe's `wgpu` feature selects none and the app then fails at launch.
+- **Consequences:** `cargo tree -d` must never list `egui` twice. Moving past egui 0.33 waits for a matching `puffin_egui`, or for dropping it. Identical version numbers would mean egui 0.28, whose wgpu cannot report when a frame's GPU work completed (needed by ADR-013).
+
+## ADR-012: Pacing Belongs to the Runner, Not the Simulation
+- **Status:** Accepted (`#1`)
+- **Context:** The brief names speeds 1–5 and run-to-interrupt but gives no rates and no list of interrupts.
+- **Decision:**
+  1. `SetSpeed`, `TogglePause`, and `StepDay` choose *when* a day is ticked, never what it does. `crates/runner` consumes them; `sim::World` does not know its speed. They stay out of the command-log replay, which only needs commands that change the world.
+  2. Speeds 1–5 run at 1, 3, 10, 30, and 240 days per second. Run-to-interrupt is unpaced. A stall is dropped rather than replayed as a burst.
+  3. An interrupt ends only run-to-interrupt; numbered speeds keep going and the event is logged. The one interrupt so far is New Year.
+  4. `Space` resumes the last numbered speed, never run-to-interrupt.
+  5. At speed 5 and run-to-interrupt, a snapshot is published only after the UI has read the previous one. That is what bounds publishing to once per UI frame at any refresh rate.
+- **Consequences:** Replays do not depend on wall-clock speed. An unread snapshot must always have an `on_publish` wake-up behind it, or a fast run would wait for a UI that sleeps.
+
+## ADR-013: Frame Work Time Measurement (`F12`)
+- **Status:** Accepted (`#1`)
+- **Context:** The `<= 8.3 ms` target excludes vsync. eframe owns the render pass, and Apple GPUs cannot write timestamps inside a pass.
+- **Decision:** CPU time is eframe's `cpu_usage` (update plus render, without vsync waits). GPU time runs from the end of pass encoding until the GPU reports the frame complete, polled every 0.1 ms on a separate thread. Both show a nearest-rank p95 over the last 240 frames, and each must meet the target. Measurement runs only while the overlay is open, which also forces continuous repainting.
+- **Consequences:** GPU readings include submit overhead and so err on the slow side. Judge the target only on `--release` builds.

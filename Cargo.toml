@@ -12,3 +12,31 @@ members = [
 edition = "2021"
 version = "0.1.0"
 publish = false
+
+[workspace.dependencies]
+defs = { path = "crates/defs" }
+runner = { path = "crates/runner" }
+sim = { path = "crates/sim" }
+
+# egui 0.33 family, exact pins: upgrade all of these together or a second egui enters the
+# build (ADR-011). egui_plot numbers its releases one minor ahead; 0.34.1 is built on egui 0.33.
+eframe = { version = "=0.33.3", default-features = false, features = ["accesskit", "default_fonts", "wayland", "wgpu", "x11"] }
+egui = "=0.33.3"
+# Its default features select the GPU backends (Metal on macOS); eframe's `wgpu` selects none.
+egui-wgpu = "=0.33.3"
+egui_extras = "=0.33.3"
+egui_plot = "=0.34.1"
+puffin = "=0.20.0"
+puffin_egui = "=0.30.0"
+
+anyhow = "1.0"
+arc-swap = "1.9"
+blake3 = "1.8"
+criterion = "0.8"
+crossbeam-channel = "0.5.17"
+postcard = "1.2"
+rand = "0.10"
+rand_chacha = "0.10"
+ron = "0.12"
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "2.0"
