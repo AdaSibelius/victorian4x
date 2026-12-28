@@ -1,6 +1,8 @@
 //! Frontiers: claimed, supplied, administered, and one day part of a country.
 
-use defs::{BuildingTypeId, Cause, Posting, StartBuilding, StartPop, WorldCommand};
+use defs::{
+    BuildingTypeId, Cause, Control, LawEffect, Posting, StartBuilding, StartPop, WorldCommand,
+};
 use sim::CommandRejection;
 
 use super::*;
@@ -109,6 +111,33 @@ fn growth_follows_bureaucracy_supplies_techs_and_laws() {
     assert_eq!(without_iron, 0.0);
     let drilled = month(&|defs| defs.scenario.countries[BRITAIN].techs.push(DRILL));
     assert_close(drilled, 0.17);
+    let encouraged = month(&|defs| {
+        let governance = &mut defs.governance;
+        governance.laws[HOME_RULE].effect = LawEffect::Colonial {
+            growth: 1.5,
+            bureaucracy: 1.0,
+        };
+        governance.starting_laws.colonial = HOME_RULE;
+    });
+    assert_close(encouraged, 0.15);
+}
+
+#[test]
+fn two_colonies_share_the_bureaucracy_of_their_country() {
+    let paris = NodeId(2);
+    let mut world = colonial(|defs| {
+        defs.scenario.nodes[paris].control = Control::Frontier;
+        // 156 less 126 leaves 30: enough for one colony, and three quarters of two.
+        defs.governance.administration.per_thousand_governed = 126.0 / 65.0;
+    });
+    for node in [CAPE, paris] {
+        order(&mut world, claim(BRITAIN, node));
+    }
+    run(&mut world, 31);
+    for node in [CAPE, paris] {
+        assert_close(world.explain_colony_growth(node, None), 0.075);
+    }
+    assert_close(world.explain_bureaucracy(BRITAIN, None), -10.0);
 }
 
 #[test]

@@ -45,6 +45,15 @@ fn a_new_law_moves_forbidden_rates_to_the_nearest_one_it_allows() {
 }
 
 #[test]
+fn a_new_taxation_law_lowers_a_tax_that_is_too_high_for_it() {
+    let mut world = world(|defs| defs.governance.laws[LOW_TAX].unlocked_by = None);
+    enact(&mut world, LOW_TAX);
+    run(&mut world, 1);
+    // From 10% to the 5% that the law allows. France has its own laws.
+    assert_eq!(*world.state().countries.income_tax, [0.05, 0.1]);
+}
+
+#[test]
 fn a_rate_against_the_law_is_refused() {
     let refused = Err(CommandRejection::AgainstTheLaw);
     let mut world = world(|defs| defs.governance.laws[LOW_TAX].unlocked_by = None);

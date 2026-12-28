@@ -2,7 +2,7 @@
 
 use defs::{Amount, Cause, Defs, GoodId, PopId, Term};
 
-use super::basket_cost;
+use super::{basket_cost, reference_wage};
 use crate::explain::Sum;
 use crate::state::{Pops, State};
 
@@ -42,7 +42,7 @@ pub(crate) fn explain_real_wage(
     let needs = || def.basic_needs.iter().chain(&def.luxury_needs);
     let base = |good: GoodId| defs.goods[good].base_price;
     let per_worker = 1.0 / 1000.0 / defs.economy.labor.workforce_share;
-    let at_base: f64 = needs().map(|n| n.amount * base(n.good)).sum::<f64>() * per_worker;
+    let at_base = reference_wage(defs, state.pops.profession[pop]);
     let here: f64 = needs().map(|n| n.amount * price[n.good]).sum::<f64>() * per_worker;
     let nominal = state.pops.wage[pop] / at_base;
     let mut sum = Sum::new(out);

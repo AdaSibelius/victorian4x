@@ -9,7 +9,7 @@ next_step: Merge the M6a PR, then start #9 on agy/m6b-politics (Recommended: Gem
 awaiting_operator: M5 (#7) macOS GUI verification (5 steps below), if not done yet; send back F12 p95 ms and any visual/audio notes
 
 ## Last Completed
-- M6a (#8): ADR-028 to ADR-032. Gates #4, #5 part 1, and #6 part 2 have tests in `crates/sim/tests/economy/government/`. Ten-year hash `e3e53d9c47efd38e865510d2e3310cd904654afe1cc09ce45cde7b87bbefcb75` (Linux, seed 42).
+- M6a (#8): ADR-028 to ADR-032. Gates #4, #5 part 1, and #6 part 2 have tests in `crates/sim/tests/economy/government/`. Ten-year hash `195db4efe54e865280b4bdb249c95160d37eba513c58197ec96519ee9d9a99a7` (Linux, seed 42).
 - M5 (#7): ADR-027, merged as PR 27.
 
 ## Notes for #9
