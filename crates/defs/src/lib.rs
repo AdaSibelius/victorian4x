@@ -3,6 +3,7 @@
 mod command;
 mod content;
 mod date;
+mod design;
 mod explain;
 mod history;
 mod id;
@@ -11,15 +12,16 @@ mod snapshot;
 
 pub use command::{Command, LinkPriority, TickSpeed, Work, WorldCommand};
 pub use content::{
-    load_defs, AdministrationRules, Amount, Berths, BuildingDef, ColonizationRules, ComponentDef,
-    ComponentKind, Control, CountryDef, Defs, DefsError, EconomyDef, FreightRules, GoodDef,
-    GovernanceDef, HarvestRules, IndustryRules, InterestGroupDef, LaborRules, LawDef, LawEffect,
-    LawKind, LawSet, LinkDef, LinkModeDef, MarketRules, MethodDef, NodeDef, PerThousand,
-    PoliticsRules, PopulationRules, ProfessionDef, ResearchRules, ResearchShares, Scenario, School,
-    Site, Staff, Stance, StartBuilding, StartPop, StateRules, Support, TariffInterest, TechBonus,
-    TechBranch, TechDef,
+    load_defs, AdministrationRules, Amount, ArmyRules, Berths, BuildingDef, ColonizationRules,
+    ComponentDef, ComponentKind, Control, CountryDef, Defs, DefsError, EconomyDef, FreightRules,
+    GoodDef, GovernanceDef, HarvestRules, IndustryRules, InterestGroupDef, LaborRules, LawDef,
+    LawEffect, LawKind, LawSet, LinkDef, LinkModeDef, MarketRules, MethodDef, MilitaryDef, NodeDef,
+    PerThousand, PoliticsRules, PopulationRules, ProfessionDef, ResearchRules, ResearchShares,
+    Scenario, School, ShipRules, Site, Staff, Stance, StartBuilding, StartPop, StateRules,
+    SupplyRules, Support, TariffInterest, TechBonus, TechBranch, TechDef, Yard,
 };
 pub use date::{Date, NoSuchDate};
+pub use design::{Arm, DesignStat, Part, Parts};
 pub use explain::{Cause, Term};
 pub use history::{History, Week};
 pub use id::{

@@ -1,20 +1,23 @@
-//! What everyone at a node wants to buy this week, and what they can pay for.
+//! What everyone at a node wants to buy this week.
 
-use std::collections::BTreeMap;
+mod funds;
 
-use defs::{BuildingId, Cause, CountryId, Defs, GoodId, NodeId, PopId};
+use defs::{BuildingId, Cause, CountryId, Defs, FormationId, GoodId, NodeId, PopId};
 
-use super::labor::{funding, state_funds, Payroll};
+use super::labor::{funding, Payroll};
 use super::roster::Roster;
 use super::{basket_cost, construction, equipment, production, running_cost};
-use crate::government;
-use crate::state::{Goods, State};
+use crate::state::State;
+use crate::{forces, government};
+
+pub(super) use funds::limit_to_funds;
+use funds::share_affordable;
 
 /// ADR-006: who is served first when a good runs short.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Priority {
     BasicNeeds,
-    /// Nothing orders in this class yet; fleets and armies will.
+    /// Supplies of fleets and armies.
     Military,
     Inputs,
     Construction,
@@ -51,13 +54,22 @@ pub(super) enum Payer {
 /// `need` is a position in the list of the pop's profession.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Purpose {
-    BasicNeed { pop: PopId, need: usize },
-    LuxuryNeed { pop: PopId, need: usize },
+    BasicNeed {
+        pop: PopId,
+        need: usize,
+    },
+    LuxuryNeed {
+        pop: PopId,
+        need: usize,
+    },
     Input(BuildingId),
     Spare(BuildingId),
     Upgrade(BuildingId),
     Project,
     Colony,
+    /// Materials for the first order at a yard.
+    Units(BuildingId),
+    Supplies(FormationId),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -72,10 +84,13 @@ impl Order {
     pub(super) fn priority(&self) -> Priority {
         match self.purpose {
             Purpose::BasicNeed { .. } => Priority::BasicNeeds,
+            Purpose::Supplies(_) => Priority::Military,
             Purpose::Input(_) => Priority::Inputs,
-            Purpose::Spare(_) | Purpose::Upgrade(_) | Purpose::Project | Purpose::Colony => {
-                Priority::Construction
-            }
+            Purpose::Spare(_)
+            | Purpose::Upgrade(_)
+            | Purpose::Project
+            | Purpose::Colony
+            | Purpose::Units(_) => Priority::Construction,
             Purpose::LuxuryNeed { .. } => Priority::Luxuries,
         }
     }
@@ -96,28 +111,48 @@ pub(super) fn collect(
     for building in &roster.buildings[node] {
         building_orders(state, defs, roster, payroll, *building, &mut orders);
     }
-    let (project, owner) = (state.nodes.projects[node].first(), state.nodes.owner[node]);
-    if let (Some(project), Some(country)) = (project, owner) {
-        for (good, amount) in construction::missing(defs, project) {
-            orders.push(Order {
-                payer: Payer::State(country),
-                purpose: Purpose::Project,
-                good,
-                amount,
-            });
-        }
+    public_orders(state, defs, roster, node, &mut orders);
+    orders
+}
+
+/// What states want for their building sites, colonies, yards, and forces.
+fn public_orders(
+    state: &State,
+    defs: &Defs,
+    roster: &Roster,
+    node: NodeId,
+    orders: &mut Vec<Order>,
+) {
+    let mut order = |country, purpose, wanted: Vec<(GoodId, f64)>| {
+        let payer = Payer::State(country);
+        orders.extend(wanted.into_iter().map(|(good, amount)| Order {
+            payer,
+            purpose,
+            good,
+            amount,
+        }));
+    };
+    let owner = state.nodes.owner[node];
+    if let (Some(project), Some(country)) = (state.nodes.projects[node].first(), owner) {
+        order(
+            country,
+            Purpose::Project,
+            construction::missing(defs, project),
+        );
     }
     if let Some(colony) = &state.nodes.colony[node] {
-        for (good, amount) in government::missing_supplies(state, defs, colony) {
-            orders.push(Order {
-                payer: Payer::State(colony.country),
-                purpose: Purpose::Colony,
-                good,
-                amount,
-            });
-        }
+        let missing = government::missing_supplies(state, defs, colony);
+        order(colony.country, Purpose::Colony, missing);
     }
-    orders
+    let Some(country) = owner else { return };
+    for yard in &roster.buildings[node] {
+        let missing = forces::missing_materials(state, defs, *yard);
+        order(country, Purpose::Units(*yard), missing);
+    }
+    for formation in forces::supplied_at(state, node) {
+        let missing = forces::missing_stores(state, defs, formation);
+        order(country, Purpose::Supplies(formation), missing);
+    }
 }
 
 fn pop_orders(state: &State, defs: &Defs, pop: PopId, orders: &mut Vec<Order>) {
@@ -225,67 +260,4 @@ pub(super) fn weekly_cost(
     let price = &state.nodes.market[node].price;
     let level = f64::from(state.buildings.level[building]);
     level * running_cost(defs, state.buildings.method[building], price, wage)
-}
-
-/// Cut orders to what their payers can afford at `price`. Payers serve their own orders by
-/// priority, and orders of one priority shrink by the same share.
-pub(super) fn limit_to_funds(
-    orders: &mut [Order],
-    price: &Goods,
-    state: &State,
-    defs: &Defs,
-    payroll: &Payroll,
-) {
-    let mut funds = BTreeMap::new();
-    for priority in Priority::ORDER {
-        let mut cost = BTreeMap::new();
-        for order in orders.iter().filter(|order| order.priority() == priority) {
-            *cost.entry(order.payer).or_insert(0.0) += order.amount * price[order.good];
-        }
-        for (payer, cost) in &mut cost {
-            let funds = funds
-                .entry(*payer)
-                .or_insert_with(|| spendable(state, defs, payroll, *payer));
-            let share = share_affordable(*funds, *cost);
-            *funds = (*funds - *cost).max(0.0);
-            *cost = share;
-        }
-        for order in orders
-            .iter_mut()
-            .filter(|order| order.priority() == priority)
-        {
-            order.amount *= cost[&order.payer];
-        }
-    }
-}
-
-fn spendable(state: &State, defs: &Defs, payroll: &Payroll, payer: Payer) -> f64 {
-    match payer {
-        Payer::Pop(pop) => state.pops.wealth[pop],
-        Payer::Building(building) => state.buildings.cash[building] - payroll.due[building],
-        Payer::State(country) => state_funds(state, defs, country, payroll),
-    }
-}
-
-fn share_affordable(funds: f64, cost: f64) -> f64 {
-    let funds = funds.max(0.0);
-    if cost > funds {
-        funds / cost
-    } else {
-        1.0
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_buyer_whose_purse_rounding_left_just_below_zero_buys_nothing() {
-        // Wanting nothing costs nothing, whatever the purse holds.
-        assert_eq!(share_affordable(-1e-13, 0.0), 1.0);
-        assert_eq!(share_affordable(-1e-13, 5.0), 0.0);
-        assert_eq!(share_affordable(2.0, 5.0), 0.4);
-        assert_eq!(share_affordable(5.0, 5.0), 1.0);
-    }
 }

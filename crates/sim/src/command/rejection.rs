@@ -2,6 +2,8 @@
 
 use defs::TechId;
 
+use crate::forces::DesignFlaw;
+
 /// Why the world refused a command. The world is unchanged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CommandRejection {
@@ -55,4 +57,26 @@ pub enum CommandRejection {
     OutOfReach,
     #[error("the country has no colony under way here")]
     NoColony,
+    #[error(transparent)]
+    Flawed(#[from] DesignFlaw),
+    #[error("the country has no such design")]
+    UnknownDesign,
+    #[error("this building builds neither ships nor armies")]
+    NotAYard,
+    #[error("shipyards build only ships, and arsenals equip only armies")]
+    OtherYard,
+    #[error("ships are built and stationed only where there is a port")]
+    NoPort,
+    #[error("an order needs at least one ship or army")]
+    NothingOrdered,
+    #[error("the country has no such fleet or army")]
+    UnknownFormation,
+    #[error("it is still under way")]
+    UnderWay,
+    #[error("it is there already")]
+    AlreadyThere,
+    #[error("no way that it could take leads there")]
+    NoWay,
+    #[error("the coal and provisions on board do not last that far")]
+    OutOfRange,
 }

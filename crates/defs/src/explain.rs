@@ -3,7 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, CountryId, Date, GoodId, IgId, LawId, LinkId, NodeId, PopId, ProfessionId, TechId,
+    BuildingId, ComponentId, CountryId, Date, FormationId, GoodId, IgId, LawId, LinkId, NodeId,
+    PopId, ProfessionId, TechId,
 };
 
 /// One line of a derivation. The amounts of all lines sum to the explained value.
@@ -83,7 +84,7 @@ pub enum Cause {
     OpeningBalance,
     IncomeTax,
     PublicWages,
-    /// Inputs and equipment of buildings that sell nothing.
+    /// Inputs and equipment of buildings that sell nothing, and supplies of fleets and armies.
     PublicPurchases,
     ConstructionMaterials,
     /// Working capital granted to newly built levels.
@@ -138,4 +139,22 @@ pub enum Cause {
     /// Share of the goods a colony needs that reached it.
     ColonySupplies,
     EarlierMonths,
+
+    // Ships and armies
+    Component(ComponentId),
+    /// A fleet or an army.
+    Formation(FormationId),
+    /// How many ships or armies there are.
+    Units,
+    /// The speed that the horsepower would give a ship of one ton.
+    EnginePower,
+    /// Tons of a ship.
+    Displacement,
+    Soldiers,
+    /// What a ship can sail before it must call at a port, whatever drives it.
+    Provisions,
+    /// Share of that for which the coal on board lasts.
+    CoalAboard,
+    /// Share of the coal for full steam that a ship burns in port.
+    AtAnchor,
 }

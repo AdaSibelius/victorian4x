@@ -1,0 +1,99 @@
+//! What each world command does.
+
+use defs::{Defs, ResearchShares, Work, WorldCommand};
+
+use super::{method_to_build, share};
+use crate::government::{self, enact, tariff_limits, tax_limits};
+use crate::state::State;
+use crate::{economy, forces};
+
+/// `command` has passed [`super::check`].
+pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
+    match command {
+        WorldCommand::SetResearch { country, tech } => {
+            let branch = defs.techs[tech].branch;
+            state.countries.research[country].active[branch as usize] = Some(tech);
+        }
+        WorldCommand::Build {
+            country,
+            node,
+            building,
+        } => {
+            let method = method_to_build(state, defs, country, node, building)
+                .expect("I2: a checked command stays valid until the next tick");
+            let work = Work::Building {
+                building_type: building,
+                method,
+            };
+            economy::queue_construction(state, defs, node, work);
+        }
+        WorldCommand::SetMethod {
+            building, method, ..
+        } => {
+            let current = state.buildings.method[building];
+            state.buildings.pending[building] = (method != current).then_some(method);
+        }
+        WorldCommand::SetTariff {
+            country,
+            partner,
+            good,
+            permille,
+        } => {
+            // A law enacted earlier on the same day may forbid the rate.
+            let limits = tariff_limits(defs, state.countries.laws[country]);
+            state.countries.tariffs[country][partner][good] = limits.nearest(share(permille));
+        }
+        WorldCommand::UpgradeLink { node, link, .. } => {
+            economy::queue_construction(state, defs, node, Work::Link(link));
+        }
+        WorldCommand::SetLinkPriority { link, priority, .. } => {
+            state.links.priority[link] = priority;
+        }
+        // An earlier command of the same day may have cancelled the project. Then nothing is left
+        // to do.
+        WorldCommand::CancelProject { project, .. } => {
+            economy::cancel_project(state, project);
+            forces::cancel(state, project);
+        }
+        WorldCommand::MoveProject { project, place, .. } => {
+            economy::move_project(state, project, place);
+            forces::reorder(state, project, place);
+        }
+        WorldCommand::SetIncomeTax { country, permille } => {
+            let limits = tax_limits(defs, state.countries.laws[country]);
+            state.countries.income_tax[country] = limits.nearest(share(permille));
+        }
+        WorldCommand::EnactLaw { country, law } => enact(state, defs, country, law),
+        WorldCommand::SetResearchShares {
+            country,
+            industry,
+            society,
+            military,
+        } => {
+            state.countries.research[country].shares = ResearchShares {
+                industry: share(industry),
+                society: share(society),
+                military: share(military),
+            };
+        }
+        WorldCommand::ClaimFrontier { country, node } => {
+            government::claim(state, defs, country, node);
+        }
+        WorldCommand::AbandonColony { country, node } => {
+            government::abandon(state, country, node);
+        }
+        WorldCommand::SaveDesign { country, parts } => {
+            state.forces.designs.country.push(country);
+            state.forces.designs.parts.push(parts);
+        }
+        WorldCommand::OrderUnits {
+            building,
+            design,
+            count,
+            ..
+        } => forces::order_units(state, defs, building, design, count),
+        WorldCommand::MoveFormation {
+            formation, node, ..
+        } => forces::order_move(state, defs, formation, node),
+    }
+}

@@ -1,5 +1,6 @@
 //! Saves and command logs.
 
+mod arming;
 #[path = "../common/campaign.rs"]
 mod campaign;
 #[path = "../common/mod.rs"]

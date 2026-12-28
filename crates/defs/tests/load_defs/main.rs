@@ -3,6 +3,7 @@
 mod files;
 mod fixture;
 mod governance;
+mod military;
 mod references;
 mod repeats;
 mod values;

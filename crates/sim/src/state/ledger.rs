@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use defs::{BuildingId, Cause, CountryId, NodeId, PopId, Posting};
+use defs::{BuildingId, Cause, CountryId, FormationId, NodeId, PopId, Posting};
 use serde::{Deserialize, Serialize};
 
 use super::{Countries, Pops};
@@ -25,6 +25,7 @@ pub enum Source {
     Building(BuildingId),
     /// A building site.
     Node(NodeId),
+    Formation(FormationId),
 }
 
 impl Source {
@@ -33,6 +34,7 @@ impl Source {
             Self::Pop(pop) => Cause::Pop(pop),
             Self::Building(building) => Cause::Building(building),
             Self::Node(node) => Cause::Node(node),
+            Self::Formation(formation) => Cause::Formation(formation),
         }
     }
 }

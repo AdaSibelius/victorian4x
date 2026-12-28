@@ -1,0 +1,22 @@
+(
+    yards: [
+        (building: "ironworks", builds: Ships, work_per_level: 10.0),
+        (building: "coal_mine", builds: Armies, work_per_level: 20.0),
+    ],
+    ships: (
+        hull_weight: 0.5,
+        admiralty_coefficient: 250.0,
+        endurance_days: 60.0,
+        fuel: "coal",
+        fuel_at_anchor: 0.1,
+        supplies: [(good: "iron", amount: 2.0)],
+    ),
+    armies: (
+        supplies: [(good: "grain", amount: 7.0), (good: "iron", amount: 3.5)],
+    ),
+    supply: (
+        stores_weeks: 2.0,
+        starting_readiness: 0.6,
+        readiness_speed: 0.1,
+    ),
+)

@@ -2,8 +2,8 @@
 
 use defs::{BuildingId, Defs, GoodId, IdVec, LinkId, NodeId};
 
-use super::super::market::spend;
 use super::super::roster::Roster;
+use super::super::settlement::spend;
 use super::outlook::Outlook;
 use super::passage::Passage;
 use super::routes::Routes;

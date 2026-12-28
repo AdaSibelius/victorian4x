@@ -1,5 +1,6 @@
 //! Everything that changes during a campaign, as one column per property.
 
+mod forces;
 mod freight;
 mod government;
 mod ledger;
@@ -15,6 +16,7 @@ use defs::{
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
+pub use forces::{Designs, Forces, Formations, SupplyDay, UnitOrder, Voyage};
 pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
 pub use government::{Colony, ColonyMonth, Mood, Research, Standing};
 pub use ledger::{Census, Ledger, Savings, Source};
@@ -44,6 +46,7 @@ pub struct State {
     pub shipments: Vec<Shipment>,
     pub buildings: Buildings,
     pub pops: Pops,
+    pub forces: Forces,
 }
 
 /// A command and the tick that applies it: `day` is `days_elapsed` once that tick is done.
@@ -80,7 +83,8 @@ pub struct Nodes {
     pub harvest: IdVec<NodeId, f64>,
     /// Construction queue. Only the first project receives materials and work.
     pub projects: IdVec<NodeId, Vec<Project>>,
-    /// Projects ever queued anywhere. The next one takes this number as its ID.
+    /// Projects and orders for units ever queued anywhere. The next one takes this number as its
+    /// ID.
     pub projects_queued: u32,
     /// Goods for sale that were made elsewhere.
     pub depot: IdVec<NodeId, Depot>,
@@ -124,6 +128,14 @@ impl State {
         self.nodes.projects.ids().find_map(|node| {
             let mut queue = self.nodes.projects[node].iter();
             queue.position(|p| p.id == project).map(|at| (node, at))
+        })
+    }
+
+    /// The shipyard or arsenal whose queue holds an order for units, and its place in it.
+    pub fn find_unit_order(&self, order: ProjectId) -> Option<(BuildingId, usize)> {
+        self.forces.yards.iter().find_map(|(yard, queue)| {
+            let at = queue.iter().position(|o| o.id == order);
+            at.map(|at| (*yard, at))
         })
     }
 

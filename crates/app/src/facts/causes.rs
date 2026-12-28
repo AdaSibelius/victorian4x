@@ -82,6 +82,15 @@ impl Facts<'_> {
             Cause::Bureaucracy => "Bureaucracy to spare",
             Cause::ColonySupplies => "Supplies on site",
             Cause::EarlierMonths => "Earlier months",
+            Cause::Component(id) => &self.defs.components[id].name,
+            Cause::Formation(id) => return format!("Formation {}", id.0 + 1),
+            Cause::Units => "Number of ships or armies",
+            Cause::EnginePower => "Power of its engines",
+            Cause::Displacement => "Displacement",
+            Cause::Soldiers => "Soldiers",
+            Cause::Provisions => "Provisions on board",
+            Cause::CoalAboard => "Coal on board",
+            Cause::AtAnchor => "Low fires in port",
         };
         name.to_owned()
     }

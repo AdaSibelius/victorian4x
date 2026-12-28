@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{GoodId, MethodId, ProfessionId, TechId};
+use crate::{Arm, GoodId, MethodId, ProfessionId, TechId};
 
 /// A quantity of one good, in the unit its base price refers to.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -135,6 +135,30 @@ pub enum ComponentKind {
         soldiers: u32,
         firepower: f64,
     },
+}
+
+impl ComponentKind {
+    pub fn arm(self) -> Arm {
+        match self {
+            Self::Hull { .. }
+            | Self::Engine { .. }
+            | Self::Armor { .. }
+            | Self::Gun { .. }
+            | Self::Bunker { .. } => Arm::Ships,
+            Self::Infantry { .. } | Self::Artillery { .. } => Arm::Armies,
+        }
+    }
+
+    /// Tons taken up in a hull.
+    pub fn load(self) -> f64 {
+        match self {
+            Self::Engine { tons, .. }
+            | Self::Armor { tons, .. }
+            | Self::Gun { tons, .. }
+            | Self::Bunker { tons, .. } => tons,
+            Self::Hull { .. } | Self::Infantry { .. } | Self::Artillery { .. } => 0.0,
+        }
+    }
 }
 
 /// A kind of transport link. Capacity and cost scale with the link's level and distance.

@@ -4,6 +4,7 @@
 //! Each `World::explain_*` returns the value and, if asked, appends the terms that sum to it. IDs
 //! must come from that world.
 
+mod forces;
 mod government;
 mod people;
 mod places;
@@ -57,7 +58,7 @@ impl<'a> Sum<'a> {
 }
 
 /// A number that is a fact or a decision instead of a result.
-fn as_set(value: f64, out: Option<&mut Vec<Term>>) -> f64 {
+pub(crate) fn as_set(value: f64, out: Option<&mut Vec<Term>>) -> f64 {
     let mut sum = Sum::new(out);
     sum.add(Cause::AsSet, value);
     sum.total()

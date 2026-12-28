@@ -5,6 +5,7 @@ use std::sync::Arc;
 use defs::{BuildingId, BuildingTypeId, Date, Defs, MethodId, NodeId, WorldCommand};
 use sim::{CommandLog, FormatError, ReplayError, World};
 
+use crate::arming::arming_campaign;
 use crate::campaign::{campaign, DRILL};
 use crate::common::{fixture_defs, run, BRITAIN};
 use crate::reforms::reforming_campaign;
@@ -122,6 +123,7 @@ fn campaigns_with_work_under_way_survive_saving_and_replay() {
         trading_campaign(),
         governed_campaign(),
         reforming_campaign(),
+        arming_campaign(),
     ];
     for mut original in campaigns {
         let mut loaded = World::load(&original.save()).expect("a fresh save loads");
