@@ -17,6 +17,12 @@ use crate::shell::ShellState;
 /// Fits every top-bar button in one row and leaves map visible with all panels open.
 pub const MIN_WINDOW_SIZE: egui::Vec2 = egui::vec2(1280.0, 720.0);
 
+/// Dark whatever the system setting (locked in DESIGN_INTENT), including the native title bar.
+pub fn use_dark_theme(ctx: &egui::Context) {
+    ctx.set_theme(egui::Theme::Dark);
+    ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
+}
+
 pub fn show(ctx: &egui::Context, shell: &mut ShellState, snapshot: &Snapshot) -> Vec<Command> {
     puffin::profile_function!();
     let mut commands = Vec::new();

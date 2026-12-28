@@ -4,7 +4,7 @@ use defs::{Command, Date, TickSpeed};
 use egui::{Event, Key, Modifiers, RawInput};
 use sim::World;
 
-use super::{show, MIN_WINDOW_SIZE};
+use super::{show, use_dark_theme, MIN_WINDOW_SIZE};
 use crate::shell::{DockSide, MapLens, Screen, ShellState};
 
 fn key(key: Key, modifiers: Modifiers, repeat: bool) -> Event {
@@ -236,4 +236,18 @@ fn the_newest_event_is_on_top() {
     frame_after(3, &ctx, &mut shell, Vec::new());
     let drawn = frame_after(3, &ctx, &mut shell, Vec::new());
     assert!(drawn.position("1 Jan 1838").y < drawn.position("1 Jan 1837").y);
+}
+
+#[test]
+fn a_light_system_still_gets_a_dark_window_and_title_bar() {
+    let ctx = egui::Context::default();
+    use_dark_theme(&ctx);
+    let input = RawInput {
+        system_theme: Some(egui::Theme::Light),
+        ..Default::default()
+    };
+    let output = ctx.run(input, |ctx| assert!(ctx.style().visuals.dark_mode));
+    let commands = &output.viewport_output[&egui::ViewportId::ROOT].commands;
+    let title_bar = egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark);
+    assert!(commands.contains(&title_bar), "{commands:?}");
 }
