@@ -111,21 +111,37 @@ pub fn construct_at(ui: &mut egui::Ui, view: &mut View<'_>, node: NodeId) {
     }
 }
 
-/// Move a project within its queue, or give it up.
+/// Move a project or yard order within its queue, or give it up.
 pub fn project(ui: &mut egui::Ui, view: &mut View<'_>, id: ProjectId) {
-    let Some(row) = view.facts.project(id).copied() else {
+    let (node, current_place, length) = if let Some(row) = view.facts.project(id) {
+        let len = view
+            .facts
+            .snapshot
+            .projects
+            .iter()
+            .filter(|other| other.node == row.node)
+            .count();
+        (row.node, row.place, len)
+    } else if let Some(order) = view.facts.yard_order(id) {
+        let len = view
+            .facts
+            .snapshot
+            .yard_orders
+            .iter()
+            .filter(|other| other.building == order.building)
+            .count();
+        (order.node, order.place, len)
+    } else {
         return;
     };
-    let Some(country) = view.facts.player().filter(|_| view.facts.is_ours(row.node)) else {
+    let Some(country) = view.facts.player().filter(|_| view.facts.is_ours(node)) else {
         return;
     };
     let place = match view.facts.project_order(id) {
         Some(Order::Cancel) => return,
         Some(Order::MoveTo(place)) => place,
-        None => row.place,
+        None => current_place,
     };
-    let queue = view.facts.snapshot.projects.iter();
-    let length = queue.filter(|other| other.node == row.node).count();
     let earlier = ui.add_enabled(place > 0, Button::new("⏶"));
     let earlier = earlier.on_hover_text("Build earlier").clicked();
     let later = ui.add_enabled(place as usize + 1 < length, Button::new("⏷"));

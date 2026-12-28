@@ -6,9 +6,9 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, CountryId, Date, Figure, GoodId, History, IdVec, LawSet, LinkId,
-    LinkPriority, Measure, MethodId, NodeId, PopId, ProfessionId, ProjectId, ResearchShares,
-    TechId, TickSpeed, Work, WorldCommand,
+    BuildingId, BuildingTypeId, ComponentId, CountryId, Date, DesignId, Figure, FormationId,
+    GoodId, History, IdVec, LawSet, LinkId, LinkPriority, Measure, MethodId, NodeId, Parts, PopId,
+    ProfessionId, ProjectId, ResearchShares, TechId, TickSpeed, Work, WorldCommand,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -31,6 +31,7 @@ pub struct Snapshot {
     /// `None` is an uncolonized frontier.
     pub owners: IdVec<NodeId, Option<CountryId>>,
     pub techs: IdVec<CountryId, BTreeSet<TechId>>,
+    pub unlocked_components: IdVec<CountryId, BTreeSet<ComponentId>>,
     pub laws: IdVec<CountryId, LawSet>,
     pub research: IdVec<CountryId, ResearchRow>,
     pub markets: Vec<MarketRow>,
@@ -39,6 +40,10 @@ pub struct Snapshot {
     pub projects: Vec<ProjectRow>,
     pub links: IdVec<LinkId, LinkPriority>,
     pub pops: IdVec<PopId, PopRow>,
+    pub designs: IdVec<DesignId, DesignRow>,
+    /// Yard queue after yard queue, each in the order it is built.
+    pub yard_orders: Vec<YardOrderRow>,
+    pub formations: IdVec<FormationId, FormationRow>,
 }
 
 /// Active tech, branch shares, and spare points for one country (in [`TechBranch::ALL`] order).
@@ -80,6 +85,40 @@ pub struct ProjectRow {
 pub struct PopRow {
     pub node: NodeId,
     pub profession: ProfessionId,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DesignRow {
+    pub country: CountryId,
+    pub parts: Parts,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct YardOrderRow {
+    pub id: ProjectId,
+    pub building: BuildingId,
+    pub node: NodeId,
+    pub design: DesignId,
+    pub count: u16,
+    /// Position in the queue of its yard. Only the first receives goods and work.
+    pub place: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VoyageRow {
+    pub to: NodeId,
+    /// `days_elapsed` on the day it gets there.
+    pub arrives: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FormationRow {
+    pub country: CountryId,
+    pub design: DesignId,
+    pub count: u16,
+    /// Where it is, or where it left when it is under way.
+    pub node: NodeId,
+    pub voyage: Option<VoyageRow>,
 }
 
 /// A simulation event that ends [`TickSpeed::RunToInterrupt`].

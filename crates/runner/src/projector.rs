@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use defs::{BuildingRow, History, MarketRow, PopRow, ProjectRow, ResearchRow, Snapshot, TickSpeed};
+use defs::{
+    BuildingRow, DesignRow, FormationRow, History, MarketRow, PopRow, ProjectRow, ResearchRow,
+    Snapshot, TickSpeed, VoyageRow, YardOrderRow,
+};
 use sim::World;
 
 use crate::figures;
@@ -51,6 +54,60 @@ impl Projector {
                 place,
             }));
         }
+        let unlocked_components = state
+            .countries
+            .techs
+            .iter()
+            .map(|known| {
+                defs.components
+                    .ids()
+                    .filter(|id| {
+                        defs.components[*id]
+                            .unlocked_by
+                            .is_none_or(|tech| known.contains(&tech))
+                    })
+                    .collect()
+            })
+            .collect();
+        let designs = state
+            .forces
+            .designs
+            .country
+            .ids()
+            .map(|id| DesignRow {
+                country: state.forces.designs.country[id],
+                parts: state.forces.designs.parts[id],
+            })
+            .collect();
+        let mut yard_orders = Vec::new();
+        for (&building, queue) in &state.forces.yards {
+            let node = state.buildings.node[building];
+            for (place, order) in (0..).zip(queue) {
+                yard_orders.push(YardOrderRow {
+                    id: order.id,
+                    building,
+                    node,
+                    design: order.design,
+                    count: order.count,
+                    place,
+                });
+            }
+        }
+        let forces = &state.forces.formations;
+        let formations = forces
+            .node
+            .ids()
+            .map(|id| FormationRow {
+                country: forces.country[id],
+                design: forces.design[id],
+                count: forces.count[id],
+                node: forces.node[id],
+                voyage: forces.voyage[id].map(|v| VoyageRow {
+                    to: v.to,
+                    arrives: v.arrives,
+                }),
+            })
+            .collect();
         let (buildings, pops) = (&state.buildings, &state.pops);
         Snapshot {
             date: state.date,
@@ -63,6 +120,7 @@ impl Projector {
             history: Arc::clone(&self.history),
             owners: state.nodes.owner.clone(),
             techs: state.countries.techs.clone(),
+            unlocked_components,
             laws: state.countries.laws.clone(),
             research: state
                 .countries
@@ -95,6 +153,9 @@ impl Projector {
                     profession: pops.profession[id],
                 })
                 .collect(),
+            designs,
+            yard_orders,
+            formations,
         }
     }
 }

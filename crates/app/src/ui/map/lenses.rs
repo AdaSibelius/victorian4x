@@ -198,23 +198,47 @@ fn sol_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
 }
 
 fn military_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
-    let tags: Vec<&str> = [
+    let mut tags: Vec<String> = [
         ("arsenal", "Arsenal"),
         ("shipyard", "Shipyard"),
         ("port", "Port"),
     ]
     .into_iter()
-    .filter_map(|(key, label)| node_has_building(facts, meta.node, key).then_some(label))
+    .filter(|&(key, _)| node_has_building(facts, meta.node, key))
+    .map(|(_, label)| label.to_owned())
     .collect();
+    let forces_here: Vec<_> = facts
+        .snapshot
+        .formations
+        .ids()
+        .filter(|id| {
+            let row = facts.snapshot.formations[*id];
+            row.node == meta.node && row.voyage.is_none()
+        })
+        .collect();
+    if !forces_here.is_empty() {
+        tags.push(format!("{} force(s)", forces_here.len()));
+    }
     let arms = facts
         .defs
         .goods
         .ids()
         .find(|id| facts.defs.goods[*id].key == "arms_munitions");
-    let fill = if tags.is_empty() {
+    let fill = if !forces_here.is_empty() {
+        Color32::from_rgb(110, 178, 140)
+    } else if tags.is_empty() {
         Color32::from_rgb(56, 64, 76)
     } else {
         Color32::from_rgb(92, 152, 186)
+    };
+    let note = if forces_here.is_empty() {
+        "No active fronts or fleets here".to_owned()
+    } else {
+        forces_here
+            .iter()
+            .map(|id| facts.formation(*id))
+            .collect::<Vec<_>>()
+            .join(", ")
     };
     meta.visual(
         fill,
@@ -222,7 +246,7 @@ fn military_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
         (!tags.is_empty()).then(|| tags.join(" · ")),
         Subject::Node(meta.node),
         arms.map(|good| Measure::Stock(meta.node, good)),
-        Some("No active fronts or fleets".to_owned()),
+        Some(note),
     )
 }
 

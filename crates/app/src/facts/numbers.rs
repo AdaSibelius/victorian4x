@@ -1,6 +1,6 @@
 //! Digits of every measure: rounded for reading in a table, to a hundredth in the Inspector.
 
-use defs::Measure;
+use defs::{DesignStat, Measure};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Unit {
@@ -14,6 +14,13 @@ enum Unit {
     Count,
     /// A share, shown in percent.
     Share,
+}
+
+fn stat_unit(stat: DesignStat) -> Unit {
+    match stat {
+        DesignStat::Soldiers => Unit::Count,
+        _ => Unit::Amount,
+    }
 }
 
 fn unit(measure: Measure) -> Unit {
@@ -46,7 +53,11 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Approval(..)
         | Measure::ResearchPoints(_)
         | Measure::BranchPoints(..)
-        | Measure::Bureaucracy(_) => Unit::Amount,
+        | Measure::Bureaucracy(_)
+        | Measure::YardWork(_)
+        | Measure::Upkeep(..)
+        | Measure::Range(_) => Unit::Amount,
+        Measure::DesignStat(_, stat) => stat_unit(stat),
         Measure::BuildingLevel(_)
         | Measure::Workers(_)
         | Measure::LinkLevel(_)
@@ -68,7 +79,10 @@ fn unit(measure: Measure) -> Unit {
         | Measure::AverageTariff(..)
         | Measure::Clout(..)
         | Measure::Unrest(_)
-        | Measure::TechProgress(..) => Unit::Share,
+        | Measure::TechProgress(..)
+        | Measure::Readiness(_)
+        | Measure::NationalReadiness(_)
+        | Measure::Stores(..) => Unit::Share,
     }
 }
 
@@ -101,6 +115,20 @@ pub fn exact(measure: Measure, value: f64) -> String {
 /// The amount of one term of a measure.
 pub fn change(measure: Measure, amount: f64) -> String {
     write(unit(measure), amount, 2, true)
+}
+
+pub fn stat_rounded(stat: DesignStat, value: f64) -> String {
+    let unit = stat_unit(stat);
+    let decimals = if unit == Unit::Count { 0 } else { 1 };
+    write(unit, value, decimals, false)
+}
+
+pub fn stat_exact(stat: DesignStat, value: f64) -> String {
+    write(stat_unit(stat), value, 2, false)
+}
+
+pub fn stat_change(stat: DesignStat, amount: f64) -> String {
+    write(stat_unit(stat), amount, 2, true)
 }
 
 fn write(unit: Unit, value: f64, decimals: usize, signed: bool) -> String {

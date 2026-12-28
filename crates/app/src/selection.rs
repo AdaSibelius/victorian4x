@@ -1,7 +1,8 @@
 //! The one thing the player is looking at, whichever screen they picked it on.
 
 use defs::{
-    BuildingId, CountryId, GoodId, IgId, LinkId, Measure, NodeId, PopId, ProjectId, TechId, Work,
+    BuildingId, CountryId, DesignId, DesignStat, FormationId, GoodId, IgId, LinkId, Measure,
+    NodeId, Parts, PopId, ProjectId, TechId, Work,
 };
 
 use crate::facts::Facts;
@@ -9,8 +10,7 @@ use crate::facts::Facts;
 /// Maximum selection snapshots kept in navigation history (`⌘[` / `⌘]`).
 const MAX_HISTORY: usize = 64;
 
-/// Anything that can be selected. Ship designs, formations, treaties, and fronts join when the
-/// simulation has them.
+/// Anything that can be selected. Treaties and fronts join when the simulation has them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Subject {
     Country(CountryId),
@@ -24,6 +24,10 @@ pub enum Subject {
     Pop(PopId),
     InterestGroup(IgId),
     Tech(TechId),
+    Design(DesignId),
+    Formation(FormationId),
+    /// One derived stat of an unsaved draft in the F9 designer.
+    DraftStat(Parts, DesignStat),
 }
 
 /// A subject, or one number of it.
@@ -65,7 +69,8 @@ impl Subject {
             Measure::BuildingLevel(building)
             | Measure::Output(building, _)
             | Measure::Workers(building)
-            | Measure::EquipmentCondition(building) => Self::Building(building),
+            | Measure::EquipmentCondition(building)
+            | Measure::YardWork(building) => Self::Building(building),
             Measure::Progress(project) | Measure::Materials(project) => Self::Project(project),
             Measure::LinkLevel(link)
             | Measure::LinkCapacity(link)
@@ -85,11 +90,17 @@ impl Subject {
             | Measure::GroupRealWage(_, group)
             | Measure::GroupLiving(_, group) => Self::InterestGroup(group),
             Measure::TechProgress(_, tech) => Self::Tech(tech),
+            Measure::DesignStat(design, _) => Self::Design(design),
+            Measure::Readiness(formation)
+            | Measure::Upkeep(formation, _)
+            | Measure::Stores(formation, _)
+            | Measure::Range(formation) => Self::Formation(formation),
             Measure::Population(country)
             | Measure::AverageStandardOfLiving(country)
             | Measure::NationalUnemployment(country)
             | Measure::PriceIndex(country)
             | Measure::NationalFreightLoad(country)
+            | Measure::NationalReadiness(country)
             | Measure::Treasury(country)
             | Measure::WeekNet(country)
             | Measure::WeekPosted(country, _)
@@ -115,7 +126,7 @@ impl Subject {
         match self {
             Self::Node(id) | Self::Market(id, _) => id == node,
             Self::Building(id) => facts.snapshot.buildings[id].node == node,
-            Self::Project(id) => facts.project(id).is_some_and(|row| row.node == node),
+            Self::Project(id) => facts.project_node(id) == Some(node),
             Self::Pop(id) => facts.snapshot.pops[id].node == node,
             Self::Link(id) => {
                 let def = &facts.defs.scenario.links[id];
@@ -138,6 +149,12 @@ impl Subject {
             }),
             Self::Tech(tech) => facts.snapshot.owners[node]
                 .is_some_and(|country| facts.snapshot.techs[country].contains(&tech)),
+            Self::Formation(id) => facts
+                .snapshot
+                .formations
+                .get(id)
+                .is_some_and(|row| row.node == node || row.voyage.is_some_and(|v| v.to == node)),
+            Self::Design(_) | Self::DraftStat(..) => false,
         }
     }
 
@@ -165,8 +182,13 @@ impl Subject {
             Self::Node(node) => match row {
                 Self::Market(n, _) => n == node,
                 Self::Building(id) => facts.snapshot.buildings[id].node == node,
-                Self::Project(id) => facts.project(id).is_some_and(|proj| proj.node == node),
+                Self::Project(id) => facts.project_node(id) == Some(node),
                 Self::Pop(id) => facts.snapshot.pops[id].node == node,
+                Self::Formation(id) => facts
+                    .snapshot
+                    .formations
+                    .get(id)
+                    .is_some_and(|f| f.node == node),
                 Self::Link(id) => {
                     let def = &facts.defs.scenario.links[id];
                     def.from == node || def.to == node
@@ -176,6 +198,14 @@ impl Subject {
             Self::Good(good) => matches!(row, Self::Market(_, rg) if rg == good),
             Self::Country(country) => match row {
                 Self::Node(node) => facts.snapshot.owners[node] == Some(country),
+                _ => false,
+            },
+            Self::Design(design) => match row {
+                Self::Formation(id) => facts
+                    .snapshot
+                    .formations
+                    .get(id)
+                    .is_some_and(|f| f.design == design),
                 _ => false,
             },
             _ => false,

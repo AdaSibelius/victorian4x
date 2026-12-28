@@ -1,6 +1,7 @@
 //! Runs the real shell headlessly with synthetic input.
 
 mod alerts;
+mod forces;
 mod inspector;
 mod ledgers;
 mod map;

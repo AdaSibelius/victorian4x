@@ -83,7 +83,7 @@ impl Facts<'_> {
             Cause::ColonySupplies => "Supplies on site",
             Cause::EarlierMonths => "Earlier months",
             Cause::Component(id) => &self.defs.components[id].name,
-            Cause::Formation(id) => return format!("Formation {}", id.0 + 1),
+            Cause::Formation(id) => return self.formation(id),
             Cause::Units => "Number of ships or armies",
             Cause::EnginePower => "Power of its engines",
             Cause::Displacement => "Displacement",
@@ -108,6 +108,7 @@ impl Facts<'_> {
                 Cause::LeaningTo(id) => Subject::InterestGroup(id),
                 Cause::Tech(id) => Subject::Tech(id),
                 Cause::Governing(id) | Cause::ColonyAt(id) => Subject::Node(id),
+                Cause::Formation(id) => Subject::Formation(id),
                 _ => return None,
             };
             Some(subject.into())
@@ -125,19 +126,29 @@ impl Facts<'_> {
             (Measure::Supply(_, good) | Measure::Stock(_, good), Cause::Building(id)) => {
                 Measure::Output(id, good)
             }
-            (Measure::Output(id, _), Cause::BaseOutput | Cause::Throughput) => {
-                Measure::BuildingLevel(id)
+            (
+                Measure::Output(id, _) | Measure::YardWork(id),
+                Cause::BaseOutput | Cause::Throughput,
+            ) => Measure::BuildingLevel(id),
+            (Measure::Output(id, _) | Measure::YardWork(id), Cause::Staffing) => {
+                Measure::Workers(id)
             }
-            (Measure::Output(id, _), Cause::Staffing) => Measure::Workers(id),
-            (Measure::Output(id, _), Cause::EquipmentCondition) => Measure::EquipmentCondition(id),
+            (Measure::Output(id, _) | Measure::YardWork(id), Cause::EquipmentCondition) => {
+                Measure::EquipmentCondition(id)
+            }
             (Measure::Materials(id), Cause::Good(good)) => {
-                Measure::Stock(self.project(id)?.node, good)
+                Measure::Stock(self.project_node(id)?, good)
             }
             (Measure::LinkCapacity(id), Cause::LinkLevels) => Measure::LinkLevel(id),
             (Measure::FreightCost(id) | Measure::CongestionSurcharge(id), Cause::Congestion) => {
                 Measure::LinkLoad(id)
             }
             (Measure::NationalFreightLoad(_), Cause::Link(id)) => Measure::LinkLoad(id),
+            (Measure::NationalReadiness(_), Cause::Formation(id)) => Measure::Readiness(id),
+            (Measure::Readiness(id), Cause::Good(good)) => Measure::Stores(id, good),
+            (Measure::Stores(id, _), Cause::Good(good)) => {
+                Measure::Stock(self.snapshot.formations.get(id)?.node, good)
+            }
             (Measure::Unemployment(_), Cause::Building(id)) => Measure::Workers(id),
             (Measure::StandardOfLiving(id), Cause::BasicNeed(good) | Cause::LuxuryNeed(good)) => {
                 Measure::Price(self.snapshot.pops[id].node, good)
@@ -154,6 +165,9 @@ impl Facts<'_> {
             (Measure::WeekPosted(..), Cause::Pop(id)) => Measure::Wealth(id),
             (Measure::WeekPosted(_, Posting::PublicWages), Cause::Building(id)) => {
                 Measure::Workers(id)
+            }
+            (Measure::WeekPosted(_, Posting::PublicPurchases), Cause::Formation(id)) => {
+                Measure::Readiness(id)
             }
             (Measure::WeekPosted(importer, _), Cause::TariffOn { partner, good }) => {
                 Measure::TariffRate {

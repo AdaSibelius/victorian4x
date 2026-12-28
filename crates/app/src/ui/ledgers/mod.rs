@@ -1,6 +1,7 @@
 //! The management screens. Each lists rows of the snapshot in virtualized tables.
 
 mod cabinet;
+mod forces;
 mod logistics;
 mod markets;
 mod politics;
@@ -22,8 +23,9 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, screen: Screen) {
         Screen::Population => population::show(ui, view),
         Screen::Politics => politics::show(ui, view),
         Screen::Treasury => treasury::show(ui, view),
+        Screen::Forces => forces::show(ui, view),
         Screen::Research => research::show(ui, view),
-        Screen::Forces | Screen::Diplomacy => {
+        Screen::Diplomacy => {
             super::empty_state(ui, "This screen has no data yet.");
         }
     }

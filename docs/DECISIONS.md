@@ -299,3 +299,15 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#10`)
 - **Decision:** Version 6 adds designs, unit orders, fleets, and armies to the state, and military rules to the embedded definitions. Saves of versions 1 to 5 load without any forces and with the built-in rules, less what refers to goods or buildings that they lack.
 - **Consequences:** `save_v6.bin` joins the fixtures that must never be regenerated. `crates/app` names every `Cause` exhaustively, so the operator allowed `#10` to add the names of its nine new terms in `crates/app/src/facts/causes.rs`, outside its crate lock.
+
+## ADR-037: F9 Designs & Forces UI, National Readiness & 1836–1860 Balance
+- **Status:** Accepted (`#11`)
+- **Context:** M7a (`#10`) added military rules, designs, yard queues, and supply to `crates/sim`, but nothing was projected into `Snapshot` or shown on screen, and London's sailing ship stalled on cloth while arms output shrank over five years.
+- **Decision:**
+  1. Project `unlocked_components`, `designs`, `yard_orders`, and `formations` onto `Snapshot`, and add `Measure::{YardWork, DesignStat, Readiness, NationalReadiness, Upkeep, Stores, Range}` (zero save-format impact; `NationalReadiness` is computed in `crates/runner` as the mean readiness of a country's active formations and omitted when a country has none).
+  2. Unsaved F9 drafts compute live stats and costs via `sim::explain_design`, open clickable `Vec<Term>` derivations in the Inspector (`Subject::DraftStat`), and display typed `sim::DesignFlaw` errors in plain words.
+  3. Omit the Mission column from F9's Fleets & Armies table until M8 adds missions, patrols, and fronts (operator decision, matching ADR-025's bond-register precedent); show Status (`At anchor`, `In garrison`, `Under way → <Node> (<days>d)`, `→ Ordered to <Node>`) and Move controls instead.
+  4. `Facts::pending_move` reads `snapshot.waiting` oldest-first and disables the Move control once a move is queued today, matching `sim`'s rule that a second same-day `MoveFormation` has no effect.
+  5. Tune `data/components.ron` for 1836–1860 pacing (wood-and-sail → side-lever/screw steam → compound turbine & early ironclads, moving sailcloth to `full_sail_rig`) and tune `manual_harvest` / `musket_smithing` / `precision_arsenal` in `data/methods.ron` so London builds sailing ships and all powers' arsenals sustain fleet/army arms stores over 5 years while preserving Gate #4 grain-tariff causality.
+- **Consequences:** Every top-bar indicator is now live; all F9 numbers open inspectable derivations; `data/*.ron` validates cleanly and `cli --years 10 --seed 42` remains deterministic.
+

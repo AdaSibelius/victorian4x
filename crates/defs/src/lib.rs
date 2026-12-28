@@ -31,5 +31,6 @@ pub use id::{
 };
 pub use measure::{Figure, Measure, Posting};
 pub use snapshot::{
-    BuildingRow, Interrupt, LogEntry, MarketRow, PopRow, ProjectRow, ResearchRow, Snapshot,
+    BuildingRow, DesignRow, FormationRow, Interrupt, LogEntry, MarketRow, PopRow, ProjectRow,
+    ResearchRow, Snapshot, VoyageRow, YardOrderRow,
 };
