@@ -22,8 +22,9 @@ use crate::state::{Goods, State};
 use roster::Roster;
 
 pub(crate) use census::{
-    explain_average_standard_of_living, explain_national_unemployment, explain_pop_size,
-    explain_population, explain_support, explain_unemployment, explain_wealth, explain_workers,
+    explain_average_standard_of_living, explain_national_unemployment,
+    explain_node_standard_of_living, explain_pop_size, explain_population, explain_price_index,
+    explain_support, explain_unemployment, explain_wealth, explain_workers,
 };
 pub(crate) use construction::{
     cancel as cancel_project, explain_materials, explain_progress, queue as queue_construction,
@@ -32,7 +33,8 @@ pub(crate) use construction::{
 pub(crate) use equipment::explain_condition;
 pub(crate) use freight::{
     explain_congestion_surcharge, explain_link_capacity, explain_link_cost, explain_link_load,
-    explain_net_flow, explain_tariff_revenue, explain_transit_days, transit_days,
+    explain_national_freight_load, explain_net_flow, explain_tariff_revenue, explain_transit_days,
+    transit_days,
 };
 pub(crate) use labor::{explain_wage, reference_wage};
 pub(crate) use market::{explain_price, explain_price_over_base};

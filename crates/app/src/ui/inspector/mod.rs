@@ -17,6 +17,18 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.heading("Inspector");
+                let back = ui
+                    .add_enabled(view.shell.history.can_back(), egui::Button::new("◀"))
+                    .on_hover_text("Back (⌘[)");
+                if back.clicked() {
+                    view.shell.navigate_back();
+                }
+                let forward = ui
+                    .add_enabled(view.shell.history.can_forward(), egui::Button::new("▶"))
+                    .on_hover_text("Forward (⌘])");
+                if forward.clicked() {
+                    view.shell.navigate_forward();
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button("Close").on_hover_text("Esc").clicked() {
                         view.shell.inspector_open = false;

@@ -175,3 +175,67 @@ fn a_published_snapshot_does_not_change_when_the_world_moves_on() {
     assert!(published.log.is_empty());
     assert_eq!(published.history.weeks().count(), 0);
 }
+
+#[test]
+fn node_sol_price_index_and_national_freight_load_match_their_weighted_definitions() {
+    let (mut world, mut projector) = (busy_world(), Projector::default());
+    let snapshot = run(&mut world, &mut projector, 35);
+
+    // NodeStandardOfLiving equals population-weighted average of local pop SoLs.
+    let london = NodeId(0);
+    let mut pop_total = 0.0;
+    let mut sol_weighted = 0.0;
+    for pop in snapshot.pops.ids() {
+        if snapshot.pops[pop].node == london {
+            let size = snapshot.figures[&Measure::PopSize(pop)].value;
+            let sol = snapshot.figures[&Measure::StandardOfLiving(pop)].value;
+            pop_total += size;
+            sol_weighted += size * sol;
+        }
+    }
+    let expected_node_sol = sol_weighted / pop_total;
+    let node_fig = &snapshot.figures[&Measure::NodeStandardOfLiving(london)];
+    assert!(
+        (node_fig.value - expected_node_sol).abs() < 0.01,
+        "{} != {expected_node_sol}",
+        node_fig.value
+    );
+
+    // PriceIndex equals mean PriceOverBase across Britain's domestic markets.
+    let mut market_sum = 0.0;
+    let mut market_count = 0.0;
+    for row in &snapshot.markets {
+        if snapshot.owners[row.node] == Some(BRITAIN) {
+            market_sum += snapshot.figures[&Measure::PriceOverBase(row.node, row.good)].value;
+            market_count += 1.0;
+        }
+    }
+    let expected_price_idx = market_sum / market_count;
+    let price_fig = &snapshot.figures[&Measure::PriceIndex(BRITAIN)];
+    assert!(
+        (price_fig.value - expected_price_idx).abs() < 0.01,
+        "{} != {expected_price_idx}",
+        price_fig.value
+    );
+
+    // NationalFreightLoad equals capacity-weighted LinkLoad across links touching Britain.
+    let defs = world.defs();
+    let mut cap_total = 0.0;
+    let mut load_weighted = 0.0;
+    for link in snapshot.links.ids() {
+        let def = &defs.scenario.links[link];
+        if snapshot.owners[def.from] == Some(BRITAIN) || snapshot.owners[def.to] == Some(BRITAIN) {
+            let cap = snapshot.figures[&Measure::LinkCapacity(link)].value;
+            let load = snapshot.figures[&Measure::LinkLoad(link)].value;
+            cap_total += cap;
+            load_weighted += cap * load;
+        }
+    }
+    let expected_freight = load_weighted / cap_total;
+    let freight_fig = &snapshot.figures[&Measure::NationalFreightLoad(BRITAIN)];
+    assert!(
+        (freight_fig.value - expected_freight).abs() < 0.01,
+        "{} != {expected_freight}",
+        freight_fig.value
+    );
+}

@@ -22,6 +22,7 @@ fn measures(world: &World) -> Vec<Measure> {
     let (state, defs) = (world.state(), world.defs());
     let mut all = Vec::new();
     for node in state.nodes.owner.ids() {
+        all.push(Measure::NodeStandardOfLiving(node));
         for good in defs.goods.ids() {
             all.extend([
                 Measure::Price(node, good),
@@ -85,6 +86,8 @@ fn national(world: &World, country: CountryId, all: &mut Vec<Measure>) {
         Measure::Population(country),
         Measure::AverageStandardOfLiving(country),
         Measure::NationalUnemployment(country),
+        Measure::PriceIndex(country),
+        Measure::NationalFreightLoad(country),
         Measure::Treasury(country),
         Measure::WeekNet(country),
         Measure::YearNet(country),
@@ -138,11 +141,14 @@ fn figure(world: &World, history: &History, measure: Measure) -> Figure {
         Measure::Wage(pop) => world.explain_wage(pop, out),
         Measure::Unemployment(pop) => world.explain_unemployment(pop, out),
         Measure::Support(pop, group) => world.explain_support(pop, group, out),
+        Measure::NodeStandardOfLiving(node) => world.explain_node_standard_of_living(node, out),
         Measure::Population(country) => world.explain_population(country, out),
         Measure::AverageStandardOfLiving(country) => {
             world.explain_average_standard_of_living(country, out)
         }
         Measure::NationalUnemployment(country) => world.explain_national_unemployment(country, out),
+        Measure::PriceIndex(country) => world.explain_price_index(country, out),
+        Measure::NationalFreightLoad(country) => world.explain_national_freight_load(country, out),
         Measure::Treasury(country) => world.explain_treasury(country, out),
         Measure::WeekNet(country) => world.explain_week_net(country, out),
         Measure::WeekPosted(country, Posting::Tariffs) => {

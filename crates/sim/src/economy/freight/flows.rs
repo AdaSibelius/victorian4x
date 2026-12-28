@@ -87,3 +87,35 @@ pub(crate) fn explain_link_load(
     }
     sum.total()
 }
+
+/// Capacity-weighted load across links touching a country's nodes, by link.
+pub(crate) fn explain_national_freight_load(
+    defs: &Defs,
+    state: &State,
+    country: CountryId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let touching: Vec<(LinkId, f64)> = state
+        .links
+        .level
+        .ids()
+        .filter_map(|link| {
+            let def = &defs.scenario.links[link];
+            let ours = state.nodes.owner[def.from] == Some(country)
+                || state.nodes.owner[def.to] == Some(country);
+            ours.then(|| (link, links::explain_link_capacity(defs, state, link, None)))
+        })
+        .collect();
+    let total_capacity: f64 = touching.iter().map(|(_, cap)| *cap).sum();
+    let mut sum = Sum::new(out);
+    if total_capacity > 0.0 {
+        for (link, capacity) in touching {
+            let load = explain_link_load(defs, state, link, None);
+            let share = capacity * load / total_capacity;
+            if share > 0.0 {
+                sum.add(Cause::Link(link), share);
+            }
+        }
+    }
+    sum.total()
+}

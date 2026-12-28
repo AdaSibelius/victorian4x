@@ -1,6 +1,8 @@
 //! What the player has opened, selected, and pinned. Holds no simulation state.
 
-use crate::selection::Selection;
+use defs::GoodId;
+
+use crate::selection::{NavHistory, Selection};
 
 /// A management screen that opens in the docked pane. `F2` (map focus) is not one: it closes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,20 +131,73 @@ pub enum Scope {
     World,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Category filter for the bottom Event Log strip.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EventFilter {
+    All,
+    Interrupts,
+    Alerts,
+    Orders,
+}
+
+impl EventFilter {
+    pub const ALL: [Self; 4] = [Self::All, Self::Interrupts, Self::Alerts, Self::Orders];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::All => "All",
+            Self::Interrupts => "Interrupts",
+            Self::Alerts => "Alerts",
+            Self::Orders => "Orders",
+        }
+    }
+}
+
+/// Schematic map viewport transform (world units to screen points).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MapCamera {
+    /// World coordinate shown at the center of the map canvas.
+    pub center: egui::Pos2,
+    /// Screen points per world unit.
+    pub zoom: f32,
+    /// Set once auto-fit has initialized `center` and `zoom` to the scenario bounds.
+    pub fitted: bool,
+}
+
+impl Default for MapCamera {
+    fn default() -> Self {
+        Self {
+            center: egui::Pos2::ZERO,
+            zoom: 4.0,
+            fitted: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct ShellState {
     /// The screen in the docked pane; `None` shows the map full-screen.
     pub docked: Option<Screen>,
     pub dock_side: DockSide,
     pub lens: MapLens,
+    /// Good displayed by [`MapLens::Price`]; falls back to the first good in `Defs`.
+    pub price_good: Option<GoodId>,
+    pub map_camera: MapCamera,
     pub scope: Scope,
     /// What the Inspector shows.
     pub selection: Option<Selection>,
+    pub history: NavHistory,
     /// The Watch List, oldest first.
     pub pins: Vec<Selection>,
     pub inspector_open: bool,
     pub event_log_open: bool,
+    pub event_filter: EventFilter,
+    pub event_search: String,
     pub watch_list_open: bool,
+    pub palette_open: bool,
+    pub palette_query: String,
+    pub palette_index: usize,
+    pub audio_muted: bool,
     pub overlay_open: bool,
     pub sim_stopped: bool,
 }
@@ -153,12 +208,21 @@ impl Default for ShellState {
             docked: None,
             dock_side: DockSide::Beside,
             lens: MapLens::Political,
+            price_good: None,
+            map_camera: MapCamera::default(),
             scope: Scope::Ours,
             selection: None,
+            history: NavHistory::default(),
             pins: Vec::new(),
             inspector_open: false,
             event_log_open: true,
+            event_filter: EventFilter::All,
+            event_search: String::new(),
             watch_list_open: false,
+            palette_open: false,
+            palette_query: String::new(),
+            palette_index: 0,
+            audio_muted: false,
             overlay_open: false,
             sim_stopped: false,
         }
@@ -171,10 +235,42 @@ impl ShellState {
         self.docked = (self.docked != Some(screen)).then_some(screen);
     }
 
-    /// Show something in the Inspector.
+    /// Show something in the Inspector and push it onto navigation history.
     pub fn select(&mut self, selection: impl Into<Selection>) {
-        self.selection = Some(selection.into());
+        let selection = selection.into();
+        self.selection = Some(selection);
+        self.history.push(selection);
         self.inspector_open = true;
+    }
+
+    pub fn navigate_back(&mut self) -> bool {
+        let Some(selection) = self.history.back() else {
+            return false;
+        };
+        self.selection = Some(selection);
+        self.inspector_open = true;
+        true
+    }
+
+    pub fn navigate_forward(&mut self) -> bool {
+        let Some(selection) = self.history.forward() else {
+            return false;
+        };
+        self.selection = Some(selection);
+        self.inspector_open = true;
+        true
+    }
+
+    pub fn open_palette(&mut self) {
+        self.palette_open = true;
+        self.palette_query.clear();
+        self.palette_index = 0;
+    }
+
+    pub fn close_palette(&mut self) {
+        self.palette_open = false;
+        self.palette_query.clear();
+        self.palette_index = 0;
     }
 
     /// Put something on the Watch List, or take it off again.

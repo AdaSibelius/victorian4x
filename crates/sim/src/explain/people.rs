@@ -1,6 +1,6 @@
 //! Derivations of how people live, one pop or a whole country.
 
-use defs::{CountryId, IgId, PopId, Term};
+use defs::{CountryId, IgId, NodeId, PopId, Term};
 
 use crate::{economy, World};
 
@@ -23,6 +23,15 @@ impl World {
     /// From 0 (nothing to live on) to 20 (as many luxuries as a pop buys).
     pub fn explain_standard_of_living(&self, pop: PopId, out: Option<&mut Vec<Term>>) -> f64 {
         economy::explain_standard_of_living(&self.defs, &self.state.pops, pop, out)
+    }
+
+    /// Population-weighted standard of living at a single node.
+    pub fn explain_node_standard_of_living(
+        &self,
+        node: NodeId,
+        out: Option<&mut Vec<Term>>,
+    ) -> f64 {
+        economy::explain_node_standard_of_living(&self.state, &self.defs, node, out)
     }
 
     /// Share of a pop's workforce that no building hired last week.
@@ -56,5 +65,19 @@ impl World {
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
         economy::explain_national_unemployment(&self.state, &self.defs, country, out)
+    }
+
+    /// Mean price distance from base across all markets owned by a country.
+    pub fn explain_price_index(&self, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_price_index(&self.state, &self.defs, country, out)
+    }
+
+    /// Capacity-weighted load across links touching a country's nodes.
+    pub fn explain_national_freight_load(
+        &self,
+        country: CountryId,
+        out: Option<&mut Vec<Term>>,
+    ) -> f64 {
+        economy::explain_national_freight_load(&self.defs, &self.state, country, out)
     }
 }

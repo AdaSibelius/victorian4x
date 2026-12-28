@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{BuildingId, CountryId, Date, GoodId, IgId, NodeId, PopId, ProfessionId};
+use crate::{BuildingId, CountryId, Date, GoodId, IgId, LinkId, NodeId, PopId, ProfessionId};
 
 /// One line of a derivation. The amounts of all lines sum to the explained value.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -19,6 +19,7 @@ pub enum Cause {
     Building(BuildingId),
     Pop(PopId),
     Node(NodeId),
+    Link(LinkId),
     Good(GoodId),
     Staff(ProfessionId),
     /// People who lean to an interest group.

@@ -1,0 +1,180 @@
+//! Persistent schematic network map canvas with pan/zoom, 6 lenses, legends, and cross-highlighting.
+
+mod colors;
+mod draw;
+pub mod geometry;
+pub mod legend;
+pub mod lenses;
+mod link_lenses;
+
+use egui::{Align2, Frame, Id, Rect, Sense};
+
+use crate::facts::numbers::rounded;
+use crate::facts::Facts;
+use crate::shell::{MapCamera, MapLens};
+use crate::ui::view::View;
+use geometry::Hit;
+
+pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
+    puffin::profile_function!();
+    let fill = ctx.style().visuals.extreme_bg_color;
+    egui::CentralPanel::default()
+        .frame(Frame::new().fill(fill))
+        .show(ctx, |ui| {
+            let (rect, response) =
+                ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+            if !view.shell.map_camera.fitted {
+                geometry::fit_camera(&mut view.shell.map_camera, view.facts, rect);
+            }
+            handle_navigation(ui, &response, &mut view.shell.map_camera, rect);
+
+            let painter = ui.painter_at(rect);
+            draw::draw_grid(&painter, rect, view.shell.map_camera);
+
+            if view.facts.defs.scenario.nodes.is_empty() {
+                painter.text(
+                    rect.center(),
+                    Align2::CENTER_CENTER,
+                    "No map nodes in this scenario.",
+                    egui::FontId::proportional(14.0),
+                    ui.visuals().weak_text_color(),
+                );
+            } else {
+                render_network(ui, &painter, &response, rect, view);
+            }
+
+            legend::show_controls_overlay(ctx, rect, view);
+            legend::show_legend_overlay(ctx, rect, view);
+        });
+}
+
+fn handle_navigation(ui: &egui::Ui, response: &egui::Response, camera: &mut MapCamera, rect: Rect) {
+    if response.dragged() {
+        camera.center -= response.drag_delta() / camera.zoom.max(0.01);
+    }
+    if response.hovered() {
+        let scroll = ui.input(|input| input.smooth_scroll_delta.y);
+        if scroll.abs() > 0.01 {
+            let factor = (1.0 + scroll * 0.0025).clamp(0.7, 1.4);
+            let anchor = response.hover_pos().unwrap_or(rect.center());
+            geometry::zoom_at(camera, rect, anchor, factor);
+        }
+    }
+}
+
+fn render_network(
+    ui: &egui::Ui,
+    painter: &egui::Painter,
+    response: &egui::Response,
+    rect: Rect,
+    view: &mut View<'_>,
+) {
+    let facts = view.facts;
+    let camera = view.shell.map_camera;
+    let lens = view.shell.lens;
+    let price_good = view.shell.price_good;
+    let selected = view.shell.selection.map(|s| s.subject);
+
+    draw::draw_territories(painter, facts, camera, rect, lens);
+
+    let slots = geometry::parallel_slots(facts);
+    let hit = response
+        .hover_pos()
+        .and_then(|pos| geometry::hit_test(pos, facts, camera, rect, &slots));
+
+    for link in facts.defs.scenario.links.ids() {
+        let def = &facts.defs.scenario.links[link];
+        let p0 =
+            geometry::world_to_screen(facts.defs.scenario.nodes[def.from].position, camera, rect);
+        let p1 =
+            geometry::world_to_screen(facts.defs.scenario.nodes[def.to].position, camera, rect);
+        let ctrl = geometry::curve_control(p0, p1, slots[&link]);
+        let visual = lenses::link_visual(facts, lens, link);
+        let highlighted = selected.is_some_and(|sub| sub.highlights_link(facts, link));
+        let hovered = matches!(hit, Some(Hit::Link(id)) if id == link);
+        draw::draw_link(painter, p0, ctrl, p1, &visual, highlighted, hovered);
+    }
+
+    for node in facts.defs.scenario.nodes.ids() {
+        let pos = geometry::world_to_screen(facts.defs.scenario.nodes[node].position, camera, rect);
+        let visual = lenses::node_visual(facts, lens, price_good, node);
+        let highlighted = selected.is_some_and(|sub| sub.highlights_node(facts, node));
+        let hovered = matches!(hit, Some(Hit::Node(id)) if id == node);
+        draw::draw_node(
+            painter,
+            pos,
+            facts.node(node),
+            &visual,
+            highlighted,
+            hovered,
+        );
+    }
+
+    if let Some(hit) = hit {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        if response.clicked() {
+            match hit {
+                Hit::Node(node) => {
+                    view.shell
+                        .select(lenses::node_visual(facts, lens, price_good, node).click_target);
+                }
+                Hit::Link(link) => {
+                    view.shell
+                        .select(lenses::link_visual(facts, lens, link).click_target);
+                }
+            }
+        } else if response.hovered() {
+            show_hover_tooltip(ui.ctx(), hit, facts, lens, price_good);
+        }
+    }
+}
+
+fn show_hover_tooltip(
+    ctx: &egui::Context,
+    hit: Hit,
+    facts: Facts<'_>,
+    lens: MapLens,
+    price_good: Option<defs::GoodId>,
+) {
+    let tip_id = Id::new("map_tip");
+    egui::Tooltip::always_open(
+        ctx.clone(),
+        egui::LayerId::new(egui::Order::Tooltip, tip_id),
+        tip_id,
+        egui::PopupAnchor::Pointer,
+    )
+    .show(|ui| match hit {
+        Hit::Node(node) => {
+            let visual = lenses::node_visual(facts, lens, price_good, node);
+            ui.strong(facts.node(node));
+            let owner =
+                facts.snapshot.owners[node].map_or("Uncolonized Frontier", |c| facts.country(c));
+            ui.weak(owner);
+            if let Some(measure) = visual.tooltip_measure {
+                if let Some(value) = facts.value(measure) {
+                    ui.label(format!(
+                        "{}: {}",
+                        facts.measure(measure),
+                        rounded(measure, value)
+                    ));
+                }
+            }
+            if let Some(note) = visual.tooltip_note {
+                ui.weak(note);
+            }
+        }
+        Hit::Link(link) => {
+            let visual = lenses::link_visual(facts, lens, link);
+            ui.strong(facts.link(link));
+            if let Some(measure) = visual.tooltip_measure {
+                if let Some(value) = facts.value(measure) {
+                    ui.label(format!(
+                        "{}: {}",
+                        facts.measure(measure),
+                        rounded(measure, value)
+                    ));
+                }
+            }
+        }
+    });
+}

@@ -3,8 +3,10 @@
 mod alerts;
 mod inspector;
 mod ledgers;
+mod map;
 mod orders;
 mod shell;
+mod ux;
 
 use std::path::Path;
 use std::sync::{Arc, LazyLock};

@@ -1,8 +1,13 @@
 //! The one thing the player is looking at, whichever screen they picked it on.
 
 use defs::{
-    BuildingId, CountryId, GoodId, IgId, LinkId, Measure, NodeId, PopId, ProjectId, TechId,
+    BuildingId, CountryId, GoodId, IgId, LinkId, Measure, NodeId, PopId, ProjectId, TechId, Work,
 };
+
+use crate::facts::Facts;
+
+/// Maximum selection snapshots kept in navigation history (`⌘[` / `⌘]`).
+const MAX_HISTORY: usize = 64;
 
 /// Anything that can be selected. Ship designs, formations, treaties, and fronts join when the
 /// simulation has them.
@@ -56,6 +61,7 @@ impl Subject {
             | Measure::Demand(node, good)
             | Measure::Stock(node, good)
             | Measure::NetFlow(node, good) => Self::Market(node, good),
+            Measure::NodeStandardOfLiving(node) => Self::Node(node),
             Measure::BuildingLevel(building)
             | Measure::Output(building, _)
             | Measure::Workers(building)
@@ -76,6 +82,8 @@ impl Subject {
             Measure::Population(country)
             | Measure::AverageStandardOfLiving(country)
             | Measure::NationalUnemployment(country)
+            | Measure::PriceIndex(country)
+            | Measure::NationalFreightLoad(country)
             | Measure::Treasury(country)
             | Measure::WeekNet(country)
             | Measure::WeekPosted(country, _)
@@ -89,5 +97,122 @@ impl Subject {
                 importer: country, ..
             } => Self::Country(country),
         }
+    }
+
+    /// Whether `self` should highlight `node` on the schematic map.
+    pub fn highlights_node(self, facts: Facts<'_>, node: NodeId) -> bool {
+        match self {
+            Self::Node(id) | Self::Market(id, _) => id == node,
+            Self::Building(id) => facts.snapshot.buildings[id].node == node,
+            Self::Project(id) => facts.project(id).is_some_and(|row| row.node == node),
+            Self::Pop(id) => facts.snapshot.pops[id].node == node,
+            Self::Link(id) => {
+                let def = &facts.defs.scenario.links[id];
+                def.from == node || def.to == node
+            }
+            Self::Country(id) => facts.snapshot.owners[node] == Some(id),
+            Self::Good(good) => facts.snapshot.buildings.ids().any(|id| {
+                let row = facts.snapshot.buildings[id];
+                row.node == node
+                    && facts.defs.methods[row.method]
+                        .outputs
+                        .iter()
+                        .any(|out| out.good == good)
+            }),
+            Self::InterestGroup(group) => facts.snapshot.pops.ids().any(|id| {
+                facts.snapshot.pops[id].node == node
+                    && facts
+                        .value(Measure::Support(id, group))
+                        .is_some_and(|share| share > 0.0)
+            }),
+            Self::Tech(tech) => facts.snapshot.owners[node]
+                .is_some_and(|country| facts.snapshot.techs[country].contains(&tech)),
+        }
+    }
+
+    /// Whether `self` should highlight `link` on the schematic map.
+    pub fn highlights_link(self, facts: Facts<'_>, link: LinkId) -> bool {
+        match self {
+            Self::Link(id) => id == link,
+            Self::Project(id) => facts
+                .project(id)
+                .is_some_and(|row| matches!(row.work, Work::Link(work_link) if work_link == link)),
+            Self::Node(node) => {
+                let def = &facts.defs.scenario.links[link];
+                def.from == node || def.to == node
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether selecting `self` (for example on the map) should highlight a table row for `row`.
+    pub fn matches_row(self, facts: Facts<'_>, row: Subject) -> bool {
+        if self == row {
+            return true;
+        }
+        match self {
+            Self::Node(node) => match row {
+                Self::Market(n, _) => n == node,
+                Self::Building(id) => facts.snapshot.buildings[id].node == node,
+                Self::Project(id) => facts.project(id).is_some_and(|proj| proj.node == node),
+                Self::Pop(id) => facts.snapshot.pops[id].node == node,
+                Self::Link(id) => {
+                    let def = &facts.defs.scenario.links[id];
+                    def.from == node || def.to == node
+                }
+                _ => false,
+            },
+            Self::Good(good) => matches!(row, Self::Market(_, rg) if rg == good),
+            Self::Country(country) => match row {
+                Self::Node(node) => facts.snapshot.owners[node] == Some(country),
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+}
+
+/// Linear selection navigation history supporting `⌘[` (back) and `⌘]` (forward).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NavHistory {
+    entries: Vec<Selection>,
+    cursor: Option<usize>,
+}
+
+impl NavHistory {
+    pub fn push(&mut self, selection: Selection) {
+        if let Some(pos) = self.cursor {
+            if self.entries.get(pos) == Some(&selection) {
+                return;
+            }
+            self.entries.truncate(pos + 1);
+        }
+        self.entries.push(selection);
+        if self.entries.len() > MAX_HISTORY {
+            let overflow = self.entries.len() - MAX_HISTORY;
+            self.entries.drain(0..overflow);
+        }
+        self.cursor = Some(self.entries.len() - 1);
+    }
+
+    pub fn can_back(&self) -> bool {
+        self.cursor.is_some_and(|pos| pos > 0)
+    }
+
+    pub fn can_forward(&self) -> bool {
+        self.cursor.is_some_and(|pos| pos + 1 < self.entries.len())
+    }
+
+    pub fn back(&mut self) -> Option<Selection> {
+        let pos = self.cursor?.checked_sub(1)?;
+        self.cursor = Some(pos);
+        self.entries.get(pos).copied()
+    }
+
+    pub fn forward(&mut self) -> Option<Selection> {
+        let pos = self.cursor? + 1;
+        let entry = *self.entries.get(pos)?;
+        self.cursor = Some(pos);
+        Some(entry)
     }
 }

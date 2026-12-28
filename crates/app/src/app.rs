@@ -8,6 +8,7 @@ use defs::Defs;
 use runner::Runner;
 use sim::World;
 
+use crate::audio::AudioEngine;
 use crate::facts::Facts;
 use crate::perf::FrameTimeOverlay;
 use crate::shell::ShellState;
@@ -22,6 +23,7 @@ pub struct IronLedgerApp {
     defs: Arc<Defs>,
     runner: Runner,
     shell: ShellState,
+    audio: AudioEngine,
     overlay: FrameTimeOverlay,
 }
 
@@ -47,6 +49,7 @@ impl IronLedgerApp {
             defs,
             runner,
             shell: ShellState::default(),
+            audio: AudioEngine::new(),
             overlay,
         })
     }
@@ -60,6 +63,7 @@ impl eframe::App for IronLedgerApp {
             defs: &self.defs,
             snapshot: &snapshot,
         };
+        self.audio.update(facts, self.shell.audio_muted);
         for command in ui::show(ctx, &mut self.shell, facts) {
             if self.runner.send(command).is_err() {
                 self.shell.sim_stopped = true;
