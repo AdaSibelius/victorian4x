@@ -1,0 +1,10 @@
+[package]
+name = "app"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+defs = { path = "../defs" }
+runner = { path = "../runner" }
+sim = { path = "../sim" }

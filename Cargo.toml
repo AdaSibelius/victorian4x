@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/defs",
+    "crates/sim",
+    "crates/runner",
+    "crates/app",
+    "crates/cli",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+publish = false

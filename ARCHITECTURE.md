@@ -1,0 +1,57 @@
+# ARCHITECTURE.md: boundaries, flow, invariants
+
+Doc contract (checked by the gate):
+- Record what stays true when files are added: boundaries, flows, reasons.
+- Leave out file lists, line counts, export lists, version history, and status; they go stale and `git ls-files` or search answers them live.
+- Name directories and at most one entry point per boundary.
+- Edit in place. Delete a row when it stops being true.
+
+## 1. Boundaries
+| boundary | directory | owns | may import | must not know about | entry point |
+|---|---|---|---|---|---|
+| contracts | `crates/defs/` | static schemas, typed IDs, commands, snapshot contracts | nothing | everything else | `crates/defs/src/lib.rs` |
+| core | `crates/sim/` | deterministic simulation rules, state transitions, pure `explain_*` derivations | `defs` | UI, threads, network, clock, storage, unseeded RNG | `crates/sim/src/lib.rs` |
+| runner | `crates/runner/` | dedicated simulation thread, command channel, atomic snapshot swap | `sim`, `defs` | UI widgets, rendering, direct shell state | `crates/runner/src/lib.rs` |
+| shell | `crates/app/` | native `egui`/`eframe` Metal UI, persistent schematic map, docked ledgers, inspector, audio cues, save I/O | `runner`, `sim`, `defs` | direct mutation of `sim` state | `crates/app/src/main.rs` |
+| cli | `crates/cli/` | headless batch simulation, deterministic `blake3` hashing, replay and stress harness | `sim`, `defs` | UI, rendering, `runner` | `crates/cli/src/main.rs` |
+| content | `data/` | declarative `.ron` scenario, goods, buildings, methods, techs, and component definitions | nothing | code | validated by `crates/defs` |
+
+Enforced by `boundaries` in `scripts/gate.json`. A new boundary needs a row here and an entry there in the same commit.
+
+## 2. State and data flow
+```text
+input -> app -> Command (crossbeam-channel) -> runner -> sim (daily/weekly/monthly/yearly tick) -> Arc<Snapshot> (arc-swap) -> app -> render
+```
+| question | answer |
+|---|---|
+| source of truth | `sim::World` owned exclusively by the simulation thread (`crates/runner`) or headless driver (`crates/cli`) |
+| only way to change it | `Command` values validated by `crates/defs` and applied deterministically inside `crates/sim` ticks |
+| derived state | recomputed, not stored; exceptions: immutable `Arc<Snapshot>` published via `arc-swap` per UI frame and weekly `Arc<History>` |
+| persistence | versioned `postcard` binary saves plus command-log replay; loader migrates every shipped version |
+| randomness and time | passed in from outside core; single seeded `ChaCha8Rng` and fixed daily tick date stored with state |
+
+## 3. Invariants
+An invariant without a reason gets broken by the next agent; one without enforcement gets broken quietly.
+
+| id | invariant | why | enforced by |
+|---|---|---|---|
+| I1 | core runs without shell | fast headless tests and simulation | gate boundary `core-is-pure` |
+| I2 | state changes only through the mutation path | one place to validate, log, and replay | Cargo crate isolation (`app` talks to `sim` via `runner` commands) and command-log replay test |
+| I3 | same seed and inputs give the same result | bugs reproduce, balance runs compare | deterministic `blake3` hash and replay test in `crates/cli` |
+| I4 | old saves load | user progress is not recoverable by us | save fixture per shipped version |
+
+## 4. Adding a feature
+1. Find the owning boundary in section 1. If two fit, the rule goes in core and its display in shell.
+2. Contract: add or extend the schema or type first. Saved-data change: bump version, add migration and fixture.
+3. Core: implement as a function from state and input to new state and events.
+4. Test at the core entry point with a fixed seed, asserting behavior.
+5. Shell: display it, including empty, error, and extreme states.
+6. Run the fast gate, then observe it running (AGENTS.md section 9 when only the operator can launch it).
+7. Boundary, flow, or invariant changed? Edit this file. Otherwise leave it alone.
+
+## 5. Decisions that look wrong but are deliberate
+| decision | reason | revisit when |
+|---|---|---|
+| Single-window docked split-pane UI (no multi-viewport OS windows) | Avoids macOS Metal multi-viewport glitches while keeping persistent map spatial context | `egui`/`eframe` macOS multi-viewport stabilizes and operator asks for floating OS windows |
+| Floyd-Warshall freight routing (max three hops) in vertical slice | Simple, deterministic routing for the initial compact theater (tagged `SLICE-ONLY`) | Expanding the map beyond the North Atlantic vertical slice |
+| No `HashMap` or `HashSet` in `crates/sim` | Hash iteration order varies across runs and platforms, breaking deterministic `blake3` replay | Never — determinism is a permanent invariant |

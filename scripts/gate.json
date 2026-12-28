@@ -1,0 +1,47 @@
+{
+  "fast_budget_seconds": 30,
+  "stages": [
+    { "name": "fmt", "tier": "fast", "run": "cargo fmt --all -- --check" },
+    { "name": "clippy", "tier": "fast", "run": "cargo clippy --workspace --all-targets -- -D warnings" },
+    { "name": "test", "tier": "fast", "run": "cargo test --workspace" },
+    { "name": "build", "tier": "full", "run": "cargo build --workspace" }
+  ],
+  "file_limits": {
+    "include": ["crates/**/*.rs"],
+    "exclude": ["**/generated/**", "**/target/**"],
+    "warn": 250,
+    "max": 300,
+    "why": "agents misedit long files; extract one responsibility"
+  },
+  "boundaries": [
+    {
+      "id": "core-is-pure",
+      "files": ["crates/sim/**/*.rs"],
+      "forbid": "\\b(egui|eframe|egui_extras|egui_plot|std::time::(SystemTime|Instant)|std::fs|std::net|std::thread|rand::thread_rng|rand::rng\\(|HashMap|HashSet)\\b",
+      "why": "sim must run deterministically and headless without UI, clock, I/O, threads, unseeded RNG, or hash iteration"
+    },
+    {
+      "id": "defs-is-contracts-only",
+      "files": ["crates/defs/**/*.rs"],
+      "forbid": "\\b(egui|eframe|sim::|runner::|app::|cli::)\\b",
+      "why": "defs owns shared contracts and typed IDs only; dependencies point inward"
+    },
+    {
+      "id": "no-lint-suppression",
+      "files": ["crates/**/*.rs"],
+      "forbid": "#!?\\[allow\\((clippy::|warnings|dead_code|unused)",
+      "why": "suppressing clippy or compiler warnings hides bugs; fix the code instead"
+    },
+    {
+      "id": "architecture-is-not-an-inventory",
+      "files": ["ARCHITECTURE.md"],
+      "forbid": "\\b\\d+\\s*(lines|LOC|files|modules|systems|exports)\\b",
+      "why": "counts go stale; describe the boundary instead"
+    }
+  ],
+  "doc_budgets": [
+    { "files": ["AGENTS.md", "CLAUDE.md"], "max": 200 },
+    { "files": ["ARCHITECTURE.md"], "max": 150 },
+    { "files": ["docs/STATE.md"], "max": 60 }
+  ]
+}

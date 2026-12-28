@@ -1,0 +1,94 @@
+# AGENTS.md: engineering rules for every agent and tool
+
+project: Iron Ledger | purpose: 1836–1914 Earth grand strategy, economic, and naval/military simulation for macOS with inspectable physical bookkeeping | stack: Rust stable Cargo workspace (defs, sim, runner, app, cli) + egui/eframe on macOS Metal + RON data
+run: `cargo run -p app` | fast gate: `python3 scripts/verify.py --fast` | full gate: `python3 scripts/verify.py` | gate config: `scripts/gate.json`
+
+The gate enforces file size, import boundaries, banned patterns, doc budgets, types, and tests. Those rules live in `gate.json`, not here; read its failure output for the reason and fix. Use the fast tier while working; the full tier (builds, browser suites, long simulations) runs at landing and before any push to main.
+
+## 1. On-demand docs
+Do not load these at session start; each costs context on every turn.
+
+| file | holds | read when | update when |
+|---|---|---|---|
+| `docs/STATE.md` | current focus, open problems, next step | resuming work, "what's next", planning | last commit before landing; overwrite, do not append (git log is the history) |
+| `docs/ROADMAP.md` | ordered phases with exit criteria | choosing or scoping a phase | phase finished or operator changes priorities |
+| `docs/DESIGN_INTENT.md` | locked creative and product decisions | work changes anything the user sees, reads, hears, or plays | only after operator approval |
+| `ARCHITECTURE.md` | boundaries, state flow, invariants, feature recipe | adding a module, crossing a boundary, touching saved data | a boundary, invariant, or flow changes |
+
+If a doc and the code disagree, trust the code and fix the doc in the same commit.
+
+## 2. Before editing
+1. `git status` and `git branch --show-current`. Uncommitted changes you did not make belong to another agent: leave them and work in your own worktree (section 7).
+2. Search for an existing function, type, constant, or data entry before creating one. Extend it when the meaning matches; duplicated logic drifts and the operator cannot see it.
+3. For work spanning more than one module, state in at most 5 lines: modules touched, what is reused, saved-data impact, how it will be proven. Then proceed without waiting, unless section 6 applies.
+
+## 3. Modularity
+- One responsibility per file, one owner per piece of state. If describing a file needs "and", split it.
+- Dependencies point inward: presentation -> core -> data contracts. Core stays free of UI, network, clock, and unseeded randomness so it can be tested headless and replayed.
+- Validate external data (files, network, user input, model output) once at the edge; trust types inside.
+- When the gate reports a file over its limit, extract a cohesive responsibility. Do not split by line count or compress formatting; that hides the problem.
+- Change the smallest surface that solves the task. Leave unrelated cleanup as a one-line note in STATE.
+- Not in the codebase: speculative options, unused code, wrappers with one caller, comments restating code, stubs presented as finished, catch blocks that hide errors, silent fallbacks to fake data.
+- New dependency: only if it replaces substantial code, is maintained, and its license fits. Name it in the report.
+
+## 4. Tests
+- A test proves behavior the operator would notice breaking. Check it: break the code under test and the test should fail.
+- Expected values come from the spec, hand calculation, or an invariant. Values copied from current output only prove the code does what it does.
+- Bug fix: reproduce with a failing test first, then fix.
+- A red test means the code or the spec is wrong. Change an expectation only when the intended behavior changed, and say so in the commit message.
+- Mock only process edges (network, clock, filesystem). Mocking the unit under test proves nothing.
+- Prefer invariants and seeded simulations over snapshots for generated or emergent systems.
+- Tests are deterministic: fixed seeds, no sleeps, no live network.
+
+## 5. Loop breaker
+Same failure means same gate stage and same root error, even if the line moved.
+
+| occurrence | action |
+|---|---|
+| 1st | read the full error and failing path, state one hypothesis, fix |
+| 2nd | discard the first hypothesis, add evidence (log, minimal repro, bisect), try a different cause |
+| 3rd | stop editing, revert to the last passing commit, report |
+
+Report format: `Escalation: <problem> | tried: <1>, <2> | evidence: <what is known> | options: <A>, <B> | recommend: <one>`
+Past two attempts, extra patches usually add damage. Never clear a failure by loosening the gate, skipping a test, or suppressing a type error.
+
+## 6. Operator approval gate
+Ask first, because these are taste or hard to undo:
+- new or renamed characters, factions, lore, tone, art direction, core mechanics, screen layout, pricing
+- anything contradicting `docs/DESIGN_INTENT.md`
+- starting a new roadmap phase
+- deleting user data or breaking existing saves
+- publishing, deploying, spending money, contacting anyone
+
+Ask as: 2-3 options, one line of consequence each, one recommendation. Show a mockup or sample when the choice is visual. Continue on unaffected work while waiting.
+Everything else proceeds without asking.
+
+## 7. Git and multi-agent coordination
+| topic | rule |
+|---|---|
+| isolation | one agent per working tree; `git worktree add ../<repo>-<agent> -b <agent>/<topic>`; prefixes `claude/`, `agy/` |
+| who is active | `git worktree list` and `git branch -a --no-merged main`; if another branch touches the same module, pick other work or tell the operator |
+| commit | each unit that passes the fast gate; conventional message stating behavior and reason |
+| push | the topic branch at end of session, so the other agent can see it |
+| land | when required review passed and no approval is pending; `python3 scripts/land.py` |
+| ownership | edit, revert, and delete only your own branches and uncommitted changes |
+
+Landing: update `docs/STATE.md`, commit, run `python3 scripts/land.py` from the topic checkout. It merges main in, runs the full gate, advances main without rewriting history, deletes the branch, and works with or without a remote. If it stops, do what its message says and run it again; do not finish the steps by hand.
+Afterwards this checkout is on main or detached at it. Start the next task with `git switch -c <agent>/<topic>`; remove a worktree only from a session running elsewhere.
+
+## 8. Local models (optional)
+- Suitable: high-volume text or fixtures with a schema validator (names, barks, filler records), using models up to about 16B through Ollama.
+- Unsuitable: planning, code, tests, review, balance judgment, canon-sensitive writing. Small models return plausible but wrong critique that costs more to check than it saves.
+- Validate every record by schema, sample 10 by reading, discard invalid ones. After one failed retry, or if Ollama is not running, write the content directly and mention it.
+
+## 9. Done means
+Fast gate passes (full gate when landing), behavior observed running rather than inferred from code, work committed, docs in section 1 current, processes you started stopped.
+
+When you cannot launch the runtime (run line says `operator-launched`, or launch needs a GUI, login, or device you lack):
+1. Prove what you can without it: gate, headless simulation, syntax and reference checks, logs from the last operator run.
+2. Give the operator at most 5 numbered steps, each with its expected result, and the log or screenshot to send back. Batch checks from several changes into one session.
+3. Record them in STATE `awaiting_operator` and report "built, not yet seen running". Never describe an unobserved result as observed.
+4. Continue: this does not block landing or other work, except for changes to save formats, which wait for the operator's result.
+
+## 10. Tools other than Claude Code
+Before editing a file, read any `.claude/rules/*.md` whose `paths:` matches it. For review, follow `.claude/skills/critic-loop/SKILL.md`, light mode unless the change is high-stakes, giving each critic file in `.claude/agents/` to a fresh-context agent.

@@ -1,0 +1,8 @@
+.review/
+.claude/settings.local.json
+.claude/worktrees/
+__pycache__/
+.DS_Store
+.env
+.env.local
+/target/
