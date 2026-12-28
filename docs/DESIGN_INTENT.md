@@ -13,4 +13,4 @@ Changes need operator approval. Critics cite entries by id.
 
 audience: Personal project for the operator only (not for public release; favor information density, speed, and legibility over newcomer tutorials)
 tone: Clean, modern data-first console with rich 19th-century historical flavor and grounded, non-railroaded dispatches
-visual_reference: Clean modern native macOS command console blending Aurora 4X analytical density with Victoria 3 strategic legibility; full design brief in `docs/DESIGN_BRIEF.md`
+visual_reference: Clean modern native macOS command console blending Aurora 4X analytical density with Victoria 3 strategic legibility; always dark theme, whatever the macOS setting; full design brief in `docs/DESIGN_BRIEF.md`

@@ -25,7 +25,7 @@ input -> app -> Command (crossbeam-channel) -> runner -> sim (daily/weekly/month
 | question | answer |
 |---|---|
 | source of truth | `sim::World` owned exclusively by the simulation thread (`crates/runner`) or headless driver (`crates/cli`) |
-| only way to change it | `Command` values validated by `crates/defs` and applied deterministically inside `crates/sim` ticks |
+| only way to change it | `Command` values validated by `crates/defs` and applied deterministically inside `crates/sim` ticks; pacing commands (speed, pause, step) stop at `crates/runner` and never reach the replay log |
 | derived state | recomputed, not stored; exceptions: immutable `Arc<Snapshot>` published via `arc-swap` per UI frame and weekly `Arc<History>` |
 | persistence | versioned `postcard` binary saves plus command-log replay; loader migrates every shipped version |
 | randomness and time | passed in from outside core; single seeded `ChaCha8Rng` and fixed daily tick date stored with state |
