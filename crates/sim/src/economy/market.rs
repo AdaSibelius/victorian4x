@@ -38,7 +38,7 @@ pub(super) fn clear(
 
     let new_price = &state.nodes.market[node].price;
     orders::limit_to_funds(&mut orders, new_price, state, defs, payroll);
-    ration(defs, &state.nodes.market[node].supply, &mut orders);
+    ration(&state.nodes.market[node].supply, &mut orders);
     state.nodes.market[node].sold = total(defs, &orders);
 
     for pop in &roster.pops[node] {
@@ -89,8 +89,8 @@ fn total(defs: &Defs, orders: &[Order]) -> Goods {
 }
 
 /// Cut orders to the supply, class by class.
-fn ration(defs: &Defs, supply: &Goods, orders: &mut [Order]) {
-    for good in defs.goods.ids() {
+fn ration(supply: &Goods, orders: &mut [Order]) {
+    for good in supply.ids() {
         let mut wanted = [0.0; Priority::ORDER.len()];
         for order in orders.iter().filter(|order| order.good == good) {
             wanted[order.priority() as usize] += order.amount;
@@ -173,16 +173,54 @@ fn pay_producers(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) 
 
 #[cfg(test)]
 mod tests {
+    use defs::{BuildingId, PopId};
+
     use super::*;
 
     #[test]
-    fn scarce_goods_go_to_needs_then_arms_then_inputs_then_building_then_luxuries() {
-        // 100 units for 40 + 30 + 40 + 20 + 10: the third class gets the last 30 of its 40.
+    fn scarce_goods_go_to_needs_then_inputs_then_building_then_luxuries() {
+        let (pop, building) = (PopId(0), BuildingId(0));
+        // Listed backwards, since the place in the list must not matter.
+        let wanted = [
+            (Purpose::LuxuryNeed { pop, need: 0 }, 10.0),
+            (Purpose::Upgrade(building), 5.0),
+            (Purpose::Spare(building), 5.0),
+            (Purpose::Project, 20.0),
+            (Purpose::Input(building), 50.0),
+            (Purpose::BasicNeed { pop, need: 0 }, 40.0),
+        ];
+        let filled = |supply: f64| {
+            let mut orders = wanted.map(|(purpose, amount)| Order {
+                payer: Payer::Pop(pop),
+                purpose,
+                good: GoodId(0),
+                amount,
+            });
+            ration(&[supply].into_iter().collect(), &mut orders);
+            orders.map(|order| order.amount)
+        };
+        // Each supply runs out in the middle of another class.
+        assert_eq!(filled(20.0), [0.0, 0.0, 0.0, 0.0, 0.0, 20.0]);
+        assert_eq!(filled(65.0), [0.0, 0.0, 0.0, 0.0, 25.0, 40.0]);
+        assert_eq!(filled(105.0), [0.0, 2.5, 2.5, 10.0, 50.0, 40.0]);
+        assert_eq!(filled(125.0), [5.0, 5.0, 5.0, 20.0, 50.0, 40.0]);
+    }
+
+    #[test]
+    fn purses_and_stocks_are_shared_out_in_the_same_order() {
+        // `limit_to_funds` walks ORDER, `ration` indexes by class: they must agree.
+        for (rank, class) in Priority::ORDER.into_iter().enumerate() {
+            assert_eq!(class as usize, rank);
+        }
+    }
+
+    #[test]
+    fn military_supply_ranks_between_basic_needs_and_inputs() {
+        // Nothing orders it yet, so only the ranking can be checked: 100 units for
+        // 40 + 30 + 40 + 20 + 10 leave the third class 30 of its 40.
         let served = shares_served(100.0, [40.0, 30.0, 40.0, 20.0, 10.0]);
         assert_eq!(served, [1.0, 1.0, 0.75, 0.0, 0.0]);
-        // An empty class takes nothing from those behind it.
-        let served = shares_served(50.0, [40.0, 0.0, 0.0, 20.0, 10.0]);
-        assert_eq!(served, [1.0, 1.0, 1.0, 0.5, 0.0]);
+        assert_eq!(Priority::ORDER[1], Priority::Military);
     }
 
     #[test]
