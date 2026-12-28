@@ -1,0 +1,118 @@
+//! ADR-005: every displayed number is the sum of the terms that explain it.
+
+use std::sync::Arc;
+
+use defs::{Cause, Term};
+use sim::World;
+
+use crate::common::run;
+use crate::setup::*;
+
+/// The displayed value and its derivation agree within 0.01.
+fn assert_explained(displayed: f64, explain: impl Fn(Option<&mut Vec<Term>>) -> f64) {
+    let mut terms = Vec::new();
+    let value = explain(Some(&mut terms));
+    let sum: f64 = terms.iter().map(|term| term.amount).sum();
+    assert!((sum - value).abs() < 0.01, "{value}: {terms:?}");
+    assert!(
+        (displayed - value).abs() < 0.01,
+        "{displayed}, not {value}: {terms:?}"
+    );
+    assert_eq!(
+        explain(None),
+        value,
+        "asking for terms must not change the value"
+    );
+}
+
+#[test]
+fn every_number_of_the_scenario_is_explained_by_its_terms() {
+    for defs in [scenario_defs(), one_market_defs()].map(Arc::new) {
+        let mut world = World::new(defs.clone(), 42);
+        // The first day, before and after the first markets, between cadences, and in the
+        // second year.
+        for days in [0, 6, 1, 25, 60, 300] {
+            run(&mut world, days);
+            let state = world.state();
+            for node in state.nodes.owner.ids() {
+                for good in defs.goods.ids() {
+                    assert_explained(state.nodes.market[node].price[good], |out| {
+                        world.explain_price(node, good, out)
+                    });
+                }
+            }
+            for pop in state.pops.node.ids() {
+                assert_explained(state.pops.wage[pop], |out| world.explain_wage(pop, out));
+                let life = world.explain_standard_of_living(pop, None);
+                assert!((0.0..=20.0 + 1e-9).contains(&life), "{life}");
+                assert_explained(life, |out| world.explain_standard_of_living(pop, out));
+            }
+            for country in state.countries.treasury.ids() {
+                assert_explained(state.countries.treasury[country], |out| {
+                    world.explain_treasury(country, out)
+                });
+            }
+        }
+    }
+}
+
+#[test]
+fn explained_output_is_what_the_building_put_in_store() {
+    let mut world = world(|defs| defs.professions[LABORERS].luxury_needs.clear());
+    // Nobody buys coal in Paris, so its store holds all it ever made.
+    let mut total = 0.0;
+    for _ in 0..30 {
+        weeks(&mut world, 1);
+        let made = world.explain_output(PARIS_MINE, COAL, None);
+        assert_explained(made, |out| world.explain_output(PARIS_MINE, COAL, out));
+        total += made;
+        assert_close(world.state().buildings.outputs[PARIS_MINE][COAL], total);
+    }
+    assert_eq!(world.explain_output(PARIS_MINE, IRON, None), 0.0);
+}
+
+#[test]
+fn a_derivation_names_each_cause_with_its_amount() {
+    let mut world = world(staff_the_ironworks);
+    weeks(&mut world, 1);
+    let mut terms = Vec::new();
+    world.explain_price(WIGAN, COAL, Some(&mut terms));
+    let amounts: Vec<_> = terms.iter().map(|term| (term.cause, term.amount)).collect();
+    // Half of 0.75 * (44 - 150) / 150 of the base price of 10.
+    assert_eq!(amounts[0], (Cause::BasePrice, 10.0));
+    assert_eq!(amounts[1], (Cause::CarriedOver, 0.0));
+    assert_eq!(amounts[2].0, Cause::Scarcity);
+    assert_close(amounts[2].1, -2.65);
+
+    terms.clear();
+    world.explain_output(WIGAN_MINE, COAL, Some(&mut terms));
+    // Four levels of 30, and 25% more for their size.
+    assert_eq!(
+        (terms[0].cause, terms[0].amount),
+        (Cause::BaseOutput, 120.0)
+    );
+    assert_eq!((terms[1].cause, terms[1].amount), (Cause::Throughput, 30.0));
+    assert_eq!(terms[1].factor, Some(1.25));
+}
+
+#[test]
+fn living_standards_count_needs_by_their_cost() {
+    // Laborers need 3 grain (60 pounds) and now 2 iron (80 pounds) per 1,000. Paris digs up
+    // grain only, enough for its 1,000 people.
+    let mut world = world(|defs| {
+        defs.professions[LABORERS]
+            .basic_needs
+            .push(amount(IRON, 2.0));
+        defs.methods[HAND_MINING].outputs = vec![amount(GRAIN, 30.0)];
+        defs.scenario.pops[2].size = 1000;
+    });
+    weeks(&mut world, 1);
+    let mut terms = Vec::new();
+    let life = world.explain_standard_of_living(PARIS_LABORERS, Some(&mut terms));
+    assert_close(life, 10.0 * 60.0 / 140.0);
+    assert_eq!(terms[0].cause, Cause::BasicNeed(GRAIN));
+    assert_eq!(
+        (terms[1].cause, terms[1].amount),
+        (Cause::BasicNeed(IRON), 0.0)
+    );
+}

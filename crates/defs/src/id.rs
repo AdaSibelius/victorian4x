@@ -2,7 +2,7 @@
 
 use std::iter::FromIterator;
 use std::marker::PhantomData;
-use std::ops::{Deref, Index, IndexMut};
+use std::ops::{Deref, DerefMut, Index, IndexMut};
 
 use serde::{Deserialize, Serialize};
 
@@ -72,6 +72,20 @@ impl<I: Id, T> IdVec<I, T> {
     pub fn get(&self, id: I) -> Option<&T> {
         self.items.get(id.index())
     }
+
+    pub fn ids(&self) -> impl Iterator<Item = I> {
+        (0..self.items.len()).map(Self::id_at)
+    }
+
+    /// Add an item, returning its ID.
+    pub fn push(&mut self, item: T) -> I {
+        self.items.push(item);
+        Self::id_at(self.items.len() - 1)
+    }
+
+    fn id_at(index: usize) -> I {
+        I::from_index(index).expect("a column holds at most as many items as its ID can number")
+    }
 }
 
 impl<I, T> Default for IdVec<I, T> {
@@ -94,6 +108,12 @@ impl<I, T> Deref for IdVec<I, T> {
 
     fn deref(&self) -> &[T] {
         &self.items
+    }
+}
+
+impl<I, T> DerefMut for IdVec<I, T> {
+    fn deref_mut(&mut self) -> &mut [T] {
+        &mut self.items
     }
 }
 

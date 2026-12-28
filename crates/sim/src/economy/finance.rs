@@ -1,0 +1,97 @@
+//! Wages, dividends, and the tax on both.
+
+use defs::{BuildingId, Defs, NodeId, PopId};
+
+use super::labor::{funding, Payroll};
+use super::market::spend;
+use super::orders::weekly_cost;
+use super::roster::Roster;
+use super::{equipment, is_public};
+use crate::state::{Posting, State};
+
+pub(super) fn pay_wages(state: &mut State, defs: &Defs, payroll: &Payroll) {
+    for wages in &payroll.wages {
+        match funding(state, defs, wages.building) {
+            (true, Some(country)) => {
+                state
+                    .countries
+                    .post(country, Posting::PublicWages, -wages.pounds);
+            }
+            _ => spend(&mut state.buildings.cash[wages.building], wages.pounds),
+        }
+        let node = state.buildings.node[wages.building];
+        receive(state, defs, node, wages.pop, wages.pounds);
+    }
+}
+
+/// Buildings keep their working capital and the price of the equipment they still need, and
+/// pay out part of the rest.
+pub(super) fn pay_dividends(state: &mut State, defs: &Defs, roster: &Roster) {
+    for building in state.buildings.node.ids() {
+        if is_public(defs, state.buildings.method[building]) {
+            continue;
+        }
+        let reserve = reserve(state, defs, roster, building);
+        let profit = state.buildings.cash[building] - reserve;
+        let node = state.buildings.node[building];
+        let owners = owners(state, defs, roster, node);
+        let people: f64 = owners.iter().map(|pop| state.pops.size[*pop]).sum();
+        if profit <= 0.0 || people <= 0.0 {
+            continue;
+        }
+        let paid = profit * defs.economy.industry.dividend_share;
+        state.buildings.cash[building] -= paid;
+        for pop in owners {
+            let part = paid * state.pops.size[pop] / people;
+            receive(state, defs, node, pop, part);
+        }
+    }
+}
+
+fn reserve(state: &State, defs: &Defs, roster: &Roster, building: BuildingId) -> f64 {
+    let price = &state.nodes.market[state.buildings.node[building]].price;
+    let equipment: f64 = equipment::missing_spares(state, defs, building)
+        .into_iter()
+        .chain(equipment::missing_upgrade(state, defs, building))
+        .map(|(good, amount)| amount * price[good])
+        .sum();
+    let weeks = defs.economy.industry.working_capital_weeks;
+    weekly_cost(state, defs, roster, building) * weeks + equipment
+}
+
+/// Local owners; without any, those elsewhere in the country; without any, all who live here.
+fn owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> Vec<PopId> {
+    let owns = |pop: &PopId| {
+        let profession = state.pops.profession[*pop];
+        defs.economy.population.owners.contains(&profession)
+    };
+    let local: Vec<_> = roster.pops[node].iter().copied().filter(owns).collect();
+    if !local.is_empty() {
+        return local;
+    }
+    let country = state.nodes.owner[node];
+    let national: Vec<_> = state
+        .pops
+        .node
+        .ids()
+        .filter(|pop| country.is_some() && state.nodes.owner[state.pops.node[*pop]] == country)
+        .filter(owns)
+        .collect();
+    if !national.is_empty() {
+        return national;
+    }
+    roster.pops[node].clone()
+}
+
+/// Income is taxed by the state it is earned in.
+fn receive(state: &mut State, defs: &Defs, earned_at: NodeId, pop: PopId, pounds: f64) {
+    let tax = match state.nodes.owner[earned_at] {
+        Some(country) => {
+            let tax = pounds * defs.economy.state.income_tax;
+            state.countries.post(country, Posting::IncomeTax, tax);
+            tax
+        }
+        None => 0.0,
+    };
+    state.pops.wealth[pop] += pounds - tax;
+}

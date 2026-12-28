@@ -1,0 +1,167 @@
+//! Goods and money come from somewhere and go somewhere, in every week of every seed.
+
+use std::sync::Arc;
+
+use defs::{Defs, MethodDef};
+use sim::{Goods, State, World};
+
+use crate::common::{run, BRITAIN};
+use crate::setup::{one_market_defs, scenario_defs};
+
+fn add(total: &mut Goods, amounts: impl IntoIterator<Item = (defs::GoodId, f64)>, factor: f64) {
+    for (good, amount) in amounts {
+        total[good] += amount * factor;
+    }
+}
+
+fn listed(amounts: &[defs::Amount]) -> impl Iterator<Item = (defs::GoodId, f64)> + '_ {
+    amounts.iter().map(|item| (item.good, item.amount))
+}
+
+/// Every unit in stores, machines, and building sites.
+fn stocks(state: &State, defs: &Defs) -> Goods {
+    let mut total: Goods = defs.goods.iter().map(|_| 0.0).collect();
+    let b = &state.buildings;
+    let sites = state.nodes.projects.iter().flatten().map(|p| &p.delivered);
+    let stores = [&b.inputs, &b.outputs, &b.equipment, &b.buffer];
+    for store in stores.into_iter().flat_map(|s| s.iter()).chain(sites) {
+        add(&mut total, store.ids().map(|good| (good, store[good])), 1.0);
+    }
+    total
+}
+
+/// What the stocks should be after a weekly tick, from the rules alone.
+fn expected(before: &World, after: &World) -> Goods {
+    let (defs, old, new) = (before.defs(), before.state(), after.state());
+    let rules = &defs.economy.industry;
+    let mut total = stocks(old, defs);
+    for id in new.buildings.node.ids() {
+        let run = new.buildings.last_run[id].expect("every building had its weekly run");
+        let method: &MethodDef = &defs.methods[run.method];
+        let extra = rules.throughput_per_level * f64::from(run.level - 1);
+        let work = f64::from(run.level)
+            * (1.0 + extra.min(rules.throughput_bonus_max))
+            * run.staffing
+            * run.input_fill
+            * run.equipment_factor;
+        add(&mut total, listed(&method.inputs), -work);
+        for (good, amount) in listed(&method.outputs) {
+            let crop = defs.economy.harvest.crops.contains(&good);
+            total[good] += amount * work * if crop { run.harvest } else { 1.0 };
+        }
+        let old_level = old.buildings.level.get(id).copied().unwrap_or(0);
+        if new.buildings.level[id] > old_level {
+            // The materials became part of the building.
+            let def = &defs.buildings[new.buildings.building_type[id]];
+            add(&mut total, listed(&def.construction_cost), -1.0);
+        }
+    }
+    for pop in new.pops.node.ids() {
+        let def = &defs.professions[new.pops.profession[pop]];
+        let thousands = new.pops.size[pop] / 1000.0;
+        for (needs, bought) in [
+            (&def.basic_needs, &new.pops.basic[pop]),
+            (&def.luxury_needs, &new.pops.luxury[pop]),
+        ] {
+            for ((good, amount), bought) in listed(needs).zip(bought) {
+                total[good] -= amount * thousands * bought;
+            }
+        }
+    }
+    total
+}
+
+/// Run a year with an expansion under way, checking every weekly tick that does not share its
+/// day with the monthly wear.
+fn check_goods(defs: Arc<Defs>, seed: u64) -> u32 {
+    let mut world = World::new(defs.clone(), seed);
+    let site = &defs.scenario.buildings[0];
+    world
+        .submit(defs::WorldCommand::Build {
+            country: BRITAIN,
+            node: site.node,
+            building: site.building,
+        })
+        .expect("the first building stands in Britain");
+    let mut checked = 0;
+    for day in 1..=365 {
+        if day % 7 != 0 {
+            world.tick_day();
+            continue;
+        }
+        let before = world.clone();
+        world.tick_day();
+        if world.state().date.is_first_of_month() {
+            continue;
+        }
+        let (expected, actual) = (expected(&before, &world), stocks(world.state(), &defs));
+        for good in defs.goods.ids() {
+            let difference = (expected[good] - actual[good]).abs();
+            assert!(
+                difference < 1e-6,
+                "seed {seed}, day {day}: {good:?} is off by {difference}"
+            );
+            assert!(actual[good] >= 0.0, "seed {seed}, day {day}: {good:?}");
+        }
+        checked += 1;
+    }
+    checked
+}
+
+fn money(state: &State) -> f64 {
+    let treasuries: f64 = state.countries.treasury.iter().sum();
+    let firms: f64 = state.buildings.cash.iter().sum();
+    let pops: f64 = state.pops.wealth.iter().sum();
+    treasuries + firms + pops
+}
+
+#[test]
+fn every_good_is_made_used_or_still_in_stock() {
+    let (separate, connected) = (Arc::new(scenario_defs()), Arc::new(one_market_defs()));
+    for seed in 0..10 {
+        assert!(check_goods(separate.clone(), seed) >= 48);
+        assert!(check_goods(connected.clone(), 10 + seed) >= 48);
+    }
+}
+
+#[test]
+fn money_changes_hands_but_is_never_made_or_lost() {
+    for defs in [scenario_defs(), one_market_defs()].map(Arc::new) {
+        for seed in 0..20 {
+            let mut world = World::new(defs.clone(), seed);
+            let start = money(world.state());
+            // Past New Year, so the harvests differ between seeds.
+            run(&mut world, 420);
+            let change = money(world.state()) - start;
+            assert!(change.abs() < 1e-3, "seed {seed}: {change}");
+        }
+    }
+}
+
+#[test]
+fn prices_stores_and_purses_stay_within_bounds() {
+    for defs in [scenario_defs(), one_market_defs()].map(Arc::new) {
+        for seed in 0..20 {
+            let mut world = World::new(defs.clone(), seed);
+            for _ in 0..60 {
+                run(&mut world, 7);
+                let state = world.state();
+                for market in state.nodes.market.iter() {
+                    for good in defs.goods.ids() {
+                        // The target never leaves 25% to 175% of the base price.
+                        let share = market.price[good] / defs.goods[good].base_price;
+                        assert!((0.25..=1.75).contains(&share), "seed {seed}: {share}");
+                        assert!(market.sold[good] <= market.supply[good] + 1e-9);
+                    }
+                }
+                let purses = state.pops.wealth.iter().chain(state.buildings.cash.iter());
+                // Also false for NaN.
+                assert!(purses.copied().all(|purse| purse >= 0.0), "seed {seed}");
+                assert!(
+                    state.pops.size.iter().all(|size| *size > 0.0),
+                    "seed {seed}"
+                );
+            }
+        }
+    }
+}

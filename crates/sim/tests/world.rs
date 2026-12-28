@@ -1,11 +1,14 @@
 //! Building a world, giving it commands, and advancing it.
 
+#[path = "common/campaign.rs"]
+mod campaign;
 mod common;
 
-use common::{campaign, fixture_defs, research, run, BRITAIN, DRILL, FRANCE, HOT_BLAST, PUDDLING};
+use campaign::{campaign, research, DRILL, FRANCE, HOT_BLAST, PUDDLING};
+use common::{fixture_defs, run, BRITAIN};
 use defs::{
-    BuildingId, CountryId, Date, Interrupt, LinkId, LogEntry, MethodId, NodeId, PopId, TechId,
-    TickSpeed,
+    BuildingId, BuildingTypeId, CountryId, Date, Interrupt, LinkId, LogEntry, MethodId, NodeId,
+    PopId, TechId, TickSpeed, WorldCommand,
 };
 use sim::{CommandRejection, World};
 
@@ -91,7 +94,86 @@ fn a_refused_command_leaves_no_trace() {
     for (country, tech, rejection) in cases {
         assert_eq!(world.submit(research(country, tech)), Err(rejection));
     }
+
+    let (wigan, paris, cape) = (NodeId(1), NodeId(2), NodeId(3));
+    let (mine, ironworks) = (BuildingTypeId(0), BuildingTypeId(1));
+    // The only method of the ironworks needs puddling.
+    let cases = [
+        (CountryId(2), wigan, mine, CommandRejection::UnknownCountry),
+        (BRITAIN, NodeId(4), mine, CommandRejection::UnknownNode),
+        (BRITAIN, paris, mine, CommandRejection::NotInControl),
+        (BRITAIN, cape, mine, CommandRejection::NotInControl),
+        (
+            BRITAIN,
+            wigan,
+            BuildingTypeId(2),
+            CommandRejection::UnknownBuildingType,
+        ),
+        (
+            FRANCE,
+            paris,
+            ironworks,
+            CommandRejection::MissingTech(PUDDLING),
+        ),
+    ];
+    for (country, node, building, rejection) in cases {
+        let command = WorldCommand::Build {
+            country,
+            node,
+            building,
+        };
+        assert_eq!(world.submit(command), Err(rejection));
+    }
+
+    let (hand_mining, coke_smelting) = (MethodId(0), MethodId(1));
+    let cases = [
+        (
+            BRITAIN,
+            BuildingId(3),
+            hand_mining,
+            CommandRejection::UnknownBuilding,
+        ),
+        (
+            FRANCE,
+            BuildingId(0),
+            hand_mining,
+            CommandRejection::NotInControl,
+        ),
+        (
+            BRITAIN,
+            BuildingId(0),
+            coke_smelting,
+            CommandRejection::MethodNotOffered,
+        ),
+    ];
+    for (country, building, method, rejection) in cases {
+        let command = WorldCommand::SetMethod {
+            country,
+            building,
+            method,
+        };
+        assert_eq!(world.submit(command), Err(rejection));
+    }
     assert_eq!(world.state_hash(), before);
+}
+
+#[test]
+fn a_method_stays_locked_until_its_tech_is_known() {
+    let mut defs = (*fixture_defs()).clone();
+    let coke_smelting = MethodId(1);
+    defs.buildings[BuildingTypeId(0)]
+        .methods
+        .push(coke_smelting);
+    let mut world = World::new(defs.into(), 42);
+    let command = |country, building| WorldCommand::SetMethod {
+        country,
+        building,
+        method: coke_smelting,
+    };
+    // Coke smelting needs puddling, which Britain knows and France does not.
+    assert_eq!(world.submit(command(BRITAIN, BuildingId(0))), Ok(()));
+    let refused = world.submit(command(FRANCE, BuildingId(2)));
+    assert_eq!(refused, Err(CommandRejection::MissingTech(PUDDLING)));
 }
 
 #[test]

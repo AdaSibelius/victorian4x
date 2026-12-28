@@ -28,6 +28,8 @@ fn malformed_keys_are_rejected() {
 fn an_unknown_reference_names_the_file_entry_and_field() {
     // Every field that refers to another definition: file, text to break, field, target file.
     let cases = [
+        ("economy.ron", "\"clerks\"", "owners", "professions.ron"),
+        ("economy.ron", "\"grain\"", "crops", "goods.ron"),
         (
             "buildings.ron",
             "good: \"iron\"",

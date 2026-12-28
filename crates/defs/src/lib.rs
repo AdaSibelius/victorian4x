@@ -3,16 +3,19 @@
 mod command;
 mod content;
 mod date;
+mod explain;
 mod id;
 mod snapshot;
 
 pub use command::{Command, TickSpeed, WorldCommand};
 pub use content::{
     load_defs, Amount, BuildingDef, ComponentDef, ComponentKind, Control, CountryDef, Defs,
-    DefsError, GoodDef, InterestGroupDef, LinkDef, LinkModeDef, MethodDef, NodeDef, ProfessionDef,
-    Scenario, Site, Staff, StartBuilding, StartPop, Support, TechBranch, TechDef,
+    DefsError, EconomyDef, GoodDef, HarvestRules, IndustryRules, InterestGroupDef, LaborRules,
+    LinkDef, LinkModeDef, MarketRules, MethodDef, NodeDef, PopulationRules, ProfessionDef,
+    Scenario, Site, Staff, StartBuilding, StartPop, StateRules, Support, TechBranch, TechDef,
 };
 pub use date::{Date, NoSuchDate};
+pub use explain::{Cause, Term};
 pub use id::{
     BuildingId, BuildingTypeId, ComponentId, CountryId, DesignId, FormationId, FrontId, GoodId, Id,
     IdVec, IgId, LinkId, LinkModeId, MethodId, NodeId, PopId, ProfessionId, TechId, TreatyId,

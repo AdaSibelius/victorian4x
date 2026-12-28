@@ -77,6 +77,8 @@ fn a_reference_repeated_within_one_list_is_rejected() {
             "(good: \"grain\", amount: 3.0)",
             "basic_needs",
         ),
+        ("economy.ron", "\"clerks\"", "owners"),
+        ("economy.ron", "\"grain\"", "crops"),
         ("buildings.ron", "\"hand_mining\"", "methods"),
         ("techs.ron", "\"puddling\"", "requires"),
         ("scenario.ron", "\"puddling\"", "techs"),

@@ -1,0 +1,205 @@
+//! The state on the first day: what the scenario says, and what follows from it.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use defs::{
+    BuildingId, BuildingTypeId, Control, CountryId, Defs, IdVec, MethodId, NodeId, PopId,
+    ProfessionId, Scenario, TechId,
+};
+use rand_chacha::rand_core::SeedableRng;
+use rand_chacha::ChaCha8Rng;
+
+use super::{Buildings, Countries, Goods, Ledger, Links, Market, Nodes, Pops, State};
+use crate::economy;
+
+impl State {
+    pub(crate) fn from_scenario(defs: &Defs, seed: u64) -> Self {
+        let Scenario {
+            start,
+            countries,
+            nodes,
+            links,
+            buildings,
+            pops,
+        } = &defs.scenario;
+        let mut state = Self {
+            date: *start,
+            days_elapsed: 0,
+            seed,
+            rng: ChaCha8Rng::seed_from_u64(seed),
+            log: Arc::default(),
+            commands: Vec::new(),
+            countries: Countries::new(
+                countries.iter().map(|c| c.treasury).collect(),
+                countries
+                    .iter()
+                    .map(|c| c.techs.iter().copied().collect())
+                    .collect(),
+                countries.iter().map(|_| None).collect(),
+            ),
+            nodes: Nodes::new(
+                defs,
+                nodes
+                    .iter()
+                    .map(|node| match node.control {
+                        Control::Country(country) => Some(country),
+                        Control::Frontier => None,
+                    })
+                    .collect(),
+            ),
+            links: Links {
+                level: links.iter().map(|l| l.level).collect(),
+            },
+            buildings: Buildings::default(),
+            pops: Pops::default(),
+        };
+        for start in buildings {
+            state.buildings.add_running(
+                defs,
+                start.node,
+                start.building,
+                start.method,
+                start.level,
+            );
+        }
+        for start in pops {
+            state
+                .pops
+                .add_settled(defs, start.node, start.profession, start.size.into());
+        }
+        state
+    }
+}
+
+impl Countries {
+    pub(crate) fn new(
+        treasury: IdVec<CountryId, f64>,
+        techs: IdVec<CountryId, BTreeSet<TechId>>,
+        research: IdVec<CountryId, Option<TechId>>,
+    ) -> Self {
+        let ledger = treasury.iter().copied().map(Ledger::opening).collect();
+        Self {
+            treasury,
+            techs,
+            research,
+            ledger,
+        }
+    }
+}
+
+impl Nodes {
+    /// Markets at base prices, a normal harvest, and nothing under construction.
+    pub(crate) fn new(defs: &Defs, owner: IdVec<NodeId, Option<CountryId>>) -> Self {
+        let market = Market {
+            price: base_prices(defs),
+            previous_price: base_prices(defs),
+            supply: no_goods(defs),
+            demand: no_goods(defs),
+            sold: no_goods(defs),
+        };
+        Self {
+            market: owner.iter().map(|_| market.clone()).collect(),
+            harvest: owner.iter().map(|_| 1.0).collect(),
+            projects: owner.iter().map(|_| Vec::new()).collect(),
+            owner,
+        }
+    }
+}
+
+impl Buildings {
+    /// A building that has been running for a while: equipped, supplied, and solvent.
+    pub(crate) fn add_running(
+        &mut self,
+        defs: &Defs,
+        node: NodeId,
+        building_type: BuildingTypeId,
+        method: MethodId,
+        level: u32,
+    ) {
+        let id = self.add_empty(defs, node, building_type, method, level);
+        let (def, levels) = (&defs.methods[method], f64::from(level));
+        let throughput = economy::throughput(defs, level);
+        for input in &def.inputs {
+            self.inputs[id][input.good] =
+                input.amount * levels * throughput * defs.economy.industry.input_weeks;
+        }
+        for item in &def.equipment {
+            self.equipment[id][item.good] = item.amount * levels;
+        }
+        if !def.outputs.is_empty() {
+            let wage = |profession| economy::reference_wage(defs, profession);
+            let weekly = economy::running_cost(defs, method, &base_prices(defs), wage);
+            self.cash[id] = weekly * levels * defs.economy.industry.working_capital_weeks;
+        }
+    }
+
+    /// A building with no money, goods, or equipment.
+    pub(crate) fn add_empty(
+        &mut self,
+        defs: &Defs,
+        node: NodeId,
+        building_type: BuildingTypeId,
+        method: MethodId,
+        level: u32,
+    ) -> BuildingId {
+        self.node.push(node);
+        self.building_type.push(building_type);
+        self.method.push(method);
+        self.level.push(level);
+        self.cash.push(0.0);
+        self.inputs.push(no_goods(defs));
+        self.outputs.push(no_goods(defs));
+        self.equipment.push(no_goods(defs));
+        self.buffer.push(no_goods(defs));
+        self.pending.push(None);
+        self.last_run.push(None)
+    }
+}
+
+impl Pops {
+    /// A pop with its usual savings and its basic needs met.
+    pub(crate) fn add_settled(
+        &mut self,
+        defs: &Defs,
+        node: NodeId,
+        profession: ProfessionId,
+        size: f64,
+    ) {
+        let id = self.add_empty(defs, node, profession);
+        let needs = &defs.professions[profession].basic_needs;
+        let weekly = economy::basket_cost(needs, &base_prices(defs)) * size / 1000.0;
+        self.size[id] = size;
+        self.wealth[id] = weekly * defs.economy.population.savings_weeks;
+        self.basic[id].fill(1.0);
+    }
+
+    pub(crate) fn add_empty(
+        &mut self,
+        defs: &Defs,
+        node: NodeId,
+        profession: ProfessionId,
+    ) -> PopId {
+        let def = &defs.professions[profession];
+        let wage = economy::reference_wage(defs, profession);
+        self.node.push(node);
+        self.profession.push(profession);
+        self.size.push(0.0);
+        self.wealth.push(0.0);
+        self.wage.push(wage);
+        self.previous_wage.push(wage);
+        self.labor_scarcity.push(0.0);
+        self.jobs.push(0.0);
+        self.employed.push(0.0);
+        self.basic.push(vec![0.0; def.basic_needs.len()]);
+        self.luxury.push(vec![0.0; def.luxury_needs.len()])
+    }
+}
+
+pub(crate) fn no_goods(defs: &Defs) -> Goods {
+    defs.goods.iter().map(|_| 0.0).collect()
+}
+
+fn base_prices(defs: &Defs) -> Goods {
+    defs.goods.iter().map(|good| good.base_price).collect()
+}

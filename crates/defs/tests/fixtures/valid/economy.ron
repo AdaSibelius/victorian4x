@@ -1,0 +1,39 @@
+(
+    market: (
+        price_swing: 0.75,
+        price_speed: 0.5,
+    ),
+    industry: (
+        throughput_per_level: 0.1,
+        throughput_bonus_max: 0.25,
+        wear_per_month: 0.02,
+        input_weeks: 2.0,
+        storage_weeks: 4.0,
+        hiring_speed: 0.5,
+        working_capital_weeks: 4.0,
+        dividend_share: 0.5,
+    ),
+    labor: (
+        workforce_share: 0.2,
+        wage_swing: 0.5,
+        wage_speed: 0.1,
+    ),
+    population: (
+        savings_weeks: 4.0,
+        luxury_spending: 0.1,
+        luxury_baskets_max: 5.0,
+        births_per_year: 0.035,
+        deaths_per_year: 0.022,
+        hunger_deaths_per_year: 0.03,
+        migration_per_month: 0.02,
+        owners: ["clerks"],
+    ),
+    state: (
+        income_tax: 0.1,
+        credit_limit: 100000.0,
+    ),
+    harvest: (
+        spread: 0.2,
+        crops: ["grain"],
+    ),
+)

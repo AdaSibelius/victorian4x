@@ -1,15 +1,21 @@
 //! Saves and command logs, including the fixtures of every shipped version.
 
+#[path = "common/campaign.rs"]
+mod campaign;
 mod common;
 
 use std::sync::Arc;
 
-use common::{campaign, fixture_defs, research, run, BRITAIN, DRILL, FRANCE, HOT_BLAST, PUDDLING};
-use defs::{Date, Defs, NodeId};
+use campaign::{campaign, research, DRILL, FRANCE, HOT_BLAST, PUDDLING};
+use common::{fixture_defs, run, BRITAIN};
+use defs::{BuildingId, BuildingTypeId, Date, Defs, GoodId, MethodId, NodeId, PopId, WorldCommand};
 use sim::{CommandLog, FormatError, ReplayError, World};
 
 /// `campaign(fixture_defs(), 42)`, written when each format was at version 1. Never regenerate.
+/// Rules have changed since, so today the same campaign ends in another state.
 const SAVE_V1: &[u8] = include_bytes!("fixtures/save_v1.bin");
+/// `building_campaign()`, written when saves were at version 2. Never regenerate.
+const SAVE_V2: &[u8] = include_bytes!("fixtures/save_v2.bin");
 const COMMAND_LOG_V1: &[u8] = include_bytes!("fixtures/command_log_v1.bin");
 
 #[test]
@@ -107,9 +113,88 @@ fn a_version_1_save_loads_with_its_progress() {
 }
 
 #[test]
-fn a_version_1_command_log_repeats_the_run_it_recorded() {
+fn a_version_1_save_gains_a_working_economy() {
+    let mut world = World::load(SAVE_V1).expect("version 1 saves stay readable");
+    let state = world.state();
+    // The coal mine at Paris: 500 laborers a week for four weeks, at the wage that pays for
+    // 3 grain and 0.5 coal per 1,000 people when 12% of them work (the built-in economy).
+    let wage = (3.0 * 20.0 + 0.5 * 10.0) / 1000.0 / 0.12;
+    let cash = state.buildings.cash[BuildingId(2)];
+    assert!((cash - 4.0 * 500.0 * wage).abs() < 1e-6, "{cash}");
+    assert_eq!(state.pops.size[PopId(2)], 90_000.0);
+    run(&mut world, 7);
+    let coal = world.explain_output(BuildingId(2), GoodId(1), None);
+    assert!((coal - 30.0).abs() < 1e-6, "{coal}");
+}
+
+#[test]
+fn a_version_1_command_log_is_readable_but_not_replayed_on_other_rules() {
+    // ADR-015: a log replays only on the definitions and rules it was recorded with. Those
+    // of version 1 had no economy.
     let log = CommandLog::from_bytes(COMMAND_LOG_V1).expect("version 1 logs stay readable");
     let saved = World::load(SAVE_V1).expect("version 1 saves stay readable");
     let replayed = log.replay(saved.defs().clone());
-    assert_eq!(replayed, Ok(saved));
+    assert_eq!(replayed, Err(ReplayError::OtherDefinitions));
+}
+
+/// 100 days with a level under construction, another queued, and a method switch under way.
+fn building_campaign() -> World {
+    let mut defs = (*fixture_defs()).clone();
+    defs.buildings[BuildingTypeId(0)].methods.push(MethodId(1));
+    // Clerks, so that the ironworks at Wigan runs.
+    let mut clerks = defs.scenario.pops[0].clone();
+    clerks.node = NodeId(1);
+    defs.scenario.pops.push(clerks);
+    let mut world = World::new(Arc::new(defs), 42);
+    let (country, node) = (BRITAIN, NodeId(1));
+    let build = |building| WorldCommand::Build {
+        country,
+        node,
+        building,
+    };
+    let switch = WorldCommand::SetMethod {
+        country,
+        building: BuildingId(0),
+        method: MethodId(1),
+    };
+    for command in [build(BuildingTypeId(1)), build(BuildingTypeId(0)), switch] {
+        assert_eq!(world.submit(command), Ok(()));
+    }
+    run(&mut world, 100);
+    world
+}
+
+#[test]
+fn a_campaign_with_construction_and_a_method_switch_survives_saving_and_replay() {
+    let mut original = building_campaign();
+    let mut loaded = World::load(&original.save()).expect("a fresh save loads");
+    assert_eq!(loaded, original);
+    run(&mut original, 300);
+    run(&mut loaded, 300);
+    assert_eq!(loaded.state_hash(), original.state_hash());
+    let log = original.command_log();
+    assert_eq!(log.replay(original.defs().clone()), Ok(original));
+}
+
+#[test]
+fn a_version_2_save_loads_with_its_economy() {
+    let world = World::load(SAVE_V2).expect("version 2 saves stay readable");
+    let state = world.state();
+    assert_eq!((state.days_elapsed, state.seed), (100, 42));
+    assert_eq!(state.commands.len(), 3);
+    let queue = &state.nodes.projects[NodeId(1)];
+    assert_eq!(queue.len(), 2);
+    assert_eq!(queue[0].building_type, BuildingTypeId(1));
+    assert!((1..180).contains(&queue[0].days_worked));
+    assert_eq!(queue[1].days_worked, 0);
+    assert_eq!(world.defs().economy.labor.workforce_share, 0.2);
+    // The site and the mine wanted 50 iron of the first week's 22, and got 44% of it each.
+    // The second week's 22 were for the other 28. The mine then ran out of money, with
+    // 8.8 + 11.2 * 22 / 28 of the 20 iron it needs to switch.
+    let mine = BuildingId(0);
+    assert_eq!(state.buildings.pending[mine], Some(MethodId(1)));
+    let buffered = state.buildings.buffer[mine][GoodId(2)];
+    assert!((buffered - 17.6).abs() < 1e-6, "{buffered}");
+    let treasury = state.countries.treasury[BRITAIN];
+    assert!((world.explain_treasury(BRITAIN, None) - treasury).abs() < 0.01);
 }

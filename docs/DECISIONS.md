@@ -91,7 +91,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** GPU readings include submit overhead and so err on the slow side. Judge the target only on `--release` builds.
 
 ## ADR-014: Definition Files, Keys & Typed IDs
-- **Status:** Accepted (`#2`)
+- **Status:** Accepted (`#2`); item 1 amended by ADR-017
 - **Context:** The brief names the definition files and twelve runtime IDs, but no field lists, no reference format, and no IDs for building types, methods, components, link modes, or professions.
 - **Decision:**
   1. A data directory holds nine files: `goods`, `buildings`, `methods`, `techs`, `components`, `link_modes`, `professions`, `interest_groups`, and `scenario` (`.ron`). All are required, and unknown fields are errors.
@@ -124,3 +124,40 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   4. Use key `arms_munitions` (display name `Arms & Munitions`) for the brief's `Arms/Munitions` good.
 - **Consequences:** Zero fake commodity supply from non-commodity buildings; all 12 nodes are connected with all 4 link modes (`road`, `rail`, `canal`, `sea_lane`) and ready for M2/M3 without changing `data/` keys.
 
+## ADR-017: Economy Numbers Live in `economy.ron`, Built In Until a Data Directory Brings Its Own
+- **Status:** Accepted (`#4`); amends ADR-014 item 1 (nine required files)
+- **Context:** The economy needs numbers the nine files have no place for (tax, wear, savings, birth rates). ADR-009 wants them in data, but `data/` was outside the crate lock of `#4`.
+- **Decision:** `economy.ron` is a tenth, optional file. Without it, `load_defs` uses `crates/defs/src/content/economy.ron`, compiled in. A file that exists but is broken is an error, never replaced by the built-in one. Version 1 saves get the built-in numbers too. The three numbers locked by ADR-006 (0.75, 0.5, 2%) are in the file with a comment saying so.
+- **Consequences:** Rebalancing needs no recompile: copy the file into `data/` and edit it. Once it is there, make it required and delete the optional path.
+
+## ADR-018: Who Owns Goods and Money
+- **Status:** Accepted (`#4`)
+- **Context:** ADR-006 gives the price formula and the order of settlement, but not who holds unsold goods, what a shortage of cash does, or who pays for buildings without a product.
+- **Decision:**
+  1. Goods belong to buildings: `inputs`, unsold `outputs`, installed `equipment`, and an upgrade `buffer`. Market supply is everything in local output stores, and all sellers sell the same share. Buildings lay off staff as their store fills, instead of being paid for goods nobody bought.
+  2. Money is only ever moved. Treasuries, building cash, and pop wealth add up to the same total forever.
+  3. Buyers order what they can pay at last week's price; that demand sets the new price. Orders are then cut to what the buyer can pay at the new price, and only then rationed by priority. Pops and buildings cannot go into debt. States stop at `credit_limit`.
+  4. A building hires no more staff than it can pay at the end of the week. It buys equipment only with cash beyond one more week of running costs.
+  5. Cash above working capital is paid out as dividends to `owners` pops: at the node, else in the country, else to everyone at the node.
+  6. A building whose method has no output (port, shipyard, university) is public: the state pays its staff, inputs, and equipment. On a frontier nobody does, and it stands idle.
+- **Consequences:** Two conservation tests guard every later system. Freight (`#5`) must move goods between owners and pay for them, not create a pool of its own.
+
+## ADR-019: Construction and Method Switches
+- **Status:** Accepted (`#4`)
+- **Decision:**
+  1. `Build` queues one level at a node the country owns. The first project of a queue orders its materials and the equipment for its method, paid by the state. A day of work needs its share of every good on site.
+  2. A finished private level receives working capital from the treasury, even beyond the credit limit, since a building without cash could never open.
+  3. `SetMethod` fills the buffer. The switch happens after the weekly market that completes it, for all levels at once, and the old equipment is scrapped. Naming the current method calls the switch off; the goods stay as unworn spares.
+  4. An expansion of a building that switched methods in the meantime delivers its equipment as spares.
+- **Consequences:** A project whose goods never arrive blocks the queue behind it. Cancelling and reordering are not in `#4` and are needed by the time `F4` shows the queue.
+
+## ADR-020: Pops, Wages, Harvest, and Command Logs of Older Rules
+- **Status:** Accepted (`#4`)
+- **Decision:**
+  1. The reference wage buys all needs of a pop once at base prices when its whole workforce has a job. Wages move toward `reference * (1 + 0.5 * scarcity)`, where scarcity compares jobs with workers the way prices compare demand with supply.
+  2. Standard of living runs from 0 to 20: ten points for basic needs met and ten for luxuries bought, each weighted by cost at base prices.
+  3. Each month pops move along a link to the neighboring node with the best life for their profession, within their country only. Migration abroad waits for laws and treaties.
+  4. Pops do not change profession yet, so a node cannot staff a method whose professions nobody nearby has.
+  5. The harvest scales `base_output` of the goods listed as `crops`, one draw per node on 1 January. The first year is normal.
+  6. A version 1 command log can be read, but its replay is refused, as ADR-015 foresaw: the rules it was recorded with are gone.
+- **Consequences:** Real wages react to local prices, because the reference wage does not follow them. `#8` needs this for its tariff test.

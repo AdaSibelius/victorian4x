@@ -1,7 +1,9 @@
 //! Pure deterministic simulation core for Iron Ledger.
 
 mod command;
+mod economy;
 mod envelope;
+mod explain;
 mod replay;
 mod save;
 mod state;
@@ -16,7 +18,10 @@ pub use blake3::Hash;
 pub use command::CommandRejection;
 pub use envelope::FormatError;
 pub use replay::{CommandLog, ReplayError};
-pub use state::{Buildings, Countries, Links, LoggedCommand, Nodes, Pops, State};
+pub use state::{
+    Buildings, Countries, Goods, Ledger, Links, LoggedCommand, Market, Nodes, Pops, Posting,
+    Project, Run, State,
+};
 
 /// The definitions of a campaign and its current state. Only [`World::submit`] and
 /// [`World::tick_day`] change it.
@@ -29,7 +34,7 @@ pub struct World {
 impl World {
     /// The scenario of `defs` on its first day. `seed` decides every random event.
     pub fn new(defs: Arc<Defs>, seed: u64) -> Self {
-        let state = State::from_scenario(&defs.scenario, seed);
+        let state = State::from_scenario(&defs, seed);
         Self { defs, state }
     }
 
@@ -53,7 +58,7 @@ impl World {
 
     /// Advance one day, returning the interrupt raised by it, if any.
     pub fn tick_day(&mut self) -> Option<Interrupt> {
-        tick::tick_day(&mut self.state)
+        tick::tick_day(&mut self.state, &self.defs)
     }
 
     /// Identifies the complete state: equal states hash equally on every platform.

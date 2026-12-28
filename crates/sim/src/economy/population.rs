@@ -1,0 +1,135 @@
+//! Births, deaths, and moves to a better life.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use defs::{Defs, IdVec, NodeId, PopId, ProfessionId};
+
+use super::roster::Roster;
+use super::welfare::{basic_needs_met, explain_standard_of_living, MOST_POINTS};
+use crate::state::State;
+
+struct Move {
+    from: PopId,
+    to: NodeId,
+    /// Share of the pop's people and wealth.
+    share: f64,
+}
+
+/// Part of every pop moves along a link to the best place for its profession in the same
+/// country. All pops decide on the same day, before anyone moves.
+pub(super) fn migrate(state: &mut State, defs: &Defs) {
+    let roster = Roster::new(state);
+    let life: IdVec<PopId, f64> = state
+        .pops
+        .node
+        .ids()
+        .map(|pop| explain_standard_of_living(defs, &state.pops, pop, None))
+        .collect();
+    let average = averages(state, &roster, &life);
+    let neighbors = neighbors(state, defs);
+    let mut moves = Vec::new();
+    for from in state.pops.node.ids() {
+        let profession = state.pops.profession[from];
+        let mut best = (life[from], None);
+        for to in &neighbors[state.pops.node[from]] {
+            let there = match roster.pop_of.get(&(*to, profession)) {
+                Some(pop) => life[*pop],
+                None if has_jobs(state, defs, &roster, *to, profession) => average[*to],
+                None => continue,
+            };
+            if there > best.0 {
+                best = (there, Some(*to));
+            }
+        }
+        if let (there, Some(to)) = best {
+            let pull = (there - life[from]) / MOST_POINTS;
+            let share = defs.economy.population.migration_per_month * pull;
+            moves.push(Move { from, to, share });
+        }
+    }
+    settle(state, defs, roster.pop_of, &moves);
+}
+
+fn settle(
+    state: &mut State,
+    defs: &Defs,
+    mut pop_of: BTreeMap<(NodeId, ProfessionId), PopId>,
+    moves: &[Move],
+) {
+    // Measured before anyone moves, so newcomers do not move on in the same month.
+    let parties: Vec<_> = moves
+        .iter()
+        .map(|m| {
+            let pops = &state.pops;
+            (pops.size[m.from] * m.share, pops.wealth[m.from] * m.share)
+        })
+        .collect();
+    for (Move { from, to, .. }, (people, pounds)) in moves.iter().zip(parties) {
+        let profession = state.pops.profession[*from];
+        let to = *pop_of.entry((*to, profession)).or_insert_with(|| {
+            let founded = state.pops.add_empty(defs, *to, profession);
+            state.pops.basic[founded] = state.pops.basic[*from].clone();
+            founded
+        });
+        state.pops.size[*from] -= people;
+        state.pops.wealth[*from] -= pounds;
+        state.pops.size[to] += people;
+        state.pops.wealth[to] += pounds;
+    }
+}
+
+/// The standard of living of the average person at each node.
+fn averages(state: &State, roster: &Roster, life: &IdVec<PopId, f64>) -> IdVec<NodeId, f64> {
+    let average = |pops: &Vec<PopId>| {
+        let people: f64 = pops.iter().map(|pop| state.pops.size[*pop]).sum();
+        let points: f64 = pops
+            .iter()
+            .map(|pop| state.pops.size[*pop] * life[*pop])
+            .sum();
+        if people > 0.0 {
+            points / people
+        } else {
+            0.0
+        }
+    };
+    roster.pops.iter().map(average).collect()
+}
+
+/// Nodes of the same country one link away. Several links to one node count once.
+fn neighbors(state: &State, defs: &Defs) -> IdVec<NodeId, BTreeSet<NodeId>> {
+    let mut neighbors: IdVec<NodeId, BTreeSet<NodeId>> =
+        state.nodes.owner.iter().map(|_| BTreeSet::new()).collect();
+    for link in defs.scenario.links.iter() {
+        let (from, to) = (state.nodes.owner[link.from], state.nodes.owner[link.to]);
+        if from.is_some() && from == to {
+            neighbors[link.from].insert(link.to);
+            neighbors[link.to].insert(link.from);
+        }
+    }
+    neighbors
+}
+
+fn has_jobs(
+    state: &State,
+    defs: &Defs,
+    roster: &Roster,
+    node: NodeId,
+    profession: ProfessionId,
+) -> bool {
+    roster.buildings[node].iter().any(|building| {
+        defs.methods[state.buildings.method[*building]]
+            .workforce
+            .iter()
+            .any(|staff| staff.profession == profession)
+    })
+}
+
+pub(super) fn grow(state: &mut State, defs: &Defs) {
+    let rules = &defs.economy.population;
+    for pop in state.pops.size.ids() {
+        let hunger = 1.0 - basic_needs_met(defs, &state.pops, pop);
+        let per_year =
+            rules.births_per_year - rules.deaths_per_year - rules.hunger_deaths_per_year * hunger;
+        state.pops.size[pop] *= 1.0 + per_year / 12.0;
+    }
+}

@@ -37,6 +37,10 @@ pub(super) struct Keys<I> {
 }
 
 impl<I: Id> Keys<I> {
+    pub(super) fn has(&self, key: &str) -> bool {
+        self.ids.contains_key(key)
+    }
+
     pub(super) fn collect(file: &'static str, defs: &[impl Keyed]) -> Result<Self, DefsError> {
         let mut ids = BTreeMap::new();
         for (index, key) in defs.iter().map(Keyed::key).enumerate() {
@@ -168,6 +172,16 @@ impl Entry<'_> {
             value.is_finite() && value >= 0.0,
             "a finite number, 0 or above",
         )
+    }
+
+    pub(super) fn share(self, field: &'static str, value: f64) -> Result<(), DefsError> {
+        let valid = value > 0.0 && value <= 1.0;
+        self.number(field, value, valid, "above 0 and at most 1")
+    }
+
+    pub(super) fn below_one(self, field: &'static str, value: f64) -> Result<(), DefsError> {
+        let valid = (0.0..1.0).contains(&value);
+        self.number(field, value, valid, "0 or above, and below 1")
     }
 
     pub(super) fn finite(self, field: &'static str, value: f64) -> Result<(), DefsError> {

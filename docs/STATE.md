@@ -1,27 +1,32 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: M1b (#3) authored: all nine `data/*.ron` files for North Atlantic & Channel 1836; awaiting host-side `cargo` gate and CLI replay check (sandbox lacks crates.io access)
-phase: Phase 1 — Vertical Slice (M0 and M1a merged; M1b PR open)
-active_locks: data/ (PR open)
-next_issue: "#4 — [M2] Economy, Construction & Pops"
-next_step: Confirm `python3 scripts/verify.py` and `cli` replay locally, merge M1b PR, then start #4 on branch claude/m2-economy (Recommended: Claude Code, high-reasoning tier)
-awaiting_operator: Run `cargo run -p cli -- --years 10 --seed 42 --record /tmp/r.log`, re-run with `--years 10 --seed 42`, run `--replay /tmp/r.log`, and run `python3 scripts/verify.py` on macOS (this sandbox cannot resolve index.crates.io and has no cached registry). Also confirm Mac-local `git config core.hooksPath .githooks` if not yet done.
+focus: M2 (#4) built: nodal economy, construction queues, method switches, pops, and `explain_*` in `crates/sim`; PR open
+phase: Phase 1 — Vertical Slice (M0, M1a, M1b merged; M2 PR open)
+active_locks: crates/defs, crates/sim (M2 PR open)
+next_issue: "#5 — [M3] Freight & Trade"
+next_step: Merge the M2 PR, then start #5 on branch claude/m3-freight (Recommended: Claude Code, high-reasoning tier)
+awaiting_operator: On macOS, `cargo run -p cli -- --years 10 --seed 42` should print state hash `229315c72f263cfb940db480df6c7caed3ba6f0559ad4cd370395f3290e4e3a1`. The Linux gate produced it; equal hashes prove ADR-004 across platforms.
 
 ## Last Completed
-- M1b (#3): authored `data/{goods,buildings,methods,techs,components,link_modes,professions,interest_groups,scenario}.ron` (10 goods, 12 nodes, Britain first, 2 frontiers, 24 links across road/rail/canal/sea_lane, 13 buildings, 25 methods including steam & power-loom machinery upgrades, 14 techs across 3 branches, 15 components covering every `ComponentKind`, 8 professions, 6 interest groups). `cargo fmt --all -- --check` and offline Python schema/DAG/connectivity validation passed; `cargo`/`verify.py` blocked by sandbox network isolation.
-- M1a (#2): merged via PR #22.
+- M2 (#4): ADR-017 to ADR-020. Ten years take about 0.3 s in a debug build. Saves are version 2; version 1 saves load and gain an economy.
+
+## What to expect before freight
+Every node lives on its own until #5, so the scenario declines by design: London has no farms, Manchester no cotton, Berlin no coal. Over 10 years and 20 seeds, population falls 13% and the standard of living stays near 1 of 20. With the whole scenario placed at one node, the same rules hold it between 4 and 5. Do not tune balance against today's numbers.
 
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
-| A simulation-thread crash does not wake the UI, so "Simulation stopped" appears only after the next command | The date looks frozen until a key is pressed; harmless while a tick only counts days, fix before `sim` gains real logic | `crates/app/src/app.rs` learns of it only from a failed `send` |
-| The app still simulates an empty world, and the runner cannot pass on a `WorldCommand` | Scenario data shows up only in `cli`; needs `crates/runner` and `crates/app` once #3 has landed | `Defs::empty` in `crates/app/src/app.rs` |
-| M1b `cargo` verification not yet run on a host with `crates.io` | RON files passed strict offline validator mirroring `crates/defs`, but `load_defs` and `cli` must run locally before merge | Sandbox failed DNS for `index.crates.io` with empty `/opt/cargo/registry` |
+| Raw cotton covers a sixth of mill demand once freight runs | Mills at Manchester and Lille mostly idle. Cause is labor as much as level: West Africa's laborers fill 49% of its jobs. Tune in `data/` after #5: plantation level 6 (231/wk) and about 40,000 laborers there | Demand 153 + 62 = 215/wk; supply 35/wk in week 1, 71/wk if fully staffed |
+| Owners save most dividends, since nothing takes investment | Money drains from workers and treasuries over decades; states reach the credit limit in 9 to 10 years in the one-node test | Balance for #8 (taxes) and #15 |
+| No command cancels or reorders construction | A project whose goods never arrive blocks its node's queue | ADR-019; needed for `F4` in #6 |
+| A simulation-thread crash does not wake the UI, so "Simulation stopped" appears only after the next command | The date looks frozen until a key is pressed. Matters more now that a tick has real logic | `crates/app/src/app.rs` learns of it only from a failed `send` |
+| The app still simulates an empty world, and the runner cannot pass on a `WorldCommand` | The economy shows up only in `cli`; needs `crates/runner` and `crates/app` | `Defs::empty` in `crates/app/src/app.rs` |
 
 ## Deferred
 | item | reason |
 |---|---|
-| Cargo warns about unused workspace dependencies (`rand`, `criterion`) | `criterion` waits for #14; `rand` may prove unnecessary, since `rand_chacha` brings the generator |
+| Move the built-in `economy.ron` to `data/` and make it required | `data/` was outside the lock of #4 (ADR-017) |
+| Cargo warns about unused workspace dependencies (`rand`, `criterion`) | `criterion` waits for #14; `rand` is unnecessary, since `rand_chacha` brings the generator |
 | `SLICE-ONLY` Floyd-Warshall replacement | Scheduled for Phase 2 Epic `#16` after vertical slice (`#14`, `#15`) |
 | Full 2,500-node Earth map, 50 goods, full tech tree, Concert of Europe | Scheduled for Phase 2 Epics `#17`–`#19` |
