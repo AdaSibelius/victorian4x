@@ -8,7 +8,7 @@ use crate::facts::Facts;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioCue {
-    /// New Year or other simulation interrupt recorded in the log.
+    /// The log has something new that concerns the player.
     Interrupt,
     /// New critical domestic alert (entering debt or alert count increase after week 1).
     Alert,
@@ -45,7 +45,8 @@ impl CueTracker {
         }
 
         let mut cues = Vec::new();
-        if snapshot.log.len() > self.last_log_len {
+        let new = snapshot.log.get(self.last_log_len..).unwrap_or_default();
+        if new.iter().any(|entry| facts.concerns_us(entry.interrupt)) {
             cues.push(AudioCue::Interrupt);
         }
         if snapshot.refusal.is_some() && snapshot.refusal != self.last_refusal {

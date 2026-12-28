@@ -6,6 +6,7 @@ pub mod geometry;
 pub mod legend;
 pub mod lenses;
 mod link_lenses;
+pub mod military;
 
 use egui::{Align2, Frame, Id, Rect, Sense};
 

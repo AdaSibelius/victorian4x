@@ -1,0 +1,72 @@
+//! The countries that nobody plays. Once a month each of them looks at the world and gives commands
+//! that have to pass the same checks as a player's. Nothing here is random, so a replay of the
+//! player's commands brings back theirs.
+
+mod armament;
+mod campaigns;
+mod industry;
+mod statecraft;
+
+use defs::{CountryId, Defs, Interrupt, WorldCommand};
+
+use crate::command;
+use crate::state::State;
+
+/// One country after the other, each with what the ones before it did in mind.
+pub(crate) fn monthly(state: &mut State, defs: &Defs) {
+    let countries: Vec<CountryId> = defs.scenario.countries.ids().collect();
+    for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
+        industry::invest(state, defs, country);
+        armament::arm(state, defs, country);
+        statecraft::negotiate(state, defs, country);
+        statecraft::seek_peace(state, defs, country);
+        campaigns::deploy(state, defs, country);
+    }
+}
+
+/// The first country of a scenario is the player's.
+fn is_played(defs: &Defs, country: CountryId) -> bool {
+    !defs.ai.enabled || country == CountryId(0)
+}
+
+/// Do what a player could do, if the rules allow it.
+fn order(state: &mut State, defs: &Defs, command: WorldCommand) -> bool {
+    let allowed = command::check(state, defs, command).is_ok();
+    if allowed {
+        command::apply(state, defs, command);
+    }
+    allowed
+}
+
+/// Pounds that a country can spend today without touching its reserve.
+fn budget(state: &State, defs: &Defs, country: CountryId) -> f64 {
+    state.countries.treasury[country] - defs.ai.industry.reserve
+}
+
+/// Whether a player has to know about an event. What they did themselves is no news to them.
+pub(crate) fn is_news(state: &State, defs: &Defs, interrupt: Interrupt) -> bool {
+    let played = |country: &CountryId| is_played(defs, *country);
+    let diplomacy = &state.diplomacy;
+    match interrupt {
+        Interrupt::NewYear => true,
+        Interrupt::PactProposed(treaty) => played(&diplomacy.treaties[treaty].countries[1]),
+        Interrupt::PactSigned(treaty)
+        | Interrupt::PactRefused(treaty)
+        | Interrupt::TreatyEnded(treaty) => diplomacy.treaties[treaty].countries.iter().any(played),
+        Interrupt::DemandsMade(war) => {
+            let [first, second] = &diplomacy.wars[war].sides;
+            !played(&first.leader()) && first.members.iter().chain(&second.members).any(played)
+        }
+        Interrupt::PeaceOffered { war, by } => {
+            let mut sides = diplomacy.wars[war].sides.iter();
+            sides.any(|side| side.leader() != by && played(&side.leader()))
+        }
+        Interrupt::WarDeclared(war) | Interrupt::PeaceSigned(war) => {
+            let sides = &diplomacy.wars[war].sides;
+            sides.iter().flat_map(|side| &side.members).any(played)
+        }
+        Interrupt::NodeTaken { node, by } => {
+            played(&by) || state.nodes.owner[node].iter().any(played)
+        }
+    }
+}

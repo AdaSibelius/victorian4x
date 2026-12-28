@@ -215,7 +215,7 @@ fn knows(
 
 /// An expansion is equipped for the method in use; a new building for the first one listed
 /// that the country can use.
-fn method_to_build(
+pub(crate) fn method_to_build(
     state: &State,
     defs: &Defs,
     country: CountryId,

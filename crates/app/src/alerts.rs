@@ -1,6 +1,6 @@
 //! Problems of the player's country that the Cabinet should hear about.
 
-use defs::{Measure, NodeId};
+use defs::{CountryId, LinkId, Measure, Mission, NodeId, TreatyPhase};
 
 use crate::facts::Facts;
 use crate::shell::Screen;
@@ -16,6 +16,12 @@ pub struct Alert {
     pub measure: Measure,
     /// Where to do something about it.
     pub screen: Screen,
+}
+
+impl Alert {
+    pub fn is_diplomatic(&self) -> bool {
+        self.screen == Screen::Diplomacy
+    }
 }
 
 /// The most pressing kind first.
@@ -36,6 +42,7 @@ pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
         }
     };
 
+    diplomatic(facts, player, &mut check);
     let debt = Measure::Debt(player);
     check("In debt", Screen::Treasury, debt, |pounds| pounds > 0.0);
     for id in snapshot
@@ -78,4 +85,62 @@ pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
         check("Shortage", Screen::Markets, price, |share| share >= DEAR);
     }
     found
+}
+
+/// What other countries want from the player, or do to it.
+fn diplomatic(
+    facts: Facts<'_>,
+    player: CountryId,
+    check: &mut impl FnMut(&'static str, Screen, Measure, fn(f64) -> bool),
+) {
+    let snapshot = facts.snapshot;
+    let mut report = |kind, measure, is_problem| {
+        check(kind, Screen::Diplomacy, measure, is_problem);
+    };
+    if let Some((war, side)) = facts.conflict_of(player) {
+        if side == 1 {
+            report("Ultimatum", Measure::PlayDays(war), |_| true);
+        }
+        report(
+            "Peace offer",
+            Measure::OfferAcceptance { war, side },
+            |_| true,
+        );
+        let lost = |node: &NodeId| facts.is_ours(*node);
+        if snapshot.occupied.keys().any(lost) {
+            report("Land lost", Measure::WarScore { war, side }, |_| true);
+        }
+        let enemy = 1 - side;
+        for front in snapshot.fronts.ids() {
+            if snapshot.fronts[front].war == war {
+                let attack = Measure::FrontAttack { front, side: enemy };
+                report("Under attack", attack, |power| power > 0.0);
+            }
+        }
+        let patrols = |lane: LinkId| {
+            let enemies = &snapshot.wars[war].sides[enemy].members;
+            let mut fleets = snapshot.formations.iter();
+            fleets.any(|row| {
+                row.mission == Some(Mission::SeaLane(lane)) && enemies.contains(&row.country)
+            })
+        };
+        for lane in snapshot.links.ids() {
+            let def = &facts.defs.scenario.links[lane];
+            if (facts.is_ours(def.from) || facts.is_ours(def.to)) && patrols(lane) {
+                report("Blockaded", Measure::Blockade(lane), |share| share > 0.0);
+            }
+        }
+    } else {
+        for country in facts.rivals() {
+            let target = player;
+            let threat = Measure::Threat { country, target };
+            report("Threat", threat, |points| points >= 0.0);
+        }
+    }
+    for treaty in snapshot.treaties.ids() {
+        let row = &snapshot.treaties[treaty];
+        if row.countries[1] == player && matches!(row.phase, TreatyPhase::Proposed { .. }) {
+            report("Treaty offer", Measure::TreatyDays(treaty), |_| true);
+        }
+    }
 }

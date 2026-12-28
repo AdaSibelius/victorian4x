@@ -219,10 +219,16 @@ fn a_version_4_save_gains_a_government() {
         assert!((world.explain_clout(country, IgId(0), None) - 1.0).abs() < 1e-9);
     }
     assert_eq!(world.state().nodes.colony[NodeId(3)], None);
-    // The clerks of London are France's here, and study from now on.
+    // The clerks of London are France's here, and study from now on. Britain has chosen nothing for
+    // them, but France makes up its own mind on the first of the month.
     run(&mut world, 7);
     let research = &world.state().countries.research[FRANCE];
-    assert!(research.spare.iter().all(|points| *points > 0.0));
+    let earned: f64 = research
+        .spare
+        .iter()
+        .chain(research.progress.values())
+        .sum();
+    assert!(earned > 0.0 && research.active != [None; 3], "{research:?}");
 }
 
 #[test]

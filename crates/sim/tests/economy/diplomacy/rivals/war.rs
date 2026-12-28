@@ -1,0 +1,99 @@
+//! How rivals fight, and how they make peace.
+
+use super::super::peace::wigan_occupied;
+use super::*;
+use sim::Treaty;
+
+/// Britain goes to war with France, which has an army of 30 at Paris and 4 ships.
+fn war_with_france(british_army: u16) -> (World, FormationId, FormationId) {
+    let mut world = awake(|_| {});
+    let army = raise(&mut world, FRANCE, ARMY, 30);
+    let fleet = raise(&mut world, FRANCE, SHIP, 4);
+    if british_army > 0 {
+        raise(&mut world, BRITAIN, ARMY, british_army);
+    }
+    war_for(&mut world, &[Demand::Reparations]);
+    (world, army, fleet)
+}
+
+#[test]
+fn a_rival_lands_behind_its_fleet_takes_the_enemy_capital_and_is_paid_for_peace() {
+    let (mut world, army, fleet) = war_with_france(0);
+    let missions = |world: &World| {
+        let missions = &world.state().forces.formations.mission;
+        [army, fleet].map(|id| missions[id])
+    };
+    // The fleet sails on 1 February, and the army lands behind it. No way leads from Paris to the
+    // front at Wigan.
+    run(&mut world, 25);
+    let landing = front_at(&world, PARIS);
+    assert_eq!(
+        missions(&world),
+        [Mission::Front(landing), Mission::SeaLane(CHANNEL)].map(Some)
+    );
+    let taken = await_event(&mut world, 200, |e| {
+        matches!(e, Interrupt::NodeTaken { .. })
+    });
+    let by = FRANCE;
+    assert_eq!(taken, Interrupt::NodeTaken { node: LONDON, by });
+    // Everyone in Britain lives in London, so France can dictate what it wants.
+    await_event(&mut world, 62, |e| e == Interrupt::PeaceSigned(WAR));
+    let state = world.state();
+    let paid = Treaty {
+        terms: TreatyTerms::Reparations,
+        countries: [FRANCE, BRITAIN],
+        // For 260 weeks.
+        phase: TreatyPhase::InForce {
+            until: Some(state.days_elapsed + 260 * 7),
+        },
+    };
+    assert!(state.diplomacy.treaties.contains(&paid));
+    assert_eq!(state.holder(LONDON), Some(BRITAIN));
+    run(&mut world, 31);
+    assert_eq!(missions(&world), [None, None]);
+}
+
+#[test]
+fn a_rival_does_not_attack_what_it_cannot_beat() {
+    // Landing halves the 30 of France.
+    let (mut world, army, fleet) = war_with_france(20);
+    run(&mut world, 90);
+    let missions = &world.state().forces.formations.mission;
+    assert_eq!(missions[army], None);
+    // Its fleet has nothing to fear, and blockades London.
+    assert_eq!(missions[fleet], Some(Mission::SeaLane(CHANNEL)));
+    assert!(world.explain_blockade(CHANNEL, None) > 0.9);
+}
+
+#[test]
+fn a_beaten_rival_grants_what_the_war_was_about() {
+    // An army of 30 takes Wigan in the 60 days that this lasts.
+    let mut world = wigan_occupied(|defs| defs.ai.enabled = true);
+    run(&mut world, 31);
+    assert!(happened(&world, |e| e == Interrupt::PeaceSigned(WAR)));
+    assert_eq!(world.state().nodes.owner[WIGAN], Some(BRITAIN));
+}
+
+#[test]
+fn a_war_that_nobody_wins_ends_when_both_are_tired_of_it() {
+    // Neither side has any forces, so the score stays at 0 and only time counts.
+    let mut world = awake(|_| {});
+    war_for(&mut world, &[Demand::Cession(WIGAN)]);
+    let offer = Interrupt::PeaceOffered {
+        war: WAR,
+        by: FRANCE,
+    };
+    let months = |world: &World| {
+        let WarPhase::Fought { since } = world.state().diplomacy.wars[WAR].phase else {
+            panic!("the war goes on");
+        };
+        (world.state().days_elapsed - since) / 30
+    };
+    await_event(&mut world, 400, |e| e == offer);
+    // Not before its patience of six months is at an end.
+    assert!((6..=7).contains(&months(&world)), "{}", months(&world));
+    let country = BRITAIN;
+    order(&mut world, WorldCommand::AcceptPeace { country, war: WAR });
+    assert!(!at_war(&world));
+    assert_eq!(world.state().nodes.owner[WIGAN], Some(FRANCE));
+}

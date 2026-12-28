@@ -4,10 +4,13 @@ use defs::{LinkId, Measure};
 use egui::Color32;
 
 use super::colors::load_color;
+use super::military;
 use crate::facts::numbers::rounded;
 use crate::facts::Facts;
 use crate::selection::{Selection, Subject};
 use crate::shell::MapLens;
+
+pub(super) const MIDDLE: f32 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StrokeKind {
@@ -23,6 +26,8 @@ pub struct LinkVisual {
     pub width: f32,
     pub style: StrokeKind,
     pub badge: Option<String>,
+    /// Where the badge stands, as a share of the way from the first node to the second.
+    pub badge_at: f32,
     pub click_target: Selection,
     pub tooltip_measure: Option<Measure>,
 }
@@ -55,22 +60,12 @@ pub fn link_visual(facts: Facts<'_>, lens: MapLens, link: LinkId) -> LinkVisual 
                 width: 1.8 + 3.4 * clamped,
                 style,
                 badge: (load > 0.005 || surcharge > 0.0).then(|| rounded(load_measure, load)),
+                badge_at: MIDDLE,
                 click_target: load_measure.into(),
                 tooltip_measure: Some(load_measure),
             }
         }
-        MapLens::Military => LinkVisual {
-            color: if mode.sea {
-                Color32::from_rgb(92, 162, 220)
-            } else {
-                Color32::from_rgb(76, 86, 100)
-            },
-            width: if mode.sea { 2.4 } else { 1.4 },
-            style,
-            badge: None,
-            click_target: Subject::Link(link).into(),
-            tooltip_measure: Some(Measure::LinkCapacity(link)),
-        },
+        MapLens::Military => military::link(facts, link, style),
         _ => {
             let base = match mode.key.as_str() {
                 "rail" => Color32::from_rgb(220, 178, 92),
@@ -94,6 +89,7 @@ pub fn link_visual(facts: Facts<'_>, lens: MapLens, link: LinkId) -> LinkVisual 
                 width,
                 style,
                 badge: None,
+                badge_at: MIDDLE,
                 click_target: Subject::Link(link).into(),
                 tooltip_measure: Some(load_measure),
             }

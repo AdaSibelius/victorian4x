@@ -270,7 +270,9 @@ fn rate(
     ordered: Option<u16>,
     most: f64,
 ) -> Option<u16> {
-    let now = view.facts.value(measure)? * 1000.0;
+    // A treaty may change a rate after the player set it. The first term is what was set.
+    let set = view.facts.figure(measure)?.terms.first();
+    let now = set.map_or(0.0, |term| term.amount) * 1000.0;
     let now = ordered.unwrap_or(now.round() as u16);
     let draft_id = ui.id().with(("rate", measure));
     let draft: Option<f64> = ui.data(|data| data.get_temp(draft_id));

@@ -7,6 +7,7 @@ mod campaign;
 mod common;
 mod old_versions;
 mod reforms;
+mod rivals;
 mod round_trip;
 mod trading;
 mod warring;

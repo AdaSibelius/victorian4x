@@ -1,6 +1,6 @@
 //! Fronts between the nodes of enemies: who attacks, who holds, and how the line moves.
 
-use defs::{Arm, Cause, Defs, FormationId, FrontId, LinkId, Mission, NodeId, Term};
+use defs::{Arm, Cause, Defs, FormationId, FrontId, Interrupt, LinkId, Mission, NodeId, Term};
 
 use super::navy::explain_control;
 use crate::economy;
@@ -210,4 +210,5 @@ fn capture(state: &mut State, node: NodeId, from: NodeId) {
     } else {
         diplomacy.occupied.insert(node, victor);
     }
+    state.report(Interrupt::NodeTaken { node, by: victor });
 }

@@ -1,0 +1,50 @@
+// How the countries that nobody plays make up their minds. Everything they do, a player could do
+// too: they pay the same prices and are bound by the same rules. A data directory can replace this
+// whole file with its own `ai.ron`.
+(
+    // Whether countries other than the first of the scenario act on their own.
+    enabled: true,
+    industry: (
+        // Pounds that a state does not spend on industry, ships, or armies.
+        reserve: 250000.0,
+        // Buildings, links, and changes of method under way at the same time.
+        projects: 2,
+        // Weeks in which something new has to earn back what it cost.
+        payback_weeks: 104.0,
+        // Share of its capacity that a link carries when it needs another level.
+        link_load: 0.9,
+    ),
+    statecraft: (
+        // Months between looking for new treaties.
+        proposal_months: 6,
+        // Threat, in points: from 0 on, a country makes demands of another. Being twice as strong
+        // is worth a third of the first number, and as strong nothing.
+        strength_weight: 40.0,
+        relations_weight: 1.5,
+        risk_of_war: 60.0,
+        // For each year since the last war of the country that makes them, up to so many years.
+        peace_weight: 3.0,
+        peace_years: 5.0,
+        // Points that superior strength must be worth before a country grants anything at all.
+        pride: 20.0,
+    ),
+    armament: (
+        // Components of an army, and the most guns of a ship.
+        infantry: 1,
+        artillery: 1,
+        guns: 20,
+        // What a country keeps under arms for every 1,000 people in peace, and how many times
+        // that it raises in war.
+        soldiers_per_thousand: 30.0,
+        ships_per_thousand: 0.02,
+        wartime: 2.0,
+    ),
+    campaigns: (
+        // How many times the defense an attack must be before it starts.
+        attack_margin: 1.25,
+        // Strength below which fleets and armies rest.
+        fit_to_fight: 0.5,
+        // Months of war before a country settles for less than all it wants.
+        patience_months: 6,
+    ),
+)

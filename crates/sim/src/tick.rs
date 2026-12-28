@@ -1,11 +1,9 @@
 //! One simulated day, as a fixed sequence of stages.
 
-use std::sync::Arc;
-
-use defs::{Date, Defs, Interrupt, LogEntry};
+use defs::{Date, Defs, Interrupt};
 
 use crate::state::State;
-use crate::{command, diplomacy, economy, forces, government, war};
+use crate::{ai, command, diplomacy, economy, forces, government, war};
 
 /// A step of the tick. Systems run in the stage of their cadence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,6 +41,7 @@ impl Stage {
 pub(crate) fn tick_day(state: &mut State, defs: &Defs) -> Option<Interrupt> {
     state.date = state.date.next_day();
     state.days_elapsed += 1;
+    let logged = state.log.len();
     let mut interrupt = None;
     for stage in Stage::due(state.date, state.days_elapsed) {
         match stage {
@@ -62,9 +61,10 @@ pub(crate) fn tick_day(state: &mut State, defs: &Defs) -> Option<Interrupt> {
                 economy::monthly(state, defs);
                 diplomacy::monthly(state, defs);
                 government::monthly(state, defs);
+                ai::monthly(state, defs);
             }
             Stage::Yearly => economy::yearly(state, defs),
-            Stage::Interrupts => interrupt = check_interrupts(state),
+            Stage::Interrupts => interrupt = check_interrupts(state, defs, logged),
         }
     }
     interrupt
@@ -79,11 +79,13 @@ fn apply_commands(state: &mut State, defs: &Defs) {
     }
 }
 
-fn check_interrupts(state: &mut State) -> Option<Interrupt> {
-    let interrupt = state.date.is_new_year().then_some(Interrupt::NewYear)?;
-    let date = state.date;
-    Arc::make_mut(&mut state.log).push(LogEntry { date, interrupt });
-    Some(interrupt)
+/// The first news among what happened today, which is everything after `logged` entries.
+fn check_interrupts(state: &mut State, defs: &Defs, logged: usize) -> Option<Interrupt> {
+    if state.date.is_new_year() {
+        state.report(Interrupt::NewYear);
+    }
+    let mut today = state.log[logged..].iter().map(|entry| entry.interrupt);
+    today.find(|interrupt| ai::is_news(state, defs, *interrupt))
 }
 
 #[cfg(test)]

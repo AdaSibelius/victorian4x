@@ -8,6 +8,7 @@ mod occupation;
 mod peace;
 mod plays;
 mod ports;
+mod rivals;
 mod treaties;
 
 use defs::{

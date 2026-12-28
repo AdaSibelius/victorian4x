@@ -2,6 +2,7 @@
 
 mod designer_panel;
 mod formations_panel;
+mod mission;
 mod yards_panel;
 
 use egui::UiBuilder;

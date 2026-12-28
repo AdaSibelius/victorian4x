@@ -8,7 +8,7 @@ use defs::{
 };
 use sim::World;
 
-use crate::figures;
+use crate::{figures, standing};
 
 /// Remembers the weeks it has seen. History is not saved with a campaign.
 #[derive(Default)]
@@ -106,6 +106,7 @@ impl Projector {
                     to: v.to,
                     arrives: v.arrives,
                 }),
+                mission: forces.mission[id],
             })
             .collect();
         let (buildings, pops) = (&state.buildings, &state.pops);
@@ -156,6 +157,11 @@ impl Projector {
             designs,
             yard_orders,
             formations,
+            treaties: standing::treaties(world),
+            wars: standing::wars(world),
+            fronts: standing::fronts(world),
+            occupied: state.diplomacy.occupied.clone(),
+            colonies: standing::colonies(world),
         }
     }
 }

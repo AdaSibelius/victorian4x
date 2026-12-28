@@ -5,7 +5,7 @@ use defs::{
     ProjectId, Term, Work,
 };
 
-use super::{is_public, materials, running_cost};
+use super::{is_public, local_pop, materials, running_cost};
 use crate::explain::Sum;
 use crate::state::{no_goods, Goods, Project, Source, State};
 
@@ -148,19 +148,19 @@ fn open(
     if is_public(defs, state.buildings.method[building]) {
         return;
     }
-    let wage = |profession| {
-        let local =
-            state.pops.node.ids().find(|pop| {
-                state.pops.node[*pop] == node && state.pops.profession[*pop] == profession
-            });
-        local.map_or(0.0, |pop| state.pops.wage[pop])
-    };
-    let price = &state.nodes.market[node].price;
-    let weekly = running_cost(defs, state.buildings.method[building], price, wage);
-    let capital = weekly * defs.economy.industry.working_capital_weeks;
+    let capital = working_capital(state, defs, node, state.buildings.method[building]);
     state.buildings.cash[building] += capital;
     let source = Source::Building(building);
     state
         .countries
         .post(country, Posting::StartupCapital, source, -capital);
+}
+
+/// Pounds that one level gets to start with.
+pub(super) fn working_capital(state: &State, defs: &Defs, node: NodeId, method: MethodId) -> f64 {
+    let price = &state.nodes.market[node].price;
+    let weekly = running_cost(defs, method, price, |profession| {
+        local_pop(state, node, profession).map_or(0.0, |pop| state.pops.wage[pop])
+    });
+    weekly * defs.economy.industry.working_capital_weeks
 }

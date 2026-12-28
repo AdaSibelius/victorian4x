@@ -30,7 +30,7 @@ const ARMY: FormationId = FormationId(1);
 /// Britain at Wigan with a shipyard and a mine that equips armies, France in Paris and London,
 /// and Prussia at the Cape. A road leads from Wigan to London, and a sea lane of 600 km to Paris.
 /// Armies live on coal, which Wigan has.
-fn warring_defs() -> Arc<Defs> {
+pub fn warring_defs() -> Arc<Defs> {
     let mut defs = (*fixture_defs()).clone();
     let scenario = &mut defs.scenario;
     scenario.countries[BRITAIN].techs.push(HOT_BLAST);
@@ -205,5 +205,6 @@ fn a_version_6_save_gains_diplomacy_and_keeps_its_forces_whole() {
     let diplomacy = &world.state().diplomacy;
     assert_eq!(diplomacy.wars.len(), 1);
     // The demands came first, and opponents sign no pacts.
-    assert!(diplomacy.treaties.is_empty());
+    let trade = |treaty: &sim::Treaty| treaty.terms == TreatyTerms::Pact(Pact::Trade);
+    assert!(!diplomacy.treaties.iter().any(trade));
 }

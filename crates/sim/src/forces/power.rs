@@ -54,12 +54,23 @@ fn supplied(state: &State, defs: &Defs, formation: FormationId) -> f64 {
 }
 
 /// Of all fleets and armies of a country.
-pub(crate) fn national_power(state: &State, defs: &Defs, country: CountryId) -> f64 {
+pub(crate) fn explain_national_power(
+    state: &State,
+    defs: &Defs,
+    country: CountryId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
     let formations = &state.forces.formations;
+    let mut sum = Sum::new(out);
     let ours = formations.country.ids();
-    ours.filter(|id| formations.country[*id] == country)
-        .map(|id| explain_power(state, defs, id, None))
-        .sum()
+    for id in ours.filter(|id| formations.country[*id] == country) {
+        sum.add(Cause::Formation(id), explain_power(state, defs, id, None));
+    }
+    sum.total()
+}
+
+pub(crate) fn national_power(state: &State, defs: &Defs, country: CountryId) -> f64 {
+    explain_national_power(state, defs, country, None)
 }
 
 /// `share` of the strength it has is lost. Too weak a formation gives up its mission.

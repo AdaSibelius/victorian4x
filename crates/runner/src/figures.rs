@@ -80,6 +80,7 @@ fn measures(world: &World) -> Vec<Measure> {
         national(world, country, &mut all);
     }
     crate::figures_forces::measures(world, &mut all);
+    crate::figures_diplomacy::measures(world, &mut all);
     all
 }
 
@@ -136,8 +137,10 @@ fn national(world: &World, country: CountryId, all: &mut Vec<Measure>) {
 }
 
 fn figure(world: &World, history: &History, measure: Measure) -> Figure {
-    if let Some(fig) = crate::figures_forces::figure(world, measure) {
-        return fig;
+    let elsewhere = crate::figures_forces::figure(world, measure);
+    let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::figure(world, measure));
+    if let Some(figure) = elsewhere {
+        return figure;
     }
     let mut terms = Vec::new();
     let out = Some(&mut terms);
@@ -217,6 +220,26 @@ fn figure(world: &World, history: &History, measure: Measure) -> Figure {
         | Measure::Upkeep(..)
         | Measure::Stores(..)
         | Measure::Range(_) => unreachable!("handled by figures_forces::figure"),
+        Measure::Power(_)
+        | Measure::Strength(_)
+        | Measure::Relations(..)
+        | Measure::NationalPower(_)
+        | Measure::PactAcceptance { .. }
+        | Measure::Threat { .. }
+        | Measure::Submission { .. }
+        | Measure::DemandCost { .. }
+        | Measure::TreatyDays(_)
+        | Measure::PlayDays(_)
+        | Measure::WarScore { .. }
+        | Measure::PeaceAcceptance { .. }
+        | Measure::OfferAcceptance { .. }
+        | Measure::FrontPosition(_)
+        | Measure::FrontAdvance(_)
+        | Measure::FrontAttack { .. }
+        | Measure::FrontDefense { .. }
+        | Measure::Blockade(_)
+        | Measure::ColonyProgress(_)
+        | Measure::ColonyGrowth(_) => unreachable!("handled by figures_diplomacy::figure"),
     };
     Figure { value, terms }
 }

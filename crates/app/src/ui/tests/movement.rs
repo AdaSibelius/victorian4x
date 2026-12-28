@@ -4,14 +4,14 @@ use defs::{Command, CountryId, DesignId, FormationId, NodeId, WorldCommand};
 use sim::World;
 
 use super::forces::{building_at, sailing_frigate};
-use super::{watched, Window, CHANNEL_1836};
+use super::{watched, Window, QUIET_1836};
 use crate::shell::{Screen, ShellState};
 
 const BRITAIN: CountryId = CountryId(0);
 
 /// A fleet at Liverpool, and `waiting` more ships ordered at London.
 fn fleet_at_liverpool(waiting: usize) -> Window {
-    let mut world = World::new(CHANNEL_1836.clone(), 42);
+    let mut world = World::new(QUIET_1836.clone(), 42);
     let submit = |world: &mut World, command| world.submit(command).expect("the order is valid");
     let design = WorldCommand::SaveDesign {
         country: BRITAIN,

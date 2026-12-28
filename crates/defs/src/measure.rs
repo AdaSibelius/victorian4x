@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, Cause, CountryId, DesignId, DesignStat, FormationId, GoodId, IgId, LinkId, NodeId,
-    PopId, ProjectId, TechBranch, TechId, Term,
+    BuildingId, Cause, CountryId, Demand, DesignId, DesignStat, FormationId, FrontId, GoodId, IgId,
+    LinkId, NodeId, Pact, PopId, ProjectId, TechBranch, TechId, Term, TreatyId, WarId,
 };
 
 /// Each variant is one kind of displayed number; its arguments say whose.
@@ -126,6 +126,78 @@ pub enum Measure {
     Stores(FormationId, GoodId),
     /// Kilometers a fleet can sail with the coal on board (0 for armies).
     Range(FormationId),
+    /// Fighting power of a fleet or army.
+    Power(FormationId),
+    /// Share of its ships or soldiers that a fleet or army has left.
+    Strength(FormationId),
+
+    /// Points, the same both ways. 0 is indifference.
+    Relations(CountryId, CountryId),
+    /// Fighting power of all fleets and armies.
+    NationalPower(CountryId),
+    /// What `partner` makes of a pact that `country` offers. It signs from 0 on.
+    PactAcceptance {
+        country: CountryId,
+        partner: CountryId,
+        pact: Pact,
+    },
+    /// How close `country` is to making demands of `target`, which it does from 0 on.
+    Threat {
+        country: CountryId,
+        target: CountryId,
+    },
+    /// How ready `target` is to give in to `country`, before what is demanded. From 0 on, it
+    /// grants the demands without a war.
+    Submission {
+        country: CountryId,
+        target: CountryId,
+    },
+    /// Points that granting this to `country` costs `target`, before and in a war.
+    DemandCost {
+        country: CountryId,
+        target: CountryId,
+        demand: Demand,
+    },
+    /// Days until a proposal lapses or a treaty runs out.
+    TreatyDays(TreatyId),
+    /// Days until a diplomatic play turns into war.
+    PlayDays(WarId),
+    /// From -100 to 100: above 0, this side is winning. 0 made the demands.
+    WarScore {
+        war: WarId,
+        side: usize,
+    },
+    /// How ready a side is for a peace that changes nothing. It signs from 0 on.
+    PeaceAcceptance {
+        war: WarId,
+        side: usize,
+    },
+    /// The same for what the other side offers.
+    OfferAcceptance {
+        war: WarId,
+        side: usize,
+    },
+    /// From -1, where the node of side 0 falls, to 1, where that of side 1 does.
+    FrontPosition(FrontId),
+    /// How much that changes in a day.
+    FrontAdvance(FrontId),
+    /// Power with which a side attacks.
+    FrontAttack {
+        front: FrontId,
+        side: usize,
+    },
+    /// Power with which a side holds its end.
+    FrontDefense {
+        front: FrontId,
+        side: usize,
+    },
+    /// Share of a sea lane that enemy fleets close.
+    Blockade(LinkId),
+
+    /// Share of a colony's establishment that is done.
+    ColonyProgress(NodeId),
+    /// The part of it that the last month brought.
+    ColonyGrowth(NodeId),
 }
 
 /// Why a treasury changed.

@@ -205,4 +205,10 @@ pub enum Cause {
     WarScore,
     WarWeariness,
     Demanded(Demand),
+    /// A war may be lost, and making demands is the way into one.
+    RiskOfWar,
+    /// Without a war for years, a country grows bolder.
+    YearsOfPeace,
+    /// What it takes to make a country give in at all.
+    Pride,
 }

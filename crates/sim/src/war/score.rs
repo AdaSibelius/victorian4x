@@ -50,6 +50,10 @@ pub(super) fn for_side(side: usize, score: f64) -> f64 {
     }
 }
 
+pub(crate) fn score_for(state: &State, defs: &Defs, war: WarId, side: usize) -> f64 {
+    for_side(side, explain(state, defs, war, None))
+}
+
 /// Share of all people under these countries' laws who live at a node.
 fn share_of_people(state: &State, node: NodeId, countries: &[CountryId]) -> f64 {
     let (mut here, mut all) = (0.0, 0.0);
@@ -89,13 +93,40 @@ pub(crate) fn explain_acceptance(
         sum.add(Cause::WarWeariness, rules.weariness_per_month * months);
     }
     let Side { members, .. } = &conflict.sides[side];
+    subtract_costs(&mut sum, state, defs, members, demands);
+    sum.total()
+}
+
+pub(super) fn subtract_costs(
+    sum: &mut Sum,
+    state: &State,
+    defs: &Defs,
+    members: &[CountryId],
+    demands: &Demands,
+) {
     for demand in demands.iter() {
-        let cost = match demand {
-            Demand::Cession(node) => rules.cession * share_of_people(state, node, members),
-            Demand::TreatyPort(_) => rules.treaty_port,
-            Demand::Reparations => rules.reparations,
-        };
+        let cost = explain_cost(state, defs, members, demand, None);
         sum.add(Cause::Demanded(demand), -cost);
+    }
+}
+
+/// Points that granting a demand costs a side with these members.
+pub(super) fn explain_cost(
+    state: &State,
+    defs: &Defs,
+    members: &[CountryId],
+    demand: Demand,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let rules = &defs.diplomacy.peace;
+    let mut sum = Sum::new(out);
+    match demand {
+        Demand::Cession(node) => {
+            sum.add(Cause::Whole, rules.cession);
+            sum.scale(Cause::Node(node), share_of_people(state, node, members));
+        }
+        Demand::TreatyPort(_) => sum.add(Cause::AsSet, rules.treaty_port),
+        Demand::Reparations => sum.add(Cause::AsSet, rules.reparations),
     }
     sum.total()
 }

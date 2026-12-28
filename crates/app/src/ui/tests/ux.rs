@@ -227,10 +227,10 @@ fn audio_cues_detect_events_respect_mute_and_synthesize_valid_wav() {
 
     // Interrupt + refusal fire when unmuted.
     let mut next = base.clone();
-    next.log = std::sync::Arc::new(vec![LogEntry {
+    std::sync::Arc::make_mut(&mut next.log).push(LogEntry {
         date: Date::new(1837, 1, 1).expect("valid date"),
         interrupt: Interrupt::NewYear,
-    }]);
+    });
     next.refusal = Some("Cannot expand abroad".to_owned());
     let cues = tracker.observe(facts_of(&next), false);
     assert_eq!(cues, [AudioCue::Interrupt, AudioCue::Refusal]);

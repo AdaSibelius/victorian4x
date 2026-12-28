@@ -85,7 +85,7 @@ pub fn draw_territories(
     }
 }
 
-/// Render one transport link with mode styling, highlight halo, and optional midpoint badge.
+/// Render one transport link with mode styling, highlight halo, and an optional badge on it.
 pub fn draw_link(
     painter: &Painter,
     p0: Pos2,
@@ -138,10 +138,10 @@ pub fn draw_link(
     }
 
     if let Some(badge) = &visual.badge {
-        let mid = eval_quad(p0, ctrl, p1, 0.5);
+        let place = eval_quad(p0, ctrl, p1, visual.badge_at);
         draw_pill(
             painter,
-            mid,
+            place,
             badge,
             FontId::monospace(10.5),
             Color32::from_rgb(240, 245, 252),

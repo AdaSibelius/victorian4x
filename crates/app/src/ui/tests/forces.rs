@@ -6,7 +6,7 @@ use defs::{
 };
 use sim::World;
 
-use super::{watched, Window, CAMPAIGN, CHANNEL_1836};
+use super::{watched, Window, CAMPAIGN, CHANNEL_1836, QUIET_1836};
 use crate::shell::{Screen, ShellState};
 
 const BRITAIN: CountryId = CountryId(0);
@@ -207,7 +207,7 @@ fn f9_queues_design_at_london_and_liverpool_and_manages_yard_orders() {
 
 #[test]
 fn top_bar_readiness_and_f9_formations_guard_duplicate_same_day_move() {
-    let mut world = World::new(CHANNEL_1836.clone(), 42);
+    let mut world = World::new(QUIET_1836.clone(), 42);
     world
         .submit(WorldCommand::SaveDesign {
             country: BRITAIN,
@@ -242,7 +242,9 @@ fn top_bar_readiness_and_f9_formations_guard_duplicate_same_day_move() {
     assert!(drawn.shows("Readiness"));
     assert!(drawn.shows("Fleet 1"));
     assert!(drawn.shows("At anchor"));
-    assert!(!drawn.shows("Mission"), "no mission column before M8");
+    // A fleet can patrol any sea lane, and nothing binds it to one yet.
+    let missions = drawn.texts.iter().filter(|text| text.text == "None");
+    assert_eq!(missions.count(), 1);
 
     // Simulate two MoveFormation commands for the same formation on the same day:
     // the first (London) takes effect, the second (Manchester) is ignored by sim.

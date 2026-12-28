@@ -3,7 +3,9 @@
 use defs::GoodId;
 
 use crate::designer::DesignerDraft;
-use crate::selection::{NavHistory, Selection};
+use crate::history::NavHistory;
+use crate::negotiation::Negotiation;
+use crate::selection::Selection;
 
 /// A management screen that opens in the docked pane. `F2` (map focus) is not one: it closes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -202,6 +204,7 @@ pub struct ShellState {
     pub overlay_open: bool,
     pub sim_stopped: bool,
     pub designer: DesignerDraft,
+    pub negotiation: Negotiation,
 }
 
 impl Default for ShellState {
@@ -228,6 +231,7 @@ impl Default for ShellState {
             overlay_open: false,
             sim_stopped: false,
             designer: DesignerDraft::default(),
+            negotiation: Negotiation::default(),
         }
     }
 }

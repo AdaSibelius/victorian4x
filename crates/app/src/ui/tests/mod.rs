@@ -1,6 +1,7 @@
 //! Runs the real shell headlessly with synthetic input.
 
 mod alerts;
+mod diplomacy;
 mod forces;
 mod inspector;
 mod ledgers;
@@ -26,6 +27,13 @@ use crate::shell::ShellState;
 static CHANNEL_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     Arc::new(defs::load_defs(&data).expect("the shipped data is valid"))
+});
+
+/// The shipped scenario with rivals who do nothing, for what is about the player alone.
+static QUIET_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
+    let mut defs = Defs::clone(&CHANNEL_1836);
+    defs.ai.enabled = false;
+    Arc::new(defs)
 });
 
 /// Twenty weeks into the shipped scenario.

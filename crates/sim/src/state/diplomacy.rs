@@ -2,7 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use defs::{CountryId, Demands, FrontId, IdVec, LinkId, NodeId, Pact, TreatyId, WarId};
+use defs::{
+    CountryId, Demands, FrontId, IdVec, LinkId, NodeId, Pact, TreatyId, TreatyPhase, TreatyTerms,
+    WarId, WarPhase,
+};
 use serde::{Deserialize, Serialize};
 
 use super::State;
@@ -28,31 +31,6 @@ pub struct Treaty {
     pub phase: TreatyPhase,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TreatyTerms {
-    Pact(Pact),
-    /// At a node of the second country.
-    TreatyPort(NodeId),
-    /// The second country pays the first.
-    Reparations,
-    /// Neither side may make demands of the other.
-    Truce,
-}
-
-/// Days are `days_elapsed`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TreatyPhase {
-    /// Lapses on the day `until`.
-    Proposed {
-        until: u64,
-    },
-    /// Without a day, until someone ends it.
-    InForce {
-        until: Option<u64>,
-    },
-    Over,
-}
-
 /// A diplomatic play, and the war it leads to unless one side gives in.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct War {
@@ -72,14 +50,6 @@ pub struct Side {
     pub trade_stopped: f64,
     /// What it demands for peace.
     pub offer: Option<Demands>,
-}
-
-/// Days are `days_elapsed`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum WarPhase {
-    Play { war_on: u64 },
-    Fought { since: u64 },
-    Over,
 }
 
 /// Two nodes under opposite sides, and the way between them.

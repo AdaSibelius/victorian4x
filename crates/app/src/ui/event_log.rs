@@ -1,12 +1,13 @@
 //! Collapsible Event Log strip along the bottom, newest entry first.
 
-use defs::{Date, Interrupt, Measure};
+use defs::Date;
 use egui::RichText;
 use egui_extras::{Column, TableBuilder};
 
 use crate::alerts;
 use crate::facts::numbers::rounded;
 use crate::facts::Facts;
+use crate::selection::Selection;
 use crate::shell::{EventFilter, Screen};
 use crate::ui::view::View;
 
@@ -16,7 +17,8 @@ struct Row {
     kind: EventFilter,
     tag: &'static str,
     text: String,
-    target: Option<(Screen, Measure)>,
+    /// Where a click on it leads.
+    target: Option<(Screen, Selection)>,
 }
 
 pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
@@ -121,12 +123,17 @@ fn collect_rows(facts: Facts<'_>) -> Vec<Row> {
         });
     }
     for entry in snapshot.log.iter().rev() {
+        let subject = facts.event_subject(entry.interrupt);
         rows.push(Row {
             date: entry.date,
             kind: EventFilter::Interrupts,
-            tag: "Interrupt",
-            text: describe(entry.interrupt).to_owned(),
-            target: None,
+            tag: if subject.is_some() {
+                "Diplomacy"
+            } else {
+                "Interrupt"
+            },
+            text: facts.event(entry.interrupt),
+            target: subject.map(|subject| (Screen::Diplomacy, subject.into())),
         });
     }
     for alert in alerts::alerts(facts) {
@@ -140,7 +147,7 @@ fn collect_rows(facts: Facts<'_>) -> Vec<Row> {
             kind: EventFilter::Alerts,
             tag: "Alert",
             text: format!("{} — {} ({value})", alert.kind, facts.subject(subject)),
-            target: Some((alert.screen, alert.measure)),
+            target: Some((alert.screen, alert.measure.into())),
         });
     }
     rows
@@ -185,7 +192,7 @@ fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Row]) {
                     ui.label(RichText::new(item.tag).color(color));
                 });
                 row.col(|ui| {
-                    if let Some((screen, measure)) = item.target {
+                    if let Some((screen, target)) = item.target {
                         let link = ui
                             .add(
                                 egui::Label::new(
@@ -198,7 +205,7 @@ fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Row]) {
                             .on_hover_cursor(egui::CursorIcon::PointingHand);
                         if link.clicked() {
                             view.shell.docked = Some(screen);
-                            view.shell.select(measure);
+                            view.shell.select(target);
                         }
                     } else {
                         ui.label(&item.text);
@@ -206,10 +213,4 @@ fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Row]) {
                 });
             });
         });
-}
-
-fn describe(interrupt: Interrupt) -> &'static str {
-    match interrupt {
-        Interrupt::NewYear => "A new year begins.",
-    }
 }

@@ -15,6 +15,18 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
         // The Treasury screen lists tariffs by country and good.
         let hidden = match measure {
             Measure::TariffRate { .. } | Measure::AverageTariff(..) => true,
+            // The Diplomacy screen lists what can be demanded.
+            Measure::DemandCost { .. } => true,
+            // What two others think of each other matters to them.
+            Measure::PactAcceptance {
+                country: a,
+                partner: b,
+                ..
+            }
+            | Measure::Submission {
+                country: a,
+                target: b,
+            } => player != Some(a) && player != Some(b),
             Measure::Clout(country, _)
             | Measure::Approval(country, _)
             | Measure::GroupRealWage(country, _)

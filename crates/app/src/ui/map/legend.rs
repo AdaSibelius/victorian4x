@@ -9,6 +9,7 @@ use super::colors::{
 };
 use super::geometry::{fit_camera, zoom_at};
 use super::lenses::{active_price_good, worst_shortage};
+use super::military;
 use crate::facts::Facts;
 use crate::shell::MapLens;
 use crate::ui::view::View;
@@ -138,12 +139,11 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
         },
         MapLens::Military => LensReport {
             title: lens.label().to_owned(),
-            status: Some("No active fronts or fleets yet (M7/M8)".to_owned()),
-            legend: vec![
-                entry(Color32::from_rgb(92, 152, 186), "Arsenal / Shipyard / Port"),
-                entry(Color32::from_rgb(92, 162, 220), "Sea Lane corridor"),
-                entry(Color32::from_rgb(56, 64, 76), "Inland node"),
-            ],
+            status: Some(military::status(facts)),
+            legend: military::LEGEND
+                .into_iter()
+                .map(|(color, label)| entry(color, label))
+                .collect(),
         },
     }
 }

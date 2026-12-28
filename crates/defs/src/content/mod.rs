@@ -1,5 +1,6 @@
 //! Static definitions: the `.ron` files of a data directory, validated once when loaded.
 
+mod ai;
 mod check;
 mod definitions;
 mod diplomacy;
@@ -19,6 +20,7 @@ use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+pub use ai::{AiDef, ArmamentRules, CampaignRules, IndustryPlans, StatecraftRules};
 pub use diplomacy::{
     DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules, RecoveryRules,
     RelationRules, SeaRules,
@@ -70,6 +72,7 @@ pub struct Defs {
     pub governance: GovernanceDef,
     pub military: MilitaryDef,
     pub diplomacy: DiplomacyDef,
+    pub ai: AiDef,
 }
 
 impl Defs {
@@ -83,6 +86,7 @@ impl Defs {
             governance: GovernanceDef::standard(&goods, &professions, &methods, &techs, &groups),
             military: MilitaryDef::standard(&goods, &buildings),
             diplomacy: DiplomacyDef::standard(),
+            ai: AiDef::standard(),
             goods,
             buildings,
             methods,
@@ -129,6 +133,8 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let military: RawMilitary = read_or(dir, military::FILE, military::STANDARD)?;
     let diplomacy: DiplomacyDef = read_or(dir, diplomacy::FILE, diplomacy::STANDARD)?;
     diplomacy.check()?;
+    let ai: AiDef = read_or(dir, ai::FILE, ai::STANDARD)?;
+    ai.check()?;
 
     let good_keys = Keys::collect(GOODS, &goods)?;
     let building_keys = Keys::collect(BUILDINGS, &buildings)?;
@@ -198,6 +204,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         governance,
         military,
         diplomacy,
+        ai,
     })
 }
 

@@ -2,12 +2,13 @@
 
 use defs::{BuildingId, Cause, GoodId, IgId, Measure, NodeId, PopId, TechId};
 
+use super::diplomatic_links;
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::ui::view::View;
 
 /// A subject, and the number that says how much it matters here.
-type Row = (Subject, Option<Measure>);
+pub(super) type Row = (Subject, Option<Measure>);
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
     for (title, rows) in groups(view.facts, subject) {
@@ -34,15 +35,11 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
 
 pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>)> {
     match subject {
-        Subject::Country(id) => {
-            let nodes = facts.snapshot.owners.ids();
-            let nodes = nodes.filter(|node| facts.snapshot.owners[*node] == Some(id));
-            let techs = facts.snapshot.techs[id].iter();
-            vec![
-                ("Nodes", plain(nodes.map(Subject::Node))),
-                ("Known techs", plain(techs.map(|tech| Subject::Tech(*tech)))),
-            ]
-        }
+        Subject::Country(id) => diplomatic_links::country(facts, id),
+        Subject::Treaty(id) => diplomatic_links::treaty(facts, id),
+        Subject::War(id) => diplomatic_links::war(facts, id),
+        Subject::Front(id) => diplomatic_links::front(facts, id),
+        Subject::DraftDemands(draft) => vec![("See also", plain([Subject::Country(draft.target)]))],
         Subject::Node(id) => node(facts, id),
         Subject::Market(node, good) => {
             let mut groups = vec![("Supplied by", suppliers(facts, node, good))];
@@ -155,7 +152,7 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
     }
 }
 
-fn plain(subjects: impl IntoIterator<Item = Subject>) -> Vec<Row> {
+pub(super) fn plain(subjects: impl IntoIterator<Item = Subject>) -> Vec<Row> {
     subjects
         .into_iter()
         .map(|subject| (subject, None))

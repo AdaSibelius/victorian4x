@@ -6,9 +6,10 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, ComponentId, CountryId, Date, DesignId, Figure, FormationId,
-    GoodId, History, IdVec, LawSet, LinkId, LinkPriority, Measure, MethodId, NodeId, Parts, PopId,
-    ProfessionId, ProjectId, ResearchShares, TechId, TickSpeed, Work, WorldCommand,
+    BuildingId, BuildingTypeId, ComponentId, CountryId, Date, Demands, DesignId, Figure,
+    FormationId, FrontId, GoodId, History, IdVec, LawSet, LinkId, LinkPriority, Measure, MethodId,
+    Mission, NodeId, Parts, PopId, ProfessionId, ProjectId, ResearchShares, TechId, TickSpeed,
+    TreatyId, TreatyPhase, TreatyTerms, WarId, WarPhase, Work, WorldCommand,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -44,6 +45,15 @@ pub struct Snapshot {
     /// Yard queue after yard queue, each in the order it is built.
     pub yard_orders: Vec<YardOrderRow>,
     pub formations: IdVec<FormationId, FormationRow>,
+
+    /// Those that are over included, as for wars and fronts, so that the log can name them.
+    pub treaties: IdVec<TreatyId, TreatyRow>,
+    pub wars: IdVec<WarId, WarRow>,
+    pub fronts: IdVec<FrontId, FrontRow>,
+    /// Nodes that an army holds against their owner, and the country it belongs to.
+    pub occupied: BTreeMap<NodeId, CountryId>,
+    /// Frontiers with a colony under way, and whose it is.
+    pub colonies: BTreeMap<NodeId, CountryId>,
 }
 
 /// Active tech, branch shares, and spare points for one country (in [`TechBranch::ALL`] order).
@@ -119,12 +129,75 @@ pub struct FormationRow {
     /// Where it is, or where it left when it is under way.
     pub node: NodeId,
     pub voyage: Option<VoyageRow>,
+    pub mission: Option<Mission>,
 }
 
-/// A simulation event that ends [`TickSpeed::RunToInterrupt`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TreatyRow {
+    pub terms: TreatyTerms,
+    /// Who proposed a pact or won a right, and the other side.
+    pub countries: [CountryId; 2],
+    pub phase: TreatyPhase,
+}
+
+/// A diplomatic play, and the war it leads to unless one side gives in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WarRow {
+    /// Who made the demands, and who they were made of.
+    pub sides: [SideRow; 2],
+    pub demands: Demands,
+    pub phase: WarPhase,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SideRow {
+    /// The first one leads, and signs the peace for all.
+    pub members: Vec<CountryId>,
+    /// What it demands for peace.
+    pub offer: Option<Demands>,
+}
+
+/// Two nodes under opposite sides of a war, in the order of its sides, and the way between them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrontRow {
+    pub war: WarId,
+    pub link: LinkId,
+    pub ends: [NodeId; 2],
+    pub open: bool,
+}
+
+impl WarRow {
+    /// `None` for a country that has no part in it.
+    pub fn side_of(&self, country: CountryId) -> Option<usize> {
+        let mut sides = self.sides.iter();
+        sides.position(|side| side.members.contains(&country))
+    }
+}
+
+/// Something that happened, for the event log. One that the player has to know about ends
+/// [`TickSpeed::RunToInterrupt`]. Saves store the variant's position: add new variants at the end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Interrupt {
     NewYear,
+    PactProposed(TreatyId),
+    PactSigned(TreatyId),
+    /// Turned down, taken back, or left without an answer for too long.
+    PactRefused(TreatyId),
+    /// Broken, given up, or run out.
+    TreatyEnded(TreatyId),
+    DemandsMade(WarId),
+    WarDeclared(WarId),
+    PeaceOffered {
+        war: WarId,
+        by: CountryId,
+    },
+    /// One side gave in before the war, or both agreed on a peace.
+    PeaceSigned(WarId),
+    /// Taken from the enemy, or taken back.
+    NodeTaken {
+        node: NodeId,
+        by: CountryId,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -138,7 +138,7 @@ fn indicators(ui: &mut egui::Ui, view: &mut View<'_>) {
         "Share of national clout turned against the government (F7)",
     );
 
-    alert_badge(ui, view);
+    alert_badges(ui, view);
 }
 
 fn live_indicator(
@@ -158,21 +158,26 @@ fn live_indicator(
     ui.add_space(4.0);
 }
 
-fn alert_badge(ui: &mut egui::Ui, view: &mut View<'_>) {
-    let count = alerts::alerts(view.facts).len();
-    let text = if count > 0 {
-        RichText::new(format!("Alerts: {count}"))
-            .color(ui.visuals().warn_fg_color)
-            .strong()
-    } else {
-        RichText::new("Alerts: 0").weak()
-    };
-    if ui
-        .add(Button::new(text).frame(count > 0))
-        .on_hover_text("Open Cabinet Overview (F1)")
-        .clicked()
-    {
-        view.shell.docked = Some(Screen::Cabinet);
+/// All alerts, and next to them those that other countries are behind.
+fn alert_badges(ui: &mut egui::Ui, view: &mut View<'_>) {
+    let alerts = alerts::alerts(view.facts);
+    let diplomatic = alerts.iter().filter(|alert| alert.is_diplomatic()).count();
+    let badges = [
+        ("Alerts", alerts.len(), Screen::Cabinet),
+        ("Diplomatic", diplomatic, Screen::Diplomacy),
+    ];
+    for (name, count, screen) in badges {
+        let text = RichText::new(format!("{name}: {count}"));
+        let text = if count > 0 {
+            text.color(ui.visuals().warn_fg_color).strong()
+        } else {
+            text.weak()
+        };
+        let hover = format!("Open {} ({})", screen.title(), screen.key().name());
+        let badge = ui.add(Button::new(text).frame(count > 0));
+        if badge.on_hover_text(hover).clicked() {
+            view.shell.docked = Some(screen);
+        }
     }
 }
 

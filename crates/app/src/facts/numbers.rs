@@ -55,6 +55,18 @@ fn unit(measure: Measure) -> Unit {
         | Measure::BranchPoints(..)
         | Measure::Bureaucracy(_)
         | Measure::YardWork(_)
+        | Measure::Power(_)
+        | Measure::NationalPower(_)
+        | Measure::Relations(..)
+        | Measure::PactAcceptance { .. }
+        | Measure::Threat { .. }
+        | Measure::Submission { .. }
+        | Measure::DemandCost { .. }
+        | Measure::WarScore { .. }
+        | Measure::PeaceAcceptance { .. }
+        | Measure::OfferAcceptance { .. }
+        | Measure::FrontAttack { .. }
+        | Measure::FrontDefense { .. }
         | Measure::Upkeep(..)
         | Measure::Range(_) => Unit::Amount,
         Measure::DesignStat(_, stat) => stat_unit(stat),
@@ -63,6 +75,8 @@ fn unit(measure: Measure) -> Unit {
         | Measure::LinkLevel(_)
         | Measure::TransitDays(_)
         | Measure::PopSize(_)
+        | Measure::TreatyDays(_)
+        | Measure::PlayDays(_)
         | Measure::Population(_) => Unit::Count,
         Measure::PriceOverBase(..)
         | Measure::PriceIndex(_)
@@ -82,6 +96,12 @@ fn unit(measure: Measure) -> Unit {
         | Measure::TechProgress(..)
         | Measure::Readiness(_)
         | Measure::NationalReadiness(_)
+        | Measure::Strength(_)
+        | Measure::FrontPosition(_)
+        | Measure::FrontAdvance(_)
+        | Measure::Blockade(_)
+        | Measure::ColonyProgress(_)
+        | Measure::ColonyGrowth(_)
         | Measure::Stores(..) => Unit::Share,
     }
 }
@@ -103,6 +123,16 @@ pub fn rounded(measure: Measure, value: f64) -> String {
             | Measure::YearNet(_)
             | Measure::Approval(..)
             | Measure::Bureaucracy(_)
+            | Measure::Relations(..)
+            | Measure::PactAcceptance { .. }
+            | Measure::Threat { .. }
+            | Measure::Submission { .. }
+            | Measure::WarScore { .. }
+            | Measure::PeaceAcceptance { .. }
+            | Measure::OfferAcceptance { .. }
+            | Measure::FrontPosition(_)
+            | Measure::FrontAdvance(_)
+            | Measure::ColonyGrowth(_)
     );
     write(unit, value, decimals, signed)
 }
