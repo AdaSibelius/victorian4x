@@ -13,6 +13,8 @@ Do not load these at session start; each costs context on every turn.
 | `docs/STATE.md` | current focus, open problems, next step | resuming work, "what's next", planning | last commit before landing; overwrite, do not append (git log is the history) |
 | `docs/ROADMAP.md` | ordered phases with exit criteria | choosing or scoping a phase | phase finished or operator changes priorities |
 | `docs/DESIGN_INTENT.md` | locked creative and product decisions | work changes anything the user sees, reads, hears, or plays | only after operator approval |
+| `docs/DECISIONS.md` | locked ADRs and spec judgment calls | before architecture or spec decisions | whenever a spec/architecture judgment call is made |
+| `docs/DESIGN_BRIEF.md` | full product, math, and vertical-slice spec (v3) | scoping milestones or checking formulas | only after operator approval |
 | `ARCHITECTURE.md` | boundaries, state flow, invariants, feature recipe | adding a module, crossing a boundary, touching saved data | a boundary, invariant, or flow changes |
 
 If a doc and the code disagree, trust the code and fix the doc in the same commit.
@@ -72,6 +74,8 @@ Everything else proceeds without asking.
 | push | the topic branch at end of session, so the other agent can see it |
 | land | when required review passed and no approval is pending; `python3 scripts/land.py` |
 | ownership | edit, revert, and delete only your own branches and uncommitted changes |
+| crate locks | never edit the same crate across two agents concurrently; declare locked crates per GitHub issue (e.g., `crates/sim` locked by Claude while Antigravity works in `data/` or `docs/`) |
+| issue gate | work one GitHub issue at a time per agent; once Rust code exists, no issue closes or hands off until `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace` pass (enforced by `scripts/verify.py`) |
 
 Landing: update `docs/STATE.md`, commit, run `python3 scripts/land.py` from the topic checkout. It merges main in, runs the full gate, advances main without rewriting history, deletes the branch, and works with or without a remote. If it stops, do what its message says and run it again; do not finish the steps by hand.
 Afterwards this checkout is on main or detached at it. Start the next task with `git switch -c <agent>/<topic>`; remove a worktree only from a session running elsewhere.
@@ -92,3 +96,10 @@ When you cannot launch the runtime (run line says `operator-launched`, or launch
 
 ## 10. Tools other than Claude Code
 Before editing a file, read any `.claude/rules/*.md` whose `paths:` matches it. For review, follow `.claude/skills/critic-loop/SKILL.md`, light mode unless the change is high-stakes, giving each critic file in `.claude/agents/` to a fresh-context agent.
+
+## 11. Mandatory Handoff Protocol
+At the end of every completed issue or milestone, update `docs/STATE.md` (and `docs/DECISIONS.md` if any spec or architecture judgment call was made), confirm the verification gate passes, and end your response with a **Next-Step Handoff Block**:
+1. **Completed:** Issue `#` and brief verification summary.
+2. **Next Issue:** Issue `#` and title (respecting dependencies).
+3. **Recommended Agent & Model:** Pick explicitly between **Gemini** (Antigravity) or **Claude** (Claude Code or Antigravity Claude) and specify a model tier (high-reasoning vs. fast/lightweight) with a 1-sentence rationale avoiding heavy-model quota on simple data/docs work.
+4. **Ready-to-Paste Next Prompt:** A self-contained prompt referencing the exact GitHub issue `#`, crate lock, relevant governance docs, and acceptance criteria.
