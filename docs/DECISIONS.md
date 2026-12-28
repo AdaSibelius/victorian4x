@@ -113,3 +113,14 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   5. Both file kinds are framed as magic, format version, `blake3` checksum, payload.
   6. A save embeds its definitions: a running campaign keeps the balance it started with. A command log stores the definitions' hash and the final state hash; replay refuses other definitions and reports a different end state as an error.
 - **Consequences:** Rebalancing `data/` never breaks a save, but also never reaches one. Any change to `State` or `Defs` needs a save version, a migration, and a fixture. Command logs stay readable, but replay only on the definitions and rules they were recorded with.
+
+## ADR-016: M1b Scenario Data Conventions (1836 North Atlantic & Channel)
+- **Status:** Accepted (`#3`)
+- **Context:** `docs/DESIGN_BRIEF.md` section 4 specifies the 10 goods, 12 nodes, and 3 great powers plus 2 frontiers, while leaving exact starting tech sets, non-commodity building outputs, and link layouts to `data/*.ron`.
+- **Decision:**
+  1. `shipyard`, `port`, and `university` methods use `outputs: []` until M6/M7 wire research points, port capacity/coaling, and shipyard hull queues, rather than emitting placeholder goods.
+  2. Britain starts with `puddling`, `steam_engine`, `locomotives`, `power_looms`, and `joint_stock_companies` so the 1830 Liverpool–Manchester Railway and Manchester power-loom mills are active in 1836. France starts with `puddling`, `steam_engine`, `joint_stock_companies`, and `percussion_caps`; Prussia starts with `puddling`, `percussion_caps`, `joint_stock_companies`, and `central_statistics`.
+  3. Keep `steam_turbines` in the starter tech tree (unlocking the `steam_turbine` engine component) to match the `docs/DESIGN_BRIEF.md` section 4 acceptance criterion.
+  4. Use key `arms_munitions` (display name `Arms & Munitions`) for the brief's `Arms/Munitions` good.
+- **Consequences:** Zero fake commodity supply from non-commodity buildings; all 12 nodes are connected with all 4 link modes (`road`, `rail`, `canal`, `sea_lane`) and ready for M2/M3 without changing `data/` keys.
+

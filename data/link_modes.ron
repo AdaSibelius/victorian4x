@@ -1,0 +1,55 @@
+// North Atlantic & Channel 1836 — Transport link modes.
+// Capacity is metric tons per week per level; cost is pounds per ton-km.
+[
+    (
+        key: "road",
+        name: "Road",
+        sea: false,
+        capacity_per_level: 120.0,
+        cost_per_ton_km: 0.025,
+        km_per_day: 32.0,
+        upgrade_cost: [
+            (good: "timber", amount: 8.0),
+            (good: "iron", amount: 2.0),
+        ],
+    ),
+    (
+        key: "canal",
+        name: "Canal",
+        sea: false,
+        capacity_per_level: 450.0,
+        cost_per_ton_km: 0.008,
+        km_per_day: 40.0,
+        upgrade_cost: [
+            (good: "timber", amount: 12.0),
+            (good: "iron", amount: 6.0),
+        ],
+    ),
+    (
+        key: "rail",
+        name: "Railway",
+        sea: false,
+        capacity_per_level: 800.0,
+        cost_per_ton_km: 0.006,
+        km_per_day: 280.0,
+        upgrade_cost: [
+            (good: "iron", amount: 20.0),
+            (good: "timber", amount: 12.0),
+            (good: "machinery", amount: 4.0),
+        ],
+        unlocked_by: "locomotives",
+    ),
+    (
+        key: "sea_lane",
+        name: "Sea Lane",
+        sea: true,
+        capacity_per_level: 2400.0,
+        cost_per_ton_km: 0.0012,
+        km_per_day: 210.0,
+        upgrade_cost: [
+            (good: "timber", amount: 10.0),
+            (good: "iron", amount: 5.0),
+            (good: "cloth", amount: 2.0),
+        ],
+    ),
+]

@@ -1,0 +1,161 @@
+// North Atlantic & Channel 1836 — Ship and army components.
+// Every ComponentKind variant is represented with starting and tech-unlocked tiers.
+[
+    // Hulls
+    (
+        key: "wooden_frigate_hull",
+        name: "Wooden Frigate Hull",
+        kind: Hull(capacity: 900.0),
+        cost: [
+            (good: "timber", amount: 80.0),
+            (good: "iron", amount: 20.0),
+            (good: "cloth", amount: 18.0),
+        ],
+    ),
+    (
+        key: "iron_hull",
+        name: "Iron-Framed Hull",
+        kind: Hull(capacity: 1400.0),
+        cost: [
+            (good: "iron", amount: 120.0),
+            (good: "timber", amount: 30.0),
+            (good: "machinery", amount: 16.0),
+        ],
+        unlocked_by: "hot_blast",
+    ),
+
+    // Engines & Propulsion
+    (
+        key: "full_sail_rig",
+        name: "Full Sail Rig",
+        kind: Engine(tons: 60.0, horsepower: 120.0, coal_tons_per_day: 0.0),
+        cost: [
+            (good: "timber", amount: 24.0),
+            (good: "cloth", amount: 30.0),
+        ],
+    ),
+    (
+        key: "side_lever_engine",
+        name: "Side-Lever Steam Engine",
+        kind: Engine(tons: 150.0, horsepower: 320.0, coal_tons_per_day: 24.0),
+        cost: [
+            (good: "iron", amount: 55.0),
+            (good: "machinery", amount: 18.0),
+        ],
+        unlocked_by: "steam_engine",
+    ),
+    (
+        key: "steam_turbine",
+        name: "Compound Steam Turbine",
+        kind: Engine(tons: 120.0, horsepower: 620.0, coal_tons_per_day: 20.0),
+        cost: [
+            (good: "iron", amount: 75.0),
+            (good: "machinery", amount: 32.0),
+        ],
+        unlocked_by: "steam_turbines",
+    ),
+
+    // Armor
+    (
+        key: "oak_bulwarks",
+        name: "Seasoned Oak Bulwarks",
+        kind: Armor(tons: 70.0, rating: 2.5),
+        cost: [
+            (good: "timber", amount: 35.0),
+            (good: "iron", amount: 6.0),
+        ],
+    ),
+    (
+        key: "iron_belt",
+        name: "Wrought-Iron Belt",
+        kind: Armor(tons: 140.0, rating: 7.0),
+        cost: [
+            (good: "iron", amount: 85.0),
+            (good: "machinery", amount: 8.0),
+        ],
+        unlocked_by: "ironclad_armor",
+    ),
+
+    // Naval Guns
+    (
+        key: "long_32_pounder",
+        name: "Long 32-Pounder",
+        kind: Gun(tons: 3.5, firepower: 2.5),
+        cost: [
+            (good: "iron", amount: 8.0),
+            (good: "arms_munitions", amount: 4.0),
+        ],
+    ),
+    (
+        key: "shell_gun_68",
+        name: "68-Pounder Shell Gun",
+        kind: Gun(tons: 6.0, firepower: 5.0),
+        cost: [
+            (good: "iron", amount: 14.0),
+            (good: "arms_munitions", amount: 8.0),
+        ],
+        unlocked_by: "rifled_muskets",
+    ),
+
+    // Coal Bunkers
+    (
+        key: "small_coal_bunker",
+        name: "Coastal Coal Bunker",
+        kind: Bunker(tons: 120.0, coal_tons: 120.0),
+        cost: [(good: "iron", amount: 10.0)],
+    ),
+    (
+        key: "deep_coal_bunker",
+        name: "Oceanic Coal Bunker",
+        kind: Bunker(tons: 260.0, coal_tons: 280.0),
+        cost: [
+            (good: "iron", amount: 20.0),
+            (good: "machinery", amount: 2.0),
+        ],
+        unlocked_by: "paddle_warships",
+    ),
+
+    // Army Infantry Patterns
+    (
+        key: "line_infantry",
+        name: "Smoothbore Line Infantry",
+        kind: Infantry(soldiers: 1000, firepower: 1.5),
+        cost: [
+            (good: "clothing", amount: 8.0),
+            (good: "arms_munitions", amount: 6.0),
+        ],
+    ),
+    (
+        key: "rifled_infantry",
+        name: "Rifled Light Infantry",
+        kind: Infantry(soldiers: 1000, firepower: 2.8),
+        cost: [
+            (good: "clothing", amount: 10.0),
+            (good: "arms_munitions", amount: 10.0),
+        ],
+        unlocked_by: "rifled_muskets",
+    ),
+
+    // Army Artillery Patterns
+    (
+        key: "field_battery",
+        name: "Smoothbore Field Battery",
+        kind: Artillery(soldiers: 120, firepower: 3.5),
+        cost: [
+            (good: "iron", amount: 10.0),
+            (good: "timber", amount: 6.0),
+            (good: "arms_munitions", amount: 8.0),
+        ],
+    ),
+    (
+        key: "breech_battery",
+        name: "Rifled Field Battery",
+        kind: Artillery(soldiers: 120, firepower: 6.0),
+        cost: [
+            (good: "iron", amount: 16.0),
+            (good: "machinery", amount: 4.0),
+            (good: "arms_munitions", amount: 12.0),
+        ],
+        unlocked_by: "rifled_muskets",
+    ),
+]
