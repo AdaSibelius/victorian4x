@@ -2,15 +2,16 @@
 Snapshot, not a log. Overwrite fields; history is in git.
 
 focus: M8a (#12) built on `claude/m8a-diplomacy`: relations, treaties, plays, wars, fronts, blockades, conquest, and save version 7 in `crates/defs` and `crates/sim`. Proven headless; nothing of it is on screen yet.
-phase: Phase 1 — Vertical Slice (M0 to M7b merged; M8a PR open)
+phase: Phase 1 — Vertical Slice (M0 to M8a merged)
 active_locks: none
 next_issue: "#13 — [M8b] AI Country Loop & Diplomacy Console (F10)"
-next_step: Merge the M8a PR, then start #13 on `claude/m8b-ai-diplomacy` (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/runner`, `crates/app`)
+next_step: Land the `Move to…` fix, then start #13 on `claude/m8b-ai-diplomacy` (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/runner`, `crates/app`)
 awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS GUI checks (M7b below); send back F12 p95 ms and any visual/UX notes
 
 ## Last Completed
 - M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`. Ten-year hash `bae0ad9b67bc1d17563f170e5b457536efeeb074747f8c5d0c2555e725817c29` (Linux, seed 42).
-- M7b (#11): ADR-037, merged as PR 31.
+- M8a merged as PR 32; M7b (#11): ADR-037, merged as PR 31.
+- F9 `Move to…` could not be clicked while no yard had orders: the empty queue covered the fleet table. Found by the operator on macOS, fixed, not yet seen running.
 
 ## For #13
 - Nobody answers for France and Prussia yet: the AI should sign pacts and peace when `explain_treaty_acceptance` or `explain_peace_acceptance` is 0 or more, and give its forces missions.
@@ -18,6 +19,7 @@ awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS GUI checks (M7b below)
 - `Snapshot`, interrupts, and measures for treaties, wars, and fronts do not exist; `crates/sim` offers an `explain_*` for each number.
 
 ## M7b GUI Check (awaiting_operator)
+Operator screenshots show the empty draft message, the Timber breakdown, and both queued orders. Still open: the other two messages of step 1, `Cancel`/reorder of step 3, and steps 4 and 5.
 1. Run `cargo run --release -p app` and open `F9` (`Designs & Forces`): verify empty draft shows `"Add at least one component to the design."`, hull-only shows `"A ship class needs an engine or sail rig."`, and coal engine without bunker shows `"A coal-burning engine needs a coal bunker."`.
 2. Assemble a sailing frigate (`Wooden Frigate Hull` + `Full Sail Rig` + `Seasoned Oak Bulwarks` + 8× `Long 32-Pounder`), click live `Disp (t)` and `Timber` cost to confirm Inspector shows component terms summing to `Total`, then click `Save Design` and step 1 day.
 3. Queue the saved class at both `Shipyard, London` and `Shipyard, Liverpool`; verify both appear in `Shipyard & Arsenal Queues` with `Goods`, `Work`, and working `⏶`/`⏷`/`Cancel` controls.

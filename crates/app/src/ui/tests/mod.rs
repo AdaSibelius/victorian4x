@@ -5,6 +5,7 @@ mod forces;
 mod inspector;
 mod ledgers;
 mod map;
+mod movement;
 mod orders;
 mod politics;
 mod shell;
