@@ -1,0 +1,68 @@
+# DECISIONS (Architectural Decision Records)
+
+Core architectural and spec judgment calls for **Iron Ledger**, grounded in `docs/DESIGN_BRIEF.md` (v3), `docs/DESIGN_INTENT.md` (`D1`–`D7`), and `ARCHITECTURE.md`. Append new entries whenever a spec or architecture judgment call is made; mark superseded decisions rather than deleting them.
+
+## ADR-001: Rust Stable + Pinned `egui` Family Single-Window macOS Metal Shell
+- **Status:** Accepted
+- **Context:** Iron Ledger needs dense, virtualized tabular consoles, sub-second cold start, `<= 8.3 ms` p95 frame work time on Apple Silicon macOS, and strict compile-time safety across multi-agent edits.
+- **Decision:** Build as one native Rust binary using `eframe`, `egui`, `egui_extras` (`TableBuilder::rows`), and `egui_plot` — all four pinned to the **exact same minor release** during M0 (`#1`). Use a single native window with docked split-panes rather than multi-viewport OS windows (`D3`).
+- **Consequences:** Eliminates macOS Metal multi-viewport glitches and keeps spatial map context always visible; requires strict version coordination when upgrading `egui`.
+
+## ADR-002: Five-Crate Workspace & Inward Dependency Boundaries
+- **Status:** Accepted
+- **Context:** Multi-agent development and headless testing require strict separation between contracts, simulation logic, threading, UI, and CLI tooling.
+- **Decision:** Partition into `crates/defs`, `crates/sim`, `crates/runner`, `crates/app`, and `crates/cli`. Allowed dependencies: `app -> runner -> sim -> defs` and `cli -> sim -> defs`. `crates/sim` never imports UI, I/O, clock, threads, or unseeded RNG (enforced by `scripts/gate.json`).
+- **Consequences:** Fast headless simulation and clean crate-lock boundaries between agents; UI can never mutate `sim::World` directly.
+
+## ADR-003: Fixed Daily Tick on Dedicated Thread (`crossbeam-channel` + `arc-swap`)
+- **Status:** Accepted
+- **Context:** High-speed simulation (speed 5) must never stall UI rendering or input responsiveness.
+- **Decision:** Run a fixed 1-day tick inside `crates/runner` with deterministic internal cadence order: `apply commands -> daily -> weekly (every 7th day) -> monthly (1st of month) -> yearly (1 Jan) -> interrupt check -> publish snapshot`. UI sends `Command` values over `crossbeam-channel`; runner publishes immutable `Arc<Snapshot>` via `arc-swap` (at most once per UI frame at speed 5). `history: Arc<History>` swaps only on weekly ticks.
+- **Consequences:** Lock-free rendering at native frame rates and clean separation of simulation cadences; snapshots must be compact and projection-ready.
+
+## ADR-004: Strict Determinism, SoA Typed IDs & Versioned Persistence
+- **Status:** Accepted
+- **Context:** Bugs must reproduce, balance comparisons require repeatable runs, and saves/replays must never diverge across runs or platforms.
+- **Decision:** Store simulation state as Structure-of-Arrays (SoA) dense `Vec`s indexed by typed newtypes (`CountryId(u16)`, `NodeId(u32)`, `LinkId(u32)`, `GoodId(u16)`, `BuildingId(u32)`, `PopId(u32)`, `IgId(u8)`, `TechId(u16)`, `DesignId(u32)`, `FormationId(u32)`, `TreatyId(u32)`, `FrontId(u32)`). Use a single seeded `ChaCha8Rng`, `f64` math on one thread, **no `HashMap` or `HashSet` in `crates/sim`**, `blake3` canonical state hashing, and versioned `postcard` binary saves plus command-log replay.
+- **Consequences:** Exact replayability across headless CLI and live runs; schema changes require version bumps, migrations, and immutable fixtures.
+
+## ADR-005: Pure `explain_*` Derivation Functions
+- **Status:** Accepted
+- **Context:** Pillar `D4` mandates that every derived number explains itself in one click with zero opaque modifiers.
+- **Decision:** Every derived economic, political, military, or diplomatic figure is computed by a pure function accepting `out: Option<&mut Vec<Term>>`. Displayed numeric cells must match their Inspector derivation sum within `0.01`.
+- **Consequences:** Single source of truth for simulation math and UI explanations; prevents formula drift between ledger display and simulation rules.
+
+## ADR-006: Unified Physical Freight Graph & Locked Vertical-Slice Simulation Math
+- **Status:** Accepted
+- **Context:** Pillar `D2` requires trade, colonial extraction, and military/naval supply to run on one physical network with consistent, inspectable equations.
+- **Decision:** Lock these core vertical-slice equations (`docs/DESIGN_BRIEF.md` section 4):
+  1. **Production:** `output = level * base_output * throughput(level) * staffing * input_fill * equipment_factor`.
+  2. **Market clearing:** `ratio = (demand - supply) / max(demand, supply, 0.001)` bounded `[-1, 1]`; `target = base * (1.0 + 0.75 * ratio)`; `price += 0.5 * (target - price)`. Priority fill: pop basic needs -> military/naval supply -> building inputs -> construction/equipment orders -> pop luxuries.
+  3. **Cash settlement:** Revenue/inputs settle at **newly cleared weekly prices**, then wages and profit distribute.
+  4. **Equipment wear:** Active equipment wears at `2%/month`; buffered equipment for a pending method upgrade does **not** wear until activated.
+  5. **Congestion & blockades:** Links above `90%` load apply surcharge `cost * (1.0 + 2.0 * (load - 0.9) / 0.1)`. Enemy naval blockades cut sea-lane capacity.
+- **Consequences:** Prevents double-counting, stale-price profit distortions, and premature upgrade spoilage; all formulas are directly unit-testable.
+
+## ADR-007: Slice-Only Floyd-Warshall Freight Routing (`SLICE-ONLY`)
+- **Status:** Accepted (temporary for Phase 1; revisit in Phase 2 `#16`)
+- **Context:** The Phase 1 vertical slice has ~12 nodes (`<= 50`), where simplicity and determinism matter more than asymptotic graph speed.
+- **Decision:** Use Floyd-Warshall on cost/ton (max 3 hops) tagged `// SLICE-ONLY: Floyd-Warshall on cost/ton (max 3 hops) for <= 50 nodes` throughout Phase 1. Replace it with scalable deterministic routing in Phase 2 Epic `#16` before scaling to ~2,500 nodes / ~6,000 links.
+- **Consequences:** Delivers M3 freight arbitrage quickly and deterministically while clearly bounding technical debt with a tracked epic.
+
+## ADR-008: Aurora-Inspired Hybrid Console UI (`F1`–`F11`) & Mutable Audio Cues
+- **Status:** Accepted
+- **Context:** Pillar `D3` and `D7` specify high analytical density without OS window sprawl or intrusive audio.
+- **Decision:** Persistent schematic network map sits beneath a compact top bar; ledgers/designers (`F1`, `F3`–`F11`) open inside a toggleable docked split-pane (`F2` collapses to full-screen map); right-hand Inspector drawer collapses with `Esc`; bottom Event Log strip is collapsible and filterable; `⌘K` palette and `⌘[`/`⌘]` history navigate a single unified `Selection` model. Audio cues for key alerts/interrupts are unobtrusive and mutable (`D7`).
+- **Consequences:** Preserves border/front/sea-lane spatial context while editing tables or designing warships.
+
+## ADR-009: Data-Driven Balance (`data/*.ron`), Slice Theater & Anti-Busywork Guardrails
+- **Status:** Accepted
+- **Context:** Balance iteration must not require recompiling simulation logic, and grand strategy depth must avoid tedious micro (`D1`, `D5`, `D6`).
+- **Decision:** Keep all static definitions and balance numbers in `data/*.ron` validated once at the `crates/defs` edge. Build Phase 1 around the North Atlantic & Channel 1836 theater (Britain, France, Prussia + West African Coast & Cape Outpost; 12 nodes, 10 goods). Abstract out individual trains/merchant ships, tactical hex/real-time battles, 3D terrain, and bloated character RPGs.
+- **Consequences:** Fast `.ron`-only balance tuning (accessible to Gemini/Antigravity while Claude works in Rust crates) and crisp strategic pacing.
+
+## ADR-010: Multi-Agent Governance, Strict Crate Locks & `docs/` Canonical Paths
+- **Status:** Accepted
+- **Context:** The Phase 0 task prompt referenced `iron_ledger_design_brief_v2.md` and root-level governance docs, whereas the initialized repository contains the evolved v3 brief at `docs/DESIGN_BRIEF.md` and enforces doc paths/budgets under `docs/` via `scripts/gate.json` and `scripts/verify.py`.
+- **Decision:** Treat `docs/DESIGN_BRIEF.md` (v3) as the single source of truth superseding `iron_ledger_design_brief_v2.md`. Maintain a single set of governance docs aligned with `scripts/gate.json`: root `AGENTS.md` and `CLAUDE.md` (combined `<= 200` lines), `ARCHITECTURE.md` (`<= 150` lines), `docs/STATE.md` (`<= 60` lines), `docs/ROADMAP.md`, `docs/DECISIONS.md`, and `docs/DESIGN_INTENT.md`. Enforce strict per-issue crate locks, mandatory full gate (`fmt`, `clippy -D warnings`, `test`, `build`), and the 4-item Next-Step Handoff Block (`AGENTS.md` section 11).
+- **Consequences:** Zero duplicate/drifting governance files, full compatibility with `scripts/verify.py` and `stop_verify.py`, and unambiguous multi-agent handoffs.

@@ -3,6 +3,8 @@
 
 The import above is the only one. Other docs load by the triggers in AGENTS.md section 1; adding imports here charges every turn for them.
 
+Entry points (read on-demand per `AGENTS.md` section 1, not via `@`-imports): `AGENTS.md` (rules, crate locks, handoff protocol), `docs/ROADMAP.md` (milestones & GitHub issues), `docs/STATE.md` (current focus & next issue), `docs/DECISIONS.md` (ADRs & spec calls).
+
 ## Routing
 | situation | use |
 |---|---|
