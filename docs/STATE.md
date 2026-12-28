@@ -26,6 +26,7 @@ Ten years, 20 seeds: population falls 5.7% (5.5% to 5.9%; 13% before freight) an
 | Raw cotton covers about a fifth of what the mills can use | Mills at Manchester and Lille mostly idle. All cotton is shipped, so growing it is the limit: West Africa's laborers fill about half its jobs. Tune in `data/`: plantation level 6 (231/wk) and about 40,000 laborers there | Mills use 153 + 62 = 215/wk; supply is 35/wk in week 1, 39 after two years, 45 after ten |
 | A private building without cash never reopens | 7 to 9 of 43 buildings end that way. Coal falls from 550/wk to about 70: idle mills want little, the glut ruins mines, and they stay shut. The rule dates from #4 | ADR-018 point 4; needs credit or bankruptcy, so an operator decision |
 | Owners save most dividends, since nothing takes investment | Money drains from workers and treasuries over decades; states reach the credit limit in 9 to 10 years in the one-node test | Balance for #8 (taxes) and #15 |
+| Unemployment looks like a bug: 76% in Britain, near 100% among capitalists and landowners | `F1` and `F6` now show it. Owners count as looking for work although they live on dividends | Balance for #15; leaving owners out of the workforce is a rule change in `crates/sim` |
 | There are no bonds | `F8` in the brief lists a bond register; it shows debt and the credit limit instead | ADR-025; needs an issue with rules for interest and default |
 | The app always starts a new campaign with seed 42 | No way to save, load, or choose a country yet | `crates/app/src/app.rs` |
 

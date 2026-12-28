@@ -1,10 +1,12 @@
 //! What the Cabinet reports, and what it leaves out.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use defs::{BuildingTypeId, CountryId, Measure, NodeId, Snapshot, WorldCommand};
+use sim::World;
 
-use super::{campaign, CHANNEL_1836};
+use super::{campaign, watched, CHANNEL_1836};
 use crate::alerts::alerts;
 use crate::facts::Facts;
 
@@ -80,21 +82,24 @@ fn each_problem_at_home_is_reported_and_none_abroad() {
     let watched: Vec<_> = watched.filter_map(|m| Some((m, ill(m)?))).collect();
     let mut seen = BTreeSet::new();
     for (measure, (value, kind)) in watched {
-        // Projects further back in a queue wait for their turn, not for goods.
         let facts = Facts {
             defs: &CHANNEL_1836,
             snapshot: &snapshot,
         };
-        if let Measure::Materials(id) = measure {
-            if facts.project(id).expect("queued").place > 0 {
-                continue;
-            }
-        }
+        // Projects further back in a queue wait for their turn, not for goods.
+        let waits_its_turn = match measure {
+            Measure::Materials(id) => facts.project(id).expect("queued").place > 0,
+            _ => false,
+        };
         let ours = is_ours(facts, measure);
-        seen.insert((kind, ours));
+        seen.insert((kind, ours, waits_its_turn));
         let figure = snapshot.figures.get_mut(&measure).expect("listed above");
         let before = std::mem::replace(&mut figure.value, value);
-        let expected = if ours { vec![(kind, measure)] } else { vec![] };
+        let expected = if ours && !waits_its_turn {
+            vec![(kind, measure)]
+        } else {
+            vec![]
+        };
         assert_eq!(reported(&snapshot), expected);
         snapshot
             .figures
@@ -102,5 +107,20 @@ fn each_problem_at_home_is_reported_and_none_abroad() {
             .expect("listed above")
             .value = before;
     }
-    assert_eq!(seen.len(), 12, "six kinds, at home and abroad: {seen:?}");
+    // Six kinds, at home and abroad, and projects further back at home and abroad.
+    assert_eq!(seen.len(), 14, "{seen:?}");
+}
+
+#[test]
+fn nobody_is_called_idle_before_the_first_market() {
+    let snapshot = watched(World::new(Arc::clone(&CHANNEL_1836), 42), 6);
+    let facts = Facts {
+        defs: &CHANNEL_1836,
+        snapshot: &snapshot,
+    };
+    let ours = snapshot.buildings.ids();
+    let mut ours = ours.filter(|id| facts.is_ours(snapshot.buildings[*id].node));
+    assert!(ours.any(|id| facts.value(Measure::Workers(id)) == Some(0.0)));
+    let found = reported(&snapshot);
+    assert!(found.iter().all(|(kind, _)| *kind != "Idle"), "{found:?}");
 }
