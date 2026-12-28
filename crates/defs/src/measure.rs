@@ -2,7 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{BuildingId, Cause, CountryId, GoodId, IgId, LinkId, NodeId, PopId, ProjectId, Term};
+use crate::{
+    BuildingId, Cause, CountryId, GoodId, IgId, LinkId, NodeId, PopId, ProjectId, TechBranch,
+    TechId, Term,
+};
 
 /// Each variant is one kind of displayed number; its arguments say whose.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -55,6 +58,8 @@ pub enum Measure {
     Unemployment(PopId),
     /// Share of a pop that leans to an interest group.
     Support(PopId, IgId),
+    /// How many times over a pop's wage buys all its needs at local prices.
+    RealWage(PopId),
 
     /// Population-weighted standard of living at a node, from 0 to 20.
     NodeStandardOfLiving(NodeId),
@@ -86,6 +91,26 @@ pub enum Measure {
         partner: CountryId,
         good: GoodId,
     },
+    /// Mean tariff a country charges on a good across partners.
+    AverageTariff(CountryId, GoodId),
+    /// Share of a country's clout held by an interest group at the last monthly count.
+    Clout(CountryId, IgId),
+    /// Points of approval from an interest group (0 is indifference).
+    Approval(CountryId, IgId),
+    /// Real wage of the average follower of an interest group.
+    GroupRealWage(CountryId, IgId),
+    /// Standard of living of the average follower of an interest group.
+    GroupLiving(CountryId, IgId),
+    /// Share of a country's clout turned against its government.
+    Unrest(CountryId),
+    /// Research points a country earns each week.
+    ResearchPoints(CountryId),
+    /// Research points a week directed to one branch.
+    BranchPoints(CountryId, TechBranch),
+    /// Share of a tech's cost paid so far.
+    TechProgress(CountryId, TechId),
+    /// Bureaucracy a country has to spare.
+    Bureaucracy(CountryId),
 }
 
 /// Why a treasury changed.

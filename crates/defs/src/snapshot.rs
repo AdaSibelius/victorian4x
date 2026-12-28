@@ -6,9 +6,9 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, CountryId, Date, Figure, GoodId, History, IdVec, LinkId,
-    LinkPriority, Measure, MethodId, NodeId, PopId, ProfessionId, ProjectId, TechId, TickSpeed,
-    Work, WorldCommand,
+    BuildingId, BuildingTypeId, CountryId, Date, Figure, GoodId, History, IdVec, LawSet, LinkId,
+    LinkPriority, Measure, MethodId, NodeId, PopId, ProfessionId, ProjectId, ResearchShares,
+    TechId, TickSpeed, Work, WorldCommand,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -31,12 +31,22 @@ pub struct Snapshot {
     /// `None` is an uncolonized frontier.
     pub owners: IdVec<NodeId, Option<CountryId>>,
     pub techs: IdVec<CountryId, BTreeSet<TechId>>,
+    pub laws: IdVec<CountryId, LawSet>,
+    pub research: IdVec<CountryId, ResearchRow>,
     pub markets: Vec<MarketRow>,
     pub buildings: IdVec<BuildingId, BuildingRow>,
     /// Queue after queue, each in the order it is built.
     pub projects: Vec<ProjectRow>,
     pub links: IdVec<LinkId, LinkPriority>,
     pub pops: IdVec<PopId, PopRow>,
+}
+
+/// Active tech, branch shares, and spare points for one country (in [`TechBranch::ALL`] order).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ResearchRow {
+    pub active: [Option<TechId>; 3],
+    pub shares: ResearchShares,
+    pub spare: [f64; 3],
 }
 
 /// The trade in one good at one node.

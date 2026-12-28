@@ -10,10 +10,19 @@ use crate::ui::view::View;
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
     actions(ui, view, subject);
     let figures = &view.facts.snapshot.figures;
+    let player = view.facts.player();
     for measure in figures.keys().copied() {
         // The Treasury screen lists tariffs by country and good.
-        let is_tariff = matches!(measure, Measure::TariffRate { .. });
-        if Subject::of(measure) == subject && !is_tariff {
+        let hidden = match measure {
+            Measure::TariffRate { .. } | Measure::AverageTariff(..) => true,
+            Measure::Clout(country, _)
+            | Measure::Approval(country, _)
+            | Measure::GroupRealWage(country, _)
+            | Measure::GroupLiving(country, _)
+            | Measure::TechProgress(country, _) => player.is_some_and(|p| p != country),
+            _ => false,
+        };
+        if Subject::of(measure) == subject && !hidden {
             let name = view.facts.measure(measure);
             Sides::new().shrink_left().truncate().show(
                 ui,

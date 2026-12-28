@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use defs::{BuildingRow, History, MarketRow, PopRow, ProjectRow, Snapshot, TickSpeed};
+use defs::{BuildingRow, History, MarketRow, PopRow, ProjectRow, ResearchRow, Snapshot, TickSpeed};
 use sim::World;
 
 use crate::figures;
@@ -63,6 +63,17 @@ impl Projector {
             history: Arc::clone(&self.history),
             owners: state.nodes.owner.clone(),
             techs: state.countries.techs.clone(),
+            laws: state.countries.laws.clone(),
+            research: state
+                .countries
+                .research
+                .iter()
+                .map(|r| ResearchRow {
+                    active: r.active,
+                    shares: r.shares,
+                    spare: r.spare,
+                })
+                .collect(),
             markets,
             buildings: buildings
                 .node

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use defs::{Cause, CountryId, Figure, History, Measure, Posting, Term};
+use defs::{Cause, CountryId, Figure, History, Measure, Posting, TechBranch, Term};
 use sim::World;
 
 use crate::projector::week_of;
@@ -67,6 +67,7 @@ fn measures(world: &World) -> Vec<Measure> {
             Measure::StandardOfLiving(pop),
             Measure::Wage(pop),
             Measure::Unemployment(pop),
+            Measure::RealWage(pop),
         ]);
         let profession = state.pops.profession[pop];
         let groups = defs.interest_groups.ids().filter(|group| {
@@ -95,7 +96,27 @@ fn national(world: &World, country: CountryId, all: &mut Vec<Measure>) {
         Measure::CreditLimit(country),
         Measure::CreditLeft(country),
         Measure::IncomeTax(country),
+        Measure::Unrest(country),
+        Measure::ResearchPoints(country),
+        Measure::Bureaucracy(country),
     ]);
+    for branch in TechBranch::ALL {
+        all.push(Measure::BranchPoints(country, branch));
+    }
+    for tech in world.defs().techs.ids() {
+        all.push(Measure::TechProgress(country, tech));
+    }
+    for group in world.defs().interest_groups.ids() {
+        all.extend([
+            Measure::Clout(country, group),
+            Measure::Approval(country, group),
+            Measure::GroupRealWage(country, group),
+            Measure::GroupLiving(country, group),
+        ]);
+    }
+    for good in world.defs().goods.ids() {
+        all.push(Measure::AverageTariff(country, good));
+    }
     for posting in Posting::ALL {
         all.extend([
             Measure::WeekPosted(country, posting),
@@ -141,6 +162,7 @@ fn figure(world: &World, history: &History, measure: Measure) -> Figure {
         Measure::Wage(pop) => world.explain_wage(pop, out),
         Measure::Unemployment(pop) => world.explain_unemployment(pop, out),
         Measure::Support(pop, group) => world.explain_support(pop, group, out),
+        Measure::RealWage(pop) => world.explain_real_wage(pop, out),
         Measure::NodeStandardOfLiving(node) => world.explain_node_standard_of_living(node, out),
         Measure::Population(country) => world.explain_population(country, out),
         Measure::AverageStandardOfLiving(country) => {
@@ -164,6 +186,18 @@ fn figure(world: &World, history: &History, measure: Measure) -> Figure {
             partner,
             good,
         } => world.explain_tariff_rate(importer, partner, good, out),
+        Measure::AverageTariff(country, good) => world.explain_average_tariff(country, good, out),
+        Measure::Clout(country, group) => world.explain_clout(country, group, out),
+        Measure::Approval(country, group) => world.explain_approval(country, group, out),
+        Measure::GroupRealWage(country, group) => {
+            world.explain_group_real_wage(country, group, out)
+        }
+        Measure::GroupLiving(country, group) => world.explain_group_living(country, group, out),
+        Measure::Unrest(country) => world.explain_unrest(country, out),
+        Measure::ResearchPoints(country) => world.explain_research_points(country, out),
+        Measure::BranchPoints(country, branch) => world.explain_branch_points(country, branch, out),
+        Measure::TechProgress(country, tech) => world.explain_tech_progress(country, tech, out),
+        Measure::Bureaucracy(country) => world.explain_bureaucracy(country, out),
         Measure::YearNet(country) => {
             terms = net_of_year(world, history, country);
             total(&terms)

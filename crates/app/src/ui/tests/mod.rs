@@ -5,6 +5,7 @@ mod inspector;
 mod ledgers;
 mod map;
 mod orders;
+mod politics;
 mod shell;
 mod ux;
 

@@ -2,7 +2,7 @@
 
 use defs::{
     BuildingId, CountryId, GoodId, LinkId, LinkPriority, Measure, NodeId, PopId, Posting,
-    ProjectId, Work,
+    ProjectId, TechBranch, Work,
 };
 
 use super::Facts;
@@ -134,8 +134,30 @@ impl<'a> Facts<'a> {
                 let (good, partner) = (self.good(good), self.country(partner));
                 return format!("Tariff on {good} from {partner}");
             }
+            Measure::AverageTariff(_, good) => {
+                return format!("Average tariff on {}", self.good(good));
+            }
+            Measure::RealWage(_) | Measure::GroupRealWage(..) => "Real wage",
+            Measure::Clout(..) => "Clout",
+            Measure::Approval(..) => "Approval",
+            Measure::GroupLiving(..) => "Standard of living, 0 to 20",
+            Measure::Unrest(_) => "Unrest",
+            Measure::ResearchPoints(_) => "Research points per week",
+            Measure::BranchPoints(_, branch) => {
+                return format!("{} points per week", branch_name(branch));
+            }
+            Measure::TechProgress(..) => "Research progress",
+            Measure::Bureaucracy(_) => "Bureaucracy to spare",
         };
         name.to_owned()
+    }
+}
+
+pub fn branch_name(branch: TechBranch) -> &'static str {
+    match branch {
+        TechBranch::Industry => "Industry",
+        TechBranch::Society => "Society",
+        TechBranch::Military => "Military / Naval",
     }
 }
 

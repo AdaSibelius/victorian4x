@@ -28,4 +28,6 @@ pub use id::{
     TechId, TreatyId,
 };
 pub use measure::{Figure, Measure, Posting};
-pub use snapshot::{BuildingRow, Interrupt, LogEntry, MarketRow, PopRow, ProjectRow, Snapshot};
+pub use snapshot::{
+    BuildingRow, Interrupt, LogEntry, MarketRow, PopRow, ProjectRow, ResearchRow, Snapshot,
+};

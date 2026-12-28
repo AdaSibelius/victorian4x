@@ -97,6 +97,8 @@ impl Facts<'_> {
                 Cause::Link(id) => Subject::Link(id),
                 Cause::Good(id) | Cause::Cargo(id) => Subject::Good(id),
                 Cause::LeaningTo(id) => Subject::InterestGroup(id),
+                Cause::Tech(id) => Subject::Tech(id),
+                Cause::Governing(id) | Cause::ColonyAt(id) => Subject::Node(id),
                 _ => return None,
             };
             Some(subject.into())
@@ -150,6 +152,36 @@ impl Facts<'_> {
                     partner,
                     good,
                 }
+            }
+            (Measure::AverageTariff(importer, good), Cause::TariffOn { partner, .. }) => {
+                Measure::TariffRate {
+                    importer,
+                    partner,
+                    good,
+                }
+            }
+            (Measure::Unrest(country), Cause::LeaningTo(group)) => {
+                Measure::Approval(country, group)
+            }
+            (Measure::Approval(country, group), Cause::LivingStandard) => {
+                Measure::GroupLiving(country, group)
+            }
+            (Measure::Approval(country, group), Cause::RealWage) => {
+                Measure::GroupRealWage(country, group)
+            }
+            (Measure::Approval(country, _), Cause::IncomeTax) => Measure::IncomeTax(country),
+            (Measure::Approval(country, _), Cause::TariffsOn(good)) => {
+                Measure::AverageTariff(country, good)
+            }
+            (Measure::GroupLiving(..), Cause::Pop(pop)) => Measure::StandardOfLiving(pop),
+            (Measure::GroupRealWage(..), Cause::Pop(pop)) => Measure::RealWage(pop),
+            (Measure::Clout(..), Cause::Pop(pop)) => Measure::PopSize(pop),
+            (Measure::Bureaucracy(_), Cause::Pop(pop)) => Measure::PopSize(pop),
+            (Measure::ResearchPoints(_) | Measure::BranchPoints(..), Cause::Building(id)) => {
+                Measure::Workers(id)
+            }
+            (Measure::ResearchPoints(_) | Measure::BranchPoints(..), Cause::Pop(pop)) => {
+                Measure::PopSize(pop)
             }
             (Measure::CreditLeft(id), Cause::CreditLimit) => Measure::CreditLimit(id),
             (Measure::CreditLeft(id), Cause::Debt) => Measure::Debt(id),
