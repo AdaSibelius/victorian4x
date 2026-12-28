@@ -235,7 +235,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   1. Laws, and every number of politics, administration, research, and colonies, live in `governance.ron`. As with `economy.ron` (ADR-017), `crates/defs` has a built-in one until `data/` brings its own, because `data/` was outside the lock of `#8`.
   2. There are three kinds of law, and one of each is in force: trade, taxation, and colonial. A law sets the range of rates a government may order; `SetTariff` and `SetIncomeTax` still set the rate. `EnactLaw` takes effect the next day and moves forbidden rates to the nearest allowed one.
   3. The starting laws allow what the ledgers offered before: tariffs up to 500% and income taxes up to 100%.
-  4. A law may need a tech, and changes the approval and clout of the groups it names. Law names and their stances are first drafts, open to the operator's taste.
+  4. A law may need a tech, and changes the approval and clout of the groups it names. The operator approved the law names and their stances.
 - **Consequences:** Enacting a law costs nothing and never fails for lack of support. Resistance to reform needs an issue of its own if the game wants it.
 
 ## ADR-029: Interest Group Clout, Approval, and Unrest
