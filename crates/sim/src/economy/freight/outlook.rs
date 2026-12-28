@@ -114,24 +114,89 @@ fn supply_priced_at(defs: &Defs, good: GoodId, demand: f64, price: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+    use std::sync::Arc;
+
+    use defs::BuildingId;
 
     use super::*;
+    use crate::state::Parcel;
+    use crate::World;
+
+    const LONDON: NodeId = NodeId(0);
+    const WIGAN: NodeId = NodeId(1);
+    const WIGAN_MINE: BuildingId = BuildingId(0);
+    const COAL: GoodId = GoodId(1);
+
+    fn fixture() -> Arc<Defs> {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../defs/tests/fixtures/valid");
+        Arc::new(defs::load_defs(&dir).expect("the fixture is valid"))
+    }
+
+    fn assert_close(actual: f64, expected: f64) {
+        assert!((actual - expected).abs() < 1e-9, "{actual}, not {expected}");
+    }
 
     #[test]
     fn a_market_is_sent_the_supply_that_keeps_its_price_at_the_landed_cost() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../defs/tests/fixtures/valid");
-        let defs = defs::load_defs(&dir).expect("the fixture is valid");
+        let defs = fixture();
         // Grain costs 20 at base. ADR-006: 20 * (1 + 0.75 * ratio).
         let supply = |price| supply_priced_at(&defs, GoodId(0), 100.0, price);
-        let close = |actual: f64, expected: f64| (actual - expected).abs() < 1e-9;
-        assert!(close(supply(20.0), 100.0));
+        assert_close(supply(20.0), 100.0);
         // 40% short: 20 * (1 + 0.75 * (100 - 60) / 100) = 26.
-        assert!(close(supply(26.0), 60.0));
+        assert_close(supply(26.0), 60.0);
         // A quarter too much: 20 * (1 + 0.75 * (100 - 125) / 125) = 17.
-        assert!(close(supply(17.0), 125.0));
+        assert_close(supply(17.0), 125.0);
         // Nothing can bring more than 35. Below 12.5, two weeks of stock are enough.
-        assert!(close(supply(36.0), 0.0));
-        assert!(close(supply(8.0), 200.0));
-        assert!(close(supply(1.0), 200.0));
+        assert_close(supply(36.0), 0.0);
+        assert_close(supply(8.0), 200.0);
+        assert_close(supply(1.0), 200.0);
+    }
+
+    #[test]
+    fn the_origin_keeps_what_its_buyers_need_beyond_next_weeks_output() {
+        let defs = fixture();
+        let mut world = World::new(defs.clone(), 42);
+        for _ in 0..7 {
+            world.tick_day();
+        }
+        // The mine digs 150 coal a week.
+        let state = &mut world.state;
+        state.buildings.outputs[WIGAN_MINE][COAL] = 300.0;
+        for (demand, spare) in [(100.0, 300.0), (200.0, 250.0), (500.0, 0.0)] {
+            state.nodes.market[WIGAN].demand[COAL] = demand;
+            let outlook = Outlook::new(state, &defs, &Roster::new(state));
+            assert_close(outlook.spare(state, WIGAN, COAL), spare);
+        }
+    }
+
+    #[test]
+    fn goods_on_their_way_count_at_the_markets_they_are_in_time_for() {
+        let defs = fixture();
+        // London uses 40 coal a week and has none. At the base price it can take 40.
+        let wanted = |arrives_in, amount, days| {
+            let mut state = World::new(defs.clone(), 42).state;
+            state.nodes.market[LONDON].demand[COAL] = 40.0;
+            let owner = WIGAN_MINE;
+            state.shipments.push(Shipment {
+                good: COAL,
+                from: WIGAN,
+                to: LONDON,
+                departed: 0,
+                arrives: arrives_in,
+                legs: Vec::new(),
+                cargo: vec![Parcel { owner, amount }],
+                freight: 0.0,
+                duty: None,
+            });
+            let outlook = Outlook::new(&state, &defs, &Roster::new(&state));
+            outlook.wanted(&state, &defs, (LONDON, COAL), 10.0, days)
+        };
+        // Both are for sale on day 14.
+        assert_close(wanted(10, 15.0, 11), 25.0);
+        // The first comes too late for the market of day 7.
+        assert_close(wanted(10, 15.0, 7), 40.0);
+        // The market of day 7 uses up 40 of the first.
+        assert_close(wanted(3, 15.0, 11), 40.0);
+        assert_close(wanted(3, 50.0, 11), 30.0);
     }
 }
