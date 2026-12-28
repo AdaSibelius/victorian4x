@@ -109,6 +109,34 @@ fn a_lost_battle_and_a_closed_sea_count_for_the_other_side() {
 }
 
 #[test]
+fn losses_count_against_all_forces_of_a_side_and_not_only_those_in_the_battle() {
+    let (mut world, _) = fleets([3, 1], |_| {});
+    // France fights for Prussia, which has no forces, and keeps 10,000 soldiers at home.
+    raise(&mut world, FRANCE, ARMY, 10);
+    run(&mut world, 100);
+    sign(&mut world, PRUSSIA, FRANCE, Pact::Defense);
+    let play = WorldCommand::StartPlay {
+        country: BRITAIN,
+        target: PRUSSIA,
+        demands: demands(&[Demand::Reparations]),
+    };
+    order(&mut world, play);
+    let declare = WorldCommand::DeclareWar {
+        country: BRITAIN,
+        war: WAR,
+    };
+    order(&mut world, declare);
+    let sides = &world.state().diplomacy.wars[WAR].sides;
+    assert_eq!(sides[1].members, [PRUSSIA, FRANCE]);
+    // A day at 1%, against three times and a third of the own power.
+    let army = 10.0;
+    let lost = [0.0025, 0.0075 * POWER / (POWER + army)];
+    for (side, lost) in sides.iter().zip(lost) {
+        assert!((side.losses - lost).abs() < 1e-5, "{} {lost}", side.losses);
+    }
+}
+
+#[test]
 fn a_blockade_also_stops_neutral_ships_to_the_enemy_but_not_to_others() {
     let mut world = theater(|defs| {
         for (from, to) in [(PARIS, CAPE), (LONDON, CAPE)] {
