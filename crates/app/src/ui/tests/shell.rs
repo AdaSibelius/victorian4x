@@ -5,7 +5,7 @@ use egui::{Event, Key, Modifiers, RawInput};
 
 use super::Window;
 use crate::shell::{DockSide, MapLens, Screen, ShellState};
-use crate::ui::use_dark_theme;
+use crate::ui::use_theme;
 
 fn key(key: Key, modifiers: Modifiers, repeat: bool) -> Event {
     Event::Key {
@@ -161,7 +161,7 @@ fn the_newest_event_is_on_top() {
 #[test]
 fn a_light_system_still_gets_a_dark_window_and_title_bar() {
     let ctx = egui::Context::default();
-    use_dark_theme(&ctx);
+    use_theme(&ctx);
     let input = RawInput {
         system_theme: Some(egui::Theme::Light),
         ..Default::default()

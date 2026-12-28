@@ -11,7 +11,7 @@ use crate::ui::view::View;
 const COLUMNS: [Column<LinkId>; 10] = [
     Column::new(
         "Link",
-        172.0,
+        205.0,
         Cell::Name(|facts, id| {
             let def = &facts.defs.scenario.links[*id];
             let name = format!("{} – {}", facts.node(def.from), facts.node(def.to));

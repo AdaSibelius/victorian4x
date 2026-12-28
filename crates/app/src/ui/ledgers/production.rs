@@ -12,12 +12,12 @@ use crate::ui::view::View;
 const BUILDINGS: [Column<BuildingId>; 9] = [
     Column::new(
         "Building",
-        125.0,
+        160.0,
         Cell::Name(|facts, id| Some((facts.building_type(*id).to_owned(), Subject::Building(*id)))),
     ),
     Column::new(
         "Node",
-        78.0,
+        80.0,
         Cell::Name(|facts, id| {
             let node = facts.snapshot.buildings[*id].node;
             Some((facts.node(node).to_owned(), Subject::Node(node)))
@@ -30,7 +30,7 @@ const BUILDINGS: [Column<BuildingId>; 9] = [
     ),
     Column::new(
         "Makes",
-        92.0,
+        112.0,
         Cell::Name(|facts, id| {
             let good = product(facts, *id)?;
             let market = Subject::Market(facts.snapshot.buildings[*id].node, good);

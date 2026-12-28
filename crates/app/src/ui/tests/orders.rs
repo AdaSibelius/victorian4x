@@ -3,7 +3,6 @@
 use defs::{
     BuildingTypeId, Command, CountryId, LinkPriority, Measure, NodeId, ProjectId, WorldCommand,
 };
-use egui::{Event, Modifiers};
 
 use super::{campaign, Drawn, Window, CAMPAIGN};
 use crate::selection::{Selection, Subject};
@@ -191,26 +190,60 @@ fn dragging_the_income_tax_gives_one_order_when_let_go() {
     let start = field.min_by(|a, b| a.distance(label).total_cmp(&b.distance(label)));
     let start = start.expect("a field beside the label");
 
-    let button = |pos, pressed| Event::PointerButton {
-        pos,
-        button: egui::PointerButton::Primary,
-        pressed,
-        modifiers: Modifiers::NONE,
-    };
-    let mut events = vec![Event::PointerMoved(start), button(start, true)];
-    let steps = (1..=10).map(|step| start + egui::vec2(5.0 * step as f32, 0.0));
-    events.extend(steps.map(Event::PointerMoved));
-    let mut dragging: Vec<Command> = Vec::new();
-    for event in events {
-        dragging.extend(window.frame(vec![event]).commands);
-    }
+    let [dragging, sent] = window.drag(start, 50);
     assert!(dragging.is_empty(), "{dragging:?}");
-    let end = start + egui::vec2(50.0, 0.0);
-    let sent = window.frame(vec![button(end, false)]).commands;
     let [Command::World(WorldCommand::SetIncomeTax { country, permille })] = sent[..] else {
         panic!("one tax order, not {sent:?}");
     };
     assert_eq!(country, BRITAIN);
     assert!(permille > before, "{permille} after {before}");
     assert!(window.settled().commands.is_empty(), "nothing more follows");
+}
+
+#[test]
+fn a_tariff_is_charged_on_the_good_and_partner_of_its_row() {
+    let shell = ShellState {
+        docked: Some(Screen::Treasury),
+        ..ShellState::default()
+    };
+    let mut window = Window::new(CAMPAIGN.clone(), shell);
+    let drawn = window.settled();
+    let near = |a: f32, b: f32| (a - b).abs() < 8.0;
+    let prussia = window.defs.scenario.countries.ids().nth(2);
+    let prussia = prussia.expect("the third country is Prussia");
+    let partner = window.facts().country(prussia);
+    let coal = window
+        .defs
+        .goods
+        .ids()
+        .nth(1)
+        .expect("the second good is coal");
+    let on_row = |text: &str, y| {
+        drawn
+            .texts
+            .iter()
+            .any(|t| t.text == text && near(t.center.y, y))
+    };
+    let good = window.facts().good(coal);
+    let column = drawn.position("Change to").x;
+    let field = drawn.texts.iter().find(|text| {
+        let y = text.center.y;
+        text.text == "10.0%"
+            && near(text.center.x, column - 8.0)
+            && on_row(good, y)
+            && on_row(partner, y)
+    });
+    let start = field.expect("a field in the row of Prussian coal").center;
+
+    let [dragging, sent] = window.drag(start, 50);
+    assert!(dragging.is_empty(), "{dragging:?}");
+    // A point is a tenth of a percent. The first five only start the drag, so the other 45 raise
+    // the starting 10% to 14.5%.
+    let expected = WorldCommand::SetTariff {
+        country: BRITAIN,
+        partner: prussia,
+        good: coal,
+        permille: 145,
+    };
+    assert_eq!(sent, [Command::World(expected)]);
 }

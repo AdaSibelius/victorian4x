@@ -16,7 +16,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     match view.shell.dock_side {
         DockSide::Beside => {
             egui::SidePanel::right("dock_beside")
-                .default_width(830.0)
+                .default_width(900.0)
                 .width_range(available.x.min(320.0)..=available.x)
                 .show(ctx, |ui| contents(ui, view, screen));
         }

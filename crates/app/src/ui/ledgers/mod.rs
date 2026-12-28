@@ -25,12 +25,14 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, screen: Screen) {
     }
 }
 
-/// Numbers in a row, each after its name.
+/// Numbers in a row, each below its name.
 fn numbers(ui: &mut egui::Ui, view: &mut View<'_>, measures: &[(&str, defs::Measure)]) {
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         for (name, measure) in measures {
-            ui.weak(*name);
-            view.number(ui, *measure);
+            ui.vertical(|ui| {
+                ui.weak(*name);
+                view.number(ui, *measure);
+            });
             ui.add_space(12.0);
         }
     });

@@ -1,5 +1,6 @@
 //! Runs the real shell headlessly with synthetic input.
 
+mod alerts;
 mod inspector;
 mod ledgers;
 mod orders;
@@ -129,7 +130,11 @@ impl Window {
             drawn.map = ctx.available_rect().size();
         });
         for clipped in &output.shapes {
-            collect_texts(&clipped.shape, &mut drawn.texts);
+            let mut texts = Vec::new();
+            collect_texts(&clipped.shape, &mut texts);
+            // What is scrolled out of its panel can be neither read nor clicked.
+            texts.retain(|text| clipped.clip_rect.contains(text.center));
+            drawn.texts.extend(texts);
         }
         drawn
     }
@@ -151,22 +156,43 @@ impl Window {
     }
 
     fn click_at(&mut self, position: Pos2) -> Vec<Command> {
-        let button = |pressed| Event::PointerButton {
-            pos: position,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: Modifiers::NONE,
-        };
-        [Event::PointerMoved(position), button(true), button(false)]
-            .into_iter()
-            .flat_map(|event| self.frame(vec![event]).commands)
-            .collect()
+        [
+            Event::PointerMoved(position),
+            button(position, true),
+            button(position, false),
+        ]
+        .into_iter()
+        .flat_map(|event| self.frame(vec![event]).commands)
+        .collect()
+    }
+
+    /// Drag from `start` to the right. Returns what was ordered on the way, and on letting go.
+    fn drag(&mut self, start: Pos2, points: u8) -> [Vec<Command>; 2] {
+        let at = |x: u8| start + egui::vec2(x.into(), 0.0);
+        self.frame(vec![Event::PointerMoved(start)]);
+        let mut on_the_way = self.frame(vec![button(start, true)]).commands;
+        for x in (5..=points).step_by(5) {
+            on_the_way.extend(self.frame(vec![Event::PointerMoved(at(x))]).commands);
+        }
+        [
+            on_the_way,
+            self.frame(vec![button(at(points), false)]).commands,
+        ]
     }
 
     /// Draw a frame with the pointer away from everything.
     fn look_away(&mut self) -> Drawn {
         self.frame(vec![Event::PointerMoved(pos2(1.0, 1.0))]);
         self.settled()
+    }
+}
+
+fn button(pos: Pos2, pressed: bool) -> Event {
+    Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
     }
 }
 

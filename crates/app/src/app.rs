@@ -27,7 +27,7 @@ pub struct IronLedgerApp {
 
 impl IronLedgerApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> anyhow::Result<Self> {
-        ui::use_dark_theme(&cc.egui_ctx);
+        ui::use_theme(&cc.egui_ctx);
         let gpu = cc
             .wgpu_render_state
             .as_ref()

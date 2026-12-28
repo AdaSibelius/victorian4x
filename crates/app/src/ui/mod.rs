@@ -24,8 +24,10 @@ use view::View;
 pub const MIN_WINDOW_SIZE: egui::Vec2 = egui::vec2(1280.0, 720.0);
 
 /// Dark whatever the system setting (locked in DESIGN_INTENT), including the native title bar.
-pub fn use_dark_theme(ctx: &egui::Context) {
+/// Scroll bars stay visible, because a table that is cut off must look like it goes on.
+pub fn use_theme(ctx: &egui::Context) {
     ctx.set_theme(egui::Theme::Dark);
+    ctx.all_styles_mut(|style| style.spacing.scroll = egui::style::ScrollStyle::thin());
     ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
 }
 

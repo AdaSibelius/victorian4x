@@ -10,12 +10,12 @@ use crate::ui::view::View;
 const COLUMNS: [Column<MarketRow>; 9] = [
     Column::new(
         "Good",
-        105.0,
+        108.0,
         Cell::Name(|facts, row| Some((facts.good(row.good).to_owned(), subject(row)))),
     ),
     Column::new(
         "Node",
-        78.0,
+        80.0,
         Cell::Name(|facts, row| Some((facts.node(row.node).to_owned(), Subject::Node(row.node)))),
     ),
     Column::new(
@@ -50,7 +50,7 @@ const COLUMNS: [Column<MarketRow>; 9] = [
     ),
     Column::new(
         "Top supplier",
-        170.0,
+        250.0,
         Cell::Name(|facts, row| {
             let supplier = row.top_supplier?;
             Some((facts.building(supplier), Subject::Building(supplier)))
