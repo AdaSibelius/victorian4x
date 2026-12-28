@@ -6,6 +6,7 @@ mod forces;
 mod inspector;
 mod ledgers;
 mod map;
+mod map_labels;
 mod movement;
 mod orders;
 mod politics;
