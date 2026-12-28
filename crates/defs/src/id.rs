@@ -55,6 +55,7 @@ define_ids! {
     ComponentId(u16);
     LinkModeId(u8);
     ProfessionId(u8);
+    LawId(u8);
 }
 
 /// A column with one `T` per `I`, readable as a slice.
@@ -149,6 +150,7 @@ mod tests {
         }
         let (u8_max, u16_max, u32_max) = (0xff, 0xffff, 0xffff_ffff);
         assert_eq!(widest::<IgId>(), u8_max);
+        assert_eq!(widest::<LawId>(), u8_max);
         assert_eq!(widest::<CountryId>(), u16_max);
         assert_eq!(widest::<GoodId>(), u16_max);
         assert_eq!(widest::<TechId>(), u16_max);

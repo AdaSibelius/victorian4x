@@ -3,7 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, CountryId, GoodId, LinkId, MethodId, NodeId, ProjectId, TechId,
+    BuildingId, BuildingTypeId, CountryId, GoodId, LawId, LinkId, MethodId, NodeId, ProjectId,
+    TechId,
 };
 
 /// How fast the simulation thread advances days.
@@ -52,7 +53,7 @@ pub enum LinkPriority {
 /// Command logs and saves store the variant's position: add new variants at the end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum WorldCommand {
-    /// Choose the tech a country works on.
+    /// Choose the tech a country works on in the branch that the tech belongs to.
     SetResearch { country: CountryId, tech: TechId },
     /// Queue one level of a building at a node the country owns: a new building, or an
     /// expansion of the one standing there. The state pays for the materials.
@@ -102,6 +103,20 @@ pub enum WorldCommand {
     },
     /// Tax wages, dividends, and freight earnings at `permille` thousandths.
     SetIncomeTax { country: CountryId, permille: u16 },
+    /// Put a law in force in place of the one of its kind. Tariffs and taxes that it forbids move
+    /// to the nearest rate that it allows.
+    EnactLaw { country: CountryId, law: LawId },
+    /// Divide research points among the branches, in thousandths that add up to 1000.
+    SetResearchShares {
+        country: CountryId,
+        industry: u16,
+        society: u16,
+        military: u16,
+    },
+    /// Start a colony on a frontier. The state pays for its supplies.
+    ClaimFrontier { country: CountryId, node: NodeId },
+    /// Give up a colony under way. Its supplies are lost.
+    AbandonColony { country: CountryId, node: NodeId },
 }
 
 /// What a construction project adds a level to. Saves store the variant's position.

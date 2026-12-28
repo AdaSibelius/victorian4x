@@ -21,7 +21,9 @@ fn a_new_world_matches_its_scenario() {
     assert_eq!(*state.countries.treasury, [1_000_000.0, -50_000.0]);
     assert!(state.countries.techs[BRITAIN].contains(&PUDDLING));
     assert!(state.countries.techs[FRANCE].is_empty());
-    assert_eq!(*state.countries.research, [None, None]);
+    for research in state.countries.research.iter() {
+        assert_eq!(research.active, [None; 3]);
+    }
     assert_eq!(state.nodes.owner[NodeId(2)], Some(FRANCE));
     assert_eq!(state.nodes.owner[NodeId(3)], None);
     assert_eq!(state.links.level[LinkId(0)], 2);
@@ -55,16 +57,15 @@ fn a_year_of_ticks_raises_one_interrupt_on_new_years_day() {
 #[test]
 fn commands_take_effect_on_the_next_tick_in_the_order_given() {
     let mut world = World::new(fixture_defs(), 42);
-    world
-        .submit(research(FRANCE, DRILL))
-        .expect("drill needs nothing");
-    world
-        .submit(research(FRANCE, PUDDLING))
-        .expect("puddling needs nothing");
-    assert_eq!(world.state().countries.research[FRANCE], None);
+    let country = FRANCE;
+    for permille in [250, 300] {
+        let command = WorldCommand::SetIncomeTax { country, permille };
+        assert_eq!(world.submit(command), Ok(()));
+    }
+    // The rate of economy.ron, for one more day.
+    assert_eq!(*world.state().countries.income_tax, [0.1, 0.1]);
     world.tick_day();
-    assert_eq!(world.state().countries.research[FRANCE], Some(PUDDLING));
-    assert_eq!(world.state().countries.research[BRITAIN], None);
+    assert_eq!(*world.state().countries.income_tax, [0.1, 0.3]);
 }
 
 #[test]

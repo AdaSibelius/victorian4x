@@ -1,0 +1,125 @@
+// Laws, and the numbers behind politics, research, administration, and colonies. A data
+// directory can replace this whole file with its own `governance.ron`.
+(
+    laws: [
+        // What a country may charge on imports, as a share of their price.
+        (key: "discretionary_tariffs", name: "Discretionary Tariffs", effect: Trade(least: 0.0, most: 5.0), stances: []),
+        (
+            key: "free_trade",
+            name: "Free Trade",
+            effect: Trade(least: 0.0, most: 0.1),
+            stances: [
+                (group: "industrialists", approval: 4.0, clout: 1.1),
+                (group: "intelligentsia", approval: 2.0, clout: 1.0),
+                (group: "landed_gentry", approval: -5.0, clout: 0.9),
+                (group: "rural_folk", approval: -3.0, clout: 1.0),
+            ],
+        ),
+        (
+            key: "protectionism",
+            name: "Protectionism",
+            effect: Trade(least: 0.25, most: 5.0),
+            stances: [
+                (group: "landed_gentry", approval: 4.0, clout: 1.1),
+                (group: "rural_folk", approval: 3.0, clout: 1.0),
+                (group: "industrialists", approval: -3.0, clout: 0.9),
+                (group: "intelligentsia", approval: -2.0, clout: 1.0),
+            ],
+        ),
+
+        // What a country may take of all income.
+        (key: "discretionary_taxation", name: "Discretionary Taxation", effect: Taxation(least: 0.0, most: 1.0), stances: []),
+        (
+            key: "light_taxation",
+            name: "Light Taxation",
+            effect: Taxation(least: 0.0, most: 0.1),
+            stances: [
+                (group: "industrialists", approval: 3.0, clout: 1.1),
+                (group: "landed_gentry", approval: 3.0, clout: 1.1),
+                (group: "armed_forces", approval: -3.0, clout: 0.9),
+            ],
+        ),
+        (
+            key: "assessed_income_tax",
+            name: "Assessed Income Tax",
+            effect: Taxation(least: 0.15, most: 1.0),
+            stances: [
+                (group: "workingmen", approval: 3.0, clout: 1.1),
+                (group: "intelligentsia", approval: 2.0, clout: 1.0),
+                (group: "industrialists", approval: -4.0, clout: 0.9),
+                (group: "landed_gentry", approval: -4.0, clout: 0.9),
+            ],
+            unlocked_by: "central_statistics",
+        ),
+
+        // How a country founds colonies.
+        (key: "chartered_companies", name: "Chartered Companies", effect: Colonial(growth: 1.0, bureaucracy: 1.0), stances: []),
+        (
+            key: "no_colonies",
+            name: "No Colonies",
+            effect: Colonial(growth: 0.0, bureaucracy: 1.0),
+            stances: [
+                (group: "workingmen", approval: 1.0, clout: 1.0),
+                (group: "intelligentsia", approval: 1.0, clout: 1.0),
+                (group: "industrialists", approval: -2.0, clout: 1.0),
+                (group: "armed_forces", approval: -3.0, clout: 0.9),
+            ],
+        ),
+        (
+            key: "colonial_office",
+            name: "Colonial Office",
+            effect: Colonial(growth: 1.5, bureaucracy: 1.5),
+            stances: [
+                (group: "armed_forces", approval: 3.0, clout: 1.1),
+                (group: "industrialists", approval: 1.0, clout: 1.0),
+                (group: "workingmen", approval: -1.0, clout: 1.0),
+            ],
+            unlocked_by: "central_statistics",
+        ),
+    ],
+    starting_laws: (
+        trade: "discretionary_tariffs",
+        taxation: "discretionary_taxation",
+        colonial: "chartered_companies",
+    ),
+    politics: (
+        wealth_unit: 0.25,
+        expected_living: 5.0,
+        living_weight: 1.0,
+        wage_weight: 10.0,
+        tax_weight: 10.0,
+        unrest_at: 10.0,
+        tariff_interests: [
+            (group: "landed_gentry", good: "grain", approval: 8.0),
+            (group: "rural_folk", good: "grain", approval: 6.0),
+            (group: "industrialists", good: "grain", approval: -4.0),
+            (group: "industrialists", good: "raw_cotton", approval: -4.0),
+            (group: "industrialists", good: "cloth", approval: 4.0),
+            (group: "industrialists", good: "machinery", approval: 4.0),
+            (group: "armed_forces", good: "arms_munitions", approval: 4.0),
+        ],
+    ),
+    administration: (
+        officials: [(profession: "clerks", amount: 4.0)],
+        per_thousand_governed: 0.4,
+        tech_bonuses: [(tech: "central_statistics", bonus: 0.2)],
+    ),
+    research: (
+        schools: [
+            (method: "classical_academy", points_per_level: 2.0),
+            (method: "polytechnic_institute", points_per_level: 4.0),
+        ],
+        scholars: [(profession: "clerks", amount: 0.05)],
+        starting_shares: (industry: 0.4, society: 0.3, military: 0.3),
+    ),
+    colonization: (
+        growth_per_month: 0.04,
+        bureaucracy: 15.0,
+        supplies: [
+            (good: "timber", amount: 6.0),
+            (good: "clothing", amount: 3.0),
+            (good: "iron", amount: 2.0),
+        ],
+        tech_bonuses: [(tech: "quinine_prophylaxis", bonus: 0.5)],
+    ),
+)

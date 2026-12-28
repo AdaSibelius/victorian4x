@@ -4,17 +4,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    BuildingId, BuildingTypeId, Control, CountryId, Defs, IdVec, MethodId, NodeId, PopId,
+    BuildingId, BuildingTypeId, Control, CountryId, Defs, IdVec, IgId, MethodId, NodeId, PopId,
     ProfessionId, Scenario, TechId,
 };
 use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 use super::{
-    Buildings, Census, Countries, Depot, Goods, Ledger, Links, Market, Nodes, Pops, Savings, State,
-    Traffic,
+    Buildings, Census, Countries, Depot, Goods, Ledger, Links, Market, Nodes, Pops, Research,
+    Savings, Standing, State, Traffic,
 };
-use crate::economy;
+use crate::{economy, government};
 
 impl State {
     pub(crate) fn from_scenario(defs: &Defs, seed: u64) -> Self {
@@ -71,25 +71,33 @@ impl State {
                 .pops
                 .add_settled(defs, start.node, start.profession, start.size.into());
         }
+        government::count_politics(&mut state, defs);
         state
     }
 }
 
 impl Countries {
-    /// Every country starts with the same tariff on everything, and the same income tax.
+    /// Every country starts with the same laws, the same tariff on everything, and the same
+    /// income tax. `active` is the one tech it may be working on. Interest groups take their
+    /// stand at the first count, which needs the people of the country.
     pub(crate) fn new(
         defs: &Defs,
         treasury: IdVec<CountryId, f64>,
         techs: IdVec<CountryId, BTreeSet<TechId>>,
-        research: IdVec<CountryId, Option<TechId>>,
+        active: IdVec<CountryId, Option<TechId>>,
     ) -> Self {
         let ledger = treasury.iter().copied().map(Ledger::opening).collect();
+        let governance = &defs.governance;
+        let groups = defs.interest_groups.iter();
+        let undecided: IdVec<IgId, _> = groups.map(|_| Standing::default()).collect();
         let income_tax = treasury.iter().map(|_| defs.economy.state.income_tax);
         Self {
             income_tax: income_tax.collect(),
             treasury,
+            research: active.iter().map(|tech| research(defs, *tech)).collect(),
+            laws: techs.iter().map(|_| governance.starting_laws).collect(),
+            standing: techs.iter().map(|_| undecided.clone()).collect(),
             techs,
-            research,
             ledger,
             tariffs: starting_tariffs(defs),
         }
@@ -115,6 +123,7 @@ impl Nodes {
             projects_queued: 0,
             depot: owner.iter().map(|_| Depot::new()).collect(),
             berths: owner.iter().map(|_| Traffic::default()).collect(),
+            colony: owner.iter().map(|_| None).collect(),
             owner,
         }
     }
@@ -211,6 +220,14 @@ impl Pops {
         self.basic.push(vec![0.0; def.basic_needs.len()]);
         self.luxury.push(vec![0.0; def.luxury_needs.len()])
     }
+}
+
+fn research(defs: &Defs, active: Option<TechId>) -> Research {
+    let mut research = Research::new(defs.governance.research.starting_shares);
+    if let Some(tech) = active {
+        research.active[defs.techs[tech].branch as usize] = active;
+    }
+    research
 }
 
 pub(crate) fn no_goods(defs: &Defs) -> Goods {

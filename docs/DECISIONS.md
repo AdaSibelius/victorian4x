@@ -228,3 +228,41 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   4. Top-bar Bureaucracy, Research, Readiness, and Unrest stay `–` with milestone tooltips until M6 (`#9`) and M7 (`#11`); a clickable `Alerts` badge opens `F1` Cabinet.
   5. Unobtrusive audio cues (`D7`) use an edge-triggered `CueTracker` for interrupts, refusals, and new alerts, controlled by a visible top-bar mute toggle; on macOS, soft synthesized WAV chimes play asynchronously via `afplay` on a background thread with zero new Cargo dependencies.
 - **Consequences:** Every map reading and top-bar number opens its exact derivation and 10-year sparkline; saves and `blake3` hashes are unchanged.
+
+## ADR-028: Laws and Government Rules Are Data in `governance.ron`
+- **Status:** Accepted (`#8`)
+- **Decision:**
+  1. Laws, and every number of politics, administration, research, and colonies, live in `governance.ron`. As with `economy.ron` (ADR-017), `crates/defs` has a built-in one until `data/` brings its own, because `data/` was outside the lock of `#8`.
+  2. There are three kinds of law, and one of each is in force: trade, taxation, and colonial. A law sets the range of rates a government may order; `SetTariff` and `SetIncomeTax` still set the rate. `EnactLaw` takes effect the next day and moves forbidden rates to the nearest allowed one.
+  3. The starting laws allow what the ledgers offered before: tariffs up to 500% and income taxes up to 100%.
+  4. A law may need a tech, and changes the approval and clout of the groups it names. Law names and their stances are first drafts, open to the operator's taste.
+- **Consequences:** Enacting a law costs nothing and never fails for lack of support. Resistance to reform needs an issue of its own if the game wants it.
+
+## ADR-029: Interest Group Clout, Approval, and Unrest
+- **Status:** Accepted (`#8`)
+- **Decision:** Counted on the first of each month and stored, so that approval changes when a player would expect it to and each term stays inspectable.
+  1. `strength = sum over pops of followers * sqrt(1 + savings per head / wealth_unit)`, times what laws add; clout is the group's share of all strength in the country.
+  2. `approval = living_weight * (living - expected_living) + wage_weight * scarcity(real wage, 1) - tax_weight * income tax + laws + sum of interest * average tariff`. 0 is indifference. There is no smoothing: last month's anger is not a cause that anyone could act on.
+  3. Real wage is how many times over a wage buys all needs of the people it feeds at local prices, before tax. The reference wage at base prices is 1.
+  4. Workingmen have no stance on tariffs as such. Theirs moves through prices, real wages, and living standards, which is the causal chain of Gate #4.
+  5. `unrest = sum of clout * min(1, -approval / unrest_at)` over discontented groups. Nothing follows from it yet.
+- **Consequences:** Gate #4 holds for each of 20 harvests: a 100% British grain tariff raises grain prices by more than 5% and lowers the real wage of workingmen by more than 3% over half a year. Their total approval can still rise in some months, because living standards move for other reasons; the real wage term always falls.
+
+## ADR-030: Research in Three Branches
+- **Status:** Accepted (`#8`)
+- **Decision:** Universities (by last week's activity) and clerks earn points every week. `SetResearchShares` splits them over the branches in permille, and each branch works on one tech at a time. Points without a tech wait in their branch, as does what a finished tech leaves over; progress on a tech that was put aside is kept. No point is lost.
+- **Consequences:** `SetResearch` now replaces only the tech of the same branch. There is no queue of techs; `#9` can offer one in the UI by sending the next order.
+
+## ADR-031: Bureaucracy and Frontier Colonies
+- **Status:** Accepted (`#8`)
+- **Decision:**
+  1. Bureaucracy is not stored: it is what clerks provide, less what governing the population and each colony ties up. If it runs short, all colonies of a country slow down alike.
+  2. `ClaimFrontier` needs a direct link from a node the country owns, with a port at both ends if it is a sea lane, and a law that allows colonies. The first claim to a frontier excludes others until `AbandonColony`.
+  3. The state orders a month of supplies at the frontier's own market, paid as `ConstructionMaterials`. Traders bring them because the price rises, so ports, capacity, and distance count without rules of their own.
+  4. `growth = growth_per_month * law * techs * bureaucracy share * share of the scarcest good`. Goods are used in proportion. At 100% the node, its people, and its buildings belong to the country.
+- **Consequences:** Britain needs about four years for the West African Coast. A colony ends with its frontier, so nothing about it remains in the state.
+
+## ADR-032: Save Version 5
+- **Status:** Accepted (`#8`)
+- **Decision:** Version 5 adds laws, research by branch, interest group standing, and colonies to the state, and governance to the embedded definitions. Saves of versions 1 to 4 load with the built-in governance, less what refers to goods, groups, or techs that they lack; with the starting laws; and with the tech they were researching in its branch. They keep their rates.
+- **Consequences:** `save_v5.bin` joins the fixtures that must never be regenerated.

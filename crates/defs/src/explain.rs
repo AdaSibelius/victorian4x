@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{BuildingId, CountryId, Date, GoodId, IgId, LinkId, NodeId, PopId, ProfessionId};
+use crate::{
+    BuildingId, CountryId, Date, GoodId, IgId, LawId, LinkId, NodeId, PopId, ProfessionId, TechId,
+};
 
 /// One line of a derivation. The amounts of all lines sum to the explained value.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -110,4 +112,30 @@ pub enum Cause {
     Cargo(GoodId),
     ArrivedFrom(NodeId),
     SentTo(NodeId),
+
+    // Politics
+    Law(LawId),
+    /// What life is like, against what people take for granted.
+    LivingStandard,
+    /// What wages buy, against what people need.
+    RealWage,
+    /// The average tariff on a good.
+    TariffsOn(GoodId),
+
+    // Research, administration, and colonies
+    Tech(TechId),
+    /// The share of the research points that goes to a branch.
+    ResearchShare,
+    ResearchLeft,
+    /// Governing the people at a node.
+    Governing(NodeId),
+    /// Setting up a colony at a node.
+    ColonyAt(NodeId),
+    /// What a month brings a colony that lacks nothing.
+    ColonyGrowth,
+    /// Share of the bureaucracy a colony needs that the state could spare.
+    Bureaucracy,
+    /// Share of the goods a colony needs that reached it.
+    ColonySupplies,
+    EarlierMonths,
 }

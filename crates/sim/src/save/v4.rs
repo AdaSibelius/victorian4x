@@ -1,0 +1,145 @@
+//! Version 4 (M4): countries without laws, interest groups that nobody asked, one tech at a time,
+//! and frontiers that stay frontiers. Types whose shape has not changed since are used as they
+//! are; whoever changes one must copy the old shape here first.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use defs::{
+    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, EconomyDef,
+    GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
+    LogEntry, MethodDef, MethodId, NodeId, ProfessionDef, ProfessionId, Scenario, TechDef, TechId,
+};
+use rand_chacha::ChaCha8Rng;
+use serde::Deserialize;
+
+use super::revive;
+use crate::state::{
+    Buildings, Countries, Depot, Goods, Ledger, Links, LoggedCommand, Market, Nodes, Pops, Project,
+    Shipment, State, Traffic,
+};
+use crate::World;
+
+#[derive(Deserialize)]
+pub(super) struct ContentsV4 {
+    defs: DefsV4,
+    state: StateV4,
+}
+
+/// Also the shape of version 3.
+#[derive(Deserialize)]
+pub(super) struct DefsV4 {
+    pub(super) goods: IdVec<GoodId, GoodDef>,
+    pub(super) buildings: IdVec<BuildingTypeId, BuildingDef>,
+    pub(super) methods: IdVec<MethodId, MethodDef>,
+    pub(super) techs: IdVec<TechId, TechDef>,
+    pub(super) components: IdVec<ComponentId, ComponentDef>,
+    pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
+    pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
+    pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
+    pub(super) scenario: Scenario,
+    pub(super) economy: EconomyDef,
+}
+
+#[derive(Deserialize)]
+struct StateV4 {
+    date: Date,
+    days_elapsed: u64,
+    seed: u64,
+    rng: ChaCha8Rng,
+    log: Arc<Vec<LogEntry>>,
+    commands: Vec<LoggedCommand>,
+    countries: CountriesV4,
+    nodes: NodesV4,
+    links: Links,
+    shipments: Vec<Shipment>,
+    buildings: Buildings,
+    pops: Pops,
+}
+
+#[derive(Deserialize)]
+struct CountriesV4 {
+    treasury: IdVec<CountryId, f64>,
+    techs: IdVec<CountryId, BTreeSet<TechId>>,
+    research: IdVec<CountryId, Option<TechId>>,
+    tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
+    income_tax: IdVec<CountryId, f64>,
+    ledger: IdVec<CountryId, Ledger>,
+}
+
+#[derive(Deserialize)]
+struct NodesV4 {
+    owner: IdVec<NodeId, Option<CountryId>>,
+    market: IdVec<NodeId, Market>,
+    harvest: IdVec<NodeId, f64>,
+    projects: IdVec<NodeId, Vec<Project>>,
+    projects_queued: u32,
+    depot: IdVec<NodeId, Depot>,
+    berths: IdVec<NodeId, Traffic>,
+}
+
+impl ContentsV4 {
+    /// Every country gets the laws of a new campaign and keeps its rates, even one that those
+    /// laws would not allow it to set. Research goes on without points, of which there were none.
+    pub(super) fn migrate(self) -> World {
+        let (defs, old) = (self.defs.migrate(), self.state);
+        let mut countries = Countries::new(
+            &defs,
+            old.countries.treasury,
+            old.countries.techs,
+            old.countries.research,
+        );
+        countries.tariffs = old.countries.tariffs;
+        countries.income_tax = old.countries.income_tax;
+        countries.ledger = old.countries.ledger;
+        let nodes = Nodes {
+            market: old.nodes.market,
+            harvest: old.nodes.harvest,
+            projects: old.nodes.projects,
+            projects_queued: old.nodes.projects_queued,
+            depot: old.nodes.depot,
+            berths: old.nodes.berths,
+            ..Nodes::new(&defs, old.nodes.owner)
+        };
+        let state = State {
+            date: old.date,
+            days_elapsed: old.days_elapsed,
+            seed: old.seed,
+            rng: old.rng,
+            log: old.log,
+            commands: old.commands,
+            countries,
+            nodes,
+            links: old.links,
+            shipments: old.shipments,
+            buildings: old.buildings,
+            pops: old.pops,
+        };
+        revive(defs, state)
+    }
+}
+
+impl DefsV4 {
+    /// The campaign goes on under the built-in governance.
+    pub(super) fn migrate(self) -> Defs {
+        Defs {
+            governance: GovernanceDef::standard(
+                &self.goods,
+                &self.professions,
+                &self.methods,
+                &self.techs,
+                &self.interest_groups,
+            ),
+            goods: self.goods,
+            buildings: self.buildings,
+            methods: self.methods,
+            techs: self.techs,
+            components: self.components,
+            link_modes: self.link_modes,
+            professions: self.professions,
+            interest_groups: self.interest_groups,
+            scenario: self.scenario,
+            economy: self.economy,
+        }
+    }
+}

@@ -1,4 +1,4 @@
-//! The economy, observed through a running world.
+//! The economy and governments, observed through a running world.
 
 #[path = "../common/mod.rs"]
 mod common;
@@ -9,6 +9,7 @@ mod dividends;
 mod explain;
 mod explain_people;
 mod freight;
+mod government;
 mod links;
 mod markets;
 mod methods;

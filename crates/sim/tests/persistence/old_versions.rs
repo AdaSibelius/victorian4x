@@ -2,8 +2,8 @@
 //! for files that players still have.
 
 use defs::{
-    BuildingId, BuildingTypeId, Cause, Date, GoodId, LinkId, LinkPriority, MethodId, NodeId, PopId,
-    Posting, ProjectId, Work, WorldCommand,
+    BuildingId, BuildingTypeId, Cause, Date, GoodId, IgId, LawId, LinkId, LinkPriority, MethodId,
+    NodeId, PopId, Posting, ProjectId, TechBranch, Work, WorldCommand,
 };
 use sim::{CommandLog, ReplayError, World};
 
@@ -21,6 +21,9 @@ const SAVE_V3: &[u8] = include_bytes!("../fixtures/save_v3.bin");
 /// `governed_campaign()`, written when saves were at version 4.
 const SAVE_V4: &[u8] = include_bytes!("../fixtures/save_v4.bin");
 
+/// `reforming_campaign()`, written when saves were at version 5.
+const SAVE_V5: &[u8] = include_bytes!("../fixtures/save_v5.bin");
+
 const COAL: GoodId = GoodId(1);
 
 #[test]
@@ -31,7 +34,9 @@ fn a_version_1_save_loads_with_its_progress() {
     assert_eq!(state.date, Date::new(1837, 2, 4).expect("valid date"));
     assert_eq!((state.days_elapsed, state.seed), (400, 42));
     assert_eq!(*state.countries.treasury, [1_000_000.0, -50_000.0]);
-    assert_eq!(*state.countries.research, [Some(HOT_BLAST), Some(PUDDLING)]);
+    let industry = |country| state.countries.research[country].active_in(TechBranch::Industry);
+    assert_eq!(industry(BRITAIN), Some(HOT_BLAST));
+    assert_eq!(industry(FRANCE), Some(PUDDLING));
     assert_eq!(state.nodes.owner[NodeId(1)], Some(BRITAIN));
     assert_eq!(state.commands.len(), 4);
     assert_eq!(state.commands[1].command, research(FRANCE, DRILL));
@@ -201,4 +206,55 @@ fn a_version_4_save_loads_with_its_taxes_queue_and_ledgers() {
     assert!(savings.wages > 0.0);
     let income = savings.wages + savings.dividends + savings.freight;
     assert!((savings.tax + 0.25 * income).abs() < 1e-6);
+}
+
+#[test]
+fn a_version_4_save_gains_a_government() {
+    let mut world = World::load(SAVE_V4).expect("version 4 saves stay readable");
+    let governance = world.defs().governance.clone();
+    let countries = &world.state().countries;
+    for country in countries.laws.ids() {
+        assert_eq!(countries.laws[country], governance.starting_laws);
+        // All of its people are laborers or clerks, and only laborers have a group.
+        assert!((world.explain_clout(country, IgId(0), None) - 1.0).abs() < 1e-9);
+    }
+    assert_eq!(world.state().nodes.colony[NodeId(3)], None);
+    // The clerks of London are France's here, and study from now on.
+    run(&mut world, 7);
+    let research = &world.state().countries.research[FRANCE];
+    assert!(research.spare.iter().all(|points| *points > 0.0));
+}
+
+#[test]
+fn a_version_5_save_loads_with_its_laws_research_and_colony() {
+    let mut world = World::load(SAVE_V5).expect("version 5 saves stay readable");
+    let state = world.state();
+    let (closed_ports, cape) = (LawId(1), NodeId(3));
+    assert_eq!((state.days_elapsed, state.seed), (45, 42));
+    assert_eq!(state.countries.laws[BRITAIN].trade, closed_ports);
+    // The least that law allows.
+    assert_eq!(state.countries.tariffs[BRITAIN][FRANCE][COAL], 0.5);
+    let mut terms = Vec::new();
+    world.explain_approval(BRITAIN, IgId(0), Some(&mut terms));
+    let law = terms.iter().find(|t| t.cause == Cause::Law(closed_ports));
+    assert_eq!(law.map(|term| term.amount), Some(-4.0));
+
+    // 60% of six weeks' points went to the drill, 20% to hot blast, and 20% found no use.
+    let research = &state.countries.research[BRITAIN];
+    let (drill, hot_blast) = (research.progress[&DRILL], research.progress[&HOT_BLAST]);
+    assert!(drill > 6.0 * 0.6 * 4.0, "{drill}");
+    assert!((drill - 3.0 * hot_blast).abs() < 1e-9);
+    let society = research.spare[TechBranch::Society as usize];
+    assert!((society - hot_blast).abs() < 1e-9);
+
+    // One monthly count brought a tenth of the colony, and its next supplies are there.
+    let colony = state.nodes.colony[cape].as_ref().expect("work goes on");
+    assert_eq!(colony.country, BRITAIN);
+    assert_eq!(colony.delivered[COAL], 4.0);
+    assert!((world.explain_colony_progress(cape, None) - 0.1).abs() < 1e-9);
+    // The tenth count is on 1 November, 305 days after the start.
+    run(&mut world, 259);
+    assert_eq!(world.state().nodes.owner[cape], None);
+    run(&mut world, 1);
+    assert_eq!(world.state().nodes.owner[cape], Some(BRITAIN));
 }

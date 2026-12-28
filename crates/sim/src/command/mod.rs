@@ -1,49 +1,18 @@
 //! What each world command requires and does.
 
+mod government;
+mod rejection;
+
 use defs::{
-    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, TechId, Work,
-    WorldCommand,
+    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, ResearchShares, TechId,
+    Work, WorldCommand,
 };
 
 use crate::economy;
+use crate::government::{enact, tariff_limits, tax_limits};
 use crate::state::State;
 
-/// Why the world refused a command. The world is unchanged.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-pub enum CommandRejection {
-    #[error("there is no such country")]
-    UnknownCountry,
-    #[error("there is no such tech")]
-    UnknownTech,
-    #[error("the country already knows this tech")]
-    AlreadyKnown,
-    #[error("the country must first know tech number {}", .0 .0)]
-    MissingPrerequisite(TechId),
-    #[error("there is no such node")]
-    UnknownNode,
-    #[error("there is no such building")]
-    UnknownBuilding,
-    #[error("there is no such building type")]
-    UnknownBuildingType,
-    #[error("the country does not control this node")]
-    NotInControl,
-    #[error("the building cannot use this method")]
-    MethodNotOffered,
-    #[error("this needs tech number {}", .0 .0)]
-    MissingTech(TechId),
-    #[error("there is no such good")]
-    UnknownGood,
-    #[error("a country charges no tariff on its own goods")]
-    TariffOnItself,
-    #[error("there is no such link")]
-    UnknownLink,
-    #[error("the link does not start or end at this node")]
-    LinkElsewhere,
-    #[error("this project is finished or was cancelled")]
-    UnknownProject,
-    #[error("a tax cannot take more than all of an income")]
-    TaxAboveIncome,
-}
+pub use rejection::CommandRejection;
 
 /// Commands are checked when submitted and applied by the next tick, before anything else in it.
 pub(crate) fn check(
@@ -53,16 +22,7 @@ pub(crate) fn check(
 ) -> Result<(), CommandRejection> {
     match command {
         WorldCommand::SetResearch { country, tech } => {
-            known_country(defs, country)?;
-            let def = defs.techs.get(tech).ok_or(CommandRejection::UnknownTech)?;
-            let known = &state.countries.techs[country];
-            if known.contains(&tech) {
-                return Err(CommandRejection::AlreadyKnown);
-            }
-            match def.requires.iter().find(|id| !known.contains(id)) {
-                Some(missing) => Err(CommandRejection::MissingPrerequisite(*missing)),
-                None => Ok(()),
-            }
+            government::research(state, defs, country, tech)
         }
         WorldCommand::Build {
             country,
@@ -93,15 +53,18 @@ pub(crate) fn check(
             country,
             partner,
             good,
-            ..
+            permille,
         } => {
             known_country(defs, country)?;
             known_country(defs, partner)?;
             if country == partner {
                 return Err(CommandRejection::TariffOnItself);
             }
-            let def = defs.goods.get(good);
-            def.map(|_| ()).ok_or(CommandRejection::UnknownGood)
+            if defs.goods.get(good).is_none() {
+                return Err(CommandRejection::UnknownGood);
+            }
+            let limits = tariff_limits(defs, state.countries.laws[country]);
+            government::lawful(limits, permille)
         }
         WorldCommand::UpgradeLink {
             country,
@@ -135,9 +98,27 @@ pub(crate) fn check(
             if permille > 1000 {
                 return Err(CommandRejection::TaxAboveIncome);
             }
-            Ok(())
+            let limits = tax_limits(defs, state.countries.laws[country]);
+            government::lawful(limits, permille)
+        }
+        WorldCommand::EnactLaw { country, law } => government::law(state, defs, country, law),
+        WorldCommand::SetResearchShares {
+            country,
+            industry,
+            society,
+            military,
+        } => government::shares(defs, country, [industry, society, military]),
+        WorldCommand::ClaimFrontier { country, node } => {
+            government::claim(state, defs, country, node)
+        }
+        WorldCommand::AbandonColony { country, node } => {
+            government::abandon(state, defs, country, node)
         }
     }
+}
+
+fn share(permille: u16) -> f64 {
+    f64::from(permille) / 1000.0
 }
 
 fn queued(
@@ -223,7 +204,8 @@ fn method_to_build(
 pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
     match command {
         WorldCommand::SetResearch { country, tech } => {
-            state.countries.research[country] = Some(tech);
+            let branch = defs.techs[tech].branch;
+            state.countries.research[country].active[branch as usize] = Some(tech);
         }
         WorldCommand::Build {
             country,
@@ -250,7 +232,9 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             good,
             permille,
         } => {
-            state.countries.tariffs[country][partner][good] = f64::from(permille) / 1000.0;
+            // A law enacted earlier on the same day may forbid the rate.
+            let limits = tariff_limits(defs, state.countries.laws[country]);
+            state.countries.tariffs[country][partner][good] = limits.nearest(share(permille));
         }
         WorldCommand::UpgradeLink { node, link, .. } => {
             economy::queue_construction(state, defs, node, Work::Link(link));
@@ -265,7 +249,27 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             economy::move_project(state, project, place);
         }
         WorldCommand::SetIncomeTax { country, permille } => {
-            state.countries.income_tax[country] = f64::from(permille) / 1000.0;
+            let limits = tax_limits(defs, state.countries.laws[country]);
+            state.countries.income_tax[country] = limits.nearest(share(permille));
+        }
+        WorldCommand::EnactLaw { country, law } => enact(state, defs, country, law),
+        WorldCommand::SetResearchShares {
+            country,
+            industry,
+            society,
+            military,
+        } => {
+            state.countries.research[country].shares = ResearchShares {
+                industry: share(industry),
+                society: share(society),
+                military: share(military),
+            };
+        }
+        WorldCommand::ClaimFrontier { country, node } => {
+            crate::government::claim(state, defs, country, node);
+        }
+        WorldCommand::AbandonColony { country, node } => {
+            crate::government::abandon(state, country, node);
         }
     }
 }
