@@ -1,7 +1,10 @@
 //! Native macOS egui/eframe presentation shell for Iron Ledger.
 
+mod alerts;
 mod app;
+mod facts;
 mod perf;
+mod selection;
 mod shell;
 mod ui;
 

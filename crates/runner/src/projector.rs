@@ -1,0 +1,94 @@
+//! Turns a world into what the UI reads. Never changes the world.
+
+use std::sync::Arc;
+
+use defs::{BuildingRow, History, MarketRow, PopRow, ProjectRow, Snapshot, TickSpeed};
+use sim::World;
+
+use crate::figures;
+
+/// Remembers the weeks it has seen. History is not saved with a campaign.
+#[derive(Default)]
+pub struct Projector {
+    history: Arc<History>,
+}
+
+impl Projector {
+    /// Call after every day. On the last day of a week, its ledgers are complete and it joins the
+    /// history.
+    pub fn day_passed(&mut self, world: &World) {
+        let state = world.state();
+        if state.days_elapsed % 7 != 6 {
+            return;
+        }
+        let figures = figures::all(world, &self.history);
+        let history = self.history.with_week(week_of(world), state.date, &figures);
+        self.history = Arc::new(history);
+    }
+
+    /// `speed` belongs to whoever drives the world, and `refusal` is why it refused the driver's
+    /// latest command.
+    pub fn snapshot(&self, world: &World, speed: TickSpeed, refusal: Option<String>) -> Snapshot {
+        let (state, defs) = (world.state(), world.defs());
+        let waiting = state.commands.iter().rev();
+        let waiting = waiting.take_while(|logged| logged.day > state.days_elapsed);
+        let mut waiting: Vec<_> = waiting.map(|logged| logged.command).collect();
+        waiting.reverse();
+
+        let mut markets = Vec::new();
+        let mut projects = Vec::new();
+        for node in state.nodes.owner.ids() {
+            markets.extend(defs.goods.ids().map(|good| MarketRow {
+                node,
+                good,
+                top_supplier: world.top_supplier(node, good),
+            }));
+            let queue = (0..).zip(&state.nodes.projects[node]);
+            projects.extend(queue.map(|(place, project)| ProjectRow {
+                id: project.id,
+                node,
+                work: project.work,
+                place,
+            }));
+        }
+        let (buildings, pops) = (&state.buildings, &state.pops);
+        Snapshot {
+            date: state.date,
+            days_elapsed: state.days_elapsed,
+            speed,
+            log: Arc::clone(&state.log),
+            waiting,
+            refusal,
+            figures: figures::all(world, &self.history),
+            history: Arc::clone(&self.history),
+            owners: state.nodes.owner.clone(),
+            techs: state.countries.techs.clone(),
+            markets,
+            buildings: buildings
+                .node
+                .ids()
+                .map(|id| BuildingRow {
+                    node: buildings.node[id],
+                    building_type: buildings.building_type[id],
+                    method: buildings.method[id],
+                    pending: buildings.pending[id],
+                })
+                .collect(),
+            projects,
+            links: state.links.priority.clone(),
+            pops: pops
+                .node
+                .ids()
+                .map(|id| PopRow {
+                    node: pops.node[id],
+                    profession: pops.profession[id],
+                })
+                .collect(),
+        }
+    }
+}
+
+/// Weeks since the campaign began. A week begins with the settlement that opens its ledgers.
+pub(crate) fn week_of(world: &World) -> u64 {
+    world.state().days_elapsed / 7
+}

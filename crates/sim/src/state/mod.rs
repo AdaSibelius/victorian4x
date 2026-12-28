@@ -4,18 +4,18 @@ mod freight;
 mod ledger;
 mod start;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, LinkId, LogEntry, MethodId, NodeId,
-    PopId, ProfessionId, TechId, WorldCommand,
+    BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, LogEntry, MethodId, NodeId, PopId,
+    ProfessionId, ProjectId, TechId, Work, WorldCommand,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
 pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
-pub use ledger::{Ledger, Posting};
+pub use ledger::{Census, Ledger, Savings, Source};
 pub(crate) use start::no_goods;
 
 /// An amount or price of every good.
@@ -61,6 +61,8 @@ pub struct Countries {
     /// The share of a good's price charged when it is imported, by importer, country of origin,
     /// and good.
     pub tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
+    /// The share of all income that the state takes.
+    pub income_tax: IdVec<CountryId, f64>,
     /// What changed the treasury since the last weekly settlement began.
     pub ledger: IdVec<CountryId, Ledger>,
 }
@@ -74,6 +76,8 @@ pub struct Nodes {
     pub harvest: IdVec<NodeId, f64>,
     /// Construction queue. Only the first project receives materials and work.
     pub projects: IdVec<NodeId, Vec<Project>>,
+    /// Projects ever queued anywhere. The next one takes this number as its ID.
+    pub projects_queued: u32,
     /// Goods for sale that were made elsewhere.
     pub depot: IdVec<NodeId, Depot>,
     /// Tons loaded and landed by ships.
@@ -92,28 +96,31 @@ pub struct Market {
     pub demand: Goods,
     /// Units that changed hands.
     pub sold: Goods,
+    /// The supply by the building that made it. Traces of nothing are left out.
+    pub offers: BTreeMap<(GoodId, BuildingId), f64>,
+    /// The demand by class of order, in the order they are served (ADR-006).
+    pub orders: [Goods; 5],
 }
 
 /// One level of a building or link under construction.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Project {
+    pub id: ProjectId,
     pub work: Work,
     /// Materials and equipment on site.
     pub delivered: Goods,
     pub days_worked: u32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Work {
-    Building {
-        building_type: BuildingTypeId,
-        /// The method the new level is equipped for.
-        method: MethodId,
-    },
-    Link(LinkId),
-}
-
 impl State {
+    /// The node whose queue holds a project, and its place in it.
+    pub fn find_project(&self, project: ProjectId) -> Option<(NodeId, usize)> {
+        self.nodes.projects.ids().find_map(|node| {
+            let mut queue = self.nodes.projects[node].iter();
+            queue.position(|p| p.id == project).map(|at| (node, at))
+        })
+    }
+
     pub fn in_transit(&self) -> impl Iterator<Item = &Shipment> {
         let today = self.days_elapsed;
         self.shipments.iter().filter(move |s| s.arrives > today)
@@ -201,4 +208,8 @@ pub struct Pops {
     pub basic: IdVec<PopId, Vec<f64>>,
     /// Multiple of each luxury need bought last week, in the order of the profession's needs.
     pub luxury: IdVec<PopId, Vec<f64>>,
+    /// What changed `wealth` since the last weekly settlement began.
+    pub savings: IdVec<PopId, Savings>,
+    /// What changed `size` in the last monthly count.
+    pub census: IdVec<PopId, Census>,
 }

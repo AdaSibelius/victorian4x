@@ -1,12 +1,14 @@
 //! Weekly clearing of one node's market: prices, rationing, and payment at the new prices.
 
-use defs::{Cause, Defs, GoodId, NodeId, Term};
+use std::collections::BTreeMap;
+
+use defs::{BuildingId, Cause, Defs, GoodId, NodeId, Posting, Term};
 
 use super::labor::Payroll;
 use super::orders::{self, Order, Payer, Priority, Purpose};
 use super::roster::Roster;
 use crate::explain::Sum;
-use crate::state::{no_goods, Goods, Market, Posting, State};
+use crate::state::{no_goods, Goods, Market, Source, State};
 
 pub(super) fn clear(
     state: &mut State,
@@ -19,22 +21,20 @@ pub(super) fn clear(
     let old_price = &state.nodes.market[node].price;
     orders::limit_to_funds(&mut orders, old_price, state, defs, payroll);
 
+    let offers = offers(state, roster, node);
     let mut supply = no_goods(defs);
-    for building in &roster.buildings[node] {
-        for (total, stored) in supply
-            .iter_mut()
-            .zip(state.buildings.outputs[*building].iter())
-        {
-            *total += stored;
-        }
-    }
-    for ((good, _), amount) in &state.nodes.depot[node] {
+    for ((good, _), amount) in &offers {
         supply[*good] += amount;
     }
     let market = &mut state.nodes.market[node];
     market.previous_price = market.price.clone();
     market.demand = total(defs, &orders);
     market.supply = supply;
+    market.offers = offers;
+    market.orders = Priority::ORDER.map(|class| {
+        let of_class = orders.iter().filter(|order| order.priority() == class);
+        total(defs, of_class)
+    });
     for good in defs.goods.ids() {
         market.price[good] = explain_price(defs, market, good, None);
     }
@@ -78,12 +78,41 @@ pub(crate) fn explain_price(
     sum.total()
 }
 
+/// How far the price is above its base, as a share of it.
+pub(crate) fn explain_price_over_base(
+    defs: &Defs,
+    market: &Market,
+    good: GoodId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let base = defs.goods[good].base_price;
+    let mut price = Vec::new();
+    explain_price(defs, market, good, Some(&mut price));
+    let mut sum = Sum::new(out);
+    for term in price.iter().filter(|term| term.cause != Cause::BasePrice) {
+        sum.add(term.cause, term.amount / base);
+    }
+    sum.total()
+}
+
 /// From -1 (nobody wants any) to 1 (there is none).
 pub(super) fn scarcity(demand: f64, supply: f64) -> f64 {
     (demand - supply) / demand.max(supply).max(0.001)
 }
 
-fn total(defs: &Defs, orders: &[Order]) -> Goods {
+/// Everything for sale at a node, by good and by the building that made it.
+fn offers(state: &State, roster: &Roster, node: NodeId) -> BTreeMap<(GoodId, BuildingId), f64> {
+    let mut offers = state.nodes.depot[node].clone();
+    for building in &roster.buildings[node] {
+        let store = &state.buildings.outputs[*building];
+        for good in store.ids().filter(|good| store[*good] > 0.0) {
+            offers.insert((good, *building), store[good]);
+        }
+    }
+    offers
+}
+
+fn total<'a>(defs: &Defs, orders: impl IntoIterator<Item = &'a Order>) -> Goods {
     let mut total = no_goods(defs);
     for order in orders {
         total[order.good] += order.amount;
@@ -127,14 +156,25 @@ pub(super) fn spend(purse: &mut f64, pounds: f64) {
 fn pay(state: &mut State, node: NodeId, order: &Order) {
     let pounds = order.amount * state.nodes.market[node].price[order.good];
     match order.payer {
-        Payer::Pop(pop) => spend(&mut state.pops.wealth[pop], pounds),
+        Payer::Pop(pop) => {
+            spend(&mut state.pops.wealth[pop], pounds);
+            let savings = &mut state.pops.savings[pop];
+            match order.priority() {
+                Priority::Luxuries => savings.luxuries -= pounds,
+                _ => savings.basic_needs -= pounds,
+            }
+        }
         Payer::Building(building) => spend(&mut state.buildings.cash[building], pounds),
         Payer::State(country) => {
-            let posting = match order.purpose {
-                Purpose::Project => Posting::ConstructionMaterials,
-                _ => Posting::PublicPurchases,
+            let (posting, source) = match order.purpose {
+                Purpose::Input(building)
+                | Purpose::Spare(building)
+                | Purpose::Upgrade(building) => {
+                    (Posting::PublicPurchases, Source::Building(building))
+                }
+                _ => (Posting::ConstructionMaterials, Source::Node(node)),
             };
-            state.countries.post(country, posting, -pounds);
+            state.countries.post(country, posting, source, -pounds);
         }
     }
 }
@@ -182,7 +222,7 @@ fn pay_producers(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) 
 
 #[cfg(test)]
 mod tests {
-    use defs::{BuildingId, PopId};
+    use defs::PopId;
 
     use super::*;
 

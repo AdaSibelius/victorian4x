@@ -1,6 +1,9 @@
 //! A campaign with freight under way.
 
-use defs::{Amount, Control, GoodId, LinkId, LinkModeId, LinkPriority, NodeId, WorldCommand};
+use defs::{
+    Amount, BuildingTypeId, Control, GoodId, LinkId, LinkModeId, LinkPriority, NodeId, ProjectId,
+    WorldCommand,
+};
 use sim::World;
 
 use crate::campaign::FRANCE;
@@ -41,5 +44,39 @@ pub fn trading_campaign() -> World {
         assert_eq!(world.submit(command), Ok(()));
     }
     run(&mut world, 20);
+    world
+}
+
+/// `trading_campaign()` ten days on, after Britain changed its income tax and queued two mines
+/// behind the link upgrade, moved one of them to the front, and cancelled the other.
+pub fn governed_campaign() -> World {
+    let mut world = trading_campaign();
+    let country = BRITAIN;
+    let mine = WorldCommand::Build {
+        country,
+        node: NodeId(1),
+        building: BuildingTypeId(0),
+    };
+    let tax = WorldCommand::SetIncomeTax {
+        country,
+        permille: 250,
+    };
+    for command in [mine, mine, tax] {
+        assert_eq!(world.submit(command), Ok(()));
+    }
+    run(&mut world, 1);
+    let to_the_front = WorldCommand::MoveProject {
+        country,
+        project: ProjectId(2),
+        place: 0,
+    };
+    let cancel = WorldCommand::CancelProject {
+        country,
+        project: ProjectId(1),
+    };
+    for command in [to_the_front, cancel] {
+        assert_eq!(world.submit(command), Ok(()));
+    }
+    run(&mut world, 9);
     world
 }

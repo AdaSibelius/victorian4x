@@ -14,7 +14,7 @@ mod trades;
 
 use defs::{Defs, IdVec, LinkId};
 
-use super::finance::receive;
+use super::finance::{receive, Income};
 use super::roster::Roster;
 use crate::state::{Shipment, State};
 
@@ -23,7 +23,8 @@ use outlook::Outlook;
 
 pub(crate) use flows::{explain_link_load, explain_net_flow, explain_tariff_revenue};
 pub(crate) use links::{
-    explain_congestion_surcharge, explain_link_capacity, explain_link_cost, transit_days,
+    explain_congestion_surcharge, explain_link_capacity, explain_link_cost, explain_transit_days,
+    transit_days,
 };
 
 /// Links are filled to these shares of the capacity above `free_load`, one after the other.
@@ -99,7 +100,7 @@ fn pay_carriers(state: &mut State, defs: &Defs, roster: &Roster, earned: &IdVec<
         for node in [def.from, def.to] {
             for pop in &roster.pops[node] {
                 let part = earned[link] * state.pops.size[*pop] / people;
-                receive(state, defs, node, *pop, part);
+                receive(state, node, *pop, part, Income::Freight);
             }
         }
     }

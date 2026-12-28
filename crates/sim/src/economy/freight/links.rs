@@ -85,10 +85,18 @@ pub(super) fn load(tons: f64, capacity: f64) -> f64 {
 }
 
 pub(crate) fn transit_days(defs: &Defs, link: LinkId) -> u32 {
+    // Rounding undoes the split into terms. Distance and speed are positive, so this is at least
+    // one day.
+    explain_transit_days(defs, link, None).round() as u32
+}
+
+pub(crate) fn explain_transit_days(defs: &Defs, link: LinkId, out: Option<&mut Vec<Term>>) -> f64 {
     let def = &defs.scenario.links[link];
-    let days = (def.distance_km / defs.link_modes[def.mode].km_per_day).ceil();
-    // Distance and speed are positive, so this is at least one day.
-    days as u32
+    let days = def.distance_km / defs.link_modes[def.mode].km_per_day;
+    let mut sum = Sum::new(out);
+    sum.add(Cause::Distance, days);
+    sum.add(Cause::WholeDays, days.ceil() - days);
+    sum.total()
 }
 
 /// Tons per week that ships can load and land at a node. Ports count by their level, whether

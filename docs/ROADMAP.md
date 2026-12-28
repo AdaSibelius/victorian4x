@@ -30,7 +30,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 | `#3` | **M1b** North Atlantic 1836 Scenario (`data/*.ron`) | `data/` | `#2` | **Gemini** (balanced/fast) |
 | `#4` | **M2** Nodal Economy, Construction, Pops & Wear | `crates/defs`, `crates/sim` | `#2`, `#3` | **Claude** (high-reasoning) |
 | `#5` | **M3** Freight Graph, Arbitrage, Tariffs & Congestion | `crates/defs`, `crates/sim` | `#4` | **Claude** (high-reasoning) |
-| `#6` | **M4** Docked Ledgers (`F1`, `F3`–`F6`, `F8`) & Inspector | `crates/defs`, `crates/runner`, `crates/app` | `#5` | **Claude** (high-reasoning) |
+| `#6` | **M4** Docked Ledgers (`F1`, `F3`–`F6`, `F8`) & Inspector | `crates/defs`, `crates/sim`, `crates/runner`, `crates/app` | `#5` | **Claude** (high-reasoning) |
 | `#7` | **M5** Persistent Map, 6 Lenses, Cross-Highlight & UX | `crates/app` | `#6` | **Gemini** (high-reasoning UI) |
 | `#8` | **M6a** Politics, Research & Colonization (`sim`) | `crates/defs`, `crates/sim` | `#4`, `#5` | **Claude** (high-reasoning) |
 | `#9` | **M6b** Politics (`F7`) & Research/Log (`F11`) Screens | `crates/runner`, `crates/app` | `#6`, `#8` | **Gemini** (balanced) |

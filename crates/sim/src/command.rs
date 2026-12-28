@@ -1,9 +1,12 @@
 //! What each world command requires and does.
 
-use defs::{BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, TechId, WorldCommand};
+use defs::{
+    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, TechId, Work,
+    WorldCommand,
+};
 
 use crate::economy;
-use crate::state::{State, Work};
+use crate::state::State;
 
 /// Why the world refused a command. The world is unchanged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -36,6 +39,10 @@ pub enum CommandRejection {
     UnknownLink,
     #[error("the link does not start or end at this node")]
     LinkElsewhere,
+    #[error("this project is finished or was cancelled")]
+    UnknownProject,
+    #[error("a tax cannot take more than all of an income")]
+    TaxAboveIncome,
 }
 
 /// Commands are checked when submitted and applied by the next tick, before anything else in it.
@@ -119,7 +126,29 @@ pub(crate) fn check(
                 Err(CommandRejection::NotInControl)
             }
         }
+        WorldCommand::CancelProject { country, project }
+        | WorldCommand::MoveProject {
+            country, project, ..
+        } => queued(state, defs, country, project),
+        WorldCommand::SetIncomeTax { country, permille } => {
+            known_country(defs, country)?;
+            if permille > 1000 {
+                return Err(CommandRejection::TaxAboveIncome);
+            }
+            Ok(())
+        }
     }
+}
+
+fn queued(
+    state: &State,
+    defs: &Defs,
+    country: CountryId,
+    project: ProjectId,
+) -> Result<(), CommandRejection> {
+    let found = state.find_project(project);
+    let (node, _) = found.ok_or(CommandRejection::UnknownProject)?;
+    controls(state, defs, country, node)
 }
 
 fn ends(defs: &Defs, link: LinkId) -> Result<[NodeId; 2], CommandRejection> {
@@ -228,6 +257,15 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         }
         WorldCommand::SetLinkPriority { link, priority, .. } => {
             state.links.priority[link] = priority;
+        }
+        // An earlier command of the same day may have cancelled the project. Then nothing is left
+        // to do.
+        WorldCommand::CancelProject { project, .. } => economy::cancel_project(state, project),
+        WorldCommand::MoveProject { project, place, .. } => {
+            economy::move_project(state, project, place);
+        }
+        WorldCommand::SetIncomeTax { country, permille } => {
+            state.countries.income_tax[country] = f64::from(permille) / 1000.0;
         }
     }
 }

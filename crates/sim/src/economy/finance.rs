@@ -1,26 +1,44 @@
-//! Wages, dividends, and the tax on both.
+//! Wages, dividends, and the tax on every income.
 
-use defs::{BuildingId, Defs, NodeId, PopId};
+use defs::{BuildingId, Defs, NodeId, PopId, Posting};
 
 use super::labor::{funding, Payroll};
 use super::market::spend;
 use super::orders::weekly_cost;
 use super::roster::Roster;
 use super::{equipment, is_public};
-use crate::state::{Posting, State};
+use crate::state::{Savings, Source, State};
+
+#[derive(Clone, Copy)]
+pub(super) enum Income {
+    Wages,
+    Dividends,
+    Freight,
+}
+
+impl Income {
+    fn entry(self, savings: &mut Savings) -> &mut f64 {
+        match self {
+            Self::Wages => &mut savings.wages,
+            Self::Dividends => &mut savings.dividends,
+            Self::Freight => &mut savings.freight,
+        }
+    }
+}
 
 pub(super) fn pay_wages(state: &mut State, defs: &Defs, payroll: &Payroll) {
     for wages in &payroll.wages {
         match funding(state, defs, wages.building) {
             (true, Some(country)) => {
+                let source = Source::Building(wages.building);
                 state
                     .countries
-                    .post(country, Posting::PublicWages, -wages.pounds);
+                    .post(country, Posting::PublicWages, source, -wages.pounds);
             }
             _ => spend(&mut state.buildings.cash[wages.building], wages.pounds),
         }
         let node = state.buildings.node[wages.building];
-        receive(state, defs, node, wages.pop, wages.pounds);
+        receive(state, node, wages.pop, wages.pounds, Income::Wages);
     }
 }
 
@@ -43,7 +61,7 @@ pub(super) fn pay_dividends(state: &mut State, defs: &Defs, roster: &Roster) {
         state.buildings.cash[building] -= paid;
         for pop in owners {
             let part = paid * state.pops.size[pop] / people;
-            receive(state, defs, node, pop, part);
+            receive(state, node, pop, part, Income::Dividends);
         }
     }
 }
@@ -84,14 +102,26 @@ fn owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> Vec<PopI
 }
 
 /// Income is taxed by the state it is earned in.
-pub(super) fn receive(state: &mut State, defs: &Defs, earned_at: NodeId, pop: PopId, pounds: f64) {
+pub(super) fn receive(
+    state: &mut State,
+    earned_at: NodeId,
+    pop: PopId,
+    pounds: f64,
+    income: Income,
+) {
     let tax = match state.nodes.owner[earned_at] {
         Some(country) => {
-            let tax = pounds * defs.economy.state.income_tax;
-            state.countries.post(country, Posting::IncomeTax, tax);
+            let tax = pounds * state.countries.income_tax[country];
+            let source = Source::Pop(pop);
+            state
+                .countries
+                .post(country, Posting::IncomeTax, source, tax);
             tax
         }
         None => 0.0,
     };
     state.pops.wealth[pop] += pounds - tax;
+    let savings = &mut state.pops.savings[pop];
+    *income.entry(savings) += pounds;
+    savings.tax -= tax;
 }

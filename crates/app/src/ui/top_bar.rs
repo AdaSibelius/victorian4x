@@ -5,7 +5,7 @@ use egui::{Button, RichText};
 
 use crate::shell::{MapLens, Screen, ShellState};
 
-/// Indicators named by the design brief. None is simulated yet, so each shows a dash.
+/// Indicators named by the design brief. Each shows a dash until the top bar goes live.
 const INDICATORS: [&str; 8] = [
     "Treasury",
     "Bureaucracy",
@@ -92,7 +92,7 @@ fn date_and_speed(ui: &mut egui::Ui, snapshot: &Snapshot, commands: &mut Vec<Com
 fn indicators(ui: &mut egui::Ui) {
     for name in INDICATORS {
         ui.label(RichText::new(name).weak());
-        ui.label("–").on_hover_text("Not simulated yet");
+        ui.label("–").on_hover_text("Not in the top bar yet");
         ui.add_space(4.0);
     }
 }

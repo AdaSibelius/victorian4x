@@ -1,0 +1,50 @@
+//! The management screens. Each lists rows of the snapshot in virtualized tables.
+
+mod cabinet;
+mod logistics;
+mod markets;
+mod population;
+mod production;
+mod table;
+mod treasury;
+
+use super::view::View;
+use crate::shell::Screen;
+
+pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, screen: Screen) {
+    match screen {
+        Screen::Cabinet => cabinet::show(ui, view),
+        Screen::Markets => markets::show(ui, view),
+        Screen::Production => production::show(ui, view),
+        Screen::Logistics => logistics::show(ui, view),
+        Screen::Population => population::show(ui, view),
+        Screen::Treasury => treasury::show(ui, view),
+        Screen::Politics | Screen::Forces | Screen::Diplomacy | Screen::Research => {
+            super::empty_state(ui, "This screen has no data yet.");
+        }
+    }
+}
+
+/// Numbers in a row, each below its name.
+fn numbers(ui: &mut egui::Ui, view: &mut View<'_>, measures: &[(&str, defs::Measure)]) {
+    ui.horizontal(|ui| {
+        for (name, measure) in measures {
+            ui.vertical(|ui| {
+                ui.weak(*name);
+                view.number(ui, *measure);
+            });
+            ui.add_space(12.0);
+        }
+    });
+}
+
+/// A second table under the main one, with a movable edge between them.
+fn lower_half(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) {
+    let height = ui.available_height();
+    egui::TopBottomPanel::bottom(egui::Id::new(id))
+        .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(0, 4)))
+        .resizable(true)
+        .default_height(height * 0.4)
+        .height_range(height * 0.2..=height * 0.7)
+        .show_inside(ui, add);
+}

@@ -11,7 +11,7 @@ Doc contract (checked by the gate):
 |---|---|---|---|---|---|
 | contracts | `crates/defs/` | static schemas, typed IDs, commands, snapshot contracts | nothing | everything else | `crates/defs/src/lib.rs` |
 | core | `crates/sim/` | deterministic simulation rules, state transitions, pure `explain_*` derivations | `defs` | UI, threads, network, clock, storage, unseeded RNG | `crates/sim/src/lib.rs` |
-| runner | `crates/runner/` | dedicated simulation thread, command channel, atomic snapshot swap | `sim`, `defs` | UI widgets, rendering, direct shell state | `crates/runner/src/lib.rs` |
+| runner | `crates/runner/` | dedicated simulation thread, command channel, snapshot projection, history, atomic snapshot swap | `sim`, `defs` | UI widgets, rendering, direct shell state | `crates/runner/src/lib.rs` |
 | shell | `crates/app/` | native `egui`/`eframe` Metal UI, persistent schematic map, docked ledgers, inspector, audio cues, save I/O | `runner`, `sim`, `defs` | direct mutation of `sim` state | `crates/app/src/main.rs` |
 | cli | `crates/cli/` | headless batch simulation, deterministic `blake3` hashing, replay and stress harness | `sim`, `defs` | UI, rendering, `runner` | `crates/cli/src/main.rs` |
 | content | `data/` | declarative `.ron` scenario, goods, buildings, methods, techs, and component definitions | nothing | code | validated by `crates/defs` |
@@ -25,8 +25,8 @@ input -> app -> Command (crossbeam-channel) -> runner -> sim (daily/weekly/month
 | question | answer |
 |---|---|
 | source of truth | `sim::World` owned exclusively by the simulation thread (`crates/runner`) or headless driver (`crates/cli`) |
-| only way to change it | `WorldCommand` values, checked by `World::submit` and applied at the start of the next tick; pacing `Command`s (speed, pause, step) are a separate type that stops at `crates/runner`, so they cannot reach the replay log |
-| derived state | recomputed, not stored; exceptions: immutable `Arc<Snapshot>` published via `arc-swap` per UI frame and weekly `Arc<History>` |
+| only way to change it | `WorldCommand` values, checked by `World::submit` and applied at the start of the next tick; the UI sends them as `Command::World`. Pacing `Command`s (speed, pause, step) stop at `crates/runner`, so they cannot reach the replay log |
+| derived state | recomputed, not stored; exceptions: immutable `Arc<Snapshot>` published via `arc-swap` per UI frame and weekly `Arc<History>`, which is not saved |
 | persistence | versioned, checksummed `postcard` saves and command logs, encoded in `crates/sim` as bytes and written to disk by the driver; a save contains its definitions, a command log only their hash; loader migrates every shipped version |
 | randomness and time | passed in from outside core; single seeded `ChaCha8Rng` and fixed daily tick date stored with state |
 
@@ -39,6 +39,7 @@ An invariant without a reason gets broken by the next agent; one without enforce
 | I2 | state changes only through the mutation path | one place to validate, log, and replay | Cargo crate isolation (`app` talks to `sim` via `runner` commands) and command-log replay test |
 | I3 | same seed and inputs give the same result | bugs reproduce, balance runs compare | deterministic `blake3` hash and replay test in `crates/cli` |
 | I4 | old saves load | user progress is not recoverable by us | save fixture per shipped version in `crates/sim/tests/fixtures/` |
+| I5 | every number on screen has a derivation that adds up to it | `D4`: nothing is opaque | tables accept only a `Measure`; projection test in `crates/runner` and click test in `crates/app` |
 
 ## 4. Adding a feature
 1. Find the owning boundary in section 1. If two fit, the rule goes in core and its display in shell.

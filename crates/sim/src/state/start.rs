@@ -1,6 +1,6 @@
 //! The state on the first day: what the scenario says, and what follows from it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
@@ -11,7 +11,8 @@ use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 use super::{
-    Buildings, Countries, Depot, Goods, Ledger, Links, Market, Nodes, Pops, State, Traffic,
+    Buildings, Census, Countries, Depot, Goods, Ledger, Links, Market, Nodes, Pops, Savings, State,
+    Traffic,
 };
 use crate::economy;
 
@@ -75,7 +76,7 @@ impl State {
 }
 
 impl Countries {
-    /// Every country starts with the same tariff on everything.
+    /// Every country starts with the same tariff on everything, and the same income tax.
     pub(crate) fn new(
         defs: &Defs,
         treasury: IdVec<CountryId, f64>,
@@ -83,7 +84,9 @@ impl Countries {
         research: IdVec<CountryId, Option<TechId>>,
     ) -> Self {
         let ledger = treasury.iter().copied().map(Ledger::opening).collect();
+        let income_tax = treasury.iter().map(|_| defs.economy.state.income_tax);
         Self {
+            income_tax: income_tax.collect(),
             treasury,
             techs,
             research,
@@ -102,11 +105,14 @@ impl Nodes {
             supply: no_goods(defs),
             demand: no_goods(defs),
             sold: no_goods(defs),
+            offers: BTreeMap::new(),
+            orders: std::array::from_fn(|_| no_goods(defs)),
         };
         Self {
             market: owner.iter().map(|_| market.clone()).collect(),
             harvest: owner.iter().map(|_| 1.0).collect(),
             projects: owner.iter().map(|_| Vec::new()).collect(),
+            projects_queued: 0,
             depot: owner.iter().map(|_| Depot::new()).collect(),
             berths: owner.iter().map(|_| Traffic::default()).collect(),
             owner,
@@ -179,6 +185,8 @@ impl Pops {
         self.size[id] = size;
         self.wealth[id] = weekly * defs.economy.population.savings_weeks;
         self.basic[id].fill(1.0);
+        self.savings[id] = Savings::opening(self.wealth[id]);
+        self.census[id] = Census::before(size);
     }
 
     pub(crate) fn add_empty(
@@ -198,6 +206,8 @@ impl Pops {
         self.labor_scarcity.push(0.0);
         self.jobs.push(0.0);
         self.employed.push(0.0);
+        self.savings.push(Savings::default());
+        self.census.push(Census::default());
         self.basic.push(vec![0.0; def.basic_needs.len()]);
         self.luxury.push(vec![0.0; def.luxury_needs.len()])
     }

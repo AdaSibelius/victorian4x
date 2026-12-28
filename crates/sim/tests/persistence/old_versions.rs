@@ -2,10 +2,10 @@
 //! for files that players still have.
 
 use defs::{
-    BuildingId, BuildingTypeId, Date, GoodId, LinkId, LinkPriority, MethodId, NodeId, PopId,
-    WorldCommand,
+    BuildingId, BuildingTypeId, Cause, Date, GoodId, LinkId, LinkPriority, MethodId, NodeId, PopId,
+    Posting, ProjectId, Work, WorldCommand,
 };
-use sim::{CommandLog, Posting, ReplayError, Work, World};
+use sim::{CommandLog, ReplayError, World};
 
 use crate::campaign::{research, DRILL, FRANCE, HOT_BLAST, PUDDLING};
 use crate::common::{run, BRITAIN};
@@ -18,6 +18,8 @@ const COMMAND_LOG_V1: &[u8] = include_bytes!("../fixtures/command_log_v1.bin");
 const SAVE_V2: &[u8] = include_bytes!("../fixtures/save_v2.bin");
 /// `trading_campaign()`, written when saves were at version 3.
 const SAVE_V3: &[u8] = include_bytes!("../fixtures/save_v3.bin");
+/// `governed_campaign()`, written when saves were at version 4.
+const SAVE_V4: &[u8] = include_bytes!("../fixtures/save_v4.bin");
 
 const COAL: GoodId = GoodId(1);
 
@@ -138,4 +140,65 @@ fn a_version_3_save_loads_with_its_freight() {
     // The market of the next day sells what arrived.
     run(&mut world, 1);
     assert!(world.state().nodes.market[london].sold[COAL] > 0.0);
+}
+
+#[test]
+fn a_version_3_save_explains_its_numbers_and_what_it_never_wrote_down() {
+    let mut world = World::load(SAVE_V3).expect("version 3 saves stay readable");
+    let wigan = NodeId(1);
+    let mut terms = Vec::new();
+    let supply = world.explain_supply(wigan, COAL, Some(&mut terms));
+    assert!(supply > 0.0);
+    assert!((supply - world.state().nodes.market[wigan].supply[COAL]).abs() < 0.01);
+    assert_eq!(terms.len(), 1);
+    assert_eq!(terms[0].cause, Cause::Unrecorded);
+    for pop in world.state().pops.node.ids() {
+        let (size, wealth) = (world.state().pops.size[pop], world.state().pops.wealth[pop]);
+        assert!((world.explain_pop_size(pop, None) - size).abs() < 0.01);
+        assert!((world.explain_wealth(pop, None) - wealth).abs() < 0.01);
+    }
+    // The rate of the fixture's economy.ron, which version 3 charged everywhere.
+    assert_eq!(world.explain_income_tax(BRITAIN, None), 0.1);
+    // Its link upgrade can be cancelled like any other project.
+    let (country, project) = (BRITAIN, ProjectId(0));
+    let cancel = WorldCommand::CancelProject { country, project };
+    assert_eq!(world.submit(cancel), Ok(()));
+
+    // The next market writes everything down.
+    run(&mut world, 1);
+    assert!(world.state().nodes.projects[wigan].is_empty());
+    terms.clear();
+    world.explain_supply(wigan, COAL, Some(&mut terms));
+    assert!(terms.iter().all(|term| term.cause != Cause::Unrecorded));
+}
+
+#[test]
+fn a_version_4_save_loads_with_its_taxes_queue_and_ledgers() {
+    let world = World::load(SAVE_V4).expect("version 4 saves stay readable");
+    let state = world.state();
+    let wigan = NodeId(1);
+    assert_eq!((state.days_elapsed, state.seed), (30, 42));
+    assert_eq!(*state.countries.income_tax, [0.25, 0.1]);
+    let mine = Work::Building {
+        building_type: BuildingTypeId(0),
+        method: MethodId(0),
+    };
+    let queue: Vec<_> = state.nodes.projects[wigan]
+        .iter()
+        .map(|project| (project.id, project.work))
+        .collect();
+    assert_eq!(
+        queue,
+        [(ProjectId(2), mine), (ProjectId(0), Work::Link(LinkId(0)))]
+    );
+    // The mine of Wigan is the only one with coal to offer there.
+    let mut terms = Vec::new();
+    world.explain_supply(wigan, COAL, Some(&mut terms));
+    assert_eq!(terms.len(), 1);
+    assert_eq!(terms[0].cause, Cause::Building(BuildingId(0)));
+    // British pops paid a quarter of last week's income.
+    let savings = &state.pops.savings[PopId(1)];
+    assert!(savings.wages > 0.0);
+    let income = savings.wages + savings.dividends + savings.freight;
+    assert!((savings.tax + 0.25 * income).abs() < 1e-6);
 }

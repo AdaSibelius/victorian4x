@@ -5,10 +5,10 @@ mod campaign;
 mod common;
 
 use campaign::{campaign, research, DRILL, FRANCE, HOT_BLAST, PUDDLING};
-use common::{fixture_defs, run, BRITAIN};
+use common::{fixture_defs, BRITAIN};
 use defs::{
     BuildingId, BuildingTypeId, CountryId, Date, GoodId, Interrupt, LinkId, LinkPriority, LogEntry,
-    MethodId, NodeId, PopId, TechId, TickSpeed, WorldCommand,
+    MethodId, NodeId, PopId, TechId, WorldCommand,
 };
 use sim::{CommandRejection, World};
 
@@ -40,26 +40,16 @@ fn a_year_of_ticks_raises_one_interrupt_on_new_years_day() {
     }
     assert_eq!(world.tick_day(), Some(Interrupt::NewYear));
 
-    let snapshot = world.snapshot(TickSpeed::Pause);
     let new_year = Date::new(1837, 1, 1).expect("valid date");
-    assert_eq!(snapshot.date, new_year);
-    assert_eq!(snapshot.days_elapsed, 366);
+    assert_eq!(world.state().date, new_year);
+    assert_eq!(world.state().days_elapsed, 366);
     assert_eq!(
-        *snapshot.log,
+        *world.state().log,
         [LogEntry {
             date: new_year,
             interrupt: Interrupt::NewYear
         }]
     );
-}
-
-#[test]
-fn a_published_snapshot_does_not_change_when_the_world_moves_on() {
-    let mut world = World::new(fixture_defs(), 42);
-    let before = world.snapshot(TickSpeed::X1);
-    run(&mut world, 366);
-    assert_eq!(before.date, Date::CAMPAIGN_START);
-    assert!(before.log.is_empty());
 }
 
 #[test]

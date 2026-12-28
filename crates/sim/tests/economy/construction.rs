@@ -1,7 +1,6 @@
 //! Building new levels from delivered goods.
 
-use defs::{BuildingId, BuildingTypeId};
-use sim::Posting;
+use defs::{BuildingId, BuildingTypeId, Posting};
 
 use crate::common::{run, BRITAIN};
 use crate::setup::*;

@@ -74,7 +74,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** `cargo tree -d` must never list `egui` twice. Moving past egui 0.33 waits for a matching `puffin_egui`, or for dropping it. Identical version numbers would mean egui 0.28, whose wgpu cannot report when a frame's GPU work completed (needed by ADR-013).
 
 ## ADR-012: Pacing Belongs to the Runner, Not the Simulation
-- **Status:** Accepted (`#1`)
+- **Status:** Accepted (`#1`); amended by ADR-024 (one channel also carries world commands)
 - **Context:** The brief names speeds 1–5 and run-to-interrupt but gives no rates and no list of interrupts.
 - **Decision:**
   1. `SetSpeed`, `TogglePause`, and `StepDay` choose *when* a day is ticked, never what it does. `crates/runner` consumes them; `sim::World` does not know its speed. They stay out of the command-log replay, which only needs commands that change the world.
@@ -149,7 +149,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   2. A finished private level receives working capital from the treasury, even beyond the credit limit, since a building without cash could never open.
   3. `SetMethod` fills the buffer. The switch happens after the weekly market that completes it, for all levels at once, and the old equipment is scrapped. Naming the current method calls the switch off; the goods stay as unworn spares.
   4. An expansion of a building that switched methods in the meantime delivers its equipment as spares.
-- **Consequences:** A project whose goods never arrive blocks the queue behind it. Cancelling and reordering are not in `#4` and are needed by the time `F4` shows the queue.
+- **Consequences:** A project whose goods never arrive blocks the queue behind it. ADR-025 lets the player move or cancel it.
 
 ## ADR-020: Pops, Wages, Harvest, and Command Logs of Older Rules
 - **Status:** Accepted (`#4`)
@@ -183,9 +183,37 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   4. `SetLinkPriority` lets `Necessities` or `Materials` book a link before everything else. The default is profit per ton. The military class of design brief section 4 follows with formations in `#10`.
   5. `UpgradeLink` queues a level in the construction queue of a node at one end, with `upgrade_cost` delivered by the market there and `link_upgrade_days` of work. A port is expanded with `Build`.
   6. `links.open` multiplies the capacity of a sea lane. Blockades (`#12`) will set it; until then it is 1.
-- **Consequences:** ADR-019 now also covers links, including its open point that a queue cannot be reordered.
+- **Consequences:** ADR-019 now also covers links.
 
 ## ADR-023: Save Version 3
 - **Status:** Accepted (`#5`)
 - **Decision:** Version 3 adds shipments, depots, link and berth traffic, tariffs, priorities, and link projects. Version 1 and 2 saves load with nothing on its way, the tariffs of a new campaign, and the built-in freight rules. The command log format stays at version 1: new commands were appended, and a log is refused on other definitions (ADR-015).
 - **Consequences:** `save_v3.bin` joins the fixtures that must never be regenerated.
+
+## ADR-024: Every Displayed Number Is a `Measure` With Its `Figure`
+- **Status:** Accepted (`#6`); amends ADR-012 item 1
+- **Context:** ADR-005 wants each number to explain itself, but `explain_*` functions need the world, which belongs to the simulation thread. The UI has only snapshots.
+- **Decision:**
+  1. `Measure` names every number the UI can show. A `Snapshot` maps each to a `Figure`: its value and its terms. Tables and the Inspector name a measure and never bring a value of their own, so a number without a derivation cannot be shown.
+  2. `crates/runner` projects snapshots, not `crates/sim`, because only the UI needs them. A snapshot of the slice has about 1,500 figures and takes 0.4 ms. For the full map (`#17`) the figures should follow what is on screen.
+  3. A week joins the history on its last day, when its ledgers are complete. The history covers 522 weeks, belongs to the runner, and is not saved: a loaded campaign starts a new one. "52 weeks" sums what is recorded, this week included.
+  4. Tables round for reading. The Inspector shows two decimals, and the tolerance of 0.01 applies to unrounded values.
+  5. `Command::World` carries a `WorldCommand` to the runner, which submits it and reports a refusal in the next snapshot. Pacing still never reaches the log.
+  6. `Selection` covers what exists: countries, nodes, markets, goods, buildings, projects, links, pops, interest groups, and techs. Ship designs, formations, treaties, and fronts join with their milestones.
+  7. If the simulation thread panics, it sets a flag and wakes the UI once more.
+- **Consequences:** A new number needs a `Measure`, an `explain_*`, and a line in the projection; the compiler then asks for its name and unit. Terms of the last week need facts that nobody kept before, hence save version 4.
+
+## ADR-025: Orders the Ledgers Need
+- **Status:** Accepted (`#6`; the operator widened the crate lock to `crates/sim`)
+- **Decision:**
+  1. Projects have IDs of their own, since places in a queue change. `CancelProject` scraps the goods on the site, as a method switch scraps old equipment. `MoveProject` keeps goods and progress.
+  2. Each country has its own income tax, set by `SetIncomeTax` from 0% to 100%. `income_tax` in `economy.ron` is only the rate a campaign starts with. Laws (`#8`) may limit it.
+  3. Demand is recorded by class (needs, forces, inputs, construction, luxuries), and supply by the building that made it, so both can name who is behind them.
+  4. `F8` shows debt, the credit limit, and what is left of it. Bonds do not exist in the simulation, so there is no bond register (operator's decision). They need an issue of their own.
+  5. The player governs the first country of the scenario (ADR-014). Controls for other countries' property are not offered; `World::submit` refuses such orders anyway.
+- **Consequences:** The state pays for goods that a cancelled project wastes.
+
+## ADR-026: Save Version 4
+- **Status:** Accepted (`#6`)
+- **Decision:** Version 4 adds project IDs, income tax by country, and the records of ADR-025 item 3, plus what earned and cost each pop, and who a treasury was paid by. Saves of versions 1 to 3 load with the tax rate of their own rules. What they did not write down appears as "Not recorded by an older version" until the next weekly or monthly settlement replaces it.
+- **Consequences:** `save_v4.bin` joins the fixtures that must never be regenerated.

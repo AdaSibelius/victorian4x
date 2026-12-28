@@ -1,0 +1,56 @@
+//! The numbers of a subject and what can be done with it.
+
+use defs::Measure;
+use egui::Sides;
+
+use crate::selection::Subject;
+use crate::ui::orders;
+use crate::ui::view::View;
+
+pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
+    actions(ui, view, subject);
+    let figures = &view.facts.snapshot.figures;
+    for measure in figures.keys().copied() {
+        // The Treasury screen lists tariffs by country and good.
+        let is_tariff = matches!(measure, Measure::TariffRate { .. });
+        if Subject::of(measure) == subject && !is_tariff {
+            let name = view.facts.measure(measure);
+            Sides::new().shrink_left().truncate().show(
+                ui,
+                |ui| ui.label(name),
+                |ui| view.number(ui, measure),
+            );
+        }
+    }
+}
+
+fn actions(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
+    match subject {
+        Subject::Node(id) if view.facts.is_ours(id) => {
+            ui.menu_button("Construct here…", |ui| orders::construct_at(ui, view, id));
+        }
+        Subject::Building(id) => {
+            ui.horizontal(|ui| {
+                orders::expand(ui, view, id);
+                orders::method(ui, view, id);
+            });
+        }
+        Subject::Project(id) => {
+            ui.horizontal(|ui| orders::project(ui, view, id));
+        }
+        Subject::Link(id) => {
+            ui.horizontal(|ui| {
+                orders::upgrade(ui, view, id);
+                ui.label("Carries first");
+                orders::priority(ui, view, id);
+            });
+        }
+        Subject::Country(id) if view.facts.player() == Some(id) => {
+            ui.horizontal(|ui| {
+                ui.label("Set income tax");
+                orders::income_tax(ui, view, id);
+            });
+        }
+        _ => {}
+    }
+}

@@ -1,0 +1,148 @@
+//! Digits of every measure: rounded for reading in a table, to a hundredth in the Inspector.
+
+use defs::Measure;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Unit {
+    /// Whole pounds in a table.
+    Pounds,
+    /// Prices and wages, where pence matter.
+    Pence,
+    /// Goods, tons, and points.
+    Amount,
+    /// People, levels, and days.
+    Count,
+    /// A share, shown in percent.
+    Share,
+}
+
+fn unit(measure: Measure) -> Unit {
+    match measure {
+        Measure::Wealth(_)
+        | Measure::Treasury(_)
+        | Measure::WeekNet(_)
+        | Measure::WeekPosted(..)
+        | Measure::YearNet(_)
+        | Measure::YearPosted(..)
+        | Measure::Debt(_)
+        | Measure::CreditLimit(_)
+        | Measure::CreditLeft(_) => Unit::Pounds,
+        Measure::Price(..)
+        | Measure::FreightCost(_)
+        | Measure::CongestionSurcharge(_)
+        | Measure::Wage(_) => Unit::Pence,
+        Measure::Supply(..)
+        | Measure::Demand(..)
+        | Measure::Stock(..)
+        | Measure::NetFlow(..)
+        | Measure::Output(..)
+        | Measure::LinkCapacity(_)
+        | Measure::StandardOfLiving(_)
+        | Measure::AverageStandardOfLiving(_) => Unit::Amount,
+        Measure::BuildingLevel(_)
+        | Measure::Workers(_)
+        | Measure::LinkLevel(_)
+        | Measure::TransitDays(_)
+        | Measure::PopSize(_)
+        | Measure::Population(_) => Unit::Count,
+        Measure::PriceOverBase(..)
+        | Measure::EquipmentCondition(_)
+        | Measure::Progress(_)
+        | Measure::Materials(_)
+        | Measure::LinkLoad(_)
+        | Measure::Unemployment(_)
+        | Measure::Support(..)
+        | Measure::NationalUnemployment(_)
+        | Measure::IncomeTax(_)
+        | Measure::TariffRate { .. } => Unit::Share,
+    }
+}
+
+/// Rounded for reading at a glance.
+pub fn rounded(measure: Measure, value: f64) -> String {
+    let unit = unit(measure);
+    let decimals = match unit {
+        Unit::Pounds | Unit::Count => 0,
+        Unit::Pence => 2,
+        Unit::Amount | Unit::Share => 1,
+    };
+    let signed = matches!(
+        measure,
+        Measure::PriceOverBase(..)
+            | Measure::NetFlow(..)
+            | Measure::WeekNet(_)
+            | Measure::YearNet(_)
+    );
+    write(unit, value, decimals, signed)
+}
+
+/// To a hundredth, as precise as derivations promise to be.
+pub fn exact(measure: Measure, value: f64) -> String {
+    write(unit(measure), value, 2, false)
+}
+
+/// The amount of one term of a measure.
+pub fn change(measure: Measure, amount: f64) -> String {
+    write(unit(measure), amount, 2, true)
+}
+
+fn write(unit: Unit, value: f64, decimals: usize, signed: bool) -> String {
+    let value = if unit == Unit::Share {
+        value * 100.0
+    } else {
+        value
+    };
+    let digits = format!("{:.decimals$}", value.abs());
+    let is_zero = digits.bytes().all(|byte| matches!(byte, b'0' | b'.'));
+    let sign = match value {
+        _ if is_zero => "",
+        value if value < 0.0 => "−",
+        _ if signed => "+",
+        _ => "",
+    };
+    let pound = match unit {
+        Unit::Pounds | Unit::Pence => "£",
+        _ => "",
+    };
+    let percent = if unit == Unit::Share { "%" } else { "" };
+    format!("{sign}{pound}{}{percent}", with_thousands(&digits))
+}
+
+fn with_thousands(digits: &str) -> String {
+    let whole = digits.find('.').unwrap_or(digits.len());
+    let mut text = String::with_capacity(digits.len() + whole / 3);
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && index < whole && (whole - index).is_multiple_of(3) {
+            text.push(',');
+        }
+        text.push(digit);
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use defs::{CountryId, GoodId, NodeId, PopId};
+
+    use super::*;
+
+    #[test]
+    fn numbers_carry_their_unit_sign_and_thousands() {
+        let treasury = Measure::Treasury(CountryId(0));
+        assert_eq!(rounded(treasury, 1_234_567.8), "£1,234,568");
+        assert_eq!(exact(treasury, -1234.5), "−£1,234.50");
+        assert_eq!(change(treasury, 999.996), "+£1,000.00");
+        let (node, good) = (NodeId(0), GoodId(0));
+        assert_eq!(rounded(Measure::Price(node, good), 100.0), "£100.00");
+        assert_eq!(rounded(Measure::PriceOverBase(node, good), 0.375), "+37.5%");
+        assert_eq!(rounded(Measure::PopSize(PopId(0)), 1000.0), "1,000");
+    }
+
+    #[test]
+    fn nothing_is_never_shown_as_minus_nothing() {
+        let flow = Measure::NetFlow(NodeId(0), GoodId(0));
+        assert_eq!(rounded(flow, -0.01), "0.0");
+        assert_eq!(rounded(flow, 0.0), "0.0");
+        assert_eq!(rounded(flow, -0.06), "−0.1");
+    }
+}

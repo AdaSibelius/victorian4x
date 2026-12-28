@@ -1,54 +1,60 @@
-//! The treasury, and the entries that explain it.
+//! The treasury and the purses of pops, with the entries that explain them.
 
-use defs::{Cause, CountryId};
+use std::collections::BTreeMap;
+
+use defs::{BuildingId, Cause, CountryId, NodeId, PopId, Posting};
 use serde::{Deserialize, Serialize};
 
-use super::Countries;
+use super::{Countries, Pops};
 
-/// Pounds. The treasury is the sum of all fields.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// Pounds. The treasury is `opening` and everything `posted`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ledger {
     pub opening: f64,
     /// Income is positive, spending negative; one amount per [`Posting`], in their order.
     pub posted: [f64; Posting::ALL.len()],
+    /// The same amounts, except tariffs, by whom they came from or went to. Shipments explain
+    /// tariffs.
+    pub sources: BTreeMap<(Posting, Source), f64>,
 }
 
-/// Why a treasury changed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Posting {
-    IncomeTax,
-    PublicWages,
-    PublicPurchases,
-    ConstructionMaterials,
-    StartupCapital,
-    Tariffs,
+/// The other side of a treasury posting.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Source {
+    Pop(PopId),
+    Building(BuildingId),
+    /// A building site.
+    Node(NodeId),
 }
 
-impl Posting {
-    /// Saves store ledger amounts in this order.
-    pub const ALL: [Self; 6] = [
-        Self::IncomeTax,
-        Self::PublicWages,
-        Self::PublicPurchases,
-        Self::ConstructionMaterials,
-        Self::StartupCapital,
-        Self::Tariffs,
-    ];
-
+impl Source {
     pub(crate) fn cause(self) -> Cause {
         match self {
-            Self::IncomeTax => Cause::IncomeTax,
-            Self::PublicWages => Cause::PublicWages,
-            Self::PublicPurchases => Cause::PublicPurchases,
-            Self::ConstructionMaterials => Cause::ConstructionMaterials,
-            Self::StartupCapital => Cause::StartupCapital,
-            Self::Tariffs => Cause::Tariffs,
+            Self::Pop(pop) => Cause::Pop(pop),
+            Self::Building(building) => Cause::Building(building),
+            Self::Node(node) => Cause::Node(node),
         }
     }
 }
 
 impl Countries {
-    pub(crate) fn post(&mut self, country: CountryId, posting: Posting, pounds: f64) {
+    pub(crate) fn post(
+        &mut self,
+        country: CountryId,
+        posting: Posting,
+        source: Source,
+        pounds: f64,
+    ) {
+        self.post_total(country, posting, pounds);
+        let sources = &mut self.ledger[country].sources;
+        *sources.entry((posting, source)).or_default() += pounds;
+    }
+
+    pub(crate) fn post_tariff(&mut self, country: CountryId, pounds: f64) {
+        self.post_total(country, Posting::Tariffs, pounds);
+    }
+
+    fn post_total(&mut self, country: CountryId, posting: Posting, pounds: f64) {
         self.treasury[country] += pounds;
         self.ledger[country].posted[posting as usize] += pounds;
     }
@@ -66,5 +72,59 @@ impl Ledger {
             opening: treasury,
             ..Self::default()
         }
+    }
+}
+
+/// Pounds. What a pop owns is the sum of all fields; spending is negative.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Savings {
+    /// When the last weekly settlement began.
+    pub opening: f64,
+    pub wages: f64,
+    pub dividends: f64,
+    pub freight: f64,
+    pub tax: f64,
+    pub basic_needs: f64,
+    pub luxuries: f64,
+    /// Brought along by newcomers, less taken along by leavers.
+    pub moved: f64,
+}
+
+/// People. The size of a pop is the sum of all fields; losses are negative.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Census {
+    /// On the last day of the month before.
+    pub before: f64,
+    pub moved: f64,
+    pub births: f64,
+    pub deaths: f64,
+    pub hunger_deaths: f64,
+}
+
+impl Savings {
+    pub(crate) fn opening(wealth: f64) -> Self {
+        Self {
+            opening: wealth,
+            ..Self::default()
+        }
+    }
+}
+
+impl Census {
+    pub(crate) fn before(size: f64) -> Self {
+        Self {
+            before: size,
+            ..Self::default()
+        }
+    }
+}
+
+impl Pops {
+    pub(crate) fn open_savings(&mut self) {
+        self.savings = self.wealth.iter().copied().map(Savings::opening).collect();
+    }
+
+    pub(crate) fn open_census(&mut self) {
+        self.census = self.size.iter().copied().map(Census::before).collect();
     }
 }

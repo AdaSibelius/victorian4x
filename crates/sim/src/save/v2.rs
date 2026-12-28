@@ -8,15 +8,13 @@ use defs::{
     BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, EconomyDef,
     GoodDef, GoodId, HarvestRules, IdVec, IgId, IndustryRules, InterestGroupDef, LaborRules,
     LinkId, LinkModeDef, LinkModeId, LogEntry, MarketRules, MethodDef, MethodId, NodeId,
-    PopulationRules, ProfessionDef, ProfessionId, Scenario, StateRules, TechDef, TechId,
+    PopulationRules, ProfessionDef, ProfessionId, Scenario, StateRules, TechDef, TechId, Work,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
-use crate::state::{
-    Buildings, Countries, Goods, Ledger, Links, LoggedCommand, Market, Nodes, Pops, Project, State,
-    Work,
-};
+use super::v3::{MarketV3, PopsV3};
+use crate::state::{Buildings, Countries, Goods, Ledger, Links, LoggedCommand, Nodes, State};
 use crate::World;
 
 #[derive(Deserialize)]
@@ -61,7 +59,7 @@ struct StateV2 {
     nodes: NodesV2,
     links: LinksV2,
     buildings: Buildings,
-    pops: Pops,
+    pops: PopsV3,
 }
 
 #[derive(Deserialize)]
@@ -82,7 +80,7 @@ struct LedgerV2 {
 #[derive(Deserialize)]
 struct NodesV2 {
     owner: IdVec<NodeId, Option<CountryId>>,
-    market: IdVec<NodeId, Market>,
+    market: IdVec<NodeId, MarketV3>,
     harvest: IdVec<NodeId, f64>,
     projects: IdVec<NodeId, Vec<ProjectV2>>,
 }
@@ -115,11 +113,11 @@ impl ContentsV2 {
         );
         countries.ledger = old.countries.ledger.iter().map(LedgerV2::migrate).collect();
         let mut nodes = Nodes::new(&defs, old.nodes.owner);
-        nodes.market = old.nodes.market;
+        nodes.market = old.nodes.market.iter().map(MarketV3::migrate).collect();
         nodes.harvest = old.nodes.harvest;
-        for (queue, old) in nodes.projects.iter_mut().zip(old.nodes.projects.iter()) {
-            queue.extend(old.iter().map(ProjectV2::migrate));
-        }
+        let queues = old.nodes.projects.iter();
+        let queues = queues.map(|queue| queue.iter().map(ProjectV2::migrate).collect());
+        nodes.restore_projects(queues.collect());
         let state = State {
             date: old.date,
             days_elapsed: old.days_elapsed,
@@ -132,7 +130,7 @@ impl ContentsV2 {
             links: Links::new(old.links.level),
             shipments: Vec::new(),
             buildings: old.buildings,
-            pops: old.pops,
+            pops: old.pops.migrate(),
         };
         World {
             defs: Arc::new(defs),
@@ -176,14 +174,11 @@ impl LedgerV2 {
 }
 
 impl ProjectV2 {
-    fn migrate(&self) -> Project {
-        Project {
-            work: Work::Building {
-                building_type: self.building_type,
-                method: self.method,
-            },
-            delivered: self.delivered.clone(),
-            days_worked: self.days_worked,
-        }
+    fn migrate(&self) -> (Work, Goods, u32) {
+        let work = Work::Building {
+            building_type: self.building_type,
+            method: self.method,
+        };
+        (work, self.delivered.clone(), self.days_worked)
     }
 }

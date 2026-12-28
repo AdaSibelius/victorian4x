@@ -1,7 +1,8 @@
 //! Installed equipment, its wear, and method switches.
 
-use defs::{BuildingId, Defs, GoodId, MethodId};
+use defs::{BuildingId, Cause, Defs, GoodId, MethodId, Term};
 
+use crate::explain::Sum;
 use crate::state::State;
 
 /// Counts as complete despite rounding in deliveries.
@@ -9,11 +10,23 @@ const COMPLETE: f64 = 1.0 - 1e-9;
 
 /// Share of the equipment the building's method needs that is installed: the scarcest good
 /// decides.
-pub(super) fn condition(state: &State, defs: &Defs, building: BuildingId) -> f64 {
+pub(crate) fn explain_condition(
+    state: &State,
+    defs: &Defs,
+    building: BuildingId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
     let installed = &state.buildings.equipment[building];
-    required(state, defs, building, state.buildings.method[building])
-        .map(|(good, amount)| installed[good] / amount)
-        .fold(1.0, f64::min)
+    let scarcest = required(state, defs, building, state.buildings.method[building])
+        .map(|(good, amount)| (good, installed[good] / amount))
+        .filter(|(_, share)| *share < 1.0)
+        .min_by(|(_, a), (_, b)| a.total_cmp(b));
+    let mut sum = Sum::new(out);
+    sum.add(Cause::Whole, 1.0);
+    if let Some((good, share)) = scarcest {
+        sum.add(Cause::Good(good), share - 1.0);
+    }
+    sum.total()
 }
 
 /// Equipment for `method` at the building's current level.

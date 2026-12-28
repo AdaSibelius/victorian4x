@@ -46,6 +46,8 @@ define_ids! {
     FormationId(u32);
     TreatyId(u32);
     FrontId(u32);
+    /// A project in a construction queue. Never used twice.
+    ProjectId(u32);
 
     // Static definitions that ADR-004 does not name (ADR-014).
     BuildingTypeId(u16);

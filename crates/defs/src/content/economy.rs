@@ -89,7 +89,7 @@ pub struct PopulationRules<P = ProfessionId> {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StateRules {
-    /// Share of wages and dividends.
+    /// Share of all income that every country takes at the start.
     pub income_tax: f64,
     /// Pounds of debt at which a state stops hiring and buying.
     pub credit_limit: f64,

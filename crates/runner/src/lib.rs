@@ -1,6 +1,8 @@
 //! Dedicated simulation thread runner and atomic snapshot channel.
 
+mod figures;
 mod pacing;
+mod projector;
 mod sim_thread;
 
 use std::io;
@@ -10,6 +12,8 @@ use std::thread::{self, JoinHandle};
 use crossbeam_channel::Sender;
 use defs::{Command, Snapshot, TickSpeed};
 use sim::World;
+
+pub use projector::Projector;
 
 use pacing::Pacer;
 use sim_thread::{Published, SimThread};
@@ -28,12 +32,17 @@ pub struct Runner {
 
 impl Runner {
     /// Start simulating `world`, paused. `on_publish` runs on the simulation thread after each
-    /// new snapshot; use it to wake the UI, and keep it short.
+    /// new snapshot, and once more if the thread crashes; use it to wake the UI, and keep it
+    /// short.
     pub fn spawn(world: World, on_publish: impl Fn() + Send + 'static) -> io::Result<Self> {
         let (sender, receiver) = crossbeam_channel::unbounded();
-        let published = Arc::new(Published::new(world.snapshot(TickSpeed::Pause)));
+        let projector = Projector::default();
+        let first = projector.snapshot(&world, TickSpeed::Pause, None);
+        let published = Arc::new(Published::new(first));
         let sim_thread = SimThread {
             world,
+            projector,
+            refusal: None,
             pacer: Pacer::paused(),
             commands: receiver,
             published: Arc::clone(&published),
@@ -59,6 +68,12 @@ impl Runner {
     /// simulation publish one more.
     pub fn snapshot(&self) -> Arc<Snapshot> {
         self.published.read()
+    }
+
+    /// Whether the simulation thread has crashed. The latest snapshot stays readable, but no newer
+    /// one will come.
+    pub fn has_crashed(&self) -> bool {
+        self.published.has_crashed()
     }
 
     /// Stop the thread and wait for it, reporting whether it had panicked.

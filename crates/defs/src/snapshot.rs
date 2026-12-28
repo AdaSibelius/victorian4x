@@ -1,12 +1,17 @@
 //! Immutable view of the simulation, published to the UI.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Date, TickSpeed};
+use crate::{
+    BuildingId, BuildingTypeId, CountryId, Date, Figure, GoodId, History, IdVec, LinkId,
+    LinkPriority, Measure, MethodId, NodeId, PopId, ProfessionId, ProjectId, TechId, TickSpeed,
+    Work, WorldCommand,
+};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Snapshot {
     pub date: Date,
     /// Days simulated since the campaign start.
@@ -14,6 +19,57 @@ pub struct Snapshot {
     pub speed: TickSpeed,
     /// Oldest first. Shared, so publishing a snapshot does not copy the log.
     pub log: Arc<Vec<LogEntry>>,
+    /// World commands that take effect with the next day, oldest first.
+    pub waiting: Vec<WorldCommand>,
+    /// Why the latest world command was refused; `None` when it was accepted.
+    pub refusal: Option<String>,
+
+    /// Every number the UI shows, with its derivation.
+    pub figures: BTreeMap<Measure, Figure>,
+    pub history: Arc<History>,
+
+    /// `None` is an uncolonized frontier.
+    pub owners: IdVec<NodeId, Option<CountryId>>,
+    pub techs: IdVec<CountryId, BTreeSet<TechId>>,
+    pub markets: Vec<MarketRow>,
+    pub buildings: IdVec<BuildingId, BuildingRow>,
+    /// Queue after queue, each in the order it is built.
+    pub projects: Vec<ProjectRow>,
+    pub links: IdVec<LinkId, LinkPriority>,
+    pub pops: IdVec<PopId, PopRow>,
+}
+
+/// The trade in one good at one node.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarketRow {
+    pub node: NodeId,
+    pub good: GoodId,
+    /// Who offered the most at the last market.
+    pub top_supplier: Option<BuildingId>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BuildingRow {
+    pub node: NodeId,
+    pub building_type: BuildingTypeId,
+    pub method: MethodId,
+    /// The method it switches to once its equipment is complete.
+    pub pending: Option<MethodId>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProjectRow {
+    pub id: ProjectId,
+    pub node: NodeId,
+    pub work: Work,
+    /// Position in the queue of its node. Only the first receives goods and work.
+    pub place: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PopRow {
+    pub node: NodeId,
+    pub profession: ProfessionId,
 }
 
 /// A simulation event that ends [`TickSpeed::RunToInterrupt`].

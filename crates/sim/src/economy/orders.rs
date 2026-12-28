@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use defs::{BuildingId, CountryId, Defs, GoodId, NodeId, PopId};
+use defs::{BuildingId, Cause, CountryId, Defs, GoodId, NodeId, PopId};
 
 use super::labor::{funding, state_funds, Payroll};
 use super::roster::Roster;
@@ -28,6 +28,16 @@ impl Priority {
         Self::Construction,
         Self::Luxuries,
     ];
+
+    pub(super) fn cause(self) -> Cause {
+        match self {
+            Self::BasicNeeds => Cause::OrdersForNeeds,
+            Self::Military => Cause::OrdersForForces,
+            Self::Inputs => Cause::OrdersForInputs,
+            Self::Construction => Cause::OrdersForConstruction,
+            Self::Luxuries => Cause::OrdersForLuxuries,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
