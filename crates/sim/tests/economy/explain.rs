@@ -116,3 +116,47 @@ fn living_standards_count_needs_by_their_cost() {
         (Cause::BasicNeed(IRON), 0.0)
     );
 }
+
+#[test]
+fn every_number_about_freight_is_explained_by_its_terms() {
+    // A tenth of the real capacity, so that some links are crowded.
+    let mut defs = scenario_defs();
+    for mode in &mut *defs.link_modes {
+        mode.capacity_per_level /= 10.0;
+    }
+    let mut world = World::new(Arc::new(defs.clone()), 42);
+    let mut crowded = 0;
+    for days in [0, 7, 4, 59, 1, 300] {
+        run(&mut world, days);
+        let state = world.state();
+        for link in state.links.level.ids() {
+            let capacity = world.explain_link_capacity(link, None);
+            assert_explained(capacity, |out| world.explain_link_capacity(link, out));
+            let load = state.links.traffic[link].this_week() / capacity;
+            assert_explained(load, |out| world.explain_link_load(link, out));
+            let cost = world.explain_freight_cost(link, None);
+            assert_explained(cost, |out| world.explain_freight_cost(link, out));
+
+            // ADR-006, from the distance alone.
+            let def = &defs.scenario.links[link];
+            let normal = def.distance_km * defs.link_modes[def.mode].cost_per_ton_km;
+            let surcharge = normal * 2.0 * (load - 0.9).max(0.0) / 0.1;
+            assert_explained(surcharge, |out| {
+                world.explain_congestion_surcharge(link, out)
+            });
+            assert_close(cost, normal + surcharge);
+            crowded += u32::from(surcharge > 0.0);
+        }
+        for node in state.nodes.owner.ids() {
+            for good in defs.goods.ids() {
+                let flow = world.explain_net_flow(node, good, None);
+                assert_explained(flow, |out| world.explain_net_flow(node, good, out));
+            }
+        }
+        for country in state.countries.treasury.ids() {
+            let posted = state.countries.ledger[country].posted[sim::Posting::Tariffs as usize];
+            assert_explained(posted, |out| world.explain_tariff_revenue(country, out));
+        }
+    }
+    assert!(crowded > 0, "no link was ever crowded");
+}

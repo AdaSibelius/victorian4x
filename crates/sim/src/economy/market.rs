@@ -28,6 +28,9 @@ pub(super) fn clear(
             *total += stored;
         }
     }
+    for ((good, _), amount) in &state.nodes.depot[node] {
+        supply[*good] += amount;
+    }
     let market = &mut state.nodes.market[node];
     market.previous_price = market.price.clone();
     market.demand = total(defs, &orders);
@@ -157,9 +160,9 @@ fn deliver(state: &mut State, defs: &Defs, node: NodeId, order: &Order) {
     }
 }
 
-/// Every producer sells the same share of its store.
+/// Everyone with goods for sale here, local or not, sells the same share of them.
 fn pay_producers(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) {
-    let market = &state.nodes.market[node];
+    let (market, depot) = (&state.nodes.market[node], &mut state.nodes.depot[node]);
     for good in defs.goods.ids().filter(|good| market.sold[*good] > 0.0) {
         let share = (market.sold[good] / market.supply[good]).min(1.0);
         for building in &roster.buildings[node] {
@@ -168,7 +171,13 @@ fn pay_producers(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) 
             *store -= sold;
             state.buildings.cash[*building] += sold * market.price[good];
         }
+        for ((_, owner), stored) in depot.iter_mut().filter(|((g, _), _)| *g == good) {
+            let sold = *stored * share;
+            *stored -= sold;
+            state.buildings.cash[*owner] += sold * market.price[good];
+        }
     }
+    depot.retain(|_, stored| *stored > 0.0);
 }
 
 #[cfg(test)]

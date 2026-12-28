@@ -1,0 +1,130 @@
+//! Turning a trade into a shipment: space on the way, goods from their owners, and payment.
+
+use defs::{BuildingId, Defs, GoodId, IdVec, LinkId, NodeId};
+
+use super::super::market::spend;
+use super::super::roster::Roster;
+use super::outlook::Outlook;
+use super::passage::Passage;
+use super::routes::Routes;
+use super::trades::Trade;
+use crate::state::{Duty, Parcel, Posting, Shipment, State};
+
+/// Everything a booking needs and changes.
+pub(super) struct Desk<'a> {
+    pub(super) state: &'a mut State,
+    pub(super) defs: &'a Defs,
+    pub(super) roster: &'a Roster,
+    pub(super) outlook: Outlook,
+    /// Pounds paid for the use of each link, not handed out yet.
+    pub(super) earned: IdVec<LinkId, f64>,
+    /// Whether a trade was cut short or shut out for lack of room.
+    pub(super) crowded: bool,
+}
+
+impl Desk<'_> {
+    /// Send as much as pays, fits below `ceiling`, and has owners who can advance the charges.
+    /// Returns whether anything left.
+    pub(super) fn book(&mut self, routes: &Routes, trade: &Trade, ceiling: f64) -> bool {
+        let (good, from, to) = (trade.good, trade.from, trade.to);
+        let weight = self.defs.goods[good].tons_per_unit;
+        let smallest = self.defs.economy.freight.smallest_shipment;
+        let passage = Passage::plan(self.state, self.defs, self.roster, &routes.legs(from, to));
+
+        let spare = self.outlook.spare(self.state, from, good);
+        let room = passage.room(ceiling) / weight;
+        self.crowded |= room < spare;
+        let most = spare.min(room);
+        if most * weight < smallest {
+            return false;
+        }
+        let charge = passage.cost(self.defs, most * weight) * weight + trade.duty;
+        let price = |node: NodeId| self.state.nodes.market[node].price[good];
+        let landed = price(from) + charge;
+        if landed >= price(to) {
+            return false;
+        }
+        let market = (to, good);
+        let wanted = self
+            .outlook
+            .wanted(self.state, self.defs, market, landed, passage.days);
+        let most = most.min(wanted);
+        if most * weight < smallest {
+            return false;
+        }
+        let cargo = self.offers(trade, most, charge);
+        let amount: f64 = cargo.iter().map(|parcel| parcel.amount).sum();
+        if amount * weight < smallest {
+            return false;
+        }
+
+        // At most what the owners were asked for above, since the links get no fuller.
+        let freight = passage.cost(self.defs, amount * weight) * weight;
+        for parcel in &cargo {
+            let store = self.state.store_at(from, good, parcel.owner);
+            *store = (*store - parcel.amount).max(0.0);
+            let pounds = parcel.amount * (freight + trade.duty);
+            spend(&mut self.state.buildings.cash[parcel.owner], pounds);
+        }
+        passage.reserve(self.state, self.defs, amount * weight, &mut self.earned);
+        let today = self.state.days_elapsed;
+        let shipment = Shipment {
+            good,
+            from,
+            to,
+            departed: today,
+            arrives: today + passage.days as u64,
+            legs: passage.legs(today),
+            cargo,
+            freight: amount * freight,
+            duty: self.pay_duty(trade, amount),
+        };
+        self.outlook.sent(&shipment);
+        self.state.shipments.push(shipment);
+        true
+    }
+
+    /// Every owner of the good at the origin sends the same share of its stock, or less if it
+    /// cannot pay `charge` pounds per unit.
+    fn offers(&self, trade: &Trade, amount: f64, charge: f64) -> Vec<Parcel> {
+        let mut parcels = self.sellers(trade.from, trade.good);
+        let stock: f64 = parcels.iter().map(|parcel| parcel.amount).sum();
+        let share = (amount / stock).min(1.0);
+        for Parcel { owner, amount } in &mut parcels {
+            *amount = (*amount * share).min(self.state.buildings.cash[*owner] / charge);
+        }
+        parcels.retain(|parcel| parcel.amount > 0.0);
+        parcels
+    }
+
+    fn sellers(&self, node: NodeId, good: GoodId) -> Vec<Parcel> {
+        let local = self.roster.buildings[node].iter().map(|owner| Parcel {
+            owner: *owner,
+            amount: self.state.buildings.outputs[*owner][good],
+        });
+        let all = (good, BuildingId(0))..=(good, BuildingId(u32::MAX));
+        let depot = self.state.nodes.depot[node].range(all);
+        let elsewhere = depot.map(|((_, owner), amount)| Parcel {
+            owner: *owner,
+            amount: *amount,
+        });
+        local.chain(elsewhere).filter(|p| p.amount > 0.0).collect()
+    }
+
+    fn pay_duty(&mut self, trade: &Trade, amount: f64) -> Option<Duty> {
+        let owners = &self.state.nodes.owner;
+        let (partner, importer) = (owners[trade.from]?, owners[trade.to]?);
+        if partner == importer {
+            return None;
+        }
+        let pounds = amount * trade.duty;
+        self.state
+            .countries
+            .post(importer, Posting::Tariffs, pounds);
+        Some(Duty {
+            importer,
+            partner,
+            pounds,
+        })
+    }
+}

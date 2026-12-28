@@ -84,7 +84,7 @@ fn owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> Vec<PopI
 }
 
 /// Income is taxed by the state it is earned in.
-fn receive(state: &mut State, defs: &Defs, earned_at: NodeId, pop: PopId, pounds: f64) {
+pub(super) fn receive(state: &mut State, defs: &Defs, earned_at: NodeId, pop: PopId, pounds: f64) {
     let tax = match state.nodes.owner[earned_at] {
         Some(country) => {
             let tax = pounds * defs.economy.state.income_tax;

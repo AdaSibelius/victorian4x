@@ -1,5 +1,6 @@
 //! Everything that changes during a campaign, as one column per property.
 
+mod freight;
 mod ledger;
 mod start;
 
@@ -13,6 +14,7 @@ use defs::{
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
+pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
 pub use ledger::{Ledger, Posting};
 pub(crate) use start::no_goods;
 
@@ -36,6 +38,8 @@ pub struct State {
     pub countries: Countries,
     pub nodes: Nodes,
     pub links: Links,
+    /// In the order sent.
+    pub shipments: Vec<Shipment>,
     pub buildings: Buildings,
     pub pops: Pops,
 }
@@ -54,6 +58,9 @@ pub struct Countries {
     pub techs: IdVec<CountryId, BTreeSet<TechId>>,
     /// The tech being worked on.
     pub research: IdVec<CountryId, Option<TechId>>,
+    /// The share of a good's price charged when it is imported, by importer, country of origin,
+    /// and good.
+    pub tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
     /// What changed the treasury since the last weekly settlement began.
     pub ledger: IdVec<CountryId, Ledger>,
 }
@@ -67,6 +74,10 @@ pub struct Nodes {
     pub harvest: IdVec<NodeId, f64>,
     /// Construction queue. Only the first project receives materials and work.
     pub projects: IdVec<NodeId, Vec<Project>>,
+    /// Goods for sale that were made elsewhere.
+    pub depot: IdVec<NodeId, Depot>,
+    /// Tons loaded and landed by ships.
+    pub berths: IdVec<NodeId, Traffic>,
 }
 
 /// The last weekly clearing of a node's market.
@@ -75,7 +86,7 @@ pub struct Market {
     /// Pounds per unit, for this week's sales and until the next clearing.
     pub price: Goods,
     pub previous_price: Goods,
-    /// Units offered: everything in the stores of local producers.
+    /// Units offered: everything in the stores of local producers and in the depot.
     pub supply: Goods,
     /// Units ordered by buyers who could pay last week's price.
     pub demand: Goods,
@@ -83,18 +94,41 @@ pub struct Market {
     pub sold: Goods,
 }
 
-/// One level of a building under construction.
+/// One level of a building or link under construction.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Project {
-    pub building_type: BuildingTypeId,
-    /// The method the new level is equipped for.
-    pub method: MethodId,
+    pub work: Work,
     /// Materials and equipment on site.
     pub delivered: Goods,
     pub days_worked: u32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Work {
+    Building {
+        building_type: BuildingTypeId,
+        /// The method the new level is equipped for.
+        method: MethodId,
+    },
+    Link(LinkId),
+}
+
 impl State {
+    pub fn in_transit(&self) -> impl Iterator<Item = &Shipment> {
+        let today = self.days_elapsed;
+        self.shipments.iter().filter(move |s| s.arrives > today)
+    }
+
+    /// Where a building keeps what it sells at a node: in its own store at home, in the depot
+    /// elsewhere.
+    pub(crate) fn store_at(&mut self, node: NodeId, good: GoodId, owner: BuildingId) -> &mut f64 {
+        if self.buildings.node[owner] == node {
+            &mut self.buildings.outputs[owner][good]
+        } else {
+            self.nodes.depot[node].entry((good, owner)).or_default()
+        }
+    }
+
     pub(crate) fn building_at(
         &self,
         node: NodeId,
@@ -106,11 +140,6 @@ impl State {
             .ids()
             .find(|id| buildings.node[*id] == node && buildings.building_type[*id] == building_type)
     }
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Links {
-    pub level: IdVec<LinkId, u32>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

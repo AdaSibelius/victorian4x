@@ -21,16 +21,18 @@ pub enum Posting {
     PublicPurchases,
     ConstructionMaterials,
     StartupCapital,
+    Tariffs,
 }
 
 impl Posting {
     /// Saves store ledger amounts in this order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::IncomeTax,
         Self::PublicWages,
         Self::PublicPurchases,
         Self::ConstructionMaterials,
         Self::StartupCapital,
+        Self::Tariffs,
     ];
 
     pub(crate) fn cause(self) -> Cause {
@@ -40,6 +42,7 @@ impl Posting {
             Self::PublicPurchases => Cause::PublicPurchases,
             Self::ConstructionMaterials => Cause::ConstructionMaterials,
             Self::StartupCapital => Cause::StartupCapital,
+            Self::Tariffs => Cause::Tariffs,
         }
     }
 }

@@ -11,6 +11,7 @@ use defs::{
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use super::v2::LinksV2;
 use crate::state::{Buildings, Countries, Links, LoggedCommand, Nodes, Pops, State};
 use crate::World;
 
@@ -43,7 +44,7 @@ struct StateV1 {
     commands: Vec<LoggedCommand>,
     countries: CountriesV1,
     nodes: NodesV1,
-    links: Links,
+    links: LinksV2,
     buildings: BuildingsV1,
     pops: PopsV1,
 }
@@ -107,12 +108,14 @@ impl ContentsV1 {
             log: old.log,
             commands: old.commands,
             countries: Countries::new(
+                &defs,
                 old.countries.treasury,
                 old.countries.techs,
                 old.countries.research,
             ),
             nodes: Nodes::new(&defs, old.nodes.owner),
-            links: old.links,
+            links: Links::new(old.links.level),
+            shipments: Vec::new(),
             buildings,
             pops,
         };
@@ -126,7 +129,7 @@ impl ContentsV1 {
 impl DefsV1 {
     fn migrate(self) -> Defs {
         Defs {
-            economy: EconomyDef::standard(&self.goods, &self.professions),
+            economy: EconomyDef::standard(&self.goods, &self.professions, &self.buildings),
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,

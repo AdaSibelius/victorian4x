@@ -1,7 +1,7 @@
 //! Displayed numbers and their derivations (ADR-005). The tick computes its values with the
 //! same functions, so a derivation cannot disagree with the rule it explains.
 
-use defs::{BuildingId, Cause, CountryId, GoodId, NodeId, PopId, Term};
+use defs::{BuildingId, Cause, CountryId, GoodId, LinkId, NodeId, PopId, Term};
 
 use crate::state::Posting;
 use crate::{economy, World};
@@ -82,5 +82,41 @@ impl World {
             sum.add(posting.cause(), ledger.posted[posting as usize]);
         }
         sum.total()
+    }
+
+    /// Pounds of tariffs a country received in the last weekly settlement, by good and country
+    /// of origin.
+    pub fn explain_tariff_revenue(&self, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_tariff_revenue(&self.state, country, out)
+    }
+
+    /// Units of `good` that arrived at a node in the last seven days, less those sent away.
+    pub fn explain_net_flow(&self, node: NodeId, good: GoodId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_net_flow(&self.state, node, good, out)
+    }
+
+    /// Tons a link can take in any seven days.
+    pub fn explain_link_capacity(&self, link: LinkId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_link_capacity(&self.defs, &self.state, link, out)
+    }
+
+    /// Share of a link's capacity that the cargo of the last seven days used, by good.
+    pub fn explain_link_load(&self, link: LinkId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_link_load(&self.defs, &self.state, link, out)
+    }
+
+    /// Pounds to bring one ton over a link at its present load.
+    pub fn explain_freight_cost(&self, link: LinkId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_link_cost(&self.defs, &self.state, link, out)
+    }
+
+    /// The part of the freight cost that a load above 90% adds.
+    pub fn explain_congestion_surcharge(&self, link: LinkId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_congestion_surcharge(&self.defs, &self.state, link, out)
+    }
+
+    /// Days from one end of a link to the other.
+    pub fn transit_days(&self, link: LinkId) -> u32 {
+        economy::transit_days(&self.defs, link)
     }
 }

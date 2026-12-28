@@ -7,8 +7,8 @@ mod common;
 use campaign::{campaign, research, DRILL, FRANCE, HOT_BLAST, PUDDLING};
 use common::{fixture_defs, run, BRITAIN};
 use defs::{
-    BuildingId, BuildingTypeId, CountryId, Date, Interrupt, LinkId, LogEntry, MethodId, NodeId,
-    PopId, TechId, TickSpeed, WorldCommand,
+    BuildingId, BuildingTypeId, CountryId, Date, GoodId, Interrupt, LinkId, LinkPriority, LogEntry,
+    MethodId, NodeId, PopId, TechId, TickSpeed, WorldCommand,
 };
 use sim::{CommandRejection, World};
 
@@ -151,6 +151,60 @@ fn a_refused_command_leaves_no_trace() {
             country,
             building,
             method,
+        };
+        assert_eq!(world.submit(command), Err(rejection));
+    }
+    assert_eq!(world.state_hash(), before);
+}
+
+#[test]
+fn a_refused_trade_or_link_command_leaves_no_trace() {
+    let mut world = World::new(fixture_defs(), 42);
+    let before = world.state_hash();
+    let (coal, nobody) = (GoodId(1), CountryId(2));
+    let cases = [
+        (nobody, FRANCE, coal, CommandRejection::UnknownCountry),
+        (BRITAIN, nobody, coal, CommandRejection::UnknownCountry),
+        (BRITAIN, BRITAIN, coal, CommandRejection::TariffOnItself),
+        (BRITAIN, FRANCE, GoodId(3), CommandRejection::UnknownGood),
+    ];
+    for (country, partner, good, rejection) in cases {
+        let command = WorldCommand::SetTariff {
+            country,
+            partner,
+            good,
+            permille: 100,
+        };
+        assert_eq!(world.submit(command), Err(rejection));
+    }
+
+    // The road joins London and Wigan, both British.
+    let (road, missing) = (LinkId(0), LinkId(u32::MAX));
+    let (wigan, paris) = (NodeId(1), NodeId(2));
+    let cases = [
+        (BRITAIN, paris, road, CommandRejection::NotInControl),
+        (BRITAIN, wigan, missing, CommandRejection::UnknownLink),
+        (FRANCE, paris, road, CommandRejection::LinkElsewhere),
+    ];
+    for (country, node, link, rejection) in cases {
+        let command = WorldCommand::UpgradeLink {
+            country,
+            node,
+            link,
+        };
+        assert_eq!(world.submit(command), Err(rejection));
+    }
+    let cases = [
+        (nobody, road, CommandRejection::UnknownCountry),
+        (BRITAIN, missing, CommandRejection::UnknownLink),
+        (FRANCE, road, CommandRejection::NotInControl),
+    ];
+    for (country, link, rejection) in cases {
+        let priority = LinkPriority::Materials;
+        let command = WorldCommand::SetLinkPriority {
+            country,
+            link,
+            priority,
         };
         assert_eq!(world.submit(command), Err(rejection));
     }
