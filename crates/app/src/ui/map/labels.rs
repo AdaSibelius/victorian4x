@@ -17,13 +17,13 @@ pub struct Style {
 }
 
 impl Labels {
-    /// `nodes` are the centers and radii of all markers.
-    pub fn around(nodes: impl Iterator<Item = (Pos2, f32)>) -> Self {
+    /// `nodes` are the centers and radii of all markers, `covered` is what lies on top of the map.
+    pub fn around(nodes: impl Iterator<Item = (Pos2, f32)>, covered: Vec<Rect>) -> Self {
         let marker = |(center, radius): (Pos2, f32)| {
             Rect::from_center_size(center, Vec2::splat(2.0 * radius))
         };
         Self {
-            taken: nodes.map(marker).collect(),
+            taken: nodes.map(marker).chain(covered).collect(),
         }
     }
 
@@ -99,7 +99,7 @@ mod tests {
     fn crowded_labels_cover_neither_each_other_nor_a_node() {
         // Three nodes as close together as Liverpool, Manchester, and Wigan are.
         let nodes = [pos2(100.0, 100.0), pos2(118.0, 92.0), pos2(108.0, 80.0)];
-        let mut labels = Labels::around(nodes.into_iter().map(|node| (node, 8.5)));
+        let mut labels = Labels::around(nodes.into_iter().map(|node| (node, 8.5)), Vec::new());
         let size = vec2(70.0, 18.0);
         for above in [true, false] {
             for node in nodes {
@@ -118,7 +118,7 @@ mod tests {
     #[test]
     fn a_label_with_room_stays_right_above_its_node() {
         let node = pos2(50.0, 50.0);
-        let mut labels = Labels::around([(node, 10.0)].into_iter());
+        let mut labels = Labels::around([(node, 10.0)].into_iter(), Vec::new());
         let size = vec2(40.0, 16.0);
         let rect = labels.place(size, beside_node(node, 10.0, true, size));
         assert_eq!(rect.center(), pos2(50.0, 30.0));

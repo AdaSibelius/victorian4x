@@ -7,6 +7,7 @@ use super::colors::country_color;
 use super::draw::node_radius;
 use super::geometry::eval_quad;
 use super::labels::{beside_node, Labels, Style};
+use super::legend;
 use super::lenses::{LinkVisual, NodeVisual};
 use crate::facts::Facts;
 
@@ -32,7 +33,7 @@ pub fn annotate(
     let markers = nodes
         .iter()
         .map(|node| (node.at, node_radius(&node.visual)));
-    let mut labels = Labels::around(markers);
+    let mut labels = Labels::around(markers, legend::overlays(painter.ctx()));
     for node in nodes {
         let radius = node_radius(&node.visual);
         let style = Style {
