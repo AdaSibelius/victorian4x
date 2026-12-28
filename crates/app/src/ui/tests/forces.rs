@@ -19,7 +19,7 @@ fn component(key: &str) -> ComponentId {
         .unwrap_or_else(|| panic!("component {key} exists"))
 }
 
-fn building_at(world: &World, node_key: &str, building_key: &str) -> BuildingId {
+pub(super) fn building_at(world: &World, node_key: &str, building_key: &str) -> BuildingId {
     let (state, defs) = (world.state(), world.defs());
     state
         .buildings
@@ -32,7 +32,7 @@ fn building_at(world: &World, node_key: &str, building_key: &str) -> BuildingId 
         .unwrap_or_else(|| panic!("{building_key} at {node_key}"))
 }
 
-fn sailing_frigate() -> Parts {
+pub(super) fn sailing_frigate() -> Parts {
     Parts::new(&[
         Part {
             component: component("wooden_frigate_hull"),
