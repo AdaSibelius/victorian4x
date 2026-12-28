@@ -10,6 +10,7 @@ awaiting_operator: M5 (#7), M6b (#9), M7b (#11), and M8b (#13) macOS GUI checks 
 
 ## Last Completed
 - M8b (#13): ADR-043 to ADR-046. Ten-year hash with rivals `ed0d1e8f378066ffc8fb9cfb5e4fcf6e3af8eaf20bede4a814e1ff1391f2a3b6` (Linux, seed 42).
+- Critic loop (deep) for #13: all criteria pass after three rounds, but the verifier rejected the paperwork (an artifact verdict carried over from round 2), so it counts as halted; the operator decides whether to land.
 - M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`.
 
 ## M8b GUI Check (awaiting_operator)
@@ -34,6 +35,7 @@ Operator screenshots show the empty draft message, the Timber breakdown, and bot
 | Private buildings without cash never reopen | 7–9 of 43 buildings stall (ADR-018 #4); needs credit or bankruptcy decision | Coal falls 550/wk → ~70/wk |
 | Owners save most dividends; owners count as unemployed | Cash drains over decades; Britain shows 76% unemployment | Balance for #15 |
 | Prussia researches at a quarter of Britain's pace; most groups disapprove of every government | Follows from poor living standards; tune with grain supply | Prussia 0.8 points/wk vs 3.4; workingmen at -5 |
+| Rivals act nearly alike for every seed, and signing every pact keeps the peace for ten years | Little variety between campaigns; tune `ai.ron` in #15 | 20 seeds: France's demands always come on 1 Sep 1840 |
 | No bonds; always starts campaign on seed 42 | `F8` shows debt/credit limit (ADR-025); no save/load/country picker yet | `crates/app/src/app.rs` |
 
 ## Deferred
