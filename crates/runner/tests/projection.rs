@@ -1,0 +1,163 @@
+//! What the UI reads, compared with the world it was read from.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use defs::{
+    load_defs, Cause, CountryId, Defs, Measure, NodeId, Posting, Snapshot, TickSpeed, WorldCommand,
+};
+use runner::Projector;
+use sim::World;
+
+const BRITAIN: CountryId = CountryId(0);
+
+fn scenario() -> Arc<Defs> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    Arc::new(load_defs(&dir).expect("data/ is valid"))
+}
+
+/// The real scenario with construction, a link upgrade, and a method switch under way.
+fn busy_world() -> World {
+    let defs = scenario();
+    let mut world = World::new(defs.clone(), 42);
+    let country = BRITAIN;
+    for (building, site) in (0..).map(defs::BuildingId).zip(&defs.scenario.buildings) {
+        let _refused_abroad = world.submit(WorldCommand::Build {
+            country,
+            node: site.node,
+            building: site.building,
+        });
+        for method in &defs.buildings[site.building].methods {
+            let _refused_without_tech = world.submit(WorldCommand::SetMethod {
+                country,
+                building,
+                method: *method,
+            });
+        }
+    }
+    let link = defs::LinkId(0);
+    let node = defs.scenario.links[link].from;
+    let upgrade = WorldCommand::UpgradeLink {
+        country,
+        node,
+        link,
+    };
+    assert_eq!(world.submit(upgrade), Ok(()));
+    world
+}
+
+fn run(world: &mut World, projector: &mut Projector, days: u32) -> Snapshot {
+    for _ in 0..days {
+        world.tick_day();
+        projector.day_passed(world);
+    }
+    projector.snapshot(world, TickSpeed::Pause, None)
+}
+
+/// The number as the world stores it. `None` where it stores only what the number follows from;
+/// `crates/sim` tests those derivations.
+fn stored(world: &World, measure: Measure) -> Option<f64> {
+    let state = world.state();
+    let market = |node: NodeId| &state.nodes.market[node];
+    let value = match measure {
+        Measure::Price(node, good) => market(node).price[good],
+        Measure::Supply(node, good) => market(node).supply[good],
+        Measure::Demand(node, good) => market(node).demand[good],
+        Measure::BuildingLevel(building) => state.buildings.level[building].into(),
+        Measure::LinkLevel(link) => state.links.level[link].into(),
+        Measure::TransitDays(link) => world.transit_days(link).into(),
+        Measure::PopSize(pop) => state.pops.size[pop],
+        Measure::Wealth(pop) => state.pops.wealth[pop],
+        Measure::Wage(pop) => state.pops.wage[pop],
+        Measure::Treasury(country) => state.countries.treasury[country],
+        Measure::WeekPosted(country, posting) => {
+            state.countries.ledger[country].posted[posting as usize]
+        }
+        Measure::IncomeTax(country) => state.countries.income_tax[country],
+        Measure::TariffRate {
+            importer,
+            partner,
+            good,
+        } => state.countries.tariffs[importer][partner][good],
+        _ => return None,
+    };
+    Some(value)
+}
+
+#[test]
+fn every_displayed_number_is_the_sum_of_its_terms_and_true_to_the_world() {
+    let (mut world, mut projector) = (busy_world(), Projector::default());
+    let mut compared = 0;
+    // The first day, market days, days between them, a month's turn, and later years.
+    for days in [0, 1, 6, 3, 21, 1, 334, 5, 400] {
+        let snapshot = run(&mut world, &mut projector, days);
+        for (measure, figure) in &snapshot.figures {
+            let value = figure.value;
+            assert!(value.is_finite(), "{measure:?}: {value}");
+            let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();
+            assert!((sum - value).abs() < 0.01, "{measure:?}: {figure:?}");
+            if let Some(stored) = stored(&world, *measure) {
+                assert!((stored - value).abs() < 0.01, "{measure:?}: {stored}");
+                compared += 1;
+            }
+        }
+    }
+    assert!(compared > 1000);
+}
+
+#[test]
+fn the_year_adds_up_its_weeks_including_costs_between_two_settlements() {
+    let (mut world, mut projector) = (busy_world(), Projector::default());
+    let year = |snapshot: &Snapshot, posting| {
+        snapshot.figures[&Measure::YearPosted(BRITAIN, posting)].clone()
+    };
+    // Everything posted since the start, from the treasury alone: no settlement can hide any.
+    let start = world.state().countries.treasury[BRITAIN];
+    for days in [0, 5, 1, 1, 90, 200] {
+        let snapshot = run(&mut world, &mut projector, days);
+        let net = &snapshot.figures[&Measure::YearNet(BRITAIN)];
+        let change = world.state().countries.treasury[BRITAIN] - start;
+        assert!((net.value - change).abs() < 0.01, "{}: {change}", net.value);
+    }
+    let snapshot = projector.snapshot(&world, TickSpeed::Pause, None);
+    let capital = year(&snapshot, Posting::StartupCapital);
+    assert!(capital.value < 0.0, "no level was ever finished");
+    // 297 days are 43 weeks: three quarters and four weeks.
+    assert_eq!(capital.terms.len(), 4);
+    let latest = capital.terms.last().expect("four quarters");
+    assert_eq!(latest.cause, Cause::QuarterTo(world.state().date));
+
+    // After two years, only the last 52 weeks count.
+    let mut weeks = Vec::new();
+    for _ in 0..104 {
+        run(&mut world, &mut projector, 7);
+        weeks.push(world.state().countries.ledger[BRITAIN].posted[Posting::IncomeTax as usize]);
+    }
+    let snapshot = projector.snapshot(&world, TickSpeed::Pause, None);
+    let expected: f64 = weeks[52..].iter().sum();
+    let tax = year(&snapshot, Posting::IncomeTax).value;
+    assert!((tax - expected).abs() < 0.01, "{tax}, not {expected}");
+}
+
+#[test]
+fn history_changes_once_a_week_and_keeps_what_each_week_ended_with() {
+    let (mut world, mut projector) = (busy_world(), Projector::default());
+    let measure = Measure::Treasury(BRITAIN);
+    let mut expected = Vec::new();
+    let mut before = run(&mut world, &mut projector, 0).history;
+    for day in 1..=70 {
+        let history = run(&mut world, &mut projector, 1).history;
+        // Weeks begin on market days: 7, 14, and so on.
+        let week_over = day % 7 == 6;
+        assert_eq!(Arc::ptr_eq(&history, &before), !week_over, "day {day}");
+        if week_over {
+            expected.push(world.state().countries.treasury[BRITAIN]);
+        }
+        before = history;
+    }
+    assert_eq!(before.weeks().count(), expected.len());
+    for (week, expected) in before.weeks().zip(expected) {
+        let value = week.value(measure).expect("Britain has a treasury");
+        assert!((value - expected).abs() < 0.01, "{:?}: {value}", week.ends);
+    }
+}

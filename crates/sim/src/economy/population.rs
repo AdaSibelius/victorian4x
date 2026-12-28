@@ -75,6 +75,10 @@ fn settle(
         state.pops.wealth[*from] -= pounds;
         state.pops.size[to] += people;
         state.pops.wealth[to] += pounds;
+        for (pop, sign) in [(*from, -1.0), (to, 1.0)] {
+            state.pops.census[pop].moved += sign * people;
+            state.pops.savings[pop].moved += sign * pounds;
+        }
     }
 }
 
@@ -130,6 +134,12 @@ pub(super) fn grow(state: &mut State, defs: &Defs) {
         let hunger = 1.0 - basic_needs_met(defs, &state.pops, pop);
         let per_year =
             rules.births_per_year - rules.deaths_per_year - rules.hunger_deaths_per_year * hunger;
-        state.pops.size[pop] *= 1.0 + per_year / 12.0;
+        let size = &mut state.pops.size[pop];
+        let monthly = *size / 12.0;
+        *size *= 1.0 + per_year / 12.0;
+        let census = &mut state.pops.census[pop];
+        census.births += rules.births_per_year * monthly;
+        census.deaths -= rules.deaths_per_year * monthly;
+        census.hunger_deaths -= rules.hunger_deaths_per_year * hunger * monthly;
     }
 }

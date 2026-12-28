@@ -9,6 +9,7 @@
 
 mod v1;
 mod v2;
+mod v3;
 
 use std::sync::Arc;
 
@@ -20,11 +21,12 @@ use crate::state::State;
 use crate::World;
 use v1::ContentsV1;
 use v2::ContentsV2;
+use v3::ContentsV3;
 
 const SAVE: Format = Format {
     kind: "save",
     magic: *b"ILSV",
-    version: 3,
+    version: 4,
 };
 
 /// Written from borrowed parts, read as owned ones.
@@ -48,6 +50,7 @@ impl World {
         match version {
             1 => return SAVE.decode(payload).map(ContentsV1::migrate),
             2 => return SAVE.decode(payload).map(ContentsV2::migrate),
+            3 => return SAVE.decode(payload).map(ContentsV3::migrate),
             _ => {}
         }
         let contents: Contents<Defs, State> = SAVE.decode(payload)?;

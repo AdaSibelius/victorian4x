@@ -7,7 +7,7 @@ use sim::{CommandLog, FormatError, ReplayError, World};
 
 use crate::campaign::{campaign, DRILL};
 use crate::common::{fixture_defs, run, BRITAIN};
-use crate::trading::trading_campaign;
+use crate::trading::{governed_campaign, trading_campaign};
 
 #[test]
 fn a_loaded_save_continues_exactly_like_the_original() {
@@ -116,7 +116,7 @@ fn building_campaign() -> World {
 
 #[test]
 fn campaigns_with_construction_or_shipments_under_way_survive_saving_and_replay() {
-    for mut original in [building_campaign(), trading_campaign()] {
+    for mut original in [building_campaign(), trading_campaign(), governed_campaign()] {
         let mut loaded = World::load(&original.save()).expect("a fresh save loads");
         assert_eq!(loaded, original);
         run(&mut original, 300);

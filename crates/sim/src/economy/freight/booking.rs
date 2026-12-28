@@ -8,7 +8,7 @@ use super::outlook::Outlook;
 use super::passage::Passage;
 use super::routes::Routes;
 use super::trades::Trade;
-use crate::state::{Duty, Parcel, Posting, Shipment, State};
+use crate::state::{Duty, Parcel, Shipment, State};
 
 /// Everything a booking needs and changes.
 pub(super) struct Desk<'a> {
@@ -118,9 +118,7 @@ impl Desk<'_> {
             return None;
         }
         let pounds = amount * trade.duty;
-        self.state
-            .countries
-            .post(importer, Posting::Tariffs, pounds);
+        self.state.countries.post_tariff(importer, pounds);
         Some(Duty {
             importer,
             partner,

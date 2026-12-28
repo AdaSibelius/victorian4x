@@ -11,7 +11,7 @@ mod tick;
 
 use std::sync::Arc;
 
-use defs::{Defs, Interrupt, Snapshot, TickSpeed, WorldCommand};
+use defs::{Defs, Interrupt, WorldCommand};
 use serde::Serialize;
 
 pub use blake3::Hash;
@@ -19,8 +19,8 @@ pub use command::CommandRejection;
 pub use envelope::FormatError;
 pub use replay::{CommandLog, ReplayError};
 pub use state::{
-    Buildings, Countries, Depot, Duty, Goods, Ledger, Leg, Links, LoggedCommand, Market, Nodes,
-    Parcel, Pops, Posting, Project, Run, Shipment, State, Traffic, Work,
+    Buildings, Census, Countries, Depot, Duty, Goods, Ledger, Leg, Links, LoggedCommand, Market,
+    Nodes, Parcel, Pops, Project, Run, Savings, Shipment, Source, State, Traffic,
 };
 
 /// The definitions of a campaign and its current state. Only [`World::submit`] and
@@ -64,16 +64,6 @@ impl World {
     /// Identifies the complete state: equal states hash equally on every platform.
     pub fn state_hash(&self) -> Hash {
         blake3::hash(&to_bytes(&self.state))
-    }
-
-    /// `speed` belongs to whoever drives the world; it is passed through for display.
-    pub fn snapshot(&self, speed: TickSpeed) -> Snapshot {
-        Snapshot {
-            date: self.state.date,
-            days_elapsed: self.state.days_elapsed,
-            speed,
-            log: Arc::clone(&self.state.log),
-        }
     }
 }
 

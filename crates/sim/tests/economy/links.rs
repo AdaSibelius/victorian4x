@@ -1,7 +1,6 @@
 //! Crowded links, their priorities, and their upgrades.
 
-use defs::{Cause, Defs, GoodId, LinkModeId, LinkPriority, WorldCommand};
-use sim::Posting;
+use defs::{Cause, Defs, GoodId, LinkModeId, LinkPriority, Posting, WorldCommand};
 
 use crate::common::{run, BRITAIN};
 use crate::setup::*;

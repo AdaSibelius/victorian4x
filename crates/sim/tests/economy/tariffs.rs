@@ -1,7 +1,7 @@
 //! Borders make goods dearer, and pay the treasury behind them.
 
-use defs::{Cause, Control, CountryId, WorldCommand};
-use sim::{Posting, World};
+use defs::{Cause, Control, CountryId, Posting, WorldCommand};
+use sim::World;
 
 use crate::common::BRITAIN;
 use crate::setup::*;

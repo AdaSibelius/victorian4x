@@ -1,5 +1,6 @@
 //! The nodal economy: who makes, sells, buys, earns, and moves what, and in which order.
 
+mod census;
 mod construction;
 mod equipment;
 mod finance;
@@ -7,10 +8,12 @@ mod freight;
 mod harvest;
 mod labor;
 mod market;
+mod offers;
 mod orders;
 mod population;
 mod production;
 mod roster;
+mod treasury;
 mod welfare;
 
 use defs::{Amount, Defs, MethodId, ProfessionId};
@@ -18,14 +21,26 @@ use defs::{Amount, Defs, MethodId, ProfessionId};
 use crate::state::{Goods, State};
 use roster::Roster;
 
-pub(crate) use construction::queue as queue_construction;
+pub(crate) use census::{
+    explain_average_standard_of_living, explain_national_unemployment, explain_pop_size,
+    explain_population, explain_support, explain_unemployment, explain_wealth, explain_workers,
+};
+pub(crate) use construction::{
+    cancel as cancel_project, explain_materials, explain_progress, queue as queue_construction,
+    reorder as move_project,
+};
+pub(crate) use equipment::explain_condition;
 pub(crate) use freight::{
     explain_congestion_surcharge, explain_link_capacity, explain_link_cost, explain_link_load,
-    explain_net_flow, explain_tariff_revenue, transit_days,
+    explain_net_flow, explain_tariff_revenue, explain_transit_days, transit_days,
 };
 pub(crate) use labor::{explain_wage, reference_wage};
-pub(crate) use market::explain_price;
+pub(crate) use market::{explain_price, explain_price_over_base};
+pub(crate) use offers::{explain_demand, explain_stock, explain_supply, top_supplier};
 pub(crate) use production::{explain_output, throughput};
+pub(crate) use treasury::{
+    explain_credit_left, explain_debt, explain_posting, explain_treasury, explain_week_net,
+};
 pub(crate) use welfare::explain_standard_of_living;
 
 pub(crate) fn daily(state: &mut State, defs: &Defs) {
@@ -37,6 +52,7 @@ pub(crate) fn daily(state: &mut State, defs: &Defs) {
 /// What local buyers left goes on its way before owners take out their profit.
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     state.countries.open_ledgers();
+    state.pops.open_savings();
     let roster = Roster::new(state);
     let payroll = labor::hire(state, defs, &roster);
     production::produce(state, defs, &payroll);
@@ -51,6 +67,7 @@ pub(crate) fn weekly(state: &mut State, defs: &Defs) {
 
 pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     labor::adjust_wages(state, defs);
+    state.pops.open_census();
     population::migrate(state, defs);
     population::grow(state, defs);
     equipment::wear(state, defs);

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CountryId, GoodId, NodeId};
+use crate::{BuildingId, CountryId, Date, GoodId, IgId, NodeId, PopId, ProfessionId};
 
 /// One line of a derivation. The amounts of all lines sum to the explained value.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -15,6 +15,21 @@ pub struct Term {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Cause {
+    // The part of one thing in a total
+    Building(BuildingId),
+    Pop(PopId),
+    Node(NodeId),
+    Good(GoodId),
+    Staff(ProfessionId),
+    /// People who lean to an interest group.
+    LeaningTo(IgId),
+    /// Everything there is, before other terms take their part away.
+    Whole,
+    /// Counted or decided as it stands, with nothing behind it.
+    AsSet,
+    /// What an older version of the game did not write down.
+    Unrecorded,
+
     // Production
     BaseOutput,
     Harvest,
@@ -31,9 +46,35 @@ pub enum Cause {
     /// Demand above supply raises a price or wage, supply above demand lowers it.
     Scarcity,
 
+    // Demand, by who is served first
+    OrdersForNeeds,
+    OrdersForForces,
+    OrdersForInputs,
+    OrdersForConstruction,
+    OrdersForLuxuries,
+
+    // Construction
+    DaysLeft,
+
     // Standard of living
     BasicNeed(GoodId),
     LuxuryNeed(GoodId),
+
+    // People
+    PeopleBefore,
+    Births,
+    Deaths,
+    HungerDeaths,
+    /// Moved in from, less moved out to, other places.
+    Migration,
+
+    // Savings of a pop
+    Wages,
+    Dividends,
+    FreightEarnings,
+    TaxPaid,
+    BasicPurchases,
+    LuxuryPurchases,
 
     // Treasury
     OpeningBalance,
@@ -50,10 +91,16 @@ pub enum Cause {
         partner: CountryId,
         good: GoodId,
     },
+    CreditLimit,
+    Debt,
+    /// The thirteen weeks that end on a day, or as many of them as were recorded.
+    QuarterTo(Date),
 
     // Freight
     /// Moving one ton the length of a link.
     Distance,
+    /// Cargo arrives in the morning, so a part of a day counts as a whole one.
+    WholeDays,
     /// The surcharge on a link that is nearly full.
     Congestion,
     LinkLevels,

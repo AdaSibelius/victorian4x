@@ -1,16 +1,66 @@
 //! Construction queues: each node builds its first project from delivered goods.
 
-use defs::{Amount, BuildingTypeId, CountryId, Defs, GoodId, LinkModeDef, MethodId, NodeId};
+use defs::{
+    Amount, BuildingTypeId, Cause, CountryId, Defs, GoodId, LinkModeDef, MethodId, NodeId, Posting,
+    ProjectId, Term, Work,
+};
 
 use super::{is_public, running_cost};
-use crate::state::{no_goods, Goods, Posting, Project, State, Work};
+use crate::explain::Sum;
+use crate::state::{no_goods, Goods, Project, Source, State};
 
 pub(crate) fn queue(state: &mut State, defs: &Defs, node: NodeId, work: Work) {
+    let id = ProjectId(state.nodes.projects_queued);
+    state.nodes.projects_queued += 1;
     state.nodes.projects[node].push(Project {
+        id,
         work,
         delivered: no_goods(defs),
         days_worked: 0,
     });
+}
+
+/// The goods on its site are lost, like the equipment of a method given up.
+pub(crate) fn cancel(state: &mut State, project: ProjectId) {
+    if let Some((node, at)) = state.find_project(project) {
+        state.nodes.projects[node].remove(at);
+    }
+}
+
+/// `place` counts from 0; one past the end is the end.
+pub(crate) fn reorder(state: &mut State, project: ProjectId, place: u32) {
+    if let Some((node, at)) = state.find_project(project) {
+        let queue = &mut state.nodes.projects[node];
+        let moved = queue.remove(at);
+        queue.insert((place as usize).min(queue.len()), moved);
+    }
+}
+
+/// Share of the days of work that are done.
+pub(crate) fn explain_progress(defs: &Defs, project: &Project, out: Option<&mut Vec<Term>>) -> f64 {
+    let days = days(defs, project.work);
+    let left = f64::from(days - project.days_worked) / f64::from(days);
+    let mut sum = Sum::new(out);
+    sum.add(Cause::Whole, 1.0);
+    sum.add(Cause::DaysLeft, -left);
+    sum.total()
+}
+
+/// Share of the needed goods that were delivered, each counted by its cost at base prices.
+pub(crate) fn explain_materials(
+    defs: &Defs,
+    project: &Project,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let needed = needed(defs, project);
+    let cost = |good: GoodId| needed[good] * defs.goods[good].base_price;
+    let total: f64 = needed.ids().map(cost).sum();
+    let mut sum = Sum::new(out);
+    for good in needed.ids().filter(|good| needed[*good] > 0.0) {
+        let share = (project.delivered[good] / needed[good]).min(1.0);
+        sum.add(Cause::Good(good), share * cost(good) / total);
+    }
+    sum.total()
 }
 
 /// The materials of one level and, for a building, the equipment for its method.
@@ -127,7 +177,8 @@ fn open(
     let weekly = running_cost(defs, state.buildings.method[building], price, wage);
     let capital = weekly * defs.economy.industry.working_capital_weeks;
     state.buildings.cash[building] += capital;
+    let source = Source::Building(building);
     state
         .countries
-        .post(country, Posting::StartupCapital, -capital);
+        .post(country, Posting::StartupCapital, source, -capital);
 }

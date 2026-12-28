@@ -16,7 +16,7 @@ pub(super) fn produce(state: &mut State, defs: &Defs, payroll: &Payroll) {
             harvest: state.nodes.harvest[state.buildings.node[building]],
             staffing: payroll.staffing[building],
             input_fill: 1.0,
-            equipment_factor: equipment::condition(state, defs, building),
+            equipment_factor: equipment::explain_condition(state, defs, building, None),
         };
         let inputs = &mut state.buildings.inputs[building];
         let wanted = activity(defs, &run);

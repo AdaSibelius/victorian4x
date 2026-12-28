@@ -1,10 +1,12 @@
 //! Drives the real simulation thread. Tests wait on publish notifications, never on sleeps.
 
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError};
-use defs::{Command, Date, Defs, Snapshot, TickSpeed};
+use defs::{Command, CountryId, Date, Defs, Measure, Snapshot, TickSpeed, WorldCommand};
 use runner::{Runner, SimStopped};
 use sim::World;
 
@@ -167,6 +169,63 @@ fn dropping_the_runner_ends_a_paused_thread() {
         published.recv_timeout(PATIENCE),
         Err(RecvTimeoutError::Disconnected)
     );
+}
+
+#[test]
+fn a_world_command_waits_for_the_next_day_and_a_refusal_says_why() {
+    let defs = defs::load_defs(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"));
+    let world = World::new(Arc::new(defs.expect("data/ is valid")), 42);
+    let (notify, published) = crossbeam_channel::unbounded();
+    let runner = Runner::spawn(world, move || {
+        let _ = notify.send(());
+    })
+    .expect("simulation thread starts");
+    let country = CountryId(0);
+    let tax = |permille| WorldCommand::SetIncomeTax { country, permille };
+    send(&runner, &[Command::World(tax(200))]);
+    let ordered = wait_for(&runner, &published, |s| !s.waiting.is_empty());
+    assert_eq!(
+        (&*ordered.waiting, ordered.days_elapsed),
+        (&[tax(200)][..], 0)
+    );
+    assert_eq!(ordered.refusal, None);
+    let rate = Measure::IncomeTax(country);
+    assert_ne!(ordered.figures[&rate].value, 0.2);
+
+    send(&runner, &[Command::World(tax(1001))]);
+    let refused = wait_for(&runner, &published, |s| s.refusal.is_some());
+    let reason = refused.refusal.as_deref();
+    assert_eq!(reason, Some("a tax cannot take more than all of an income"));
+    assert_eq!(refused.waiting, [tax(200)]);
+
+    send(&runner, &[Command::StepDay]);
+    let applied = wait_for(&runner, &published, |s| s.days_elapsed == 1);
+    assert_eq!(applied.figures[&rate].value, 0.2);
+    assert!(applied.waiting.is_empty());
+    // The next accepted command clears the refusal.
+    send(&runner, &[Command::World(tax(150))]);
+    wait_for(&runner, &published, |s| s.refusal.is_none());
+}
+
+#[test]
+fn a_crash_wakes_the_ui_and_leaves_the_last_snapshot_readable() {
+    let (notify, woken) = crossbeam_channel::unbounded();
+    let crash = AtomicBool::new(true);
+    let runner = Runner::spawn(empty_world(), move || {
+        if crash.swap(false, Ordering::Relaxed) {
+            panic!("deliberate test panic");
+        }
+        let _ = notify.send(());
+    })
+    .expect("simulation thread starts");
+    assert!(!runner.has_crashed());
+    send(&runner, &[Command::StepDay]);
+    // Nothing but the crash wakes this.
+    woken
+        .recv_timeout(PATIENCE)
+        .expect("the crash wakes the UI");
+    assert!(runner.has_crashed());
+    assert_eq!(runner.snapshot().days_elapsed, 1);
 }
 
 #[test]

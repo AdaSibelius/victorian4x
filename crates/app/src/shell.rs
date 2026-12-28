@@ -1,4 +1,6 @@
-//! Which parts of the single-window shell are open. Holds no simulation state.
+//! What the player has opened, selected, and pinned. Holds no simulation state.
+
+use crate::selection::Selection;
 
 /// A management screen that opens in the docked pane. `F2` (map focus) is not one: it closes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +44,14 @@ impl Screen {
             Self::Diplomacy => egui::Key::F10,
             Self::Research => egui::Key::F11,
         }
+    }
+
+    /// Whether it can list other countries too.
+    pub fn has_scope(self) -> bool {
+        matches!(
+            self,
+            Self::Markets | Self::Production | Self::Logistics | Self::Population
+        )
     }
 
     /// Short label for the top bar.
@@ -112,12 +122,24 @@ pub enum DockSide {
     Below,
 }
 
+/// Whose rows the ledgers list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scope {
+    Ours,
+    World,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShellState {
     /// The screen in the docked pane; `None` shows the map full-screen.
     pub docked: Option<Screen>,
     pub dock_side: DockSide,
     pub lens: MapLens,
+    pub scope: Scope,
+    /// What the Inspector shows.
+    pub selection: Option<Selection>,
+    /// The Watch List, oldest first.
+    pub pins: Vec<Selection>,
     pub inspector_open: bool,
     pub event_log_open: bool,
     pub watch_list_open: bool,
@@ -131,6 +153,9 @@ impl Default for ShellState {
             docked: None,
             dock_side: DockSide::Beside,
             lens: MapLens::Political,
+            scope: Scope::Ours,
+            selection: None,
+            pins: Vec::new(),
             inspector_open: false,
             event_log_open: true,
             watch_list_open: false,
@@ -144,5 +169,24 @@ impl ShellState {
     /// Open a screen in the docked pane, or close the pane if it already shows that screen.
     pub fn toggle_screen(&mut self, screen: Screen) {
         self.docked = (self.docked != Some(screen)).then_some(screen);
+    }
+
+    /// Show something in the Inspector.
+    pub fn select(&mut self, selection: impl Into<Selection>) {
+        self.selection = Some(selection.into());
+        self.inspector_open = true;
+    }
+
+    /// Put something on the Watch List, or take it off again.
+    pub fn toggle_pin(&mut self, selection: Selection) {
+        match self.pins.iter().position(|pin| *pin == selection) {
+            Some(index) => {
+                self.pins.remove(index);
+            }
+            None => {
+                self.pins.push(selection);
+                self.watch_list_open = true;
+            }
+        }
     }
 }

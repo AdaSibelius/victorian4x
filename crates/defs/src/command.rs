@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{BuildingId, BuildingTypeId, CountryId, GoodId, LinkId, MethodId, NodeId, TechId};
+use crate::{
+    BuildingId, BuildingTypeId, CountryId, GoodId, LinkId, MethodId, NodeId, ProjectId, TechId,
+};
 
 /// How fast the simulation thread advances days.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,8 +24,8 @@ impl TickSpeed {
     pub const NUMBERED: [Self; 5] = [Self::X1, Self::X2, Self::X3, Self::X4, Self::X5];
 }
 
-/// Pacing commands decide when days are ticked, never what a tick does, so they do not
-/// belong in a replay log (ADR-012).
+/// What a driver may ask of the simulation thread. Pacing commands decide when days are ticked,
+/// never what a tick does, so only the [`WorldCommand`] belongs in a replay log (ADR-012).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     SetSpeed(TickSpeed),
@@ -31,6 +33,7 @@ pub enum Command {
     TogglePause,
     /// Pause and advance exactly one day.
     StepDay,
+    World(WorldCommand),
 }
 
 /// Which goods a link carries first when it cannot carry all. Saves store the variant's position.
@@ -85,4 +88,29 @@ pub enum WorldCommand {
         link: LinkId,
         priority: LinkPriority,
     },
+    /// Take a project out of its queue. The goods on its site are scrapped.
+    CancelProject {
+        country: CountryId,
+        project: ProjectId,
+    },
+    /// Move a project to `place` in the queue of its node, counted from 0, or to the end if the
+    /// queue is shorter. It keeps its goods and its progress.
+    MoveProject {
+        country: CountryId,
+        project: ProjectId,
+        place: u32,
+    },
+    /// Tax wages, dividends, and freight earnings at `permille` thousandths.
+    SetIncomeTax { country: CountryId, permille: u16 },
+}
+
+/// What a construction project adds a level to. Saves store the variant's position.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Work {
+    Building {
+        building_type: BuildingTypeId,
+        /// The method the new level is equipped for.
+        method: MethodId,
+    },
+    Link(LinkId),
 }

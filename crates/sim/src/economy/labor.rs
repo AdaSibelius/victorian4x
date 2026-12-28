@@ -106,7 +106,7 @@ pub(super) fn state_funds(
 /// allow. Nobody is hired to stand in an empty hall or to work for a state that is not there.
 fn wanted_staffing(state: &State, defs: &Defs, building: BuildingId) -> f64 {
     if funding(state, defs, building) == (true, None)
-        || equipment::condition(state, defs, building) <= 0.0
+        || equipment::explain_condition(state, defs, building, None) <= 0.0
     {
         return 0.0;
     }
@@ -149,7 +149,7 @@ fn staff_of(
         .collect()
 }
 
-fn workers(state: &State, defs: &Defs, pop: PopId) -> f64 {
+pub(super) fn workers(state: &State, defs: &Defs, pop: PopId) -> f64 {
     state.pops.size[pop] * defs.economy.labor.workforce_share
 }
 
