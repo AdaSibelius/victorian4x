@@ -7,6 +7,7 @@ use egui::{Button, ComboBox, DragValue};
 
 use super::view::View;
 use crate::facts::names::priority_name;
+use crate::facts::Order;
 
 const PRIORITIES: [LinkPriority; 3] = [
     LinkPriority::Profit,
@@ -118,9 +119,13 @@ pub fn project(ui: &mut egui::Ui, view: &mut View<'_>, id: ProjectId) {
     let Some(country) = view.facts.player().filter(|_| view.facts.is_ours(row.node)) else {
         return;
     };
+    let place = match view.facts.project_order(id) {
+        Some(Order::Cancel) => return,
+        Some(Order::MoveTo(place)) => place,
+        None => row.place,
+    };
     let queue = view.facts.snapshot.projects.iter();
     let length = queue.filter(|other| other.node == row.node).count();
-    let place = row.place;
     let earlier = ui.add_enabled(place > 0, Button::new("⏶"));
     let earlier = earlier.on_hover_text("Build earlier").clicked();
     let later = ui.add_enabled(place as usize + 1 < length, Button::new("⏷"));

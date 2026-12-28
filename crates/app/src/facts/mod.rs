@@ -9,6 +9,12 @@ use defs::{
     TechId, Work, WorldCommand,
 };
 
+/// What the next day will bring to a project the player gave orders about.
+pub enum Order {
+    Cancel,
+    MoveTo(u32),
+}
+
 /// The definitions of the campaign and its latest snapshot. Read-only.
 #[derive(Clone, Copy)]
 pub struct Facts<'a> {
@@ -66,5 +72,15 @@ impl<'a> Facts<'a> {
     /// What the player ordered most recently and the next day will bring.
     pub fn ordered<T>(self, find: impl Fn(&WorldCommand) -> Option<T>) -> Option<T> {
         self.snapshot.waiting.iter().rev().find_map(find)
+    }
+
+    pub fn project_order(self, id: ProjectId) -> Option<Order> {
+        self.ordered(|command| match command {
+            WorldCommand::CancelProject { project, .. } if *project == id => Some(Order::Cancel),
+            WorldCommand::MoveProject { project, place, .. } if *project == id => {
+                Some(Order::MoveTo(*place))
+            }
+            _ => None,
+        })
     }
 }

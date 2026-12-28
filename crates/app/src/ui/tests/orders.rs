@@ -121,6 +121,10 @@ fn projects_can_be_moved_and_cancelled_from_the_queue() {
         let sent = window.click_at(nth_from_top(&drawn, label, row));
         assert_eq!(sent, [Command::World(expected)], "{label}");
     }
+
+    window.snapshot.waiting = vec![move_to(queue[1], 0), cancel];
+    let drawn = window.settled();
+    assert!(drawn.shows("Moves to place 1") && drawn.shows("Cancelled"));
 }
 
 fn nth_from_top(drawn: &Drawn, label: &str, index: usize) -> egui::Pos2 {

@@ -3,7 +3,7 @@
 use defs::{BuildingId, Measure, ProjectRow};
 
 use super::table::{self, Cell, Column};
-use crate::facts::Facts;
+use crate::facts::{Facts, Order};
 use crate::selection::Subject;
 use crate::shell::Scope;
 use crate::ui::orders;
@@ -77,8 +77,13 @@ const PROJECTS: [Column<ProjectRow>; 6] = [
     ),
     Column::new(
         "State",
-        80.0,
-        Cell::Text(|_, row| if row.place == 0 { "Building" } else { "Queued" }.to_owned()),
+        110.0,
+        Cell::Text(|facts, row| match facts.project_order(row.id) {
+            Some(Order::Cancel) => "Cancelled".to_owned(),
+            Some(Order::MoveTo(place)) => format!("Moves to place {}", place + 1),
+            None if row.place == 0 => "Building".to_owned(),
+            None => "Queued".to_owned(),
+        }),
     ),
     Column::new(
         "Goods",
