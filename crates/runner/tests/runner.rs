@@ -1,7 +1,7 @@
 //! Drives the real simulation thread. Tests wait on publish notifications, never on sleeps.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError};
 use defs::{Command, Date, Snapshot, TickSpeed};
@@ -34,7 +34,9 @@ fn wait_for(
     published: &Receiver<()>,
     done: impl Fn(&Snapshot) -> bool,
 ) -> Arc<Snapshot> {
+    let deadline = Instant::now() + PATIENCE;
     loop {
+        assert!(Instant::now() < deadline, "the awaited snapshot never came");
         published
             .recv_timeout(PATIENCE)
             .expect("the simulation publishes in time");
@@ -82,13 +84,36 @@ fn no_day_passes_between_pausing_and_the_next_step() {
 
     send(&runner, &[Command::TogglePause]);
     let paused = wait_for(&runner, &published, |s| s.speed == TickSpeed::Pause);
-    // Longer than ten days at speed 5: a runner that ignored the pause would publish here.
-    let quiet = published.recv_timeout(Duration::from_millis(50));
-    assert_eq!(quiet, Err(RecvTimeoutError::Timeout));
+    // Longer than ten days at speed 5. A tick published just before the pause may still notify.
+    while published.recv_timeout(Duration::from_millis(50)).is_ok() {
+        assert_eq!(runner.snapshot().days_elapsed, paused.days_elapsed);
+    }
 
     send(&runner, &[Command::StepDay]);
-    let stepped = wait_for(&runner, &published, |_| true);
+    let stepped = wait_for(&runner, &published, |s| {
+        s.days_elapsed != paused.days_elapsed
+    });
     assert_eq!(stepped.days_elapsed, paused.days_elapsed + 1);
+}
+
+#[test]
+fn queued_commands_apply_in_the_order_they_were_sent() {
+    let (runner, published) = spawn();
+    // The step comes last and pauses. In any other order the run is still going.
+    send(
+        &runner,
+        &[
+            Command::SetSpeed(TickSpeed::X3),
+            Command::SetSpeed(TickSpeed::X5),
+            Command::StepDay,
+        ],
+    );
+    let paused = wait_for(&runner, &published, |s| s.speed == TickSpeed::Pause);
+    assert!(paused.days_elapsed >= 1);
+    // Resuming uses the later of the two speeds.
+    send(&runner, &[Command::TogglePause]);
+    let resumed = wait_for(&runner, &published, |s| s.speed != TickSpeed::Pause);
+    assert_eq!(resumed.speed, TickSpeed::X5);
 }
 
 #[test]

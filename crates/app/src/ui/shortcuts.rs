@@ -16,7 +16,7 @@ enum Shortcut {
 }
 
 pub fn handle(ctx: &egui::Context, shell: &mut ShellState, commands: &mut Vec<Command>) {
-    // While typing, keys are text. While a popup is open, Esc closes that first.
+    // A focused widget (typing, Tab navigation) owns the keyboard. While a popup is open, Esc closes that first.
     if ctx.wants_keyboard_input() {
         return;
     }

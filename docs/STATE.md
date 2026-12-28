@@ -20,7 +20,7 @@ Built, not yet seen running on macOS. It was run on Linux with a software GPU, s
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
-| None | — | — |
+| A simulation-thread crash does not wake the UI, so "Simulation stopped" appears only after the next command | The date looks frozen until a key is pressed; harmless while a tick only counts days, fix before `sim` gains real logic | `crates/app/src/app.rs` learns of it only from a failed `send` |
 
 ## Deferred
 | item | reason |
