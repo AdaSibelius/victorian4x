@@ -71,7 +71,7 @@ pub(crate) fn throughput(defs: &Defs, level: u32) -> f64 {
 }
 
 /// Levels' worth of work: inputs are used in proportion to it.
-fn activity(defs: &Defs, run: &Run) -> f64 {
+pub(crate) fn activity(defs: &Defs, run: &Run) -> f64 {
     f64::from(run.level)
         * throughput(defs, run.level)
         * run.staffing

@@ -6,12 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    CountryId, Date, Defs, GoodId, IdVec, LogEntry, NodeId, PopId, ProfessionId, ProjectId, TechId,
-    Work,
+    CountryId, Date, GoodId, IdVec, LogEntry, NodeId, PopId, ProfessionId, ProjectId, TechId, Work,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use super::revive;
+use super::v4::DefsV4;
 use crate::state::{
     Buildings, Census, Countries, Depot, Goods, Ledger, Links, LoggedCommand, Market, Nodes, Pops,
     Project, Savings, Shipment, State, Traffic,
@@ -20,7 +21,7 @@ use crate::World;
 
 #[derive(Deserialize)]
 pub(super) struct ContentsV3 {
-    defs: Defs,
+    defs: DefsV4,
     state: StateV3,
 }
 
@@ -102,7 +103,7 @@ impl ContentsV3 {
     /// Everything goes on as it was. What the old version did not write down stays unexplained
     /// until the next market.
     pub(super) fn migrate(self) -> World {
-        let (defs, old) = (self.defs, self.state);
+        let (defs, old) = (self.defs.migrate(), self.state);
         let mut countries = Countries::new(
             &defs,
             old.countries.treasury,
@@ -146,10 +147,7 @@ impl ContentsV3 {
             buildings: old.buildings,
             pops: old.pops.migrate(),
         };
-        World {
-            defs: Arc::new(defs),
-            state,
-        }
+        revive(defs, state)
     }
 }
 

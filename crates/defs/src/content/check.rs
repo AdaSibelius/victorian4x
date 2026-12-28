@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::{DefsError, Site};
+use super::governance::LawDef;
 use super::scenario::{CountryDef, NodeDef};
 use super::schema::{
     Amount, BuildingDef, ComponentDef, GoodDef, InterestGroupDef, LinkModeDef, MethodDef,
@@ -28,6 +29,7 @@ macro_rules! keyed {
 keyed! {
     GoodDef<> BuildingDef<G, M> MethodDef<G, P, T> TechDef<T> ComponentDef<G, T>
     LinkModeDef<G, T> ProfessionDef<G> InterestGroupDef<P> CountryDef<N, T> NodeDef<C>
+    LawDef<T, I>
 }
 
 /// The keys of one list, numbered in file order.
@@ -182,6 +184,21 @@ impl Entry<'_> {
     pub(super) fn below_one(self, field: &'static str, value: f64) -> Result<(), DefsError> {
         let valid = (0.0..1.0).contains(&value);
         self.number(field, value, valid, "0 or above, and below 1")
+    }
+
+    pub(super) fn not_below(
+        self,
+        field: &'static str,
+        value: f64,
+        least: f64,
+    ) -> Result<(), DefsError> {
+        let valid = value.is_finite() && value >= least;
+        self.number(field, value, valid, "finite and not below `least`")
+    }
+
+    pub(super) fn adds_up_to_one(self, field: &'static str, sum: f64) -> Result<(), DefsError> {
+        let valid = (sum - 1.0).abs() < 1e-9;
+        self.number(field, sum, valid, "1 in total")
     }
 
     pub(super) fn finite(self, field: &'static str, value: f64) -> Result<(), DefsError> {

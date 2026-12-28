@@ -1,6 +1,6 @@
 //! What links and ports can carry, and at what price.
 
-use defs::{Cause, Defs, FreightRules, LinkId, NodeId, Term};
+use defs::{Cause, CountryId, Defs, FreightRules, LinkId, NodeId, Term};
 
 use super::super::roster::Roster;
 use super::routes::{Edge, Routes};
@@ -115,6 +115,24 @@ pub(super) fn berth_capacity(defs: &Defs, state: &State, roster: &Roster, node: 
     tons.sum()
 }
 
+/// Whether ships can use a link: it is on land, or has a port at both ends.
+fn has_ports(defs: &Defs, state: &State, roster: &Roster, link: LinkId) -> bool {
+    let def = &defs.scenario.links[link];
+    let port = |node| berth_capacity(defs, state, roster, node) > 0.0;
+    !defs.link_modes[def.mode].sea || (port(def.from) && port(def.to))
+}
+
+/// Whether goods can go straight from a node that `country` owns to `node`.
+pub(crate) fn connects(defs: &Defs, state: &State, country: CountryId, node: NodeId) -> bool {
+    let roster = Roster::new(state);
+    let owns = |node| state.nodes.owner[node] == Some(country);
+    state.links.level.ids().any(|link| {
+        let def = &defs.scenario.links[link];
+        let ours = (def.to == node && owns(def.from)) || (def.from == node && owns(def.to));
+        ours && has_ports(defs, state, &roster, link)
+    })
+}
+
 /// People living at the ends of a link. They work it, so without any it carries nothing.
 pub(super) fn carriers(state: &State, defs: &Defs, roster: &Roster, link: LinkId) -> f64 {
     let def = &defs.scenario.links[link];
@@ -144,8 +162,7 @@ pub(super) fn open_routes(
         if carriers(state, defs, roster, link) <= 0.0 {
             continue;
         }
-        let no_port = |node| berth_capacity(defs, state, roster, node) <= 0.0;
-        if defs.link_modes[def.mode].sea && (no_port(def.from) || no_port(def.to)) {
+        if !has_ports(defs, state, roster, link) {
             continue;
         }
         let cost = cost_at(defs, link, load(tons, capacity), None);

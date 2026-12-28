@@ -96,7 +96,7 @@ pub(crate) fn explain_price_over_base(
 }
 
 /// From -1 (nobody wants any) to 1 (there is none).
-pub(super) fn scarcity(demand: f64, supply: f64) -> f64 {
+pub(crate) fn scarcity(demand: f64, supply: f64) -> f64 {
     (demand - supply) / demand.max(supply).max(0.001)
 }
 
@@ -195,6 +195,11 @@ fn deliver(state: &mut State, defs: &Defs, node: NodeId, order: &Order) {
         Purpose::Input(building) => state.buildings.inputs[building][good] += amount,
         Purpose::Spare(building) => state.buildings.equipment[building][good] += amount,
         Purpose::Upgrade(building) => state.buildings.buffer[building][good] += amount,
+        Purpose::Colony => {
+            if let Some(colony) = &mut state.nodes.colony[node] {
+                colony.delivered[good] += amount;
+            }
+        }
         // Only the first project of a queue orders anything.
         Purpose::Project => state.nodes.projects[node][0].delivered[good] += amount,
     }

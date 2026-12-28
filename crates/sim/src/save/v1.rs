@@ -11,7 +11,9 @@ use defs::{
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use super::revive;
 use super::v2::LinksV2;
+use super::v4::DefsV4;
 use crate::state::{Buildings, Countries, Links, LoggedCommand, Nodes, Pops, State};
 use crate::World;
 
@@ -119,16 +121,13 @@ impl ContentsV1 {
             buildings,
             pops,
         };
-        World {
-            defs: Arc::new(defs),
-            state,
-        }
+        revive(defs, state)
     }
 }
 
 impl DefsV1 {
     fn migrate(self) -> Defs {
-        Defs {
+        let defs = DefsV4 {
             economy: EconomyDef::standard(&self.goods, &self.professions, &self.buildings),
             goods: self.goods,
             buildings: self.buildings,
@@ -139,6 +138,7 @@ impl DefsV1 {
             professions: self.professions,
             interest_groups: self.interest_groups,
             scenario: self.scenario,
-        }
+        };
+        defs.migrate()
     }
 }

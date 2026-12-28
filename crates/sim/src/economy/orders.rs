@@ -7,6 +7,7 @@ use defs::{BuildingId, Cause, CountryId, Defs, GoodId, NodeId, PopId};
 use super::labor::{funding, state_funds, Payroll};
 use super::roster::Roster;
 use super::{basket_cost, construction, equipment, production, running_cost};
+use crate::government;
 use crate::state::{Goods, State};
 
 /// ADR-006: who is served first when a good runs short.
@@ -56,6 +57,7 @@ pub(super) enum Purpose {
     Spare(BuildingId),
     Upgrade(BuildingId),
     Project,
+    Colony,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -71,7 +73,9 @@ impl Order {
         match self.purpose {
             Purpose::BasicNeed { .. } => Priority::BasicNeeds,
             Purpose::Input(_) => Priority::Inputs,
-            Purpose::Spare(_) | Purpose::Upgrade(_) | Purpose::Project => Priority::Construction,
+            Purpose::Spare(_) | Purpose::Upgrade(_) | Purpose::Project | Purpose::Colony => {
+                Priority::Construction
+            }
             Purpose::LuxuryNeed { .. } => Priority::Luxuries,
         }
     }
@@ -98,6 +102,16 @@ pub(super) fn collect(
             orders.push(Order {
                 payer: Payer::State(country),
                 purpose: Purpose::Project,
+                good,
+                amount,
+            });
+        }
+    }
+    if let Some(colony) = &state.nodes.colony[node] {
+        for (good, amount) in government::missing_supplies(state, defs, colony) {
+            orders.push(Order {
+                payer: Payer::State(colony.country),
+                purpose: Purpose::Colony,
                 good,
                 amount,
             });

@@ -1,6 +1,7 @@
 //! Everything that changes during a campaign, as one column per property.
 
 mod freight;
+mod government;
 mod ledger;
 mod start;
 
@@ -8,13 +9,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, LogEntry, MethodId, NodeId, PopId,
-    ProfessionId, ProjectId, TechId, Work, WorldCommand,
+    BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, IgId, LawSet, LogEntry, MethodId,
+    NodeId, PopId, ProfessionId, ProjectId, TechId, Work, WorldCommand,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
 pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
+pub use government::{Colony, ColonyMonth, Mood, Research, Standing};
 pub use ledger::{Census, Ledger, Savings, Source};
 pub(crate) use start::no_goods;
 
@@ -56,8 +58,10 @@ pub struct Countries {
     /// Pounds; negative is debt. Changes only through [`Countries::post`].
     pub treasury: IdVec<CountryId, f64>,
     pub techs: IdVec<CountryId, BTreeSet<TechId>>,
-    /// The tech being worked on.
-    pub research: IdVec<CountryId, Option<TechId>>,
+    pub research: IdVec<CountryId, Research>,
+    /// In force.
+    pub laws: IdVec<CountryId, LawSet>,
+    pub standing: IdVec<CountryId, IdVec<IgId, Standing>>,
     /// The share of a good's price charged when it is imported, by importer, country of origin,
     /// and good.
     pub tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
@@ -82,6 +86,8 @@ pub struct Nodes {
     pub depot: IdVec<NodeId, Depot>,
     /// Tons loaded and landed by ships.
     pub berths: IdVec<NodeId, Traffic>,
+    /// On frontiers only.
+    pub colony: IdVec<NodeId, Option<Colony>>,
 }
 
 /// The last weekly clearing of a node's market.

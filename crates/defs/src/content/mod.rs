@@ -4,6 +4,7 @@ mod check;
 mod definitions;
 mod economy;
 mod error;
+mod governance;
 mod scenario;
 mod schema;
 mod start;
@@ -21,6 +22,11 @@ pub use economy::{
     PopulationRules, StateRules,
 };
 pub use error::{DefsError, Site};
+pub use governance::{
+    AdministrationRules, ColonizationRules, GovernanceDef, LawDef, LawEffect, LawKind, LawSet,
+    PerThousand, PoliticsRules, ResearchRules, ResearchShares, School, Stance, TariffInterest,
+    TechBonus,
+};
 pub use scenario::{Control, CountryDef, LinkDef, NodeDef, Scenario, StartBuilding, StartPop};
 pub use schema::{
     Amount, BuildingDef, ComponentDef, ComponentKind, GoodDef, InterestGroupDef, LinkModeDef,
@@ -36,6 +42,7 @@ use definitions::{
     RawBuilding, RawComponent, RawInterestGroup, RawLinkMode, RawMethod, RawProfession, RawTech,
 };
 use economy::RawEconomy;
+use governance::RawGovernance;
 use scenario::RawScenario;
 
 /// Every definition, with IDs numbered in file order. All references are valid when it comes
@@ -52,23 +59,26 @@ pub struct Defs {
     pub interest_groups: IdVec<IgId, InterestGroupDef>,
     pub scenario: Scenario,
     pub economy: EconomyDef,
+    pub governance: GovernanceDef,
 }
 
 impl Defs {
     /// A calendar and nothing else, for drivers that have no data directory.
     pub fn empty(start: Date) -> Self {
         let (goods, professions) = (IdVec::default(), IdVec::default());
-        let buildings = IdVec::default();
+        let (buildings, methods) = (IdVec::default(), IdVec::default());
+        let (techs, groups) = (IdVec::default(), IdVec::default());
         Self {
             economy: EconomyDef::standard(&goods, &professions, &buildings),
+            governance: GovernanceDef::standard(&goods, &professions, &methods, &techs, &groups),
             goods,
             buildings,
-            methods: IdVec::default(),
-            techs: IdVec::default(),
+            methods,
+            techs,
             components: IdVec::default(),
             link_modes: IdVec::default(),
             professions,
-            interest_groups: IdVec::default(),
+            interest_groups: groups,
             scenario: Scenario {
                 start,
                 countries: IdVec::default(),
@@ -102,7 +112,8 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let professions: Vec<RawProfession> = read(dir, PROFESSIONS)?;
     let interest_groups: Vec<RawInterestGroup> = read(dir, INTEREST_GROUPS)?;
     let scenario: RawScenario = read(dir, SCENARIO)?;
-    let economy: RawEconomy = read_economy(dir)?;
+    let economy: RawEconomy = read_or(dir, economy::FILE, economy::STANDARD)?;
+    let governance: RawGovernance = read_or(dir, governance::FILE, governance::STANDARD)?;
 
     let good_keys = Keys::collect(GOODS, &goods)?;
     let building_keys = Keys::collect(BUILDINGS, &buildings)?;
@@ -111,7 +122,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let _: Keys<ComponentId> = Keys::collect(COMPONENTS, &components)?;
     let link_mode_keys = Keys::collect(LINK_MODES, &link_modes)?;
     let profession_keys = Keys::collect(PROFESSIONS, &professions)?;
-    let _: Keys<IgId> = Keys::collect(INTEREST_GROUPS, &interest_groups)?;
+    let group_keys = Keys::collect(INTEREST_GROUPS, &interest_groups)?;
 
     let goods = link(GOODS, goods, definitions::good)?;
     let buildings = link(BUILDINGS, buildings, |at, raw| {
@@ -138,6 +149,14 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     })?;
 
     let economy = economy::link(economy, &good_keys, &profession_keys, &building_keys)?;
+    let refs = governance::Refs {
+        goods: &good_keys,
+        professions: &profession_keys,
+        methods: &method_keys,
+        techs: &tech_keys,
+        groups: &group_keys,
+    };
+    let governance = governance::link(governance, &refs)?;
 
     let refs = start::Refs {
         buildings: &building_keys,
@@ -160,6 +179,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         interest_groups,
         scenario,
         economy,
+        governance,
     })
 }
 
@@ -172,11 +192,11 @@ fn read<T: DeserializeOwned>(dir: &Path, file: &str) -> Result<T, DefsError> {
     parse(&text, path)
 }
 
-/// The one optional file: most data directories keep the built-in economy.
-fn read_economy(dir: &Path) -> Result<RawEconomy, DefsError> {
-    match read(dir, economy::FILE) {
+/// Read an optional file, or its built-in text when the directory has none.
+fn read_or<T: DeserializeOwned>(dir: &Path, file: &str, standard: &str) -> Result<T, DefsError> {
+    match read(dir, file) {
         Err(DefsError::Read { path, source }) if source.kind() == ErrorKind::NotFound => {
-            parse(economy::STANDARD, path)
+            parse(standard, path)
         }
         other => other,
     }

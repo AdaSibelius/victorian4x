@@ -71,6 +71,11 @@ pub enum TechBranch {
     Military,
 }
 
+impl TechBranch {
+    /// Saves store the state of each branch in this order.
+    pub const ALL: [Self; 3] = [Self::Industry, Self::Society, Self::Military];
+}
+
 /// What a tech unlocks is stated by the unlocked definition, in its `unlocked_by`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

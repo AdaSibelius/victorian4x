@@ -56,6 +56,12 @@ pub enum DefsError {
     CapitalNotControlled { site: Site, node: String },
     #[error("{site}: the building cannot use method `{method}`")]
     MethodNotOffered { site: Site, method: String },
+    #[error("{site}: `{law}` is not a law of the kind `{field}` that needs no tech")]
+    NotAStartingLaw {
+        site: Site,
+        field: &'static str,
+        law: String,
+    },
     #[error("{site}: the link starts and ends at the same node")]
     LinkToSelf { site: Site },
 }

@@ -2,9 +2,9 @@
 
 use defs::{Amount, Cause, Defs, GoodId, PopId, Term};
 
-use super::basket_cost;
+use super::{basket_cost, reference_wage};
 use crate::explain::Sum;
-use crate::state::Pops;
+use crate::state::{Pops, State};
 
 /// Points for meeting every basic need, and again for buying every luxury a pop would.
 const POINTS: f64 = 10.0;
@@ -25,6 +25,32 @@ pub(crate) fn explain_standard_of_living(
     }
     for (good, share) in cost_shares(defs, &def.luxury_needs, &pops.luxury[pop]) {
         sum.add(Cause::LuxuryNeed(good), POINTS * share / most);
+    }
+    sum.total()
+}
+
+/// How many times over a worker's wage buys all needs of the people who live on it, at local
+/// prices. The reference wage at base prices buys them once.
+pub(crate) fn explain_real_wage(
+    state: &State,
+    defs: &Defs,
+    pop: PopId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let def = &defs.professions[state.pops.profession[pop]];
+    let price = &state.nodes.market[state.pops.node[pop]].price;
+    let needs = || def.basic_needs.iter().chain(&def.luxury_needs);
+    let base = |good: GoodId| defs.goods[good].base_price;
+    let per_worker = 1.0 / 1000.0 / defs.economy.labor.workforce_share;
+    let at_base = reference_wage(defs, state.pops.profession[pop]);
+    let here: f64 = needs().map(|n| n.amount * price[n.good]).sum::<f64>() * per_worker;
+    let nominal = state.pops.wage[pop] / at_base;
+    let mut sum = Sum::new(out);
+    sum.add(Cause::Wages, nominal);
+    // wage / here = wage / at_base * (1 - (here - at_base) / here), split by good.
+    for need in needs() {
+        let dearer = need.amount * (price[need.good] - base(need.good)) * per_worker;
+        sum.add(Cause::Good(need.good), -nominal * dearer / here);
     }
     sum.total()
 }

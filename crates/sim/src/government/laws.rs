@@ -1,0 +1,87 @@
+//! What the laws in force allow.
+
+use defs::{Cause, CountryId, Defs, GoodId, LawEffect, LawId, LawSet, Term};
+
+use crate::explain::Sum;
+use crate::state::State;
+
+/// The least and the most a state may charge, as shares of a price or income.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Limits {
+    least: f64,
+    most: f64,
+}
+
+impl Limits {
+    pub(crate) fn allow(self, rate: f64) -> bool {
+        (self.least..=self.most).contains(&rate)
+    }
+
+    /// The allowed rate closest to `rate`.
+    pub(crate) fn nearest(self, rate: f64) -> f64 {
+        rate.clamp(self.least, self.most)
+    }
+}
+
+pub(crate) fn tariff_limits(defs: &Defs, laws: LawSet) -> Limits {
+    match defs.governance.laws[laws.trade].effect {
+        LawEffect::Trade { least, most } => Limits { least, most },
+        other => unreachable!("{other:?} is no trade law"),
+    }
+}
+
+pub(crate) fn tax_limits(defs: &Defs, laws: LawSet) -> Limits {
+    match defs.governance.laws[laws.taxation].effect {
+        LawEffect::Taxation { least, most } => Limits { least, most },
+        other => unreachable!("{other:?} is no taxation law"),
+    }
+}
+
+/// What a colonial law multiplies the growth of colonies and their need of bureaucracy by.
+pub(super) fn colonial_factors(defs: &Defs, law: LawId) -> (f64, f64) {
+    match defs.governance.laws[law].effect {
+        LawEffect::Colonial {
+            growth,
+            bureaucracy,
+        } => (growth, bureaucracy),
+        other => unreachable!("{other:?} is no colonial law"),
+    }
+}
+
+pub(crate) fn allows_colonies(defs: &Defs, laws: LawSet) -> bool {
+    colonial_factors(defs, laws.colonial).0 > 0.0
+}
+
+/// Rates that the new law forbids move to the nearest one it allows.
+pub(crate) fn enact(state: &mut State, defs: &Defs, country: CountryId, law: LawId) {
+    let countries = &mut state.countries;
+    let laws = &mut countries.laws[country];
+    laws.enact(defs.governance.laws[law].effect.kind(), law);
+    let (tariffs, tax) = (tariff_limits(defs, *laws), tax_limits(defs, *laws));
+    for rate in countries.tariffs[country]
+        .iter_mut()
+        .flat_map(|r| r.iter_mut())
+    {
+        *rate = tariffs.nearest(*rate);
+    }
+    let rate = &mut countries.income_tax[country];
+    *rate = tax.nearest(*rate);
+}
+
+/// The mean of what a country charges on a good from each other country.
+pub(crate) fn explain_average_tariff(
+    state: &State,
+    country: CountryId,
+    good: GoodId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let tariffs = &state.countries.tariffs[country];
+    let partners = || tariffs.ids().filter(|partner| *partner != country);
+    let count = partners().count() as f64;
+    let mut sum = Sum::new(out);
+    for partner in partners() {
+        let rate = tariffs[partner][good];
+        sum.add(Cause::TariffOn { partner, good }, rate / count);
+    }
+    sum.total()
+}

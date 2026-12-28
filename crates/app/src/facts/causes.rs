@@ -69,6 +69,19 @@ impl Facts<'_> {
             Cause::Cargo(good) => self.good(good),
             Cause::ArrivedFrom(node) => return format!("Arrived from {}", self.node(node)),
             Cause::SentTo(node) => return format!("Sent to {}", self.node(node)),
+            Cause::Law(id) => &self.defs.governance.laws[id].name,
+            Cause::LivingStandard => "Standard of living",
+            Cause::RealWage => "What wages buy",
+            Cause::TariffsOn(good) => return format!("Tariffs on {}", self.good(good)),
+            Cause::Tech(id) => &self.defs.techs[id].name,
+            Cause::ResearchShare => "Share of the research points",
+            Cause::ResearchLeft => "Research left",
+            Cause::Governing(node) => return format!("Governing {}", self.node(node)),
+            Cause::ColonyAt(node) => return format!("Colony at {}", self.node(node)),
+            Cause::ColonyGrowth => "Growth when nothing is missing",
+            Cause::Bureaucracy => "Bureaucracy to spare",
+            Cause::ColonySupplies => "Supplies on site",
+            Cause::EarlierMonths => "Earlier months",
         };
         name.to_owned()
     }

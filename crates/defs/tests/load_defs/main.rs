@@ -2,6 +2,7 @@
 
 mod files;
 mod fixture;
+mod governance;
 mod references;
 mod repeats;
 mod values;

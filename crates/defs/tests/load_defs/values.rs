@@ -260,14 +260,14 @@ fn definitions_that_contradict_each_other_are_rejected() {
 
 #[test]
 fn more_entries_than_an_id_can_number_are_rejected() {
-    // IgId is a u8, so 256 groups fit and the 257th does not.
+    // IgId is a u8, so 256 groups fit and the 257th does not. The fixture has one already.
+    let from = "(key: \"workingmen\"";
     let groups = |count: usize| {
-        let entries: Vec<_> = (0..count)
+        let entries: Vec<_> = (1..count)
             .map(|i| format!("(key: \"group_{i}\", name: \"Group\", support: [])"))
             .collect();
-        entries.join(",") + ", // "
+        entries.join(",") + ", " + from
     };
-    let from = "(key: \"workingmen\"";
     assert!(load_with("ig_256", "interest_groups.ron", from, &groups(256)).is_ok());
     let error = load_with("ig_257", "interest_groups.ron", from, &groups(257));
     assert!(

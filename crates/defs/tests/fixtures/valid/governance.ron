@@ -1,0 +1,41 @@
+(
+    laws: [
+        (key: "open_ports", name: "Open Ports", effect: Trade(least: 0.0, most: 10.0), stances: []),
+        (
+            key: "closed_ports",
+            name: "Closed Ports",
+            effect: Trade(least: 0.5, most: 10.0),
+            stances: [(group: "workingmen", approval: -4.0, clout: 1.5)],
+        ),
+        (key: "any_tax", name: "Any Tax", effect: Taxation(least: 0.0, most: 1.0), stances: []),
+        (key: "low_tax", name: "Low Tax", effect: Taxation(least: 0.0, most: 0.05), stances: [], unlocked_by: "hot_blast"),
+        (key: "companies", name: "Companies", effect: Colonial(growth: 1.0, bureaucracy: 1.0), stances: []),
+        (key: "home_rule", name: "Home Rule", effect: Colonial(growth: 0.0, bureaucracy: 2.0), stances: []),
+    ],
+    starting_laws: (trade: "open_ports", taxation: "any_tax", colonial: "companies"),
+    politics: (
+        wealth_unit: 0.5,
+        expected_living: 7.0,
+        living_weight: 1.1,
+        wage_weight: 8.0,
+        tax_weight: 9.0,
+        unrest_at: 12.0,
+        tariff_interests: [(group: "workingmen", good: "coal", approval: -6.0)],
+    ),
+    administration: (
+        officials: [(profession: "clerks", amount: 3.0)],
+        per_thousand_governed: 0.6,
+        tech_bonuses: [(tech: "puddling", bonus: 0.3)],
+    ),
+    research: (
+        schools: [(method: "hand_mining", points_per_level: 1.5)],
+        scholars: [(profession: "clerks", amount: 0.1)],
+        starting_shares: (industry: 0.5, society: 0.25, military: 0.25),
+    ),
+    colonization: (
+        growth_per_month: 0.1,
+        bureaucracy: 20.0,
+        supplies: [(good: "iron", amount: 4.0)],
+        tech_bonuses: [(tech: "drill", bonus: 0.7)],
+    ),
+)
