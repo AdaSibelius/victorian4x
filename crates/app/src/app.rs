@@ -1,7 +1,9 @@
 //! Per-frame loop: read the latest snapshot, draw the shell, send the resulting commands.
 
+use std::sync::Arc;
+
 use anyhow::Context as _;
-use defs::Date;
+use defs::{Date, Defs};
 use runner::Runner;
 use sim::World;
 
@@ -25,7 +27,8 @@ impl IronLedgerApp {
         let overlay =
             FrameTimeOverlay::new(gpu.device.clone()).context("starting the GPU timer thread")?;
         let ctx = cc.egui_ctx.clone();
-        let runner = Runner::spawn(World::new(Date::CAMPAIGN_START), move || {
+        let world = World::new(Arc::new(Defs::empty(Date::CAMPAIGN_START)), 0);
+        let runner = Runner::spawn(world, move || {
             ctx.request_repaint();
         })
         .context("starting the simulation thread")?;

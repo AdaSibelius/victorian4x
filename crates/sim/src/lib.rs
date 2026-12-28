@@ -1,85 +1,83 @@
 //! Pure deterministic simulation core for Iron Ledger.
 
+mod command;
+mod envelope;
+mod replay;
+mod save;
+mod state;
+mod tick;
+
 use std::sync::Arc;
 
-use defs::{Date, Interrupt, LogEntry, Snapshot, TickSpeed};
+use defs::{Defs, Interrupt, Snapshot, TickSpeed, WorldCommand};
+use serde::Serialize;
 
-/// The whole simulation state. Only [`World::tick_day`] advances it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+pub use blake3::Hash;
+pub use command::CommandRejection;
+pub use envelope::FormatError;
+pub use replay::{CommandLog, ReplayError};
+pub use state::{Buildings, Countries, Links, LoggedCommand, Nodes, Pops, State};
+
+/// The definitions of a campaign and its current state. Only [`World::submit`] and
+/// [`World::tick_day`] change it.
+#[derive(Clone, Debug, PartialEq)]
 pub struct World {
-    date: Date,
-    days_elapsed: u64,
-    log: Arc<Vec<LogEntry>>,
+    defs: Arc<Defs>,
+    state: State,
 }
 
 impl World {
-    pub fn new(start: Date) -> Self {
-        Self {
-            date: start,
-            days_elapsed: 0,
-            log: Arc::default(),
-        }
+    /// The scenario of `defs` on its first day. `seed` decides every random event.
+    pub fn new(defs: Arc<Defs>, seed: u64) -> Self {
+        let state = State::from_scenario(&defs.scenario, seed);
+        Self { defs, state }
+    }
+
+    pub fn defs(&self) -> &Arc<Defs> {
+        &self.defs
+    }
+
+    pub fn state(&self) -> &State {
+        &self.state
+    }
+
+    /// Accept a command for the next tick and log it for replay, or refuse it.
+    pub fn submit(&mut self, command: WorldCommand) -> Result<(), CommandRejection> {
+        command::check(&self.state, &self.defs, command)?;
+        self.state.commands.push(LoggedCommand {
+            day: self.state.days_elapsed + 1,
+            command,
+        });
+        Ok(())
     }
 
     /// Advance one day, returning the interrupt raised by it, if any.
     pub fn tick_day(&mut self) -> Option<Interrupt> {
-        self.date = self.date.next_day();
-        self.days_elapsed += 1;
-        let interrupt = self.date.is_new_year().then_some(Interrupt::NewYear);
-        if let Some(interrupt) = interrupt {
-            Arc::make_mut(&mut self.log).push(LogEntry {
-                date: self.date,
-                interrupt,
-            });
-        }
-        interrupt
+        tick::tick_day(&mut self.state)
+    }
+
+    /// Identifies the complete state: equal states hash equally on every platform.
+    pub fn state_hash(&self) -> Hash {
+        blake3::hash(&to_bytes(&self.state))
     }
 
     /// `speed` belongs to whoever drives the world; it is passed through for display.
     pub fn snapshot(&self, speed: TickSpeed) -> Snapshot {
         Snapshot {
-            date: self.date,
-            days_elapsed: self.days_elapsed,
+            date: self.state.date,
+            days_elapsed: self.state.days_elapsed,
             speed,
-            log: Arc::clone(&self.log),
+            log: Arc::clone(&self.state.log),
         }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Identifies the loaded definitions, ignoring comments and layout of their files.
+pub fn defs_hash(defs: &Defs) -> Hash {
+    blake3::hash(&to_bytes(defs))
+}
 
-    #[test]
-    fn a_year_of_ticks_raises_one_interrupt_on_new_years_day() {
-        let mut world = World::new(Date::CAMPAIGN_START);
-        // 1836 is a leap year: 366 ticks reach 1 Jan 1837, and only the last one interrupts.
-        for day in 1..=365 {
-            assert_eq!(world.tick_day(), None, "day {day}");
-        }
-        assert_eq!(world.tick_day(), Some(Interrupt::NewYear));
-
-        let snapshot = world.snapshot(TickSpeed::Pause);
-        let new_year = Date::new(1837, 1, 1).expect("valid date");
-        assert_eq!(snapshot.date, new_year);
-        assert_eq!(snapshot.days_elapsed, 366);
-        assert_eq!(
-            *snapshot.log,
-            [LogEntry {
-                date: new_year,
-                interrupt: Interrupt::NewYear
-            }]
-        );
-    }
-
-    #[test]
-    fn a_published_snapshot_does_not_change_when_the_world_moves_on() {
-        let mut world = World::new(Date::CAMPAIGN_START);
-        let before = world.snapshot(TickSpeed::X1);
-        for _ in 0..366 {
-            world.tick_day();
-        }
-        assert_eq!(before.date, Date::CAMPAIGN_START);
-        assert!(before.log.is_empty());
-    }
+/// The canonical encoding behind hashes, saves, and command logs.
+fn to_bytes(value: &impl Serialize) -> Vec<u8> {
+    postcard::to_allocvec(value).expect("I3: simulation types have a fixed, encodable shape")
 }

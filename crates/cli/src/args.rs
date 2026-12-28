@@ -1,0 +1,143 @@
+//! Command-line arguments.
+
+use std::ffi::OsString;
+use std::path::PathBuf;
+
+pub const USAGE: &str = "\
+usage: cli --years <N> --seed <S> [--data <dir>] [--record <command_log>]
+       cli --replay <command_log> [--data <dir>]
+
+  --data <dir>            definition files (default: data)
+  --years <N>             years to simulate from the scenario start
+  --seed <S>              seed of every random event
+  --record <command_log>  write the run's command log to this file
+  --replay <command_log>  repeat a recorded run and check its final state";
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Args {
+    pub data: PathBuf,
+    pub mode: Mode,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Mode {
+    Run {
+        years: u16,
+        seed: u64,
+        record: Option<PathBuf>,
+    },
+    Replay(PathBuf),
+}
+
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ArgsError {
+    #[error("unknown argument `{0}`")]
+    Unknown(String),
+    #[error("`{0}` is given twice")]
+    Repeated(&'static str),
+    #[error("`{0}` needs a value")]
+    MissingValue(&'static str),
+    #[error("`{0}` needs a whole number in range, not `{1}`")]
+    BadNumber(&'static str, String),
+    #[error("give either --replay, or both --years and --seed")]
+    WrongCombination,
+}
+
+pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Args, ArgsError> {
+    const NAMES: [&str; 5] = ["--data", "--years", "--seed", "--record", "--replay"];
+    let mut values: [Option<OsString>; NAMES.len()] = Default::default();
+    let mut args = args;
+    while let Some(arg) = args.next() {
+        let index = NAMES
+            .iter()
+            .position(|name| arg == *name)
+            .ok_or_else(|| ArgsError::Unknown(arg.to_string_lossy().into_owned()))?;
+        let value = args.next().ok_or(ArgsError::MissingValue(NAMES[index]))?;
+        if values[index].replace(value).is_some() {
+            return Err(ArgsError::Repeated(NAMES[index]));
+        }
+    }
+    let [data, years, seed, record, replay] = values;
+    let mode = match (years, seed, record, replay) {
+        (Some(years), Some(seed), record, None) => Mode::Run {
+            years: number("--years", &years)?,
+            seed: number("--seed", &seed)?,
+            record: record.map(PathBuf::from),
+        },
+        (None, None, None, Some(log)) => Mode::Replay(log.into()),
+        _ => return Err(ArgsError::WrongCombination),
+    };
+    Ok(Args {
+        data: data.map_or_else(|| "data".into(), PathBuf::from),
+        mode,
+    })
+}
+
+fn number<T: std::str::FromStr>(name: &'static str, value: &OsString) -> Result<T, ArgsError> {
+    let text = value.to_string_lossy();
+    text.parse()
+        .map_err(|_| ArgsError::BadNumber(name, text.into_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_line(line: &str) -> Result<Args, ArgsError> {
+        parse(line.split_whitespace().map(OsString::from))
+    }
+
+    #[test]
+    fn runs_and_replays_are_told_apart() {
+        assert_eq!(
+            parse_line("--seed 42 --years 10"),
+            Ok(Args {
+                data: "data".into(),
+                mode: Mode::Run {
+                    years: 10,
+                    seed: 42,
+                    record: None
+                },
+            })
+        );
+        assert_eq!(
+            parse_line("--data test --replay run.log"),
+            Ok(Args {
+                data: "test".into(),
+                mode: Mode::Replay("run.log".into()),
+            })
+        );
+    }
+
+    #[test]
+    fn arguments_that_cannot_be_followed_exactly_are_refused() {
+        let cases = [
+            ("", ArgsError::WrongCombination),
+            ("--years 10", ArgsError::WrongCombination),
+            (
+                "--replay run.log --years 1 --seed 1",
+                ArgsError::WrongCombination,
+            ),
+            (
+                "--replay run.log --record copy.log",
+                ArgsError::WrongCombination,
+            ),
+            (
+                "--years 10 --seeds 42",
+                ArgsError::Unknown("--seeds".into()),
+            ),
+            ("--years 10 --seed", ArgsError::MissingValue("--seed")),
+            (
+                "--years 1 --years 2 --seed 1",
+                ArgsError::Repeated("--years"),
+            ),
+            (
+                "--years -1 --seed 42",
+                ArgsError::BadNumber("--years", "-1".into()),
+            ),
+        ];
+        for (line, error) in cases {
+            assert_eq!(parse_line(line), Err(error), "{line}");
+        }
+    }
+}

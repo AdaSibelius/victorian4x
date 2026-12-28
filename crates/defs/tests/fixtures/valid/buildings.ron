@@ -1,0 +1,16 @@
+[
+    (
+        key: "coal_mine",
+        name: "Coal Mine",
+        construction_cost: [(good: "iron", amount: 10.0)],
+        construction_days: 90,
+        methods: ["hand_mining"],
+    ),
+    (
+        key: "ironworks",
+        name: "Ironworks",
+        construction_cost: [(good: "iron", amount: 25.0)],
+        construction_days: 180,
+        methods: ["coke_smelting"],
+    ),
+]

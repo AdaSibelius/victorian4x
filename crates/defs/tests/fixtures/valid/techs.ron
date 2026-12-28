@@ -1,0 +1,6 @@
+[
+    // Listed before the tech it requires: order in the file does not matter.
+    (key: "hot_blast", name: "Hot Blast", branch: Industry, cost: 200.0, requires: ["puddling"]),
+    (key: "puddling", name: "Puddling", branch: Industry, cost: 100.0, requires: []),
+    (key: "drill", name: "Drill Manual", branch: Military, cost: 100.0, requires: []),
+]

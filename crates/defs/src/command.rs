@@ -1,4 +1,8 @@
-//! Commands sent from a driver (UI) to the simulation thread.
+//! Commands sent from a driver (UI, CLI) to the simulation.
+
+use serde::{Deserialize, Serialize};
+
+use crate::{CountryId, TechId};
 
 /// How fast the simulation thread advances days.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,4 +31,12 @@ pub enum Command {
     TogglePause,
     /// Pause and advance exactly one day.
     StepDay,
+}
+
+/// Changes the world. Applied at the start of the next daily tick, and logged for replay.
+/// Command logs and saves store the variant's position: add new variants at the end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WorldCommand {
+    /// Choose the tech a country works on.
+    SetResearch { country: CountryId, tech: TechId },
 }

@@ -2,11 +2,15 @@
 
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
+
 const MONTH_NAMES: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// Written in files as `(year, month, day)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(into = "(i32, u8, u8)", try_from = "(i32, u8, u8)")]
 pub struct Date {
     year: i32,
     month: u8,
@@ -48,8 +52,40 @@ impl Date {
         }
     }
 
+    /// The same day `years` later. 29 February becomes 1 March in a common year.
+    pub fn plus_years(self, years: u16) -> Self {
+        let year = self.year + i32::from(years);
+        Self::new(year, self.month, self.day).unwrap_or(Self {
+            year,
+            month: 3,
+            day: 1,
+        })
+    }
+
+    pub fn is_first_of_month(self) -> bool {
+        self.day == 1
+    }
+
     pub fn is_new_year(self) -> bool {
         self.month == 1 && self.day == 1
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("there is no day {2} in month {1} of {0}")]
+pub struct NoSuchDate(i32, u8, u8);
+
+impl TryFrom<(i32, u8, u8)> for Date {
+    type Error = NoSuchDate;
+
+    fn try_from((year, month, day): (i32, u8, u8)) -> Result<Self, NoSuchDate> {
+        Self::new(year, month, day).ok_or(NoSuchDate(year, month, day))
+    }
+}
+
+impl From<Date> for (i32, u8, u8) {
+    fn from(date: Date) -> Self {
+        (date.year, date.month, date.day)
     }
 }
 
@@ -109,6 +145,13 @@ mod tests {
         assert_eq!(Date::new(1836, 13, 1), None);
         assert_eq!(Date::new(1836, 0, 1), None);
         assert_eq!(Date::new(1836, 4, 0), None);
+    }
+
+    #[test]
+    fn a_leap_day_anniversary_in_a_common_year_is_the_first_of_march() {
+        assert_eq!(date(1836, 1, 1).plus_years(10), date(1846, 1, 1));
+        assert_eq!(date(1836, 2, 29).plus_years(4), date(1840, 2, 29));
+        assert_eq!(date(1836, 2, 29).plus_years(1), date(1837, 3, 1));
     }
 
     #[test]

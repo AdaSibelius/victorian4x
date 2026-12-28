@@ -4,15 +4,19 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError};
-use defs::{Command, Date, Snapshot, TickSpeed};
+use defs::{Command, Date, Defs, Snapshot, TickSpeed};
 use runner::{Runner, SimStopped};
 use sim::World;
 
 const PATIENCE: Duration = Duration::from_secs(5);
 
+fn empty_world() -> World {
+    World::new(Arc::new(Defs::empty(Date::CAMPAIGN_START)), 0)
+}
+
 fn spawn() -> (Runner, Receiver<()>) {
     let (notify, published) = crossbeam_channel::unbounded();
-    let runner = Runner::spawn(World::new(Date::CAMPAIGN_START), move || {
+    let runner = Runner::spawn(empty_world(), move || {
         // The receiver is gone once a test ends; the thread is still draining then.
         let _ = notify.send(());
     })
@@ -167,10 +171,8 @@ fn dropping_the_runner_ends_a_paused_thread() {
 
 #[test]
 fn a_crashed_simulation_is_reported_instead_of_hidden() {
-    let runner = Runner::spawn(World::new(Date::CAMPAIGN_START), || {
-        panic!("deliberate test panic")
-    })
-    .expect("simulation thread starts");
+    let runner = Runner::spawn(empty_world(), || panic!("deliberate test panic"))
+        .expect("simulation thread starts");
     send(&runner, &[Command::StepDay]);
     assert_eq!(runner.shutdown(), Err(SimStopped));
 }
