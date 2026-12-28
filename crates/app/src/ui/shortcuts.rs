@@ -68,6 +68,7 @@ pub fn handle(ctx: &egui::Context, shell: &mut ShellState, commands: &mut Vec<Co
             Shortcut::CloseInspector => shell.inspector_open = false,
             Shortcut::TogglePalette => {
                 if shell.palette_open {
+                    ctx.memory_mut(|memory| memory.surrender_focus(super::palette::input_id()));
                     shell.close_palette();
                 } else {
                     shell.open_palette();

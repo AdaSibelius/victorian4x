@@ -61,11 +61,22 @@ fn command_palette_opens_searches_executes_and_avoids_focus_traps() {
     assert!(!window.shell.palette_open);
     assert!(window.shell.inspector_open);
 
-    // After closing, Space works immediately (no focus trap).
+    // After closing with Esc, Space works immediately (no focus trap).
     let after_cmds = window
         .frame(key_press(Key::Space, Modifiers::NONE))
         .commands;
     assert_eq!(after_cmds, [Command::TogglePause]);
+
+    // Toggling the palette closed with `⌘K` must also release focus immediately.
+    window.frame(key_press(Key::K, Modifiers::COMMAND));
+    window.settled();
+    assert!(window.shell.palette_open);
+    window.frame(key_press(Key::K, Modifiers::COMMAND));
+    assert!(!window.shell.palette_open);
+    let after_toggle = window
+        .frame(key_press(Key::Space, Modifiers::NONE))
+        .commands;
+    assert_eq!(after_toggle, [Command::TogglePause]);
 
     // Reopen palette, filter to "Manchester", and press Enter to select it.
     window.frame(key_press(Key::K, Modifiers::COMMAND));

@@ -9,6 +9,10 @@ use egui::{vec2, Align2, Color32, CornerRadius, Frame, Id, Key, RichText, Stroke
 
 use crate::ui::view::View;
 
+pub fn input_id() -> Id {
+    Id::new("palette_search_input")
+}
+
 pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     if !view.shell.palette_open {
         return;
@@ -41,7 +45,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
         }
     });
 
-    let input_id = Id::new("palette_search_input");
+    let input_id = input_id();
     if let Some(action) = activate.take() {
         execute(view, action);
     }

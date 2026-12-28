@@ -161,6 +161,8 @@ fn clicking_a_link_in_freight_lens_opens_link_load_derivation() {
 
 #[test]
 fn cross_highlighting_connects_map_and_docked_tables_bidirectionally() {
+    let gold_node = egui::Color32::from_rgb(252, 212, 92);
+    let gold_link = egui::Color32::from_rgba_unmultiplied(252, 212, 92, 180);
     let mut window = Window::new(
         CAMPAIGN.clone(),
         ShellState {
@@ -170,28 +172,52 @@ fn cross_highlighting_connects_map_and_docked_tables_bidirectionally() {
             ..ShellState::default()
         },
     );
-    window.settled();
-    let facts = window.facts();
-    let london_market = Subject::Market(LONDON, GRAIN);
-    let paris_market = Subject::Market(PARIS, GRAIN);
+    let unselected = window.settled();
+    let row_fill = window.ctx.style().visuals.selection.bg_fill;
+    let baseline_fills = unselected.count_fill(row_fill);
+    assert!(!unselected.has_stroke(gold_node));
 
-    // Selecting a market row highlights its node on the map.
-    assert!(london_market.highlights_node(facts, LONDON));
-    assert!(!london_market.highlights_node(facts, PARIS));
+    // Map -> Table: clicking London highlights London on the map and selects London rows in Markets.
+    let london_pos = node_screen_pos(&window, LONDON);
+    window.click_at(london_pos);
+    let after_map_click = window.settled();
+    assert_eq!(window.shell.selection, Some(Subject::Node(LONDON).into()));
+    assert!(after_map_click.has_stroke(gold_node));
+    // London has 10 markets; clicking London selects its rows in F3 Markets.
+    assert!(
+        after_map_click.count_fill(row_fill) >= baseline_fills + 5,
+        "expected selected Markets rows after clicking London"
+    );
 
-    // Selecting London on the map highlights London's rows in Markets/Production/Logistics/Pops.
-    let london_node = Subject::Node(LONDON);
-    assert!(london_node.matches_row(facts, london_market));
-    assert!(!london_node.matches_row(facts, paris_market));
-
-    // Selecting a link highlights both endpoint nodes and the link itself.
+    // Table -> Map: clicking a link row in Logistics highlights that link & endpoints on the map.
+    window.shell.docked = Some(Screen::Logistics);
+    window.shell.selection = None;
+    let cleared = window.settled();
+    assert!(!cleared.has_stroke(gold_link));
     let link = LinkId(0);
     let def = &window.defs.scenario.links[link];
-    assert!(Subject::Link(link).highlights_link(facts, link));
-    assert!(Subject::Link(link).highlights_node(facts, def.from));
-    assert!(Subject::Link(link).highlights_node(facts, def.to));
+    let link_label = format!(
+        "{} – {}",
+        window.facts().node(def.from),
+        window.facts().node(def.to)
+    );
+    let row_pos = cleared
+        .texts
+        .iter()
+        .filter(|t| t.text == link_label)
+        .min_by(|a, b| a.center.y.total_cmp(&b.center.y))
+        .expect("link row in Logistics")
+        .center;
+    window.click_at(row_pos);
+    let after_table_click = window.settled();
+    assert_eq!(window.shell.selection, Some(Subject::Link(link).into()));
+    assert!(after_table_click.has_stroke(gold_link));
+    assert!(after_table_click.has_stroke(gold_node));
 
-    // Selecting a country highlights its owned nodes only.
+    // Predicate checks for non-matching entities.
+    let facts = window.facts();
+    assert!(Subject::Market(LONDON, GRAIN).highlights_node(facts, LONDON));
+    assert!(!Subject::Market(LONDON, GRAIN).highlights_node(facts, PARIS));
     assert!(Subject::Country(CountryId(0)).highlights_node(facts, LONDON));
     assert!(!Subject::Country(CountryId(0)).highlights_node(facts, PARIS));
 }
@@ -262,17 +288,9 @@ fn map_rect(window: &Window) -> Rect {
 }
 
 fn node_screen_pos(window: &Window, node: NodeId) -> Pos2 {
-    let drawn = Window {
-        ctx: window.ctx.clone(),
-        size: window.size,
-        shell: window.shell.clone(),
-        defs: window.defs.clone(),
-        snapshot: window.snapshot.clone(),
-    };
-    let rect = drawn.ctx.available_rect();
     geometry::world_to_screen(
         window.defs.scenario.nodes[node].position,
         window.shell.map_camera,
-        rect,
+        window.ctx.available_rect(),
     )
 }
