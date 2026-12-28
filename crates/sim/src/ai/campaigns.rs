@@ -110,8 +110,13 @@ fn best_target(state: &State, defs: &Defs, country: CountryId, role: Role) -> Op
         let near: Vec<_> = near.filter(|a| reaches(state, defs, *a, base)).collect();
         let mut attack = power(state, defs, &near);
         if at_sea {
-            let left = fleets - enemy_patrols(state, defs, role, found.link);
-            let control = left / needed_on(defs, found.link);
+            let left = fleets
+                - power(
+                    state,
+                    defs,
+                    &war::patrols(state, role.war, 1 - role.side, found.link),
+                );
+            let control = left / war::power_to_close(defs, found.link);
             attack *= defs.diplomacy.fronts.landing * control.clamp(0.0, 1.0);
         }
         let defense = war::explain_defense(state, defs, front, 1 - role.side, None);
@@ -130,26 +135,6 @@ fn best_target(state: &State, defs: &Defs, country: CountryId, role: Role) -> Op
         }
     }
     best.map(|(_, target)| target)
-}
-
-/// Power that closes a whole sea lane.
-fn needed_on(defs: &Defs, lane: LinkId) -> f64 {
-    let thousands = defs.scenario.links[lane].distance_km / 1000.0;
-    defs.diplomacy.seas.power_per_1000_km * thousands
-}
-
-fn enemy_patrols(state: &State, defs: &Defs, role: Role, lane: LinkId) -> f64 {
-    let formations = &state.forces.formations;
-    let enemies = &state.diplomacy.wars[role.war].sides[1 - role.side].members;
-    let there: Vec<FormationId> = formations
-        .country
-        .ids()
-        .filter(|id| {
-            formations.mission[*id] == Some(Mission::SeaLane(lane))
-                && enemies.contains(&formations.country[*id])
-        })
-        .collect();
-    power(state, defs, &there)
 }
 
 /// Fleets go where the armies want to land, and then to the shortest lanes to enemy ports, until
@@ -174,17 +159,21 @@ fn patrol(state: &mut State, defs: &Defs, country: CountryId, role: Role, landin
         .collect();
     lanes.sort_by(|a, b| {
         let first = (landing == Some(*b)).cmp(&(landing == Some(*a)));
-        first.then(needed_on(defs, *a).total_cmp(&needed_on(defs, *b)))
+        first.then(war::power_to_close(defs, *a).total_cmp(&war::power_to_close(defs, *b)))
     });
     for lane in lanes {
-        let against = enemy_patrols(state, defs, role, lane);
+        let against = power(
+            state,
+            defs,
+            &war::patrols(state, role.war, 1 - role.side, lane),
+        );
         if power(state, defs, &fleets) <= against {
             continue;
         }
         let mut sent = 0.0;
         fleets.retain(|fleet| {
             let mission = Some(Mission::SeaLane(lane));
-            let enough = sent >= against + needed_on(defs, lane);
+            let enough = sent >= against + war::power_to_close(defs, lane);
             if enough || !assign(state, defs, country, *fleet, mission) {
                 return true;
             }

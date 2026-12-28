@@ -7,7 +7,7 @@ use crate::forces;
 use crate::state::State;
 
 /// Fleets of one side of a war that patrol a sea lane.
-fn patrols(state: &State, war: WarId, side: usize, lane: LinkId) -> Vec<FormationId> {
+pub(crate) fn patrols(state: &State, war: WarId, side: usize, lane: LinkId) -> Vec<FormationId> {
     let formations = &state.forces.formations;
     let members = &state.diplomacy.wars[war].sides[side].members;
     let there = |id: &FormationId| {
@@ -15,6 +15,12 @@ fn patrols(state: &State, war: WarId, side: usize, lane: LinkId) -> Vec<Formatio
             && members.contains(&formations.country[*id])
     };
     formations.mission.ids().filter(there).collect()
+}
+
+/// Power that closes a whole sea lane, if no enemy is there.
+pub(crate) fn power_to_close(defs: &Defs, lane: LinkId) -> f64 {
+    let thousands = defs.scenario.links[lane].distance_km / 1000.0;
+    defs.diplomacy.seas.power_per_1000_km * thousands
 }
 
 /// Share of a sea lane that one side of a war controls, from 0 to 1: what its fleets have more
@@ -38,9 +44,7 @@ pub(crate) fn explain_control(
         sum.add(Cause::Limit, -sum.total());
     }
     if sum.total() > 0.0 {
-        let thousands = defs.scenario.links[lane].distance_km / 1000.0;
-        let needed = defs.diplomacy.seas.power_per_1000_km * thousands;
-        sum.scale(Cause::LaneLength, 1.0 / needed);
+        sum.scale(Cause::LaneLength, 1.0 / power_to_close(defs, lane));
         if sum.total() > 1.0 {
             sum.add(Cause::Limit, 1.0 - sum.total());
         }

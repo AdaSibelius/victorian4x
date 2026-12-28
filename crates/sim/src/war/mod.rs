@@ -14,7 +14,7 @@ use crate::state::{State, WarPhase};
 use crate::CommandRejection;
 
 pub(crate) use fronts::{explain_advance, explain_attack, explain_defense};
-pub(crate) use navy::{explain_blockade, explain_control};
+pub(crate) use navy::{explain_blockade, explain_control, patrols, power_to_close};
 pub(crate) use peace::{accept, can_accept, can_concede, can_offer, concede, offer};
 pub(crate) use plays::{can_declare, can_start, declare, start};
 pub(crate) use pressure::{demandable, explain_demand_cost, explain_submission, explain_threat};

@@ -14,7 +14,9 @@ use crate::state::State;
 pub(crate) use design::check as check_parts;
 pub use design::{explain_design, DesignFlaw};
 pub(crate) use movement::{explain_range, order_move, plan_move, plan_patrol};
-pub(crate) use power::{explain_national_power, explain_power, lose_strength, national_power};
+pub(crate) use power::{
+    explain_national_power, explain_power, lose_strength, national_power, ship_power,
+};
 pub(crate) use recovery::missing as missing_refit;
 pub(crate) use supply::{
     explain_readiness, explain_stores, explain_upkeep, missing_stores, supplied_at,

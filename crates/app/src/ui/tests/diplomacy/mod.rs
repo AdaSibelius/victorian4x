@@ -1,6 +1,7 @@
 //! The F10 console in peace, and the worlds that the tests of a war start from.
 
 mod conflicts;
+mod news;
 mod other_screens;
 
 use std::sync::{Arc, LazyLock};

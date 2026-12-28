@@ -58,20 +58,19 @@ fn line_of_battle(ui: &mut egui::Ui, view: &mut View<'_>, front: FrontId, ours: 
     let attacker = if is_attacked { 1 - ours } else { ours };
     ui.indent(front, |ui| {
         line(ui, |ui| {
-            view.number(
-                ui,
-                Measure::FrontDefense {
-                    front,
-                    side: 1 - attacker,
-                },
-            );
+            view.number(ui, position);
+            let name = facts.front(front);
+            start(ui, |ui| view.name(ui, name, Subject::Front(front)));
+        });
+        line(ui, |ui| {
+            let defense = Measure::FrontDefense {
+                front,
+                side: 1 - attacker,
+            };
+            view.number(ui, defense);
             ui.weak("Def");
             view.number(ui, attack(attacker));
             ui.weak("Att");
-            view.number(ui, position);
-            start(ui, |ui| {
-                view.name(ui, facts.front(front), Subject::Front(front))
-            });
         });
     });
 }

@@ -11,7 +11,7 @@ use crate::facts::Facts;
 use crate::selection::Subject;
 
 pub const FRONT: Color32 = Color32::from_rgb(232, 98, 84);
-const CLOSED: Color32 = Color32::from_rgb(244, 160, 80);
+pub const CLOSED: Color32 = Color32::from_rgb(244, 160, 80);
 const SEA: Color32 = Color32::from_rgb(92, 162, 220);
 const LAND: Color32 = Color32::from_rgb(76, 86, 100);
 const FORCES: Color32 = Color32::from_rgb(110, 178, 140);

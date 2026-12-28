@@ -1,6 +1,6 @@
 //! What fleets and armies can do in battle, and what battles cost them.
 
-use defs::{Arm, Cause, CountryId, Defs, DesignStat, FormationId, Term};
+use defs::{Arm, Cause, CountryId, Defs, DesignStat, FormationId, Parts, Term};
 
 use super::arm_of;
 use super::design::explain_design;
@@ -31,9 +31,7 @@ pub(crate) fn explain_power(
         }
         Arm::Ships => {
             sum.add(Cause::Units, count);
-            sum.scale(Cause::Firepower, stat(DesignStat::Firepower));
-            let armor = defs.diplomacy.seas.armor_weight * stat(DesignStat::Armor);
-            sum.scale(Cause::Armor, 1.0 + armor);
+            scale_by_ship(&mut sum, defs, parts);
         }
     }
     sum.scale(Cause::Strength, formations.strength[formation]);
@@ -41,6 +39,22 @@ pub(crate) fn explain_power(
     let without = defs.diplomacy.fronts.power_without_supplies;
     let supplied = supplied(state, defs, formation);
     sum.scale(Cause::SuppliesAtHand, without + (1.0 - without) * supplied);
+    sum.total()
+}
+
+/// From a number of ships to their power, when nothing is missing on them.
+fn scale_by_ship(sum: &mut Sum<'_>, defs: &Defs, parts: &Parts) {
+    let stat = |stat| explain_design(defs, parts, stat, None);
+    sum.scale(Cause::Firepower, stat(DesignStat::Firepower));
+    let armor = defs.diplomacy.seas.armor_weight * stat(DesignStat::Armor);
+    sum.scale(Cause::Armor, 1.0 + armor);
+}
+
+/// Power of one ship of a class, when nothing is missing on it.
+pub(crate) fn ship_power(defs: &Defs, parts: &Parts) -> f64 {
+    let mut sum = Sum::new(None);
+    sum.add(Cause::Units, 1.0);
+    scale_by_ship(&mut sum, defs, parts);
     sum.total()
 }
 

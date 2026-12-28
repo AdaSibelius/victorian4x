@@ -186,12 +186,8 @@ fn ship_class(state: &State, defs: &Defs, country: CountryId) -> Option<Parts> {
             }
         }
     }
-    let power = |parts: &Parts| {
-        let stat = |stat| forces::explain_design(defs, parts, stat, None);
-        stat(DesignStat::Firepower)
-            * (1.0 + defs.diplomacy.seas.armor_weight * stat(DesignStat::Armor))
-    };
     classes.into_iter().min_by(|a, b| {
+        let power = |parts| forces::ship_power(defs, parts);
         let stronger = power(b).total_cmp(&power(a));
         stronger.then_with(|| cost(defs, a).total_cmp(&cost(defs, b)))
     })
