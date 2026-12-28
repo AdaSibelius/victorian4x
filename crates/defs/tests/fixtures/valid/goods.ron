@@ -1,0 +1,6 @@
+// Test data, not game balance. The real definitions live in data/.
+[
+    (key: "grain", name: "Grain", base_price: 20.0, tons_per_unit: 1.0),
+    (key: "coal", name: "Coal", base_price: 10.0, tons_per_unit: 2.0),
+    (key: "iron", name: "Iron", base_price: 40.0, tons_per_unit: 1.5),
+]

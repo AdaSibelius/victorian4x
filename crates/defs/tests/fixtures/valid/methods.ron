@@ -1,0 +1,19 @@
+[
+    (
+        key: "hand_mining",
+        name: "Hand Mining",
+        inputs: [],
+        outputs: [(good: "coal", amount: 30.0)],
+        workforce: [(profession: "laborers", workers: 500)],
+        equipment: [],
+    ),
+    (
+        key: "coke_smelting",
+        name: "Coke Smelting",
+        inputs: [(good: "coal", amount: 20.0)],
+        outputs: [(good: "iron", amount: 10.0)],
+        workforce: [(profession: "laborers", workers: 400), (profession: "clerks", workers: 20)],
+        equipment: [(good: "iron", amount: 5.0)],
+        unlocked_by: "puddling",
+    ),
+]

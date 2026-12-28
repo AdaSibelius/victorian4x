@@ -1,0 +1,15 @@
+[
+    (key: "wooden_hull", name: "Wooden Hull", kind: Hull(capacity: 900.0), cost: [(good: "iron", amount: 5.0)]),
+    (
+        key: "side_lever_engine",
+        name: "Side-Lever Engine",
+        kind: Engine(tons: 150.0, horsepower: 320.0, coal_tons_per_day: 25.0),
+        cost: [(good: "iron", amount: 60.0)],
+        unlocked_by: "hot_blast",
+    ),
+    (key: "iron_belt", name: "Iron Belt", kind: Armor(tons: 80.0, rating: 4.0), cost: []),
+    (key: "long_32", name: "Long 32-Pounder", kind: Gun(tons: 3.0, firepower: 2.0), cost: []),
+    (key: "coal_bunker", name: "Coal Bunker", kind: Bunker(tons: 210.0, coal_tons: 200.0), cost: []),
+    (key: "line_infantry", name: "Line Infantry", kind: Infantry(soldiers: 1000, firepower: 1.0), cost: []),
+    (key: "field_battery", name: "Field Battery", kind: Artillery(soldiers: 120, firepower: 3.0), cost: []),
+]

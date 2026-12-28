@@ -1,0 +1,29 @@
+(
+    start: (1836, 1, 1),
+    countries: [
+        (key: "britain", name: "Britain", capital: "london", treasury: 1000000.0, techs: ["puddling"]),
+        (key: "france", name: "France", capital: "paris", treasury: -50000.0, techs: []),
+    ],
+    nodes: [
+        (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain")),
+        (key: "wigan", name: "Wigan", position: (-2.0, -3.0), control: Country("britain")),
+        (key: "paris", name: "Paris", position: (2.0, 3.0), control: Country("france")),
+        (key: "cape", name: "Cape Outpost", position: (6.0, 40.0), control: Frontier),
+    ],
+    links: [
+        (from: "london", to: "wigan", mode: "road", distance_km: 320.0, level: 2),
+        (from: "london", to: "paris", mode: "sea_lane", distance_km: 450.0, level: 1),
+        (from: "cape", to: "london", mode: "sea_lane", distance_km: 11000.0, level: 1),
+    ],
+    buildings: [
+        (node: "wigan", building: "coal_mine", method: "hand_mining", level: 4),
+        (node: "wigan", building: "ironworks", method: "coke_smelting", level: 2),
+        (node: "paris", building: "coal_mine", method: "hand_mining", level: 1),
+    ],
+    pops: [
+        (node: "london", profession: "clerks", size: 40000),
+        (node: "wigan", profession: "laborers", size: 25000),
+        (node: "paris", profession: "laborers", size: 90000),
+        (node: "cape", profession: "laborers", size: 3000),
+    ],
+)

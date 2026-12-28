@@ -1,6 +1,8 @@
 //! Runs the real shell headlessly with synthetic key presses.
 
-use defs::{Command, Date, TickSpeed};
+use std::sync::Arc;
+
+use defs::{Command, Date, Defs, TickSpeed};
 use egui::{Event, Key, Modifiers, RawInput};
 use sim::World;
 
@@ -42,7 +44,7 @@ fn frame_after(
     shell: &mut ShellState,
     events: Vec<Event>,
 ) -> Drawn {
-    let mut world = World::new(Date::CAMPAIGN_START);
+    let mut world = World::new(Arc::new(Defs::empty(Date::CAMPAIGN_START)), 0);
     for _ in 0..years * 366 {
         world.tick_day();
     }

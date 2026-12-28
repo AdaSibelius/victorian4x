@@ -1,0 +1,230 @@
+//! Checks and links the scenario against the other definitions.
+
+use super::check::{Entry, Keys};
+use super::error::DefsError;
+use super::scenario::{
+    Control, CountryDef, LinkDef, NodeDef, RawScenario, Scenario, StartBuilding, StartPop,
+};
+use super::schema::{BuildingDef, TechDef};
+use crate::{BuildingTypeId, CountryId, IdVec, LinkModeId, MethodId, NodeId, ProfessionId, TechId};
+
+/// What the scenario refers to.
+pub(super) struct Refs<'a> {
+    pub(super) buildings: &'a Keys<BuildingTypeId>,
+    pub(super) methods: &'a Keys<MethodId>,
+    pub(super) techs: &'a Keys<TechId>,
+    pub(super) link_modes: &'a Keys<LinkModeId>,
+    pub(super) professions: &'a Keys<ProfessionId>,
+    pub(super) building_defs: &'a IdVec<BuildingTypeId, BuildingDef>,
+    pub(super) tech_defs: &'a IdVec<TechId, TechDef>,
+}
+
+pub(super) fn scenario(
+    file: &'static str,
+    raw: RawScenario,
+    refs: &Refs,
+) -> Result<Scenario, DefsError> {
+    let countries: Keys<CountryId> = Keys::collect(file, &raw.countries)?;
+    let nodes: Keys<NodeId> = Keys::collect(file, &raw.nodes)?;
+
+    let node_defs = raw
+        .nodes
+        .into_iter()
+        .map(|raw| node(file, raw, &countries))
+        .collect::<Result<IdVec<NodeId, _>, _>>()?;
+    let country_defs = raw
+        .countries
+        .into_iter()
+        .map(|raw| country(file, raw, &countries, &nodes, &node_defs, refs))
+        .collect::<Result<_, _>>()?;
+
+    let scenario = Scenario {
+        start: raw.start,
+        countries: country_defs,
+        nodes: node_defs,
+        links: each(file, "link", raw.links, |at, raw| {
+            link(at, raw, &nodes, refs)
+        })?
+        .into_iter()
+        .collect(),
+        buildings: each(file, "building", raw.buildings, |at, raw| {
+            building(at, raw, &nodes, refs)
+        })?,
+        pops: each(file, "pop", raw.pops, |at, raw| pop(at, raw, &nodes, refs))?,
+    };
+    no_repeats(
+        file,
+        "link",
+        scenario
+            .links
+            .iter()
+            .map(|l| (l.from.min(l.to), l.from.max(l.to), l.mode)),
+    )?;
+    no_repeats(
+        file,
+        "building",
+        scenario.buildings.iter().map(|b| (b.node, b.building)),
+    )?;
+    no_repeats(
+        file,
+        "pop",
+        scenario.pops.iter().map(|p| (p.node, p.profession)),
+    )?;
+    Ok(scenario)
+}
+
+/// Links, buildings, and pops have no key, so errors name them by position, counted from 1.
+fn position(list: &str, index: usize) -> String {
+    format!("{list} {}", index + 1)
+}
+
+fn each<R, T>(
+    file: &'static str,
+    list: &str,
+    raw: Vec<R>,
+    convert: impl Fn(Entry, R) -> Result<T, DefsError>,
+) -> Result<Vec<T>, DefsError> {
+    raw.into_iter()
+        .enumerate()
+        .map(|(index, raw)| {
+            let entry = &position(list, index);
+            convert(Entry { file, entry }, raw)
+        })
+        .collect()
+}
+
+fn no_repeats<K: Ord>(
+    file: &'static str,
+    list: &str,
+    identities: impl Iterator<Item = K>,
+) -> Result<(), DefsError> {
+    let mut seen = std::collections::BTreeSet::new();
+    for (index, identity) in identities.enumerate() {
+        if !seen.insert(identity) {
+            let entry = &position(list, index);
+            let site = Entry { file, entry }.site();
+            return Err(DefsError::Duplicate { site });
+        }
+    }
+    Ok(())
+}
+
+fn node(
+    file: &'static str,
+    raw: NodeDef<String>,
+    countries: &Keys<CountryId>,
+) -> Result<NodeDef, DefsError> {
+    let entry = &raw.key;
+    let at = Entry { file, entry };
+    at.finite("position", raw.position.0)?;
+    at.finite("position", raw.position.1)?;
+    let control = match &raw.control {
+        Control::Country(key) => Control::Country(at.id("control", countries, key)?),
+        Control::Frontier => Control::Frontier,
+    };
+    Ok(NodeDef {
+        position: raw.position,
+        control,
+        key: raw.key,
+        name: raw.name,
+    })
+}
+
+fn country(
+    file: &'static str,
+    raw: CountryDef<String, String>,
+    countries: &Keys<CountryId>,
+    nodes: &Keys<NodeId>,
+    node_defs: &IdVec<NodeId, NodeDef>,
+    refs: &Refs,
+) -> Result<CountryDef, DefsError> {
+    let entry = &raw.key;
+    let at = Entry { file, entry };
+    at.finite("treasury", raw.treasury)?;
+
+    let capital = at.id("capital", nodes, &raw.capital)?;
+    let own_id = at.id("key", countries, &raw.key)?;
+    if node_defs[capital].control != Control::Country(own_id) {
+        return Err(DefsError::CapitalNotControlled {
+            site: at.site(),
+            node: raw.capital,
+        });
+    }
+
+    let techs = at.ids("techs", refs.techs, &raw.techs)?;
+    for tech in techs.iter().map(|id| &refs.tech_defs[*id]) {
+        if let Some(missing) = tech.requires.iter().find(|id| !techs.contains(id)) {
+            return Err(DefsError::MissingPrerequisite {
+                site: at.site(),
+                tech: tech.key.clone(),
+                missing: refs.tech_defs[*missing].key.clone(),
+            });
+        }
+    }
+    Ok(CountryDef {
+        capital,
+        treasury: raw.treasury,
+        techs,
+        key: raw.key,
+        name: raw.name,
+    })
+}
+
+fn link(
+    at: Entry,
+    raw: LinkDef<String, String>,
+    nodes: &Keys<NodeId>,
+    refs: &Refs,
+) -> Result<LinkDef, DefsError> {
+    let from = at.id("from", nodes, &raw.from)?;
+    let to = at.id("to", nodes, &raw.to)?;
+    if from == to {
+        return Err(DefsError::LinkToSelf { site: at.site() });
+    }
+    at.positive("distance_km", raw.distance_km)?;
+    at.positive("level", raw.level.into())?;
+    Ok(LinkDef {
+        from,
+        to,
+        mode: at.id("mode", refs.link_modes, &raw.mode)?,
+        distance_km: raw.distance_km,
+        level: raw.level,
+    })
+}
+
+fn building(
+    at: Entry,
+    raw: StartBuilding<String, String, String>,
+    nodes: &Keys<NodeId>,
+    refs: &Refs,
+) -> Result<StartBuilding, DefsError> {
+    let building = at.id("building", refs.buildings, &raw.building)?;
+    let method = at.id("method", refs.methods, &raw.method)?;
+    if !refs.building_defs[building].methods.contains(&method) {
+        return Err(DefsError::MethodNotOffered {
+            site: at.site(),
+            method: raw.method,
+        });
+    }
+    at.positive("level", raw.level.into())?;
+    Ok(StartBuilding {
+        node: at.id("node", nodes, &raw.node)?,
+        building,
+        method,
+        level: raw.level,
+    })
+}
+
+fn pop(
+    at: Entry,
+    raw: StartPop<String, String>,
+    nodes: &Keys<NodeId>,
+    refs: &Refs,
+) -> Result<StartPop, DefsError> {
+    at.positive("size", raw.size.into())?;
+    Ok(StartPop {
+        node: at.id("node", nodes, &raw.node)?,
+        profession: at.id("profession", refs.professions, &raw.profession)?,
+        size: raw.size,
+    })
+}

@@ -25,9 +25,9 @@ input -> app -> Command (crossbeam-channel) -> runner -> sim (daily/weekly/month
 | question | answer |
 |---|---|
 | source of truth | `sim::World` owned exclusively by the simulation thread (`crates/runner`) or headless driver (`crates/cli`) |
-| only way to change it | `Command` values validated by `crates/defs` and applied deterministically inside `crates/sim` ticks; pacing commands (speed, pause, step) stop at `crates/runner` and never reach the replay log |
+| only way to change it | `WorldCommand` values, checked by `World::submit` and applied at the start of the next tick; pacing `Command`s (speed, pause, step) are a separate type that stops at `crates/runner`, so they cannot reach the replay log |
 | derived state | recomputed, not stored; exceptions: immutable `Arc<Snapshot>` published via `arc-swap` per UI frame and weekly `Arc<History>` |
-| persistence | versioned `postcard` binary saves plus command-log replay; loader migrates every shipped version |
+| persistence | versioned, checksummed `postcard` saves and command logs, encoded in `crates/sim` as bytes and written to disk by the driver; a save contains its definitions, a command log only their hash; loader migrates every shipped version |
 | randomness and time | passed in from outside core; single seeded `ChaCha8Rng` and fixed daily tick date stored with state |
 
 ## 3. Invariants
@@ -38,11 +38,11 @@ An invariant without a reason gets broken by the next agent; one without enforce
 | I1 | core runs without shell | fast headless tests and simulation | gate boundary `core-is-pure` |
 | I2 | state changes only through the mutation path | one place to validate, log, and replay | Cargo crate isolation (`app` talks to `sim` via `runner` commands) and command-log replay test |
 | I3 | same seed and inputs give the same result | bugs reproduce, balance runs compare | deterministic `blake3` hash and replay test in `crates/cli` |
-| I4 | old saves load | user progress is not recoverable by us | save fixture per shipped version |
+| I4 | old saves load | user progress is not recoverable by us | save fixture per shipped version in `crates/sim/tests/fixtures/` |
 
 ## 4. Adding a feature
 1. Find the owning boundary in section 1. If two fit, the rule goes in core and its display in shell.
-2. Contract: add or extend the schema or type first. Saved-data change: bump version, add migration and fixture.
+2. Contract: add or extend the schema or type first. Saved-data change (any type inside `sim::State` or `defs::Defs`): bump version, add migration and fixture.
 3. Core: implement as a function from state and input to new state and events.
 4. Test at the core entry point with a fixed seed, asserting behavior.
 5. Shell: display it, including empty, error, and extreme states.
@@ -54,4 +54,5 @@ An invariant without a reason gets broken by the next agent; one without enforce
 |---|---|---|
 | Single-window docked split-pane UI (no multi-viewport OS windows) | Avoids macOS Metal multi-viewport glitches while keeping persistent map spatial context | `egui`/`eframe` macOS multi-viewport stabilizes and operator asks for floating OS windows |
 | Floyd-Warshall freight routing (max three hops) in vertical slice | Simple, deterministic routing for the initial compact theater (tagged `SLICE-ONLY`) | Expanding the map beyond the North Atlantic vertical slice |
+| Saves embed all definitions | State refers to definitions by position, so edited `data/` would silently change what an old save means | Players need balance fixes in running campaigns |
 | No `HashMap` or `HashSet` in `crates/sim` | Hash iteration order varies across runs and platforms, breaking deterministic `blake3` replay | Never — determinism is a permanent invariant |

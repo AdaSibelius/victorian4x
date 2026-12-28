@@ -1,0 +1,9 @@
+[
+    (
+        key: "laborers",
+        name: "Laborers",
+        basic_needs: [(good: "grain", amount: 3.0)],
+        luxury_needs: [(good: "coal", amount: 0.5)],
+    ),
+    (key: "clerks", name: "Clerks", basic_needs: [(good: "grain", amount: 2.0)], luxury_needs: []),
+]

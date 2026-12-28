@@ -1,0 +1,20 @@
+[
+    (
+        key: "road",
+        name: "Road",
+        sea: false,
+        capacity_per_level: 100.0,
+        cost_per_ton_km: 0.02,
+        km_per_day: 30.0,
+        upgrade_cost: [],
+    ),
+    (
+        key: "sea_lane",
+        name: "Sea Lane",
+        sea: true,
+        capacity_per_level: 2000.0,
+        cost_per_ton_km: 0.001,
+        km_per_day: 200.0,
+        upgrade_cost: [(good: "iron", amount: 3.0)],
+    ),
+]

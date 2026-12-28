@@ -89,3 +89,27 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Context:** The `<= 8.3 ms` target excludes vsync. eframe owns the render pass, and Apple GPUs cannot write timestamps inside a pass.
 - **Decision:** CPU time is eframe's `cpu_usage` (update plus render, without vsync waits). GPU time runs from the end of pass encoding until the GPU reports the frame complete, polled every 0.1 ms on a separate thread. Both show a nearest-rank p95 over the last 240 frames, and each must meet the target. Measurement runs only while the overlay is open, which also forces continuous repainting.
 - **Consequences:** GPU readings include submit overhead and so err on the slow side. Judge the target only on `--release` builds.
+
+## ADR-014: Definition Files, Keys & Typed IDs
+- **Status:** Accepted (`#2`)
+- **Context:** The brief names the definition files and twelve runtime IDs, but no field lists, no reference format, and no IDs for building types, methods, components, link modes, or professions.
+- **Decision:**
+  1. A data directory holds nine files: `goods`, `buildings`, `methods`, `techs`, `components`, `link_modes`, `professions`, `interest_groups`, and `scenario` (`.ron`). All are required, and unknown fields are errors.
+  2. Definitions refer to each other by a string `key` (lowercase letters, digits, `_`). `load_defs` replaces keys with IDs numbered in file order, and stops at the first problem with a typed `DefsError` naming file, entry, and field.
+  3. One generic type serves the file and the loaded form (`MethodDef<String, ..>` and `MethodDef`), so the two cannot drift.
+  4. Added IDs: `BuildingTypeId(u16)`, `MethodId(u16)`, `ComponentId(u16)`, `LinkModeId(u8)`, `ProfessionId(u8)`. `BuildingId` stays the building standing at a node.
+  5. Schemas carry only what the brief or an issue names. Laws, starting stocks, wealth, and wages arrive with the milestone that uses them. Unlocks are written on the unlocked thing (`unlocked_by`), never on the tech.
+  6. The first country in `scenario.ron` is the default player. A node is either `control: Country("key")` or `control: Frontier`.
+- **Consequences:** `crates/defs/tests/fixtures/valid/` is a complete example for authors of `data/`. Adding a schema field changes the save format (ADR-015).
+
+## ADR-015: World Commands, Saves & Command Logs
+- **Status:** Accepted (`#2`)
+- **Context:** ADR-004 asks for versioned saves and replay, ADR-012 keeps pacing out of the log, and invariant I4 wants old saves to load even after `data/` is rebalanced.
+- **Decision:**
+  1. World-changing commands are their own type, `WorldCommand`. The log stores only that type. The first one is `SetResearch`; it records the choice, and `#8` adds progress.
+  2. `World::submit` checks a command at once and returns a typed rejection. Accepted commands apply at the start of the next tick, and the state keeps all of them, so any world can produce its complete log.
+  3. The date advances first, then ADR-003's stages run. Weekly means `days_elapsed` divisible by 7.
+  4. The state hash is `blake3` over the `postcard` encoding of `State`. The definitions have their own hash.
+  5. Both file kinds are framed as magic, format version, `blake3` checksum, payload.
+  6. A save embeds its definitions: a running campaign keeps the balance it started with. A command log stores the definitions' hash and the final state hash; replay refuses other definitions and reports a different end state as an error.
+- **Consequences:** Rebalancing `data/` never breaks a save, but also never reaches one. Any change to `State` or `Defs` needs a save version, a migration, and a fixture. Command logs stay readable, but replay only on the definitions and rules they were recorded with.
