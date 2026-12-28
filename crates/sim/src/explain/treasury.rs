@@ -3,7 +3,7 @@
 use defs::{CountryId, GoodId, Posting, Term};
 
 use super::as_set;
-use crate::{economy, World};
+use crate::{diplomacy, economy, World};
 
 impl World {
     /// Pounds in a country's treasury, from the balance when the last weekly settlement began.
@@ -53,8 +53,8 @@ impl World {
         as_set(self.state.countries.income_tax[country], out)
     }
 
-    /// Share of the price charged on a good that `importer` buys from `partner`. A decision, so
-    /// there is nothing to derive.
+    /// Share of the price charged on a good that `importer` buys from `partner`: what the country
+    /// decided, less what a trade pact takes off.
     pub fn explain_tariff_rate(
         &self,
         importer: CountryId,
@@ -62,6 +62,7 @@ impl World {
         good: GoodId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        as_set(self.state.countries.tariffs[importer][partner][good], out)
+        let countries = [importer, partner];
+        diplomacy::explain_tariff_rate(&self.state, &self.defs, countries, good, out)
     }
 }

@@ -4,6 +4,7 @@ use defs::{Cause, CountryId, Defs, FreightRules, LinkId, NodeId, Term};
 
 use super::super::roster::Roster;
 use super::routes::{Edge, Routes};
+use crate::diplomacy::{may_pass, may_trade};
 use crate::explain::Sum;
 use crate::state::State;
 
@@ -140,7 +141,7 @@ pub(crate) fn joined(defs: &Defs, state: &State) -> Vec<(LinkId, bool)> {
 /// Whether goods can go straight from a node that `country` owns to `node`.
 pub(crate) fn connects(defs: &Defs, state: &State, country: CountryId, node: NodeId) -> bool {
     let roster = Roster::new(state);
-    let owns = |node| state.nodes.owner[node] == Some(country);
+    let owns = |node| state.governor(node) == Some(country);
     state.links.level.ids().any(|link| {
         let def = &defs.scenario.links[link];
         let ours = (def.to == node && owns(def.from)) || (def.from == node && owns(def.to));
@@ -177,7 +178,7 @@ pub(super) fn open_routes(
         if carriers(state, defs, roster, link) <= 0.0 {
             continue;
         }
-        if !has_ports(defs, state, roster, link) {
+        if !has_ports(defs, state, roster, link) || !may_trade(state, def.from, def.to) {
             continue;
         }
         let cost = cost_at(defs, link, load(tons, capacity), None);
@@ -190,7 +191,9 @@ pub(super) fn open_routes(
             });
         }
     }
-    (Routes::new(state.nodes.owner.len(), &edges), all_open)
+    let passes = |origin, via, next| may_pass(state, origin, via, next);
+    let routes = Routes::new(state.nodes.owner.len(), &edges, passes);
+    (routes, all_open)
 }
 
 #[cfg(test)]

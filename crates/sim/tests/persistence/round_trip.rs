@@ -10,6 +10,7 @@ use crate::campaign::{campaign, DRILL};
 use crate::common::{fixture_defs, run, BRITAIN};
 use crate::reforms::reforming_campaign;
 use crate::trading::{governed_campaign, trading_campaign};
+use crate::warring::warring_campaign;
 
 #[test]
 fn a_loaded_save_continues_exactly_like_the_original() {
@@ -124,6 +125,7 @@ fn campaigns_with_work_under_way_survive_saving_and_replay() {
         governed_campaign(),
         reforming_campaign(),
         arming_campaign(),
+        warring_campaign(),
     ];
     for mut original in campaigns {
         let mut loaded = World::load(&original.save()).expect("a fresh save loads");

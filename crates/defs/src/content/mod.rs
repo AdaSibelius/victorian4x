@@ -2,6 +2,7 @@
 
 mod check;
 mod definitions;
+mod diplomacy;
 mod economy;
 mod error;
 mod governance;
@@ -18,6 +19,10 @@ use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+pub use diplomacy::{
+    DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules, RecoveryRules,
+    RelationRules, SeaRules,
+};
 pub use economy::{
     Berths, EconomyDef, FreightRules, HarvestRules, IndustryRules, LaborRules, MarketRules,
     PopulationRules, StateRules,
@@ -64,6 +69,7 @@ pub struct Defs {
     pub economy: EconomyDef,
     pub governance: GovernanceDef,
     pub military: MilitaryDef,
+    pub diplomacy: DiplomacyDef,
 }
 
 impl Defs {
@@ -76,6 +82,7 @@ impl Defs {
             economy: EconomyDef::standard(&goods, &professions, &buildings),
             governance: GovernanceDef::standard(&goods, &professions, &methods, &techs, &groups),
             military: MilitaryDef::standard(&goods, &buildings),
+            diplomacy: DiplomacyDef::standard(),
             goods,
             buildings,
             methods,
@@ -120,6 +127,8 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let economy: RawEconomy = read_or(dir, economy::FILE, economy::STANDARD)?;
     let governance: RawGovernance = read_or(dir, governance::FILE, governance::STANDARD)?;
     let military: RawMilitary = read_or(dir, military::FILE, military::STANDARD)?;
+    let diplomacy: DiplomacyDef = read_or(dir, diplomacy::FILE, diplomacy::STANDARD)?;
+    diplomacy.check()?;
 
     let good_keys = Keys::collect(GOODS, &goods)?;
     let building_keys = Keys::collect(BUILDINGS, &buildings)?;
@@ -188,6 +197,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         economy,
         governance,
         military,
+        diplomacy,
     })
 }
 

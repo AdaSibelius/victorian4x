@@ -1,6 +1,6 @@
 //! What a state owns and owes, and who that came from.
 
-use defs::{Cause, CountryId, Defs, FormationId, PopId, Posting, Term};
+use defs::{Cause, CountryId, Defs, Posting, Term};
 
 use super::explain_tariff_revenue;
 use crate::explain::Sum;
@@ -50,8 +50,7 @@ pub(crate) fn explain_posting(
     }
     let ledger = &state.countries.ledger[country];
     let mut sum = Sum::new(out);
-    let first = Source::Pop(PopId(0));
-    let last = Source::Formation(FormationId(u32::MAX));
+    let [first, last] = Source::ENDS;
     for ((_, source), pounds) in ledger.sources.range((posting, first)..=(posting, last)) {
         sum.add(source.cause(), *pounds);
     }

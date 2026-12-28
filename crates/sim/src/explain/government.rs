@@ -64,7 +64,7 @@ impl World {
         good: GoodId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        government::explain_average_tariff(&self.state, country, good, out)
+        government::explain_average_tariff(&self.state, &self.defs, country, good, out)
     }
 
     /// Research points a country earns a week.

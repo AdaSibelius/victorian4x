@@ -163,7 +163,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** Real wages react to local prices, because the reference wage does not follow them. `#8` needs this for its tariff test.
 
 ## ADR-021: Who Trades, and What a Trade Costs
-- **Status:** Accepted (`#5`)
+- **Status:** Accepted (`#5`); free transit in item 5 superseded by ADR-038
 - **Context:** ADR-006 lets goods move when `price_B - price_A > freight_cost + tariff`. ADR-018 requires that goods and money move between owners. Nobody in the simulation is a merchant.
 - **Decision:**
   1. A shipment stays the property of the buildings that made its goods. At the destination it waits in a depot, counts as supply there, and pays its makers the local price once a buyer takes it.
@@ -278,7 +278,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** Designs cannot be renamed, changed, or deleted; the UI can number them. Weather, wear at sea, and coal used by slower cruising are not modelled.
 
 ## ADR-034: Shipyards and Arsenals
-- **Status:** Accepted (`#10`)
+- **Status:** Accepted (`#10`); ADR-040 takes the men who replace losses from the population
 - **Decision:**
   1. Each yard has its own queue, next to the civil one of its node. Orders take their IDs from the same numbers as projects, so `CancelProject` and `MoveProject` work on both.
   2. The state buys the materials of the first order at the yard's own market, in the class of construction (ADR-006) and paid as `ConstructionMaterials`. What the place does not make has to come by freight.
@@ -287,7 +287,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** A yard that needs a good which local industry uses up first waits, as London does for sailcloth. Soldiers are not taken from the population yet; `#12` needs that for losses. Formations cannot be split, merged, or disbanded.
 
 ## ADR-035: Supply, Readiness, and Coaling
-- **Status:** Accepted (`#10`)
+- **Status:** Accepted (`#10`); ADR-038 and ADR-040 add foreign ports and enemy territory
 - **Decision:**
   1. Fleets and armies at a node of their own country fill their stores at its weekly market, right after the basic needs of pops and before industry (ADR-006, priority 2). The treasury pays as `PublicPurchases`, with one term for each formation.
   2. They use up supplies every day: coal at full steam under way and a small share of it in port, arms and grain by displacement or number of soldiers.
@@ -311,3 +311,46 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   5. Tune `data/components.ron` for 1836–1860 pacing (wood-and-sail → side-lever/screw steam → compound turbine & early ironclads, moving sailcloth to `full_sail_rig`) and tune `manual_harvest` / `musket_smithing` / `precision_arsenal` in `data/methods.ron` so London builds sailing ships and all powers' arsenals sustain fleet/army arms stores over 5 years while preserving Gate #4 grain-tariff causality.
 - **Consequences:** Every top-bar indicator is now live; all F9 numbers open inspectable derivations; `data/*.ron` validates cleanly and `cli --years 10 --seed 42` remains deterministic.
 
+## ADR-038: Relations and Treaties
+- **Status:** Accepted (`#12`); supersedes free transit in ADR-021 item 5
+- **Decision:**
+  1. All numbers of diplomacy and war live in `diplomacy.ron`, built into `crates/defs` until `data/` brings its own, as in ADR-017.
+  2. Relations are one number for each pair of countries, derived and never stored: tariffs between them, pacts in force, a war, and past deeds. Only the deeds are stored; they fade by 2% a month.
+  3. `ProposePact` offers a trade, transit, defensive, or alliance pact, and the partner has 60 days to `AnswerPact`. Either side can `EndTreaty`, which harms relations. The acceptance score advises whoever answers; the simulation never answers for a country. The AI of `#13` should sign from 0 on.
+  4. A trade pact takes 50% off the tariffs that both sides ordered, and leaves the orders alone, so the full rates return when it ends. Every tariff reading shows the rate that is really charged.
+  5. Goods cross a third country only with a transit pact between it and the country of origin. The pact also lets fleets and armies stay and buy supplies. When it ends, they go home.
+- **Consequences:** Goods between two countries that share no link or sea lane need a transit pact, or do not move.
+
+## ADR-039: Diplomatic Plays and War
+- **Status:** Accepted (`#12`)
+- **Decision:**
+  1. `StartPlay` names up to four demands: cession of a node that is not a capital, a treaty port, or reparations. After 60 days, or when either leader declares it, a play becomes war. Before that, either leader can `Concede`: the target grants the demands, the other side drops them. Later only the target can.
+  2. Allies of both sides join when the play starts, and defensive pacts count for the target only. Whoever is bound to both sides, or is already engaged, stays out. A country takes part in one play or war at a time.
+  3. War ends all treaties between the sides and stops all trade between them. Only the leader of a side makes peace, for everyone.
+- **Consequences:** Allies cannot refuse, and nobody can join later. Both would need orders of their own.
+
+## ADR-040: Fronts, Fleets, and Losses
+- **Status:** Accepted (`#12`)
+- **Context:** Section 5 of the brief asks for fronts that move with manpower, equipment, readiness, and supply, but gives no formulas.
+- **Decision:**
+  1. `power = thousands of soldiers * firepower for each thousand * strength * readiness * (0.25 + 0.75 * supply)`. A fleet counts ships and guns instead of men, times `1 + 0.1 * armor`. Each factor is a term of `explain_power`.
+  2. Every link between nodes of enemies is a front, and a sea lane is one where no other link joins them. Armies with a `Mission::Front` attack from their node; armies there without orders defend it, and so do its people as militia. The front moves by `0.1 * (attack - defense) / (attack + defense)` of the way a day, only while the attack is stronger. A landing has half its power, times the control of the sea lane.
+  3. Fleets with a `Mission::SeaLane` control a lane by `(own power - enemy power) / (100 per 1,000 km)`, from 0 to 1. They close that share of `links.open` if the enemy holds a port at one end, for neutral ships too.
+  4. Both sides of a battle lose up to 1% of their strength a day, by the enemy's share of all power there. Below 20%, a formation gives up its mission. The militia has no losses.
+  5. At rest at home, a formation regains up to 10% a week. The state buys the materials like any others for the forces, and soldiers leave the people of the node.
+- **Consequences:** New formations are still raised without taking people (ADR-034). A country without any army can hold off small landings only.
+
+## ADR-041: Occupation, War Score, and Peace
+- **Status:** Accepted (`#12`)
+- **Decision:**
+  1. A node taken in battle is occupied, not owned. Its owner gets no taxes from it and gives no orders there, it pays and charges no duties, and nobody migrates from or to it. The occupier's armies can stay. Its owner can take it back.
+  2. The war score runs from -100 to 100: the share of the enemy's people in occupied nodes, war goals held, losses in battle, and sea trade stopped. Losses count as a share of all forces of a side, because both sides of a battle lose the same amount of power.
+  3. `OfferPeace` waits for the enemy's `AcceptPeace`. The acceptance score weighs the war score and weariness against what each demand costs. From a war score of 75 on, an offer that would be acceptable is signed at once, so a beaten country cannot refuse forever.
+  4. A ceded node changes its owner with its people, buildings, and civil queue. Orders in its yards end, and politics is counted again that day. Taxes, duties, and markets follow the owner without rules of their own. All other occupied nodes return, all blockades end, and a truce of five years follows.
+  5. A treaty port takes the winner's goods free of duty and admits its forces, until the winner ends the treaty. Reparations are 10% of the income tax for 260 weeks, booked under `IncomeTax` with a term for the other country, since a new `Posting` would reach outside the lock.
+- **Consequences:** Neither side can win a war without an offer that somebody makes; `#13` has to make them for the AI.
+
+## ADR-042: Save Version 7
+- **Status:** Accepted (`#12`)
+- **Decision:** Version 7 adds treaties, past deeds, wars, fronts, and occupied nodes to the state, strength, materials for repairs, and missions to formations, and the rules of diplomacy to the embedded definitions. Saves of versions 1 to 6 load without treaties or wars, with forces at full strength, and with the built-in rules.
+- **Consequences:** `save_v7.bin` joins the fixtures that must never be regenerated. As in ADR-036, `crates/app/src/facts/causes.rs` names the new terms, outside the crate lock but allowed by the operator.

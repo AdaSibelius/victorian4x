@@ -104,7 +104,7 @@ fn neighbors(state: &State, defs: &Defs) -> IdVec<NodeId, BTreeSet<NodeId>> {
     let mut neighbors: IdVec<NodeId, BTreeSet<NodeId>> =
         state.nodes.owner.iter().map(|_| BTreeSet::new()).collect();
     for link in defs.scenario.links.iter() {
-        let (from, to) = (state.nodes.owner[link.from], state.nodes.owner[link.to]);
+        let (from, to) = (state.governor(link.from), state.governor(link.to));
         if from.is_some() && from == to {
             neighbors[link.from].insert(link.to);
             neighbors[link.to].insert(link.from);

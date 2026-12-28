@@ -26,7 +26,9 @@ fn stocks(state: &State, defs: &Defs) -> Goods {
     let sites = state.nodes.projects.iter().flatten().map(|p| &p.delivered);
     let stores = [&b.inputs, &b.outputs, &b.equipment, &b.buffer];
     let yards = state.forces.yards.values().flatten().map(|o| &o.delivered);
-    let forces = state.forces.formations.stores.iter().chain(yards);
+    let formations = &state.forces.formations;
+    let carried = formations.stores.iter().chain(formations.refit.iter());
+    let forces = carried.chain(yards);
     let stores = stores.into_iter().flat_map(|s| s.iter());
     for store in stores.chain(sites).chain(forces) {
         add(&mut total, store.ids().map(|good| (good, store[good])), 1.0);
@@ -71,10 +73,12 @@ fn expected(before: &World, after: &World) -> Goods {
         if let Some(day) = &formations.last_day[id] {
             add(&mut total, defs.goods.ids().map(|g| (g, day.used[g])), -1.0);
         }
-        if old.forces.formations.node.get(id).is_none() {
-            // The materials became ships and arms.
+        let strength = old.forces.formations.strength.get(id).copied();
+        let gained = formations.strength[id] - strength.unwrap_or(0.0);
+        if gained > 0.0 {
+            // The materials became ships and arms, or replaced what was lost in battle.
             let parts = &new.forces.designs.parts[formations.design[id]];
-            let count = f64::from(formations.count[id]);
+            let count = f64::from(formations.count[id]) * gained;
             let cost = |good| explain_design(defs, parts, DesignStat::Cost(good), None);
             add(&mut total, defs.goods.ids().map(|g| (g, cost(g))), -count);
         }
@@ -134,6 +138,21 @@ fn arm(world: &mut World) {
     assert!(accepted >= 2, "Britain has a shipyard and an arsenal");
 }
 
+/// `after` is one weekly tick later than `before`, and not on the first day of a month.
+pub fn assert_goods_kept(before: &World, after: &World) {
+    let (defs, state) = (before.defs(), after.state());
+    let (expected, actual) = (expected(before, after), stocks(state, defs));
+    let when = (state.seed, state.days_elapsed);
+    for good in defs.goods.ids() {
+        let difference = (expected[good] - actual[good]).abs();
+        assert!(
+            difference < 1e-6,
+            "{when:?}: {good:?} is off by {difference}"
+        );
+        assert!(actual[good] >= 0.0, "{when:?}: {good:?}");
+    }
+}
+
 /// Run a year with orders for units, an expansion, and link upgrades under way, checking every weekly tick that
 /// does not share its day with the monthly wear. Returns the number of ticks checked and how many
 /// of them left goods on their way.
@@ -170,15 +189,7 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
         if world.state().date.is_first_of_month() {
             continue;
         }
-        let (expected, actual) = (expected(&before, &world), stocks(world.state(), &defs));
-        for good in defs.goods.ids() {
-            let difference = (expected[good] - actual[good]).abs();
-            assert!(
-                difference < 1e-6,
-                "seed {seed}, day {day}: {good:?} is off by {difference}"
-            );
-            assert!(actual[good] >= 0.0, "seed {seed}, day {day}: {good:?}");
-        }
+        assert_goods_kept(&before, &world);
         trading += u32::from(world.state().in_transit().count() > 0);
         checked += 1;
     }
@@ -187,7 +198,8 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
     (checked, trading)
 }
 
-fn money(state: &State) -> f64 {
+/// In all treasuries and purses.
+pub fn money(state: &State) -> f64 {
     let treasuries: f64 = state.countries.treasury.iter().sum();
     let firms: f64 = state.buildings.cash.iter().sum();
     let pops: f64 = state.pops.wealth.iter().sum();

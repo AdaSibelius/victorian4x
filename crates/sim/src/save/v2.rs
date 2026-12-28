@@ -17,7 +17,7 @@ use super::revive;
 use super::v3::{MarketV3, PopsV3};
 use super::v4::DefsV4;
 use crate::state::{
-    Buildings, Countries, Forces, Goods, Ledger, Links, LoggedCommand, Nodes, State,
+    Buildings, Countries, Diplomacy, Forces, Goods, Ledger, Links, LoggedCommand, Nodes, State,
 };
 use crate::World;
 
@@ -136,6 +136,7 @@ impl ContentsV2 {
             buildings: old.buildings,
             pops: old.pops.migrate(),
             forces: Forces::default(),
+            diplomacy: Diplomacy::default(),
         };
         revive(defs, state)
     }

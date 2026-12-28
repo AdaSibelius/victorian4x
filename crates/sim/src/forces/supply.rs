@@ -1,9 +1,10 @@
 //! What fleets and armies use up every day, what they stock up on at the market where they are,
 //! and what lacking it does to them.
 
-use defs::{Cause, Defs, DesignStat, FormationId, GoodId, NodeId, Term};
+use defs::{Cause, Defs, DesignStat, FormationId, GoodId, Mission, NodeId, Term};
 
 use super::design::explain_design;
+use crate::diplomacy::admits;
 use crate::economy::materials;
 use crate::explain::Sum;
 use crate::state::{Goods, State, SupplyDay};
@@ -28,7 +29,12 @@ pub(crate) fn explain_upkeep(
             sum.add(term.cause, weekly);
         }
         if formations.voyage[formation].is_none() && sum.total() > 0.0 {
-            sum.scale(Cause::AtAnchor, ships.fuel_at_anchor);
+            match formations.mission[formation] {
+                Some(Mission::SeaLane(_)) => {
+                    sum.scale(Cause::OnPatrol, defs.diplomacy.seas.fuel_on_patrol);
+                }
+                _ => sum.scale(Cause::AtAnchor, ships.fuel_at_anchor),
+            }
         }
     }
     for (supplies, cause, stat) in [
@@ -47,6 +53,9 @@ pub(crate) fn explain_upkeep(
     }
     if sum.total() > 0.0 {
         sum.scale(Cause::Units, f64::from(formations.count[formation]));
+        if formations.strength[formation] < 1.0 {
+            sum.scale(Cause::Strength, formations.strength[formation]);
+        }
     }
     sum.total()
 }
@@ -56,7 +65,7 @@ pub(crate) fn explain_upkeep(
 fn full_stores(state: &State, defs: &Defs, formation: FormationId) -> Goods {
     let formations = &state.forces.formations;
     let parts = &state.forces.designs.parts[formations.design[formation]];
-    let count = f64::from(formations.count[formation]);
+    let count = f64::from(formations.count[formation]) * formations.strength[formation];
     let bunkers = explain_design(defs, parts, DesignStat::Bunkers, None) * count;
     let stores = |good| {
         if defs.military.ships.fuel == Some(good) && bunkers > 0.0 {
@@ -68,13 +77,13 @@ fn full_stores(state: &State, defs: &Defs, formation: FormationId) -> Goods {
     defs.goods.ids().map(stores).collect()
 }
 
-/// Formations that can buy supplies at a node: those that lie there, in their own country.
+/// Formations that can buy supplies at a node: those that lie there and are welcome.
 pub(crate) fn supplied_at(state: &State, node: NodeId) -> impl Iterator<Item = FormationId> + '_ {
     let formations = &state.forces.formations;
     formations.node.ids().filter(move |formation| {
         formations.node[*formation] == node
             && formations.voyage[*formation].is_none()
-            && state.nodes.owner[node] == Some(formations.country[*formation])
+            && admits(state, node, formations.country[*formation])
     })
 }
 

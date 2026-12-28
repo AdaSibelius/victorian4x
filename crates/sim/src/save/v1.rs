@@ -14,7 +14,9 @@ use serde::Deserialize;
 use super::revive;
 use super::v2::LinksV2;
 use super::v4::DefsV4;
-use crate::state::{Buildings, Countries, Forces, Links, LoggedCommand, Nodes, Pops, State};
+use crate::state::{
+    Buildings, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops, State,
+};
 use crate::World;
 
 #[derive(Deserialize)]
@@ -121,6 +123,7 @@ impl ContentsV1 {
             buildings,
             pops,
             forces: Forces::default(),
+            diplomacy: Diplomacy::default(),
         };
         revive(defs, state)
     }

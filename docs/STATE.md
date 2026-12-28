@@ -1,16 +1,21 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: M7b (#11) built on `agy/m7b-designer`: F9 Designs & Forces split-pane UI, military Snapshot projection, live top-bar Readiness, and 1836–1860 component/cloth/arms balance. Built, not yet seen running on macOS.
-phase: Phase 1 — Vertical Slice (M0 to M7a merged; M7b PR open)
+focus: M8a (#12) built on `claude/m8a-diplomacy`: relations, treaties, plays, wars, fronts, blockades, conquest, and save version 7 in `crates/defs` and `crates/sim`. Proven headless; nothing of it is on screen yet.
+phase: Phase 1 — Vertical Slice (M0 to M7b merged; M8a PR open)
 active_locks: none
-next_issue: "#12 — [M8a] Diplomacy, Treaties, Supply-Driven Warfare, Blockades & Conquest (sim)"
-next_step: Merge the M7b PR, then start #12 on `claude/m8a-diplomacy` (Recommended: Claude, high-reasoning; locks `crates/defs`, `crates/sim`)
+next_issue: "#13 — [M8b] AI Country Loop & Diplomacy Console (F10)"
+next_step: Merge the M8a PR, then start #13 on `claude/m8b-ai-diplomacy` (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/runner`, `crates/app`)
 awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS GUI checks (M7b below); send back F12 p95 ms and any visual/UX notes
 
 ## Last Completed
-- M7b (#11): ADR-037. Ten-year hash `cda8ce87951ca760d3cd799df3edf8eaec8d5567220c16a3d4596d31d25fa84d` (Linux, seed 42).
-- M7a (#10): ADR-033 to ADR-036, merged as PR 30.
+- M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`. Ten-year hash `bae0ad9b67bc1d17563f170e5b457536efeeb074747f8c5d0c2555e725817c29` (Linux, seed 42).
+- M7b (#11): ADR-037, merged as PR 31.
+
+## For #13
+- Nobody answers for France and Prussia yet: the AI should sign pacts and peace when `explain_treaty_acceptance` or `explain_peace_acceptance` is 0 or more, and give its forces missions.
+- F9 needs its Mission column and the `strength` of each formation (deferred by ADR-037 until missions exist).
+- `Snapshot`, interrupts, and measures for treaties, wars, and fronts do not exist; `crates/sim` offers an `explain_*` for each number.
 
 ## M7b GUI Check (awaiting_operator)
 1. Run `cargo run --release -p app` and open `F9` (`Designs & Forces`): verify empty draft shows `"Add at least one component to the design."`, hull-only shows `"A ship class needs an engine or sail rig."`, and coal engine without bunker shows `"A coal-burning engine needs a coal bunker."`.
@@ -31,7 +36,6 @@ awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS GUI checks (M7b below)
 ## Deferred
 | item | reason |
 |---|---|
-| Move built-in `economy.ron`, `governance.ron`, and `military.ron` to `data/` and make required | Outside lock of #4/#5/#8/#9/#10 (ADR-017, ADR-028, ADR-033) |
-| Mission column in F9 Fleets & Armies | Simulation has no missions yet; deferred to M8 (#12/#13) per operator decision (ADR-037) |
+| Move built-in `economy.ron`, `governance.ron`, `military.ron`, and `diplomacy.ron` to `data/` and make required | Outside lock of #4/#5/#8/#9/#10/#12 (ADR-017, ADR-028, ADR-033, ADR-038) |
 | Figures only for what is on screen; `SLICE-ONLY` Floyd-Warshall | Phase 2 `#16`/`#17` |
 | Unused workspace deps (`rand`, `criterion`); build time per link mode | `criterion` waits for #14; `link_modes.ron` unchanged |

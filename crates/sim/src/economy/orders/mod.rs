@@ -70,6 +70,8 @@ pub(super) enum Purpose {
     /// Materials for the first order at a yard.
     Units(BuildingId),
     Supplies(FormationId),
+    /// Goods to make up for losses in battle.
+    Refit(FormationId),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -84,7 +86,7 @@ impl Order {
     pub(super) fn priority(&self) -> Priority {
         match self.purpose {
             Purpose::BasicNeed { .. } => Priority::BasicNeeds,
-            Purpose::Supplies(_) => Priority::Military,
+            Purpose::Supplies(_) | Purpose::Refit(_) => Priority::Military,
             Purpose::Input(_) => Priority::Inputs,
             Purpose::Spare(_)
             | Purpose::Upgrade(_)
@@ -132,7 +134,7 @@ fn public_orders(
             amount,
         }));
     };
-    let owner = state.nodes.owner[node];
+    let owner = state.governor(node);
     if let (Some(project), Some(country)) = (state.nodes.projects[node].first(), owner) {
         order(
             country,
@@ -144,14 +146,18 @@ fn public_orders(
         let missing = government::missing_supplies(state, defs, colony);
         order(colony.country, Purpose::Colony, missing);
     }
-    let Some(country) = owner else { return };
-    for yard in &roster.buildings[node] {
-        let missing = forces::missing_materials(state, defs, *yard);
-        order(country, Purpose::Units(*yard), missing);
+    if let Some(country) = owner {
+        for yard in &roster.buildings[node] {
+            let missing = forces::missing_materials(state, defs, *yard);
+            order(country, Purpose::Units(*yard), missing);
+        }
     }
     for formation in forces::supplied_at(state, node) {
+        let country = state.forces.formations.country[formation];
         let missing = forces::missing_stores(state, defs, formation);
         order(country, Purpose::Supplies(formation), missing);
+        let missing = forces::missing_refit(state, defs, formation);
+        order(country, Purpose::Refit(formation), missing);
     }
 }
 

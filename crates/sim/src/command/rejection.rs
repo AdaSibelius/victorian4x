@@ -79,4 +79,44 @@ pub enum CommandRejection {
     NoWay,
     #[error("the coal and provisions on board do not last that far")]
     OutOfRange,
+    #[error("a country cannot deal with itself")]
+    WithItself,
+    #[error("the countries are on opposite sides of a conflict")]
+    Opponents,
+    #[error("such a pact is in force already")]
+    AlreadyAgreed,
+    #[error("such a pact is waiting for an answer already")]
+    AlreadyProposed,
+    #[error("the country has no such treaty")]
+    UnknownTreaty,
+    #[error("a treaty in force forbids this")]
+    BoundByTreaty,
+    #[error("one of the countries has a part in a conflict already")]
+    AlreadyEngaged,
+    #[error("nothing is demanded")]
+    NothingDemanded,
+    #[error("the same thing is demanded twice")]
+    DemandedTwice,
+    #[error("the node does not belong to those it is demanded of")]
+    NotTheirs,
+    #[error("no country gives up its capital")]
+    Capital,
+    #[error("there is no such conflict, or it is over")]
+    UnknownWar,
+    #[error("only the leader of a side can decide this")]
+    NotTheLeader,
+    #[error("the war has begun already")]
+    AtWarAlready,
+    #[error("the war has not begun yet")]
+    NotAtWar,
+    #[error("the other side offers no peace")]
+    NoOffer,
+    #[error("the country has no such front")]
+    UnknownFront,
+    #[error("the front does not start where the army is")]
+    FrontElsewhere,
+    #[error("armies fight on fronts, and fleets on sea lanes")]
+    WrongMission,
+    #[error("it has lost too much of its strength")]
+    TooWeak,
 }

@@ -109,7 +109,7 @@ pub(super) fn receive(
     pounds: f64,
     income: Income,
 ) {
-    let tax = match state.nodes.owner[earned_at] {
+    let tax = match state.governor(earned_at) {
         Some(country) => {
             let tax = pounds * state.countries.income_tax[country];
             let source = Source::Pop(pop);

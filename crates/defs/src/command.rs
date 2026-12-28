@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, CountryId, DesignId, FormationId, GoodId, LawId, LinkId, MethodId,
-    NodeId, Parts, ProjectId, TechId,
+    BuildingId, BuildingTypeId, CountryId, Demands, DesignId, FormationId, GoodId, LawId, LinkId,
+    MethodId, Mission, NodeId, Pact, Parts, ProjectId, TechId, TreatyId, WarId,
 };
 
 /// How fast the simulation thread advances days.
@@ -129,11 +129,55 @@ pub enum WorldCommand {
         design: DesignId,
         count: u16,
     },
-    /// Send a fleet to another port of the country, or an army to another of its nodes.
+    /// Send a fleet to another port, or an army to another node, that is open to the country. Its
+    /// mission ends.
     MoveFormation {
         country: CountryId,
         formation: FormationId,
         node: NodeId,
+    },
+    /// Offer another country a pact. It lapses if it is not answered in time.
+    ProposePact {
+        country: CountryId,
+        partner: CountryId,
+        pact: Pact,
+    },
+    /// Sign or turn down a pact that another country proposed.
+    AnswerPact {
+        country: CountryId,
+        treaty: TreatyId,
+        accept: bool,
+    },
+    /// Break a pact, take back a proposal, or give up a right won in a war.
+    EndTreaty {
+        country: CountryId,
+        treaty: TreatyId,
+    },
+    /// Make demands that lead to war unless one side gives in. Allies join both sides.
+    StartPlay {
+        country: CountryId,
+        target: CountryId,
+        demands: Demands,
+    },
+    /// Go to war over a diplomatic play before its time is up.
+    DeclareWar { country: CountryId, war: WarId },
+    /// Give in: the country that made demands drops them before the war, and the one they were
+    /// made on grants them before or during it.
+    Concede { country: CountryId, war: WarId },
+    /// Offer to end a war in return for `demands`, in place of any earlier offer. Without demands
+    /// everything returns to its owner.
+    OfferPeace {
+        country: CountryId,
+        war: WarId,
+        demands: Demands,
+    },
+    /// End a war on the terms that the other side offers.
+    AcceptPeace { country: CountryId, war: WarId },
+    /// Assign a fleet or army to what it can reach from where it is, or to nothing.
+    SetMission {
+        country: CountryId,
+        formation: FormationId,
+        mission: Option<Mission>,
     },
 }
 

@@ -26,6 +26,13 @@ pub enum Source {
     /// A building site.
     Node(NodeId),
     Formation(FormationId),
+    /// Payer or receiver of reparations.
+    Country(CountryId),
+}
+
+impl Source {
+    /// The first and the last in their order.
+    pub(crate) const ENDS: [Self; 2] = [Self::Pop(PopId(0)), Self::Country(CountryId(u16::MAX))];
 }
 
 impl Source {
@@ -35,6 +42,7 @@ impl Source {
             Self::Building(building) => Cause::Building(building),
             Self::Node(node) => Cause::Node(node),
             Self::Formation(formation) => Cause::Formation(formation),
+            Self::Country(country) => Cause::Reparations(country),
         }
     }
 }

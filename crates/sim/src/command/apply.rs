@@ -2,7 +2,7 @@
 
 use defs::{Defs, ResearchShares, Work, WorldCommand};
 
-use super::{method_to_build, share};
+use super::{check, diplomacy, method_to_build, share};
 use crate::government::{self, enact, tariff_limits, tax_limits};
 use crate::state::State;
 use crate::{economy, forces};
@@ -95,5 +95,25 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         WorldCommand::MoveFormation {
             formation, node, ..
         } => forces::order_move(state, defs, formation, node),
+        // Another country's command of the same day may have changed what these need.
+        WorldCommand::ProposePact { .. }
+        | WorldCommand::AnswerPact { .. }
+        | WorldCommand::EndTreaty { .. }
+        | WorldCommand::StartPlay { .. }
+        | WorldCommand::DeclareWar { .. }
+        | WorldCommand::Concede { .. }
+        | WorldCommand::OfferPeace { .. }
+        | WorldCommand::AcceptPeace { .. } => {
+            if check(state, defs, command).is_ok() {
+                diplomacy::apply(state, defs, command);
+            }
+        }
+        WorldCommand::SetMission {
+            formation, mission, ..
+        } => {
+            if check(state, defs, command).is_ok() {
+                state.forces.formations.mission[formation] = mission;
+            }
+        }
     }
 }

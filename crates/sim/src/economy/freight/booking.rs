@@ -112,8 +112,10 @@ impl Desk<'_> {
     }
 
     fn pay_duty(&mut self, trade: &Trade, amount: f64) -> Option<Duty> {
-        let owners = &self.state.nodes.owner;
-        let (partner, importer) = (owners[trade.from]?, owners[trade.to]?);
+        let (partner, importer) = (
+            self.state.governor(trade.from)?,
+            self.state.governor(trade.to)?,
+        );
         if partner == importer {
             return None;
         }

@@ -1,5 +1,6 @@
 //! Loading a data directory through `load_defs`.
 
+mod diplomacy;
 mod files;
 mod fixture;
 mod governance;

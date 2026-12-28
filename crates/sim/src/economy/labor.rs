@@ -87,7 +87,7 @@ pub(super) fn funding(
 ) -> (bool, Option<CountryId>) {
     (
         is_public(defs, state.buildings.method[building]),
-        state.nodes.owner[state.buildings.node[building]],
+        state.governor(state.buildings.node[building]),
     )
 }
 

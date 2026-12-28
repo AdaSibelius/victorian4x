@@ -1,6 +1,7 @@
 //! Pure deterministic simulation core for Iron Ledger.
 
 mod command;
+mod diplomacy;
 mod economy;
 mod envelope;
 mod explain;
@@ -10,6 +11,7 @@ mod replay;
 mod save;
 mod state;
 mod tick;
+mod war;
 
 use std::sync::Arc;
 
@@ -22,9 +24,10 @@ pub use envelope::FormatError;
 pub use forces::{explain_design, DesignFlaw};
 pub use replay::{CommandLog, ReplayError};
 pub use state::{
-    Buildings, Census, Colony, ColonyMonth, Countries, Depot, Designs, Duty, Forces, Formations,
-    Goods, Ledger, Leg, Links, LoggedCommand, Market, Mood, Nodes, Parcel, Pops, Project, Research,
-    Run, Savings, Shipment, Source, Standing, State, SupplyDay, Traffic, UnitOrder, Voyage,
+    Buildings, Census, Colony, ColonyMonth, Countries, Depot, Designs, Diplomacy, Duty, Forces,
+    Formations, Front, Goods, Ledger, Leg, Links, LoggedCommand, Market, Mood, Nodes, Parcel, Pops,
+    Project, Research, Role, Run, Savings, Shipment, Side, Source, Standing, State, SupplyDay,
+    Traffic, Treaty, TreatyPhase, TreatyTerms, UnitOrder, Voyage, War, WarPhase,
 };
 
 /// The definitions of a campaign and its current state. Only [`World::submit`] and

@@ -11,8 +11,9 @@ use defs::{
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use super::v6::DefsV6;
 use crate::state::{
-    Buildings, Countries, Forces, Links, LoggedCommand, Nodes, Pops, Shipment, State,
+    Buildings, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops, Shipment, State,
 };
 use crate::World;
 
@@ -70,6 +71,7 @@ impl ContentsV5 {
             buildings: old.buildings,
             pops: old.pops,
             forces: Forces::default(),
+            diplomacy: Diplomacy::default(),
         };
         World {
             defs: Arc::new(self.defs.migrate()),
@@ -81,7 +83,7 @@ impl ContentsV5 {
 impl DefsV5 {
     /// The campaign goes on with the built-in military rules.
     pub(super) fn migrate(self) -> Defs {
-        Defs {
+        let defs = DefsV6 {
             military: MilitaryDef::standard(&self.goods, &self.buildings),
             goods: self.goods,
             buildings: self.buildings,
@@ -94,6 +96,7 @@ impl DefsV5 {
             scenario: self.scenario,
             economy: self.economy,
             governance: self.governance,
-        }
+        };
+        defs.migrate()
     }
 }

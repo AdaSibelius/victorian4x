@@ -29,7 +29,13 @@ pub(super) struct Routes {
 
 impl Routes {
     // SLICE-ONLY: Floyd-Warshall on cost/ton (max 3 hops) for <= 50 nodes
-    pub(super) fn new(nodes: usize, edges: &[Edge]) -> Self {
+    /// `passes` tells whether goods from its first node that reached the second may go on to the
+    /// third.
+    pub(super) fn new(
+        nodes: usize,
+        edges: &[Edge],
+        passes: impl Fn(NodeId, NodeId, NodeId) -> bool,
+    ) -> Self {
         let row: IdVec<NodeId, Option<Arrival>> = (0..nodes).map(|_| None).collect();
         let mut table: Table = (0..nodes).map(|_| row.clone()).collect();
         for edge in edges {
@@ -39,10 +45,13 @@ impl Routes {
         while by_hops.len() < MAX_HOPS {
             let shorter = &by_hops[by_hops.len() - 1];
             let mut table = shorter.clone();
-            for (row, shorter) in table.iter_mut().zip(shorter.iter()) {
+            for origin in shorter.ids() {
                 for edge in edges {
-                    if let Some(there) = shorter[edge.from] {
-                        improve(&mut row[edge.to], there.cost + edge.cost, *edge);
+                    let there = shorter[origin][edge.from];
+                    let there = there.filter(|_| passes(origin, edge.from, edge.to));
+                    if let Some(there) = there {
+                        let best = &mut table[origin][edge.to];
+                        improve(best, there.cost + edge.cost, *edge);
                     }
                 }
             }
@@ -88,6 +97,14 @@ mod tests {
 
     /// Links in both directions, numbered in the order given.
     fn routes(nodes: usize, links: &[(u32, u32, f64)]) -> Routes {
+        routes_through(nodes, links, |_, _, _| true)
+    }
+
+    fn routes_through(
+        nodes: usize,
+        links: &[(u32, u32, f64)],
+        passes: impl Fn(NodeId, NodeId, NodeId) -> bool,
+    ) -> Routes {
         let edges: Vec<Edge> = (0..)
             .zip(links)
             .flat_map(|(link, &(a, b, cost))| {
@@ -99,7 +116,7 @@ mod tests {
                 })
             })
             .collect();
-        Routes::new(nodes, &edges)
+        Routes::new(nodes, &edges, passes)
     }
 
     fn links(routes: &Routes, from: u32, to: u32) -> Vec<u32> {
@@ -121,6 +138,17 @@ mod tests {
     fn of_two_links_between_the_same_nodes_the_cheaper_is_used() {
         let routes = routes(2, &[(0, 1, 5.0), (0, 1, 3.0), (0, 1, 3.0)]);
         assert_eq!(links(&routes, 0, 1), [1]);
+    }
+
+    #[test]
+    fn goods_go_around_a_node_that_does_not_let_them_pass() {
+        // 0 - 1 over 2 for 2, or over 3 for 6. Goods from 0 may not pass 2; those from 1 may.
+        let links_of = [(0, 2, 1.0), (2, 1, 1.0), (0, 3, 3.0), (3, 1, 3.0)];
+        let passes = |origin, via, _| (origin, via) != (NodeId(0), NodeId(2));
+        let routes = routes_through(4, &links_of, passes);
+        assert_eq!(routes.cost(NodeId(0), NodeId(1)), Some(6.0));
+        assert_eq!(links(&routes, 0, 1), [2, 3]);
+        assert_eq!(links(&routes, 1, 0), [1, 0]);
     }
 
     #[test]
