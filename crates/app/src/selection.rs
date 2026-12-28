@@ -78,7 +78,13 @@ impl Subject {
             | Measure::StandardOfLiving(pop)
             | Measure::Wage(pop)
             | Measure::Unemployment(pop)
-            | Measure::Support(pop, _) => Self::Pop(pop),
+            | Measure::Support(pop, _)
+            | Measure::RealWage(pop) => Self::Pop(pop),
+            Measure::Clout(_, group)
+            | Measure::Approval(_, group)
+            | Measure::GroupRealWage(_, group)
+            | Measure::GroupLiving(_, group) => Self::InterestGroup(group),
+            Measure::TechProgress(_, tech) => Self::Tech(tech),
             Measure::Population(country)
             | Measure::AverageStandardOfLiving(country)
             | Measure::NationalUnemployment(country)
@@ -93,6 +99,11 @@ impl Subject {
             | Measure::CreditLimit(country)
             | Measure::CreditLeft(country)
             | Measure::IncomeTax(country)
+            | Measure::AverageTariff(country, _)
+            | Measure::Unrest(country)
+            | Measure::ResearchPoints(country)
+            | Measure::BranchPoints(country, _)
+            | Measure::Bureaucracy(country)
             | Measure::TariffRate {
                 importer: country, ..
             } => Self::Country(country),

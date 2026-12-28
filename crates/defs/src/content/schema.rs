@@ -63,7 +63,7 @@ pub struct Staff<P = ProfessionId> {
     pub workers: u32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum TechBranch {
     Industry,
     Society,

@@ -60,6 +60,26 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     });
 }
 
+/// Full filterable Event Log embedded inside the F11 Research & Event Log screen.
+pub fn show_embedded(ui: &mut egui::Ui, view: &mut View<'_>) {
+    let all_rows = collect_rows(view.facts);
+    let total = all_rows.len();
+    ui.horizontal_wrapped(|ui| {
+        ui.strong(format!("Event Log ({total})"));
+        ui.separator();
+        filter_controls(ui, view);
+    });
+    ui.add_space(2.0);
+    let filtered = filter_rows(all_rows, view.shell.event_filter, &view.shell.event_search);
+    if total == 0 {
+        super::empty_state(ui, "No events yet.");
+    } else if filtered.is_empty() {
+        super::empty_state(ui, "No events match the active filter.");
+    } else {
+        entries(ui, view, &filtered);
+    }
+}
+
 fn filter_controls(ui: &mut egui::Ui, view: &mut View<'_>) {
     for kind in EventFilter::ALL {
         ui.selectable_value(&mut view.shell.event_filter, kind, kind.label());

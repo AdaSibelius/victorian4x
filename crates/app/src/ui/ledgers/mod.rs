@@ -3,8 +3,10 @@
 mod cabinet;
 mod logistics;
 mod markets;
+mod politics;
 mod population;
 mod production;
+mod research;
 mod table;
 mod treasury;
 
@@ -18,8 +20,10 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, screen: Screen) {
         Screen::Production => production::show(ui, view),
         Screen::Logistics => logistics::show(ui, view),
         Screen::Population => population::show(ui, view),
+        Screen::Politics => politics::show(ui, view),
         Screen::Treasury => treasury::show(ui, view),
-        Screen::Politics | Screen::Forces | Screen::Diplomacy | Screen::Research => {
+        Screen::Research => research::show(ui, view),
+        Screen::Forces | Screen::Diplomacy => {
             super::empty_state(ui, "This screen has no data yet.");
         }
     }

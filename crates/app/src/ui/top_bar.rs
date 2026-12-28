@@ -86,8 +86,20 @@ fn indicators(ui: &mut egui::Ui, view: &mut View<'_>) {
     }
     ui.add_space(4.0);
 
-    pending_indicator(ui, "Bureaucracy", "Arrives with Politics & Laws (M6)");
-    pending_indicator(ui, "Research", "Arrives with Research (M6)");
+    live_indicator(
+        ui,
+        view,
+        "Bureaucracy",
+        player.map(Measure::Bureaucracy),
+        "Spare bureaucracy after governing population and colonies (F7)",
+    );
+    live_indicator(
+        ui,
+        view,
+        "Research",
+        player.map(Measure::ResearchPoints),
+        "Research points earned per week across all branches (F11)",
+    );
 
     live_indicator(
         ui,
@@ -112,7 +124,13 @@ fn indicators(ui: &mut egui::Ui, view: &mut View<'_>) {
     );
 
     pending_indicator(ui, "Readiness", "Arrives with Designs & Forces (M7)");
-    pending_indicator(ui, "Unrest", "Arrives with Politics & Laws (M6)");
+    live_indicator(
+        ui,
+        view,
+        "Unrest",
+        player.map(Measure::Unrest),
+        "Share of national clout turned against the government (F7)",
+    );
 
     alert_badge(ui, view);
 }

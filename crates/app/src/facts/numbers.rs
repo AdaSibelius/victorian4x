@@ -39,7 +39,14 @@ fn unit(measure: Measure) -> Unit {
         | Measure::LinkCapacity(_)
         | Measure::StandardOfLiving(_)
         | Measure::NodeStandardOfLiving(_)
-        | Measure::AverageStandardOfLiving(_) => Unit::Amount,
+        | Measure::AverageStandardOfLiving(_)
+        | Measure::RealWage(_)
+        | Measure::GroupRealWage(..)
+        | Measure::GroupLiving(..)
+        | Measure::Approval(..)
+        | Measure::ResearchPoints(_)
+        | Measure::BranchPoints(..)
+        | Measure::Bureaucracy(_) => Unit::Amount,
         Measure::BuildingLevel(_)
         | Measure::Workers(_)
         | Measure::LinkLevel(_)
@@ -57,7 +64,11 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Support(..)
         | Measure::NationalUnemployment(_)
         | Measure::IncomeTax(_)
-        | Measure::TariffRate { .. } => Unit::Share,
+        | Measure::TariffRate { .. }
+        | Measure::AverageTariff(..)
+        | Measure::Clout(..)
+        | Measure::Unrest(_)
+        | Measure::TechProgress(..) => Unit::Share,
     }
 }
 
@@ -76,6 +87,8 @@ pub fn rounded(measure: Measure, value: f64) -> String {
             | Measure::NetFlow(..)
             | Measure::WeekNet(_)
             | Measure::YearNet(_)
+            | Measure::Approval(..)
+            | Measure::Bureaucracy(_)
     );
     write(unit, value, decimals, signed)
 }
