@@ -1,6 +1,6 @@
 //! What else a subject is connected to, such as who uses or supplies it.
 
-use defs::{BuildingId, GoodId, IgId, Measure, MethodDef, NodeId, PopId, TechId};
+use defs::{BuildingId, Cause, GoodId, IgId, Measure, NodeId, PopId, TechId};
 
 use crate::facts::Facts;
 use crate::selection::Subject;
@@ -45,7 +45,8 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
         }
         Subject::Node(id) => node(facts, id),
         Subject::Market(node, good) => {
-            let mut groups = trade(facts, good, Some(node));
+            let mut groups = vec![("Supplied by", suppliers(facts, node, good))];
+            groups.extend(buyers(facts, good, Some(node)));
             groups.push((
                 "See also",
                 plain([Subject::Good(good), Subject::Node(node)]),
@@ -53,13 +54,22 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
             groups
         }
         Subject::Good(good) => {
-            let nodes = facts.snapshot.owners.ids();
+            let snapshot = facts.snapshot;
+            let nodes = snapshot.owners.ids();
             let markets = nodes.map(|node| {
                 let price = Measure::Price(node, good);
                 (Subject::Market(node, good), Some(price))
             });
-            let mut groups = vec![("Prices", markets.collect())];
-            groups.extend(trade(facts, good, None));
+            let makers = snapshot.buildings.ids().filter(|id| {
+                let method = &facts.defs.methods[snapshot.buildings[*id].method];
+                method.outputs.iter().any(|made| made.good == good)
+            });
+            let makers = makers.map(|id| (Subject::Building(id), Some(Measure::Output(id, good))));
+            let mut groups = vec![
+                ("Prices", markets.collect()),
+                ("Made by, output", makers.collect()),
+            ];
+            groups.extend(buyers(facts, good, None));
             groups
         }
         Subject::Building(id) => building(facts, id),
@@ -128,18 +138,26 @@ fn node(facts: Facts<'_>, id: NodeId) -> Vec<(&'static str, Vec<Row>)> {
     ]
 }
 
-/// Who makes a good, who uses it, and who needs it: at one node, or everywhere.
-fn trade(facts: Facts<'_>, good: GoodId, at: Option<NodeId>) -> Vec<(&'static str, Vec<Row>)> {
+/// Whose goods were for sale at the last market, wherever they were made.
+fn suppliers(facts: Facts<'_>, node: NodeId, good: GoodId) -> Vec<Row> {
+    let supply = facts.figure(Measure::Supply(node, good));
+    let terms = supply.into_iter().flat_map(|figure| &figure.terms);
+    let makers = terms.filter_map(|term| match term.cause {
+        Cause::Building(id) => Some(Subject::Building(id)),
+        _ => None,
+    });
+    plain(makers)
+}
+
+/// Who uses up a good, and who needs it: at one node, or everywhere.
+fn buyers(facts: Facts<'_>, good: GoodId, at: Option<NodeId>) -> Vec<(&'static str, Vec<Row>)> {
     let snapshot = facts.snapshot;
     let here = |node: NodeId| at.is_none_or(|at| at == node);
-    let method = |id: BuildingId| &facts.defs.methods[snapshot.buildings[id].method];
-    let having = |has: fn(&MethodDef, GoodId) -> bool| {
-        let ids = snapshot.buildings.ids();
-        ids.filter(move |id| here(snapshot.buildings[*id].node) && has(method(*id), good))
-    };
-    let makers = having(|method, good| method.outputs.iter().any(|made| made.good == good));
-    let makers = makers.map(|id| (Subject::Building(id), Some(Measure::Output(id, good))));
-    let users = having(|method, good| method.inputs.iter().any(|used| used.good == good));
+    let users = snapshot.buildings.ids().filter(|id| {
+        let row = snapshot.buildings[*id];
+        let inputs = &facts.defs.methods[row.method].inputs;
+        here(row.node) && inputs.iter().any(|used| used.good == good)
+    });
     let people = snapshot.pops.ids().filter(|id| {
         let row = snapshot.pops[*id];
         let needs = &facts.defs.professions[row.profession].basic_needs;
@@ -147,7 +165,6 @@ fn trade(facts: Facts<'_>, good: GoodId, at: Option<NodeId>) -> Vec<(&'static st
     });
     let people = people.map(|id| (Subject::Pop(id), Some(Measure::PopSize(id))));
     vec![
-        ("Supplied by, output", makers.collect()),
         ("Used by", plain(users.map(Subject::Building))),
         ("A basic need of", people.collect()),
     ]

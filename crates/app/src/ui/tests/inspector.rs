@@ -74,11 +74,29 @@ fn a_market_names_who_supplies_and_who_uses_the_good() {
         texts.any(|text| (0.0..60.0).contains(&(text.center.y - below)))
     };
     // data/scenario.ron: Wigan has a coal mine and an ironworks.
-    assert!(listed(
-        "Coal Mine, Wigan",
-        drawn.position("Supplied by, output").y
-    ));
+    assert!(listed("Coal Mine, Wigan", drawn.position("Supplied by").y));
     assert!(listed("Ironworks, Wigan", users));
+}
+
+#[test]
+fn a_market_names_its_suppliers_from_elsewhere() {
+    let window = inspecting(GRAIN_IN_LONDON);
+    let facts = window.facts();
+    let imports = facts.snapshot.markets.iter().filter_map(|row| {
+        let maker = row.top_supplier?;
+        (facts.snapshot.buildings[maker].node != row.node).then_some((row, maker))
+    });
+    let imports: Vec<_> = imports.collect();
+    assert!(!imports.is_empty(), "trade has begun after twenty weeks");
+    for (row, maker) in imports {
+        let groups = links::groups(facts, Subject::Market(row.node, row.good));
+        let (title, suppliers) = &groups[0];
+        assert_eq!(*title, "Supplied by");
+        assert!(
+            suppliers.contains(&(Subject::Building(maker), None)),
+            "{row:?}"
+        );
+    }
 }
 
 #[test]
