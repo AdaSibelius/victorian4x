@@ -134,6 +134,48 @@ fn numbers_outside_their_range_are_rejected() {
 }
 
 #[test]
+fn economy_numbers_outside_their_range_are_rejected() {
+    // A swing of 1 would allow free goods, a tax of 1 would leave no wages, and so on.
+    let cases = [
+        ("price_swing: 0.75", "1.0"),
+        ("price_speed: 0.5", "1.5"),
+        ("throughput_per_level: 0.1", "-0.1"),
+        ("throughput_bonus_max: 0.25", "inf"),
+        ("wear_per_month: 0.02", "1.0"),
+        ("input_weeks: 2.0", "0.0"),
+        ("storage_weeks: 4.0", "0.0"),
+        ("hiring_speed: 0.5", "0.0"),
+        ("working_capital_weeks: 4.0", "0.0"),
+        ("dividend_share: 0.5", "1.1"),
+        ("workforce_share: 0.2", "0.0"),
+        ("wage_swing: 0.5", "1.0"),
+        ("wage_speed: 0.1", "NaN"),
+        ("savings_weeks: 4.0", "-1.0"),
+        ("luxury_spending: 0.1", "1.0"),
+        ("luxury_baskets_max: 5.0", "0.0"),
+        ("births_per_year: 0.035", "-0.1"),
+        ("deaths_per_year: 0.022", "1.0"),
+        ("hunger_deaths_per_year: 0.03", "1.0"),
+        ("migration_per_month: 0.02", "1.0"),
+        ("income_tax: 0.1", "1.0"),
+        ("credit_limit: 100000.0", "-1.0"),
+        ("spread: 0.2", "1.0"),
+    ];
+    for (from, bad) in cases {
+        let (field, _) = from.split_once(':').expect("each case is `field: value`");
+        // The space keeps `deaths_per_year` apart from `hunger_deaths_per_year`.
+        let to = format!(" {field}: {bad}");
+        let name = format!("economy_{field}");
+        let error = load_with(&name, "economy.ron", &format!(" {from}"), &to);
+        assert!(
+            matches!(&error, Err(DefsError::BadNumber { site, field: found, .. })
+                if site.file == "economy.ron" && *found == field),
+            "{to}: {error:?}"
+        );
+    }
+}
+
+#[test]
 fn definitions_that_contradict_each_other_are_rejected() {
     let cycle = load_with(
         "tech_cycle",
@@ -200,6 +242,13 @@ fn definitions_that_contradict_each_other_are_rejected() {
             })
         ),
         "{no_methods:?}"
+    );
+
+    let needs = "[(good: \"grain\", amount: 3.0)]";
+    let no_needs = load_with("no_needs", "professions.ron", needs, "[]");
+    assert!(
+        matches!(&no_needs, Err(DefsError::Empty { field, .. }) if *field == "basic_needs"),
+        "{no_needs:?}"
     );
 }
 

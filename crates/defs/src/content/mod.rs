@@ -2,18 +2,23 @@
 
 mod check;
 mod definitions;
+mod economy;
 mod error;
 mod scenario;
 mod schema;
 mod start;
 
 use std::fs;
-use std::path::Path;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
 use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+pub use economy::{
+    EconomyDef, HarvestRules, IndustryRules, LaborRules, MarketRules, PopulationRules, StateRules,
+};
 pub use error::{DefsError, Site};
 pub use scenario::{Control, CountryDef, LinkDef, NodeDef, Scenario, StartBuilding, StartPop};
 pub use schema::{
@@ -29,6 +34,7 @@ use check::{Entry, Keyed, Keys};
 use definitions::{
     RawBuilding, RawComponent, RawInterestGroup, RawLinkMode, RawMethod, RawProfession, RawTech,
 };
+use economy::RawEconomy;
 use scenario::RawScenario;
 
 /// Every definition, with IDs numbered in file order. All references are valid when it comes
@@ -44,19 +50,22 @@ pub struct Defs {
     pub professions: IdVec<ProfessionId, ProfessionDef>,
     pub interest_groups: IdVec<IgId, InterestGroupDef>,
     pub scenario: Scenario,
+    pub economy: EconomyDef,
 }
 
 impl Defs {
     /// A calendar and nothing else, for drivers that have no data directory.
     pub fn empty(start: Date) -> Self {
+        let (goods, professions) = (IdVec::default(), IdVec::default());
         Self {
-            goods: IdVec::default(),
+            economy: EconomyDef::standard(&goods, &professions),
+            goods,
             buildings: IdVec::default(),
             methods: IdVec::default(),
             techs: IdVec::default(),
             components: IdVec::default(),
             link_modes: IdVec::default(),
-            professions: IdVec::default(),
+            professions,
             interest_groups: IdVec::default(),
             scenario: Scenario {
                 start,
@@ -91,6 +100,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let professions: Vec<RawProfession> = read(dir, PROFESSIONS)?;
     let interest_groups: Vec<RawInterestGroup> = read(dir, INTEREST_GROUPS)?;
     let scenario: RawScenario = read(dir, SCENARIO)?;
+    let economy: RawEconomy = read_economy(dir)?;
 
     let good_keys = Keys::collect(GOODS, &goods)?;
     let building_keys = Keys::collect(BUILDINGS, &buildings)?;
@@ -125,6 +135,8 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         definitions::interest_group(at, raw, &profession_keys)
     })?;
 
+    let economy = economy::link(economy, &good_keys, &profession_keys)?;
+
     let refs = start::Refs {
         buildings: &building_keys,
         methods: &method_keys,
@@ -145,6 +157,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         professions,
         interest_groups,
         scenario,
+        economy,
     })
 }
 
@@ -154,10 +167,24 @@ fn read<T: DeserializeOwned>(dir: &Path, file: &str) -> Result<T, DefsError> {
         Ok(text) => text,
         Err(source) => return Err(DefsError::Read { path, source }),
     };
+    parse(&text, path)
+}
+
+/// The one optional file: most data directories keep the built-in economy.
+fn read_economy(dir: &Path) -> Result<RawEconomy, DefsError> {
+    match read(dir, economy::FILE) {
+        Err(DefsError::Read { path, source }) if source.kind() == ErrorKind::NotFound => {
+            parse(economy::STANDARD, path)
+        }
+        other => other,
+    }
+}
+
+fn parse<T: DeserializeOwned>(text: &str, path: PathBuf) -> Result<T, DefsError> {
     // Lets files write `unlocked_by: "steam_power"` without `Some(...)`.
     ron::Options::default()
         .with_default_extension(Extensions::IMPLICIT_SOME)
-        .from_str(&text)
+        .from_str(text)
         .map_err(|source| DefsError::Parse {
             path,
             source: Box::new(source),

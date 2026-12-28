@@ -3,8 +3,11 @@
 //! A save holds the definitions next to the state. State refers to definitions by position, so
 //! an edited data directory would otherwise change what an old save means.
 //!
-//! To change the shape of [`State`] or [`Defs`]: raise `version`, keep the old types under a
-//! versioned name, convert them in [`World::load`], and add a fixture of the old version.
+//! To change the shape of [`State`] or [`Defs`]: raise `version`, keep the old types in a module
+//! named after their version, convert them in [`World::load`], and add a fixture of the new
+//! version.
+
+mod v1;
 
 use std::sync::Arc;
 
@@ -14,11 +17,12 @@ use serde::{Deserialize, Serialize};
 use crate::envelope::{Format, FormatError};
 use crate::state::State;
 use crate::World;
+use v1::ContentsV1;
 
 const SAVE: Format = Format {
     kind: "save",
     magic: *b"ILSV",
-    version: 1,
+    version: 2,
 };
 
 /// Written from borrowed parts, read as owned ones.
@@ -38,7 +42,10 @@ impl World {
 
     /// Continue a saved campaign with the definitions it was started with.
     pub fn load(bytes: &[u8]) -> Result<Self, FormatError> {
-        let (_version_1, payload) = SAVE.open(bytes)?;
+        let (version, payload) = SAVE.open(bytes)?;
+        if version == 1 {
+            return SAVE.decode(payload).map(ContentsV1::migrate);
+        }
         let contents: Contents<Defs, State> = SAVE.decode(payload)?;
         Ok(Self {
             defs: Arc::new(contents.defs),

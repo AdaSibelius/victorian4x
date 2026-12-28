@@ -1,0 +1,43 @@
+// The numbers behind the economy's rules. A data directory can replace this whole file with
+// its own `economy.ron`.
+(
+    market: (
+        // Locked by ADR-006: target = base * (1 + swing * ratio), price += speed * (target - price).
+        price_swing: 0.75,
+        price_speed: 0.5,
+    ),
+    industry: (
+        throughput_per_level: 0.02,
+        throughput_bonus_max: 0.3,
+        // Locked by ADR-006.
+        wear_per_month: 0.02,
+        input_weeks: 2.0,
+        storage_weeks: 4.0,
+        hiring_speed: 0.5,
+        working_capital_weeks: 4.0,
+        dividend_share: 0.5,
+    ),
+    labor: (
+        workforce_share: 0.12,
+        wage_swing: 0.5,
+        wage_speed: 0.1,
+    ),
+    population: (
+        savings_weeks: 4.0,
+        luxury_spending: 0.1,
+        luxury_baskets_max: 5.0,
+        births_per_year: 0.035,
+        deaths_per_year: 0.022,
+        hunger_deaths_per_year: 0.03,
+        migration_per_month: 0.02,
+        owners: ["capitalists", "landowners"],
+    ),
+    state: (
+        income_tax: 0.15,
+        credit_limit: 500000.0,
+    ),
+    harvest: (
+        spread: 0.2,
+        crops: ["grain", "raw_cotton"],
+    ),
+)

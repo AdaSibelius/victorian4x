@@ -1,0 +1,103 @@
+//! Turning inputs into outputs.
+
+use defs::{BuildingId, Cause, Defs, GoodId, Term};
+
+use super::equipment;
+use super::labor::Payroll;
+use crate::explain::Sum;
+use crate::state::{Run, State};
+
+pub(super) fn produce(state: &mut State, defs: &Defs, payroll: &Payroll) {
+    for building in state.buildings.node.ids() {
+        let method = state.buildings.method[building];
+        let mut run = Run {
+            method,
+            level: state.buildings.level[building],
+            harvest: state.nodes.harvest[state.buildings.node[building]],
+            staffing: payroll.staffing[building],
+            input_fill: 1.0,
+            equipment_factor: equipment::condition(state, defs, building),
+        };
+        let inputs = &mut state.buildings.inputs[building];
+        let wanted = activity(defs, &run);
+        for input in &defs.methods[method].inputs {
+            let needed = input.amount * wanted;
+            if needed > inputs[input.good] {
+                run.input_fill = run.input_fill.min(inputs[input.good] / needed);
+            }
+        }
+        let done = activity(defs, &run);
+        for input in &defs.methods[method].inputs {
+            // Rounding may ask for a trace more than the store holds.
+            inputs[input.good] = (inputs[input.good] - input.amount * done).max(0.0);
+        }
+        for output in &defs.methods[method].outputs {
+            state.buildings.outputs[building][output.good] +=
+                explain_output(defs, &run, output.good, None);
+        }
+        state.buildings.last_run[building] = Some(run);
+    }
+}
+
+/// ADR-006: `level * base_output * throughput * staffing * input_fill * equipment_factor`.
+/// For crops, the harvest scales `base_output`.
+pub(crate) fn explain_output(
+    defs: &Defs,
+    run: &Run,
+    good: GoodId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let outputs = &defs.methods[run.method].outputs;
+    let Some(output) = outputs.iter().find(|output| output.good == good) else {
+        return 0.0;
+    };
+    let mut sum = Sum::new(out);
+    sum.add(Cause::BaseOutput, f64::from(run.level) * output.amount);
+    if defs.economy.harvest.crops.contains(&good) {
+        sum.scale(Cause::Harvest, run.harvest);
+    }
+    sum.scale(Cause::Throughput, throughput(defs, run.level));
+    sum.scale(Cause::Staffing, run.staffing);
+    sum.scale(Cause::InputFill, run.input_fill);
+    sum.scale(Cause::EquipmentCondition, run.equipment_factor);
+    sum.total()
+}
+
+/// Larger buildings get more out of each level.
+pub(crate) fn throughput(defs: &Defs, level: u32) -> f64 {
+    let rules = &defs.economy.industry;
+    let extra_levels = f64::from(level.saturating_sub(1));
+    1.0 + (rules.throughput_per_level * extra_levels).min(rules.throughput_bonus_max)
+}
+
+/// Levels' worth of work: inputs are used in proportion to it.
+fn activity(defs: &Defs, run: &Run) -> f64 {
+    f64::from(run.level)
+        * throughput(defs, run.level)
+        * run.staffing
+        * run.input_fill
+        * run.equipment_factor
+}
+
+/// Levels' worth of work when nothing is missing.
+pub(super) fn full_activity(state: &State, defs: &Defs, building: BuildingId) -> f64 {
+    let level = state.buildings.level[building];
+    f64::from(level) * throughput(defs, level)
+}
+
+/// The share of its jobs a building has work for: enough inputs to process, and room to
+/// store what it makes.
+pub(super) fn usable_staffing(state: &State, defs: &Defs, building: BuildingId) -> f64 {
+    let method = &defs.methods[state.buildings.method[building]];
+    let full = full_activity(state, defs, building);
+    let supplied = method
+        .inputs
+        .iter()
+        .map(|input| state.buildings.inputs[building][input.good] / (input.amount * full));
+    let storage = full * defs.economy.industry.storage_weeks;
+    let room = method
+        .outputs
+        .iter()
+        .map(|out| 1.0 - state.buildings.outputs[building][out.good] / (out.amount * storage));
+    supplied.chain(room).fold(1.0, f64::min).max(0.0)
+}

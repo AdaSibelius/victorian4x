@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CountryId, TechId};
+use crate::{BuildingId, BuildingTypeId, CountryId, MethodId, NodeId, TechId};
 
 /// How fast the simulation thread advances days.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,4 +39,18 @@ pub enum Command {
 pub enum WorldCommand {
     /// Choose the tech a country works on.
     SetResearch { country: CountryId, tech: TechId },
+    /// Queue one level of a building at a node the country owns: a new building, or an
+    /// expansion of the one standing there. The state pays for the materials.
+    Build {
+        country: CountryId,
+        node: NodeId,
+        building: BuildingTypeId,
+    },
+    /// Start buying the equipment for another method. The building switches once it has all of
+    /// it. Naming the method in use calls off a switch that has not happened yet.
+    SetMethod {
+        country: CountryId,
+        building: BuildingId,
+        method: MethodId,
+    },
 }

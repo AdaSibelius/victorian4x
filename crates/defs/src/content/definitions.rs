@@ -187,6 +187,10 @@ pub(super) fn profession(
     raw: RawProfession,
     goods: &Keys<GoodId>,
 ) -> Result<ProfessionDef, DefsError> {
+    if raw.basic_needs.is_empty() {
+        let (site, field) = (at.site(), "basic_needs");
+        return Err(DefsError::Empty { site, field });
+    }
     Ok(ProfessionDef {
         basic_needs: at.amounts("basic_needs", goods, &raw.basic_needs)?,
         luxury_needs: at.amounts("luxury_needs", goods, &raw.luxury_needs)?,

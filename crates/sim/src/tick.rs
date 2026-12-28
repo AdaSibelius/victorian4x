@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use defs::{Date, Interrupt, LogEntry};
+use defs::{Date, Defs, Interrupt, LogEntry};
 
-use crate::command;
 use crate::state::State;
+use crate::{command, economy};
 
 /// A step of the tick. Systems run in the stage of their cadence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,27 +40,29 @@ impl Stage {
     }
 }
 
-pub(crate) fn tick_day(state: &mut State) -> Option<Interrupt> {
+pub(crate) fn tick_day(state: &mut State, defs: &Defs) -> Option<Interrupt> {
     state.date = state.date.next_day();
     state.days_elapsed += 1;
     let mut interrupt = None;
     for stage in Stage::due(state.date, state.days_elapsed) {
         match stage {
-            Stage::Commands => apply_commands(state),
-            // The economy (M2) brings the first systems for these cadences.
-            Stage::Daily | Stage::Weekly | Stage::Monthly | Stage::Yearly => {}
+            Stage::Commands => apply_commands(state, defs),
+            Stage::Daily => economy::daily(state, defs),
+            Stage::Weekly => economy::weekly(state, defs),
+            Stage::Monthly => economy::monthly(state, defs),
+            Stage::Yearly => economy::yearly(state, defs),
             Stage::Interrupts => interrupt = check_interrupts(state),
         }
     }
     interrupt
 }
 
-fn apply_commands(state: &mut State) {
+fn apply_commands(state: &mut State, defs: &Defs) {
     let today = state.days_elapsed;
     let first = state.commands.partition_point(|logged| logged.day < today);
     for index in first..state.commands.len() {
         let logged = state.commands[index];
-        command::apply(state, logged.command);
+        command::apply(state, defs, logged.command);
     }
 }
 

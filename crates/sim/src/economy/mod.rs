@@ -1,0 +1,82 @@
+//! The nodal economy: who makes, sells, buys, earns, and moves what, and in which order.
+
+mod construction;
+mod equipment;
+mod finance;
+mod harvest;
+mod labor;
+mod market;
+mod orders;
+mod population;
+mod production;
+mod roster;
+mod welfare;
+
+use defs::{Amount, Defs, MethodId, ProfessionId};
+
+use crate::state::{Goods, State};
+use roster::Roster;
+
+pub(crate) use construction::queue as queue_construction;
+pub(crate) use labor::{explain_wage, reference_wage};
+pub(crate) use market::explain_price;
+pub(crate) use production::{explain_output, throughput};
+pub(crate) use welfare::explain_standard_of_living;
+
+pub(crate) fn daily(state: &mut State, defs: &Defs) {
+    construction::work(state, defs);
+}
+
+/// Physical production, then clearing at new prices, then cash settlement at those prices.
+pub(crate) fn weekly(state: &mut State, defs: &Defs) {
+    state.countries.open_ledgers();
+    let roster = Roster::new(state);
+    let payroll = labor::hire(state, defs, &roster);
+    production::produce(state, defs, &payroll);
+    for node in state.nodes.owner.ids() {
+        market::clear(state, defs, &roster, &payroll, node);
+    }
+    finance::pay_wages(state, defs, &payroll);
+    finance::pay_dividends(state, defs, &roster);
+    equipment::install(state, defs);
+}
+
+pub(crate) fn monthly(state: &mut State, defs: &Defs) {
+    labor::adjust_wages(state, defs);
+    population::migrate(state, defs);
+    population::grow(state, defs);
+    equipment::wear(state, defs);
+}
+
+pub(crate) fn yearly(state: &mut State, defs: &Defs) {
+    harvest::draw(state, defs);
+}
+
+/// Pounds for one of each listed amount.
+pub(crate) fn basket_cost(amounts: &[Amount], price: &Goods) -> f64 {
+    amounts
+        .iter()
+        .map(|item| item.amount * price[item.good])
+        .sum()
+}
+
+/// Pounds per week to staff and supply one level.
+pub(crate) fn running_cost(
+    defs: &Defs,
+    method: MethodId,
+    price: &Goods,
+    wage: impl Fn(ProfessionId) -> f64,
+) -> f64 {
+    let def = &defs.methods[method];
+    let wages: f64 = def
+        .workforce
+        .iter()
+        .map(|staff| f64::from(staff.workers) * wage(staff.profession))
+        .sum();
+    wages + basket_cost(&def.inputs, price)
+}
+
+/// Buildings that sell nothing (ports, shipyards, universities) are run by the state.
+fn is_public(defs: &Defs, method: MethodId) -> bool {
+    defs.methods[method].outputs.is_empty()
+}
