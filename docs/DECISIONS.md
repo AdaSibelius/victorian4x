@@ -217,3 +217,14 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#6`)
 - **Decision:** Version 4 adds project IDs, income tax by country, and the records of ADR-025 item 3, plus what earned and cost each pop, and who a treasury was paid by. Saves of versions 1 to 3 load with the tax rate of their own rules. What they did not write down appears as "Not recorded by an older version" until the next weekly or monthly settlement replaces it.
 - **Consequences:** `save_v4.bin` joins the fixtures that must never be regenerated.
+
+## ADR-027: Map Lens Measures, Live Top-Bar Aggregates & Mutable Audio Cues
+- **Status:** Accepted (`#7`; operator approved widening lock to `crates/defs`, `crates/sim`, and `crates/runner` for pure derived measures)
+- **Context:** The Standard of Living map lens needs a city-level reading, and the top bar calls for national Price Index and Freight Load indicators (`docs/DESIGN_BRIEF.md` section 2), while `ADR-024` forbids computing economy numbers in the UI.
+- **Decision:**
+  1. Add three pure derived `Measure`s with `explain_*` functions and no changes to `sim::State` or save format (still version 4): `NodeStandardOfLiving(NodeId)` (population-weighted mean SoL by `Cause::Pop`), `PriceIndex(CountryId)` (mean `PriceOverBase` across domestic markets by `Cause::Good`), and `NationalFreightLoad(CountryId)` (capacity-weighted `LinkLoad` across links touching the country by `Cause::Link`).
+  2. `AverageStandardOfLiving(CountryId)` drills down through `Cause::Node` to `NodeStandardOfLiving(NodeId)` and then to individual `StandardOfLiving(PopId)`.
+  3. The Shortage lens displays each node's peak `PriceOverBase(NodeId, GoodId)` (`>= +50%` matching `alerts.rs`) and opens that derivation on click. The Military Supply / Fronts lens reports no active fronts or fleets yet (M7/M8) while highlighting existing ports, shipyards, arsenals, sea lanes, and arms stock.
+  4. Top-bar Bureaucracy, Research, Readiness, and Unrest stay `–` with milestone tooltips until M6 (`#9`) and M7 (`#11`); a clickable `Alerts` badge opens `F1` Cabinet.
+  5. Unobtrusive audio cues (`D7`) use an edge-triggered `CueTracker` for interrupts, refusals, and new alerts, controlled by a visible top-bar mute toggle; on macOS, soft synthesized WAV chimes play asynchronously via `afplay` on a background thread with zero new Cargo dependencies.
+- **Consequences:** Every map reading and top-bar number opens its exact derivation and 10-year sparkline; saves and `blake3` hashes are unchanged.

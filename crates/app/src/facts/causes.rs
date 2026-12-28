@@ -12,6 +12,7 @@ impl Facts<'_> {
             Cause::Building(id) => return self.building(id),
             Cause::Pop(id) => return self.pop(id),
             Cause::Node(id) => self.node(id),
+            Cause::Link(id) => return self.link(id),
             Cause::Good(id) => self.good(id),
             Cause::Staff(id) => &self.defs.professions[id].name,
             Cause::LeaningTo(id) => &self.defs.interest_groups[id].name,
@@ -80,6 +81,7 @@ impl Facts<'_> {
                 Cause::Building(id) => Subject::Building(id),
                 Cause::Pop(id) => Subject::Pop(id),
                 Cause::Node(id) | Cause::ArrivedFrom(id) | Cause::SentTo(id) => Subject::Node(id),
+                Cause::Link(id) => Subject::Link(id),
                 Cause::Good(id) | Cause::Cargo(id) => Subject::Good(id),
                 Cause::LeaningTo(id) => Subject::InterestGroup(id),
                 _ => return None,
@@ -111,9 +113,14 @@ impl Facts<'_> {
             (Measure::FreightCost(id) | Measure::CongestionSurcharge(id), Cause::Congestion) => {
                 Measure::LinkLoad(id)
             }
+            (Measure::NationalFreightLoad(_), Cause::Link(id)) => Measure::LinkLoad(id),
             (Measure::Unemployment(_), Cause::Building(id)) => Measure::Workers(id),
             (Measure::StandardOfLiving(id), Cause::BasicNeed(good) | Cause::LuxuryNeed(good)) => {
                 Measure::Price(self.snapshot.pops[id].node, good)
+            }
+            (Measure::NodeStandardOfLiving(_), Cause::Pop(id)) => Measure::StandardOfLiving(id),
+            (Measure::AverageStandardOfLiving(_), Cause::Node(id)) => {
+                Measure::NodeStandardOfLiving(id)
             }
             (Measure::PopSize(id), Cause::HungerDeaths) => Measure::StandardOfLiving(id),
             (Measure::Wealth(id), Cause::Wages) => Measure::Wage(id),

@@ -85,7 +85,10 @@ pub fn show<R>(
                 body.rows(height, rows.len(), |mut row| {
                     let item = &rows[row.index()];
                     let subject = subject(item);
-                    row.set_selected(subject.is_some() && selected == subject);
+                    let highlighted = subject
+                        .zip(selected)
+                        .is_some_and(|(row_sub, sel)| sel.matches_row(view.facts, row_sub));
+                    row.set_selected(highlighted);
                     for column in columns {
                         row.col(|ui| cell(ui, view, &column.cell, item));
                     }

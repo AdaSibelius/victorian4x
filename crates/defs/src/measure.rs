@@ -56,9 +56,16 @@ pub enum Measure {
     /// Share of a pop that leans to an interest group.
     Support(PopId, IgId),
 
+    /// Population-weighted standard of living at a node, from 0 to 20.
+    NodeStandardOfLiving(NodeId),
+
     Population(CountryId),
     AverageStandardOfLiving(CountryId),
     NationalUnemployment(CountryId),
+    /// Mean price distance from base across a country's markets.
+    PriceIndex(CountryId),
+    /// Capacity-weighted load across links touching a country's nodes.
+    NationalFreightLoad(CountryId),
     /// Pounds; negative is debt.
     Treasury(CountryId),
     /// Pounds gained or lost since the last weekly settlement began.

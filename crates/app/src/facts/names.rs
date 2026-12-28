@@ -105,7 +105,9 @@ impl<'a> Facts<'a> {
             Measure::TransitDays(_) => "Transit days",
             Measure::PopSize(_) => "People",
             Measure::Wealth(_) => "Savings",
-            Measure::StandardOfLiving(_) => "Standard of living, 0 to 20",
+            Measure::StandardOfLiving(_) | Measure::NodeStandardOfLiving(_) => {
+                "Standard of living, 0 to 20"
+            }
             Measure::Wage(_) => "Wage per worker and week",
             Measure::Unemployment(_) | Measure::NationalUnemployment(_) => "Unemployment",
             Measure::Support(_, group) => {
@@ -113,6 +115,8 @@ impl<'a> Facts<'a> {
             }
             Measure::Population(_) => "Population",
             Measure::AverageStandardOfLiving(_) => "Average standard of living, 0 to 20",
+            Measure::PriceIndex(_) => "Price index against base",
+            Measure::NationalFreightLoad(_) => "Freight load",
             Measure::Treasury(_) => "Treasury",
             Measure::WeekNet(_) => "Net, this week",
             Measure::WeekPosted(_, posting) => {

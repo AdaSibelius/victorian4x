@@ -177,3 +177,64 @@ fn sum_by_node(
     }
     sum.total()
 }
+
+/// Population-weighted standard of living at a single node, by pop.
+pub(crate) fn explain_node_standard_of_living(
+    state: &State,
+    defs: &Defs,
+    node: NodeId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let pops: Vec<PopId> = state
+        .pops
+        .node
+        .ids()
+        .filter(|pop| state.pops.node[*pop] == node)
+        .collect();
+    let people: f64 = pops.iter().map(|pop| state.pops.size[*pop]).sum();
+    let mut sum = Sum::new(out);
+    if people > 0.0 {
+        for pop in pops {
+            let size = state.pops.size[pop];
+            if size > 0.0 {
+                let life = explain_standard_of_living(defs, &state.pops, pop, None);
+                sum.add(Cause::Pop(pop), size * life / people);
+            }
+        }
+    }
+    sum.total()
+}
+
+/// Mean price distance from base across all markets owned by a country, by good.
+pub(crate) fn explain_price_index(
+    state: &State,
+    defs: &Defs,
+    country: CountryId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let nodes: Vec<NodeId> = state
+        .nodes
+        .owner
+        .ids()
+        .filter(|node| state.nodes.owner[*node] == Some(country))
+        .collect();
+    let count = (nodes.len() * defs.goods.len()) as f64;
+    let mut sum = Sum::new(out);
+    if count > 0.0 {
+        for good in defs.goods.ids() {
+            let total: f64 = nodes
+                .iter()
+                .map(|node| {
+                    super::market::explain_price_over_base(
+                        defs,
+                        &state.nodes.market[*node],
+                        good,
+                        None,
+                    )
+                })
+                .sum();
+            sum.add(Cause::Good(good), total / count);
+        }
+    }
+    sum.total()
+}

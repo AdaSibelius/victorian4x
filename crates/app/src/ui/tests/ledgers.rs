@@ -33,10 +33,11 @@ fn pane(drawn: &Drawn, screen: Screen) -> Vec<Text> {
         let lowest = titles.max_by(|a, b| a.center.y.total_cmp(&b.center.y));
         lowest.expect(panel).center
     };
-    let (top, right) = (title_of(screen.title()).y, title_of("Inspector").x);
+    let title = title_of(screen.title());
+    let (left, top, right) = (title.x - 60.0, title.y, title_of("Inspector").x);
     let texts = drawn.texts.iter().filter(|text| {
         let center = text.center;
-        center.y > top + 12.0 && center.x < right - 40.0
+        center.y > top + 12.0 && center.x >= left && center.x < right - 40.0
     });
     texts.cloned().collect()
 }
@@ -92,10 +93,15 @@ fn ledgers_list_the_own_country_until_asked_for_the_world() {
     // High enough for everyone.
     window.shell.dock_side = DockSide::Beside;
     let drawn = window.settled();
-    assert!(drawn.shows("London") && !drawn.shows("Paris"));
+    let in_pane = |drawn: &Drawn, name: &str| {
+        pane(drawn, Screen::Population)
+            .iter()
+            .any(|text| text.text == name)
+    };
+    assert!(in_pane(&drawn, "London") && !in_pane(&drawn, "Paris"));
     window.click("World");
     let drawn = window.settled();
-    assert!(drawn.shows("London") && drawn.shows("Paris"));
+    assert!(in_pane(&drawn, "London") && in_pane(&drawn, "Paris"));
 }
 
 #[test]

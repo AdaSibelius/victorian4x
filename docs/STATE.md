@@ -1,38 +1,37 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: M4 (#6) done: ledgers F1, F3 to F6, and F8, the Inspector, and the Watch List, on the real scenario
-phase: Phase 1 — Vertical Slice (M0 to M4 merged)
+focus: M5 (#7) built on agy/m5-map: persistent schematic map, 6 lenses, cross-highlight, ⌘K palette, ⌘[/⌘] history, live top bar, Event Log filter, mutable audio cues (built, not yet seen running on macOS)
+phase: Phase 1 — Vertical Slice (M0 to M4 merged; M5 PR open)
 active_locks: none
-next_issue: "#7 — [M5]"
-next_step: Start #7 on branch agy/m5-map (Recommended: Gemini, high-reasoning UI tier). #7 locks only `crates/app`, so #8 (`crates/defs`, `crates/sim`; Claude) can run beside it
-awaiting_operator: nothing
+next_issue: "#8 — [M6a] Politics, Research & Colonization (sim)"
+next_step: Run M5 macOS GUI check and merge PR, then start #8 on branch claude/m6a-politics (Recommended: Claude, high-reasoning; locks crates/defs, crates/sim)
+awaiting_operator: M5 (#7) macOS GUI verification (5 steps below); send back F12 p95 ms and any visual/audio notes
 
 ## Last Completed
-- M4 (#6): ADR-024 to ADR-026. The operator ran it on macOS: the ten-year hash `c7994a62d5183ab46016d1568119a1ade167a1befe68ae3b9c935deba113a20d` equals the one from Linux (ADR-004), and prices, orders, taxes, and frame time passed. Saves are version 4.
+- M5 (#7, pending macOS check): ADR-027. Built schematic network map with pan/zoom/fit, parallel curved links, ownership halos, all 6 lenses + legends, bidirectional map/table/Inspector cross-highlighting, ⌘K palette, ⌘[/⌘] history, live top-bar `Treasury`/`Prices`/`Living Std`/`Freight`/`Alerts`, filterable Event Log, and mutable macOS `afplay` cues (`D7`). Pure derived measures only; saves stay v4.
+- M4 (#6): ADR-024 to ADR-026. Verified on macOS (10-year hash `c7994a62d5183ab46016d1568119a1ade167a1befe68ae3b9c935deba113a20d`).
 
-## The scenario with freight
-Ten years, 20 seeds: population falls 5.7% (5.5% to 5.9%; 13% before freight) and the standard of living averages 4.1 of 20 (3.7 to 4.5; near 1 before). About 219,000 tons are shipped and £111,000 of tariffs paid. Most links stay far below 90% load, so congestion shows only in tests with smaller capacities.
+## M5 GUI Check (awaiting_operator)
+1. Run `cargo run --release -p app`: verify dark Retina console, schematic map shows Britain/France/Prussia + 2 Frontiers with curved parallel links, pan/zoom/Fit work, and `F2` collapses/restores docked ledgers.
+2. Cycle all 6 lenses (including `Price of Good` picker and `Military Supply / Fronts` empty-front banner); click nodes/links in `Price`, `Shortage`, `Freight Load`, and `Standard of Living` and confirm the Inspector opens their exact derivations and sparklines.
+3. Open `F3`/`F5` beside or below the map: click London on the map to see London rows highlight in tables, and click a link/market row to see it highlight gold on the map.
+4. Press `⌘K` (type `"Manchester"`, hit `Enter`), `⌘[` / `⌘]` (step selection back/forward), `Space`/`1`–`5`/`Esc`, and filter the bottom Event Log by category and search text without focus traps.
+5. Run at speed 5 past `1 Jan 1837` with `F12` open: confirm soft New Year chime plays when unmuted, stops when `🔊 Audio` is toggled to `🔇 Muted`, and p95 CPU/GPU stay `<= 8.3 ms`.
 
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
-| Too little grain | Main cause of the population decline. Tune farms and laborers in `data/` | Week 1: 347/wk made, 972/wk wanted (36%). Farms are 60% to 90% staffed |
-| Raw cotton covers about a fifth of what the mills can use | Mills at Manchester and Lille mostly idle. All cotton is shipped, so growing it is the limit: West Africa's laborers fill about half its jobs. Tune in `data/`: plantation level 6 (231/wk) and about 40,000 laborers there | Mills use 153 + 62 = 215/wk; supply is 35/wk in week 1, 39 after two years, 45 after ten |
-| A private building without cash never reopens | 7 to 9 of 43 buildings end that way. Coal falls from 550/wk to about 70: idle mills want little, the glut ruins mines, and they stay shut. The rule dates from #4 | ADR-018 point 4; needs credit or bankruptcy, so an operator decision |
-| Owners save most dividends, since nothing takes investment | Money drains from workers and treasuries over decades; states reach the credit limit in 9 to 10 years in the one-node test | Balance for #8 (taxes) and #15 |
-| Unemployment looks like a bug: 76% in Britain, near 100% among capitalists and landowners | `F1` and `F6` now show it. Owners count as looking for work although they live on dividends | Balance for #15; leaving owners out of the workforce is a rule change in `crates/sim` |
-| Clicking a name or a row shows no terms and no chart, only clicking a number does | The operator missed the chart at first | Proposal: a click on a row of `F3` opens its price |
-| There are no bonds | `F8` in the brief lists a bond register; it shows debt and the credit limit instead | ADR-025; needs an issue with rules for interest and default |
-| The app always starts a new campaign with seed 42 | No way to save, load, or choose a country yet | `crates/app/src/app.rs` |
+| Too little grain | Main cause of 5.7% 10-year population decline; tune farms/laborers in `data/` | Week 1: 347/wk made vs 972/wk wanted (36%) |
+| Raw cotton covers ~1/5 of mill capacity | Manchester/Lille mills mostly idle; tune West Africa plantation & laborers in `data/` | Supply 35/wk vs 215/wk capacity |
+| Private buildings without cash never reopen | 7–9 of 43 buildings stall (ADR-018 #4); needs credit or bankruptcy decision | Coal falls 550/wk → ~70/wk |
+| Owners save most dividends; owners count as unemployed | Cash drains over decades; Britain shows 76% unemployment | Balance for #8 and #15 |
+| No bonds; always starts campaign on seed 42 | `F8` shows debt/credit limit (ADR-025); no save/load/country picker yet | `crates/app/src/app.rs` |
 
 ## Deferred
 | item | reason |
 |---|---|
-| Move the built-in `economy.ron` to `data/` and make it required | `data/` was outside the locks of #4 and #5 (ADR-017) |
-| Live indicators in the top bar | Belong to #7 and #9; the numbers exist as measures |
-| Figures only for what is on screen | Needed for the full map (#17), not for 1,500 figures (ADR-024) |
-| Build time per link mode | A flat `link_upgrade_days` until `link_modes.ron` can change |
-| Cargo warns about unused workspace dependencies (`rand`, `criterion`) | `criterion` waits for #14; `rand` is unnecessary, since `rand_chacha` brings the generator |
-| `SLICE-ONLY` Floyd-Warshall replacement | Scheduled for Phase 2 Epic `#16` after vertical slice (`#14`, `#15`) |
-| Full 2,500-node Earth map, 50 goods, full tech tree, Concert of Europe | Scheduled for Phase 2 Epics `#17`–`#19` |
+| Move built-in `economy.ron` to `data/` and make required | Outside lock of #4/#5 (ADR-017) |
+| Top-bar Bureaucracy, Research, Unrest, and Readiness | Belong to #9 (M6b) and #11 (M7b) |
+| Figures only for what is on screen; `SLICE-ONLY` Floyd-Warshall | Phase 2 `#16`/`#17` |
+| Unused workspace deps (`rand`, `criterion`); build time per link mode | `criterion` waits for #14; `link_modes.ron` unchanged |

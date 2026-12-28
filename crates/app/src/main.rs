@@ -2,6 +2,7 @@
 
 mod alerts;
 mod app;
+mod audio;
 mod facts;
 mod perf;
 mod selection;

@@ -5,8 +5,9 @@ mod dock;
 mod event_log;
 mod inspector;
 mod ledgers;
-mod map_canvas;
+pub mod map;
 mod orders;
+pub mod palette;
 mod shortcuts;
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,7 @@ mod view;
 mod watch_list;
 
 use defs::Command;
+use egui::{Color32, Stroke};
 
 use crate::facts::Facts;
 use crate::shell::ShellState;
@@ -27,7 +29,21 @@ pub const MIN_WINDOW_SIZE: egui::Vec2 = egui::vec2(1280.0, 720.0);
 /// Scroll bars stay visible, because a table that is cut off must look like it goes on.
 pub fn use_theme(ctx: &egui::Context) {
     ctx.set_theme(egui::Theme::Dark);
-    ctx.all_styles_mut(|style| style.spacing.scroll = egui::style::ScrollStyle::thin());
+    ctx.all_styles_mut(|style| {
+        style.spacing.scroll = egui::style::ScrollStyle::thin();
+        style.spacing.item_spacing = egui::vec2(7.0, 5.0);
+        let visuals = &mut style.visuals;
+        visuals.extreme_bg_color = Color32::from_rgb(13, 17, 23);
+        visuals.panel_fill = Color32::from_rgb(20, 25, 34);
+        visuals.faint_bg_color = Color32::from_rgb(26, 32, 43);
+        visuals.window_fill = Color32::from_rgb(22, 27, 36);
+        visuals.window_stroke = Stroke::new(1.0_f32, Color32::from_rgb(56, 66, 82));
+        visuals.widgets.noninteractive.bg_stroke =
+            Stroke::new(1.0_f32, Color32::from_rgb(44, 52, 66));
+        visuals.hyperlink_color = Color32::from_rgb(112, 184, 255);
+        visuals.warn_fg_color = Color32::from_rgb(244, 186, 82);
+        visuals.error_fg_color = Color32::from_rgb(242, 102, 102);
+    });
     ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
 }
 
@@ -37,18 +53,19 @@ pub fn show(ctx: &egui::Context, shell: &mut ShellState, facts: Facts<'_>) -> Ve
     // Before any widget, so a focused button does not also react to Space.
     shortcuts::handle(ctx, shell, &mut commands);
 
-    // Order decides layout: earlier panels claim the outer edges, the map takes what is left.
-    top_bar::show(ctx, shell, facts.snapshot, &mut commands);
-    event_log::show(ctx, shell, facts.snapshot);
     let mut view = View {
         facts,
         shell,
         commands: &mut commands,
     };
+    // Order decides layout: earlier panels claim the outer edges, the map takes what is left.
+    top_bar::show(ctx, &mut view);
+    event_log::show(ctx, &mut view);
     watch_list::show(ctx, &mut view);
     inspector::show(ctx, &mut view);
     dock::show(ctx, &mut view);
-    map_canvas::show(ctx, shell);
+    map::show(ctx, &mut view);
+    palette::show(ctx, &mut view);
     commands
 }
 

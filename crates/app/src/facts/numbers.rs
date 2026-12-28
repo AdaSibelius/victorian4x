@@ -38,6 +38,7 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Output(..)
         | Measure::LinkCapacity(_)
         | Measure::StandardOfLiving(_)
+        | Measure::NodeStandardOfLiving(_)
         | Measure::AverageStandardOfLiving(_) => Unit::Amount,
         Measure::BuildingLevel(_)
         | Measure::Workers(_)
@@ -46,10 +47,12 @@ fn unit(measure: Measure) -> Unit {
         | Measure::PopSize(_)
         | Measure::Population(_) => Unit::Count,
         Measure::PriceOverBase(..)
+        | Measure::PriceIndex(_)
         | Measure::EquipmentCondition(_)
         | Measure::Progress(_)
         | Measure::Materials(_)
         | Measure::LinkLoad(_)
+        | Measure::NationalFreightLoad(_)
         | Measure::Unemployment(_)
         | Measure::Support(..)
         | Measure::NationalUnemployment(_)
@@ -69,6 +72,7 @@ pub fn rounded(measure: Measure, value: f64) -> String {
     let signed = matches!(
         measure,
         Measure::PriceOverBase(..)
+            | Measure::PriceIndex(_)
             | Measure::NetFlow(..)
             | Measure::WeekNet(_)
             | Measure::YearNet(_)

@@ -1,44 +1,29 @@
 //! Compact top bar: date and speed, national indicators, screen buttons, view toggles.
 
-use defs::{Command, Snapshot, TickSpeed};
+use defs::{Command, Measure, Snapshot, TickSpeed};
 use egui::{Button, RichText};
 
+use crate::alerts;
 use crate::shell::{MapLens, Screen, ShellState};
+use crate::ui::view::View;
 
-/// Indicators named by the design brief. Each shows a dash until the top bar goes live.
-const INDICATORS: [&str; 8] = [
-    "Treasury",
-    "Bureaucracy",
-    "Research",
-    "Prices",
-    "Living Std",
-    "Freight",
-    "Readiness",
-    "Unrest",
-];
-
-pub fn show(
-    ctx: &egui::Context,
-    shell: &mut ShellState,
-    snapshot: &Snapshot,
-    commands: &mut Vec<Command>,
-) {
+pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     puffin::profile_function!();
     egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            date_and_speed(ui, snapshot, commands);
-            if shell.sim_stopped {
+            date_and_speed(ui, view.facts.snapshot, view.commands);
+            if view.shell.sim_stopped {
                 let text = "Simulation stopped. Restart Iron Ledger.";
                 ui.colored_label(ui.visuals().error_fg_color, text);
             }
             ui.separator();
-            indicators(ui);
+            indicators(ui, view);
         });
-        ui.horizontal(|ui| {
-            screen_buttons(ui, shell);
+        ui.horizontal_wrapped(|ui| {
+            screen_buttons(ui, view.shell);
             ui.separator();
-            view_toggles(ui, shell);
+            view_toggles(ui, view.shell);
         });
         ui.add_space(4.0);
     });
@@ -89,11 +74,87 @@ fn date_and_speed(ui: &mut egui::Ui, snapshot: &Snapshot, commands: &mut Vec<Com
     }
 }
 
-fn indicators(ui: &mut egui::Ui) {
-    for name in INDICATORS {
-        ui.label(RichText::new(name).weak());
-        ui.label("–").on_hover_text("Not in the top bar yet");
-        ui.add_space(4.0);
+fn indicators(ui: &mut egui::Ui, view: &mut View<'_>) {
+    let player = view.facts.player();
+    // Live Treasury (cash & weekly net)
+    ui.label(RichText::new("Treasury").weak());
+    if let Some(country) = player {
+        view.number(ui, Measure::Treasury(country));
+        view.number(ui, Measure::WeekNet(country));
+    } else {
+        ui.weak("–");
+    }
+    ui.add_space(4.0);
+
+    pending_indicator(ui, "Bureaucracy", "Arrives with Politics & Laws (M6)");
+    pending_indicator(ui, "Research", "Arrives with Research (M6)");
+
+    live_indicator(
+        ui,
+        view,
+        "Prices",
+        player.map(Measure::PriceIndex),
+        "Mean price vs base across domestic markets",
+    );
+    live_indicator(
+        ui,
+        view,
+        "Living Std",
+        player.map(Measure::AverageStandardOfLiving),
+        "National population-weighted standard of living (0–20)",
+    );
+    live_indicator(
+        ui,
+        view,
+        "Freight",
+        player.map(Measure::NationalFreightLoad),
+        "Capacity-weighted load across domestic and border links",
+    );
+
+    pending_indicator(ui, "Readiness", "Arrives with Designs & Forces (M7)");
+    pending_indicator(ui, "Unrest", "Arrives with Politics & Laws (M6)");
+
+    alert_badge(ui, view);
+}
+
+fn live_indicator(
+    ui: &mut egui::Ui,
+    view: &mut View<'_>,
+    label: &str,
+    measure: Option<Measure>,
+    hover: &str,
+) {
+    ui.label(RichText::new(label).weak()).on_hover_text(hover);
+    match measure {
+        Some(measure) => view.number(ui, measure),
+        None => {
+            ui.weak("–");
+        }
+    }
+    ui.add_space(4.0);
+}
+
+fn pending_indicator(ui: &mut egui::Ui, label: &str, reason: &str) {
+    ui.label(RichText::new(label).weak());
+    ui.label("–").on_hover_text(reason);
+    ui.add_space(4.0);
+}
+
+fn alert_badge(ui: &mut egui::Ui, view: &mut View<'_>) {
+    let count = alerts::alerts(view.facts).len();
+    let text = if count > 0 {
+        RichText::new(format!("Alerts: {count}"))
+            .color(ui.visuals().warn_fg_color)
+            .strong()
+    } else {
+        RichText::new("Alerts: 0").weak()
+    };
+    if ui
+        .add(Button::new(text).frame(count > 0))
+        .on_hover_text("Open Cabinet Overview (F1)")
+        .clicked()
+    {
+        view.shell.docked = Some(Screen::Cabinet);
     }
 }
 
@@ -128,6 +189,7 @@ fn map_focus_button(ui: &mut egui::Ui, shell: &mut ShellState) {
 
 fn view_toggles(ui: &mut egui::Ui, shell: &mut ShellState) {
     egui::ComboBox::from_id_salt("map_lens")
+        .width(150.0)
         .selected_text(shell.lens.label())
         .show_ui(ui, |ui| {
             for lens in MapLens::ALL {
@@ -136,7 +198,21 @@ fn view_toggles(ui: &mut egui::Ui, shell: &mut ShellState) {
         })
         .response
         .on_hover_text("Map Lens");
+    if ui
+        .button("⌘K")
+        .on_hover_text("Command Palette (⌘K)")
+        .clicked()
+    {
+        shell.open_palette();
+    }
     ui.toggle_value(&mut shell.watch_list_open, "Watch List");
     ui.toggle_value(&mut shell.inspector_open, "Inspector")
         .on_hover_text("Esc closes");
+    let mute_label = if shell.audio_muted {
+        "🔇 Muted"
+    } else {
+        "🔊 Audio"
+    };
+    ui.toggle_value(&mut shell.audio_muted, mute_label)
+        .on_hover_text("Mute or unmute unobtrusive audio cues (D7)");
 }
