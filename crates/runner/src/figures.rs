@@ -79,6 +79,7 @@ fn measures(world: &World) -> Vec<Measure> {
     for country in state.countries.treasury.ids() {
         national(world, country, &mut all);
     }
+    crate::figures_forces::measures(world, &mut all);
     all
 }
 
@@ -135,6 +136,9 @@ fn national(world: &World, country: CountryId, all: &mut Vec<Measure>) {
 }
 
 fn figure(world: &World, history: &History, measure: Measure) -> Figure {
+    if let Some(fig) = crate::figures_forces::figure(world, measure) {
+        return fig;
+    }
     let mut terms = Vec::new();
     let out = Some(&mut terms);
     let value = match measure {
@@ -206,6 +210,13 @@ fn figure(world: &World, history: &History, measure: Measure) -> Figure {
             terms = quarters(world, history, country, posting);
             total(&terms)
         }
+        Measure::YardWork(_)
+        | Measure::DesignStat(..)
+        | Measure::Readiness(_)
+        | Measure::NationalReadiness(_)
+        | Measure::Upkeep(..)
+        | Measure::Stores(..)
+        | Measure::Range(_) => unreachable!("handled by figures_forces::figure"),
     };
     Figure { value, terms }
 }

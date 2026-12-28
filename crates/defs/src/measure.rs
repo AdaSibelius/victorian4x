@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, Cause, CountryId, GoodId, IgId, LinkId, NodeId, PopId, ProjectId, TechBranch,
-    TechId, Term,
+    BuildingId, Cause, CountryId, DesignId, DesignStat, FormationId, GoodId, IgId, LinkId, NodeId,
+    PopId, ProjectId, TechBranch, TechId, Term,
 };
 
 /// Each variant is one kind of displayed number; its arguments say whose.
@@ -111,6 +111,21 @@ pub enum Measure {
     TechProgress(CountryId, TechId),
     /// Bureaucracy a country has to spare.
     Bureaucracy(CountryId),
+
+    /// Tons of ships a shipyard builds in a day, or soldiers an arsenal equips.
+    YardWork(BuildingId),
+    /// A derived stat or material cost of one ship or army of a saved design.
+    DesignStat(DesignId, DesignStat),
+    /// How fit for service a fleet or army is, from 0 to 1.
+    Readiness(FormationId),
+    /// Average readiness across a country's active fleets and armies, from 0 to 1.
+    NationalReadiness(CountryId),
+    /// Units of a good a fleet or army uses up in a week.
+    Upkeep(FormationId, GoodId),
+    /// Share of its stores or bunkers for a good that a fleet or army has filled.
+    Stores(FormationId, GoodId),
+    /// Kilometers a fleet can sail with the coal on board (0 for armies).
+    Range(FormationId),
 }
 
 /// Why a treasury changed.

@@ -1,4 +1,4 @@
-// North Atlantic & Channel 1836 — Ship and army components.
+// North Atlantic & Channel 1836 — Ship and army components (1836–1860 pacing).
 // Every ComponentKind variant is represented with starting and tech-unlocked tiers.
 [
     // Hulls
@@ -7,37 +7,36 @@
         name: "Wooden Frigate Hull",
         kind: Hull(capacity: 900.0),
         cost: [
-            (good: "timber", amount: 80.0),
-            (good: "iron", amount: 20.0),
-            (good: "cloth", amount: 18.0),
+            (good: "timber", amount: 55.0),
+            (good: "iron", amount: 18.0),
         ],
     ),
     (
         key: "iron_hull",
         name: "Iron-Framed Hull",
-        kind: Hull(capacity: 1400.0),
+        kind: Hull(capacity: 1500.0),
         cost: [
             (good: "iron", amount: 120.0),
-            (good: "timber", amount: 30.0),
+            (good: "timber", amount: 24.0),
             (good: "machinery", amount: 16.0),
         ],
         unlocked_by: "hot_blast",
     ),
 
-    // Engines & Propulsion
+    // Engines & Propulsion (wood-and-sail -> paddle/screw steam -> compound turbine)
     (
         key: "full_sail_rig",
         name: "Full Sail Rig",
-        kind: Engine(tons: 60.0, horsepower: 120.0, coal_tons_per_day: 0.0),
+        kind: Engine(tons: 65.0, horsepower: 180.0, coal_tons_per_day: 0.0),
         cost: [
-            (good: "timber", amount: 24.0),
-            (good: "cloth", amount: 30.0),
+            (good: "timber", amount: 22.0),
+            (good: "cloth", amount: 16.0),
         ],
     ),
     (
         key: "side_lever_engine",
         name: "Side-Lever Steam Engine",
-        kind: Engine(tons: 150.0, horsepower: 320.0, coal_tons_per_day: 24.0),
+        kind: Engine(tons: 150.0, horsepower: 360.0, coal_tons_per_day: 18.0),
         cost: [
             (good: "iron", amount: 55.0),
             (good: "machinery", amount: 18.0),
@@ -45,9 +44,19 @@
         unlocked_by: "steam_engine",
     ),
     (
+        key: "screw_steam_engine",
+        name: "Screw Steam Engine",
+        kind: Engine(tons: 140.0, horsepower: 540.0, coal_tons_per_day: 20.0),
+        cost: [
+            (good: "iron", amount: 65.0),
+            (good: "machinery", amount: 24.0),
+        ],
+        unlocked_by: "paddle_warships",
+    ),
+    (
         key: "steam_turbine",
         name: "Compound Steam Turbine",
-        kind: Engine(tons: 120.0, horsepower: 620.0, coal_tons_per_day: 20.0),
+        kind: Engine(tons: 120.0, horsepower: 900.0, coal_tons_per_day: 16.0),
         cost: [
             (good: "iron", amount: 75.0),
             (good: "machinery", amount: 32.0),
@@ -61,16 +70,16 @@
         name: "Seasoned Oak Bulwarks",
         kind: Armor(tons: 70.0, rating: 2.5),
         cost: [
-            (good: "timber", amount: 35.0),
+            (good: "timber", amount: 30.0),
             (good: "iron", amount: 6.0),
         ],
     ),
     (
         key: "iron_belt",
         name: "Wrought-Iron Belt",
-        kind: Armor(tons: 140.0, rating: 7.0),
+        kind: Armor(tons: 160.0, rating: 8.0),
         cost: [
-            (good: "iron", amount: 85.0),
+            (good: "iron", amount: 90.0),
             (good: "machinery", amount: 8.0),
         ],
         unlocked_by: "ironclad_armor",
@@ -82,17 +91,17 @@
         name: "Long 32-Pounder",
         kind: Gun(tons: 3.5, firepower: 2.5),
         cost: [
-            (good: "iron", amount: 8.0),
-            (good: "arms_munitions", amount: 4.0),
+            (good: "iron", amount: 7.0),
+            (good: "arms_munitions", amount: 3.0),
         ],
     ),
     (
         key: "shell_gun_68",
         name: "68-Pounder Shell Gun",
-        kind: Gun(tons: 6.0, firepower: 5.0),
+        kind: Gun(tons: 6.0, firepower: 5.5),
         cost: [
             (good: "iron", amount: 14.0),
-            (good: "arms_munitions", amount: 8.0),
+            (good: "arms_munitions", amount: 7.0),
         ],
         unlocked_by: "rifled_muskets",
     ),
@@ -122,16 +131,16 @@
         kind: Infantry(soldiers: 1000, firepower: 1.5),
         cost: [
             (good: "clothing", amount: 8.0),
-            (good: "arms_munitions", amount: 6.0),
+            (good: "arms_munitions", amount: 5.0),
         ],
     ),
     (
         key: "rifled_infantry",
         name: "Rifled Light Infantry",
-        kind: Infantry(soldiers: 1000, firepower: 2.8),
+        kind: Infantry(soldiers: 1000, firepower: 3.0),
         cost: [
             (good: "clothing", amount: 10.0),
-            (good: "arms_munitions", amount: 10.0),
+            (good: "arms_munitions", amount: 9.0),
         ],
         unlocked_by: "rifled_muskets",
     ),
@@ -144,17 +153,17 @@
         cost: [
             (good: "iron", amount: 10.0),
             (good: "timber", amount: 6.0),
-            (good: "arms_munitions", amount: 8.0),
+            (good: "arms_munitions", amount: 6.0),
         ],
     ),
     (
         key: "breech_battery",
         name: "Rifled Field Battery",
-        kind: Artillery(soldiers: 120, firepower: 6.0),
+        kind: Artillery(soldiers: 120, firepower: 6.5),
         cost: [
             (good: "iron", amount: 16.0),
             (good: "machinery", amount: 4.0),
-            (good: "arms_munitions", amount: 12.0),
+            (good: "arms_munitions", amount: 10.0),
         ],
         unlocked_by: "rifled_muskets",
     ),

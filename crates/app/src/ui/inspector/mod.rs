@@ -67,6 +67,9 @@ fn contents(ui: &mut egui::Ui, view: &mut View<'_>, selection: Selection) {
         derivation::show(ui, view, measure);
         sparkline::show(ui, view.facts, measure);
         ui.separator();
+    } else if let crate::selection::Subject::DraftStat(parts, stat) = subject {
+        derivation::show_draft(ui, view, parts, stat);
+        ui.separator();
     }
     details::show(ui, view, subject);
     links::show(ui, view, subject);

@@ -2,6 +2,7 @@
 
 use defs::GoodId;
 
+use crate::designer::DesignerDraft;
 use crate::selection::{NavHistory, Selection};
 
 /// A management screen that opens in the docked pane. `F2` (map focus) is not one: it closes it.
@@ -200,6 +201,7 @@ pub struct ShellState {
     pub audio_muted: bool,
     pub overlay_open: bool,
     pub sim_stopped: bool,
+    pub designer: DesignerDraft,
 }
 
 impl Default for ShellState {
@@ -225,6 +227,7 @@ impl Default for ShellState {
             audio_muted: false,
             overlay_open: false,
             sim_stopped: false,
+            designer: DesignerDraft::default(),
         }
     }
 }

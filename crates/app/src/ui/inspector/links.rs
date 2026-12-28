@@ -74,18 +74,45 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
         }
         Subject::Building(id) => building(facts, id),
         Subject::Project(id) => {
-            let Some(row) = facts.project(id) else {
-                return Vec::new();
-            };
-            let goods = facts.construction_cost(row.work).iter();
-            let goods = goods.map(|cost| {
-                let stock = Measure::Stock(row.node, cost.good);
-                (Subject::Market(row.node, cost.good), Some(stock))
-            });
-            vec![
-                ("Needs goods, in stock", goods.collect()),
-                ("See also", plain([Subject::Node(row.node)])),
-            ]
+            if let Some(row) = facts.project(id) {
+                let goods = facts.construction_cost(row.work).iter().map(|cost| {
+                    let stock = Measure::Stock(row.node, cost.good);
+                    (Subject::Market(row.node, cost.good), Some(stock))
+                });
+                return vec![
+                    ("Needs goods, in stock", goods.collect()),
+                    ("See also", plain([Subject::Node(row.node)])),
+                ];
+            }
+            if let Some(order) = facts.yard_order(id) {
+                let parts = &facts.snapshot.designs[order.design].parts;
+                let goods = facts
+                    .defs
+                    .goods
+                    .ids()
+                    .filter(|good| {
+                        sim::explain_design(facts.defs, parts, defs::DesignStat::Cost(*good), None)
+                            > 0.0
+                    })
+                    .map(|good| {
+                        (
+                            Subject::Market(order.node, good),
+                            Some(Measure::Stock(order.node, good)),
+                        )
+                    });
+                return vec![
+                    ("Needs goods, in stock", goods.collect()),
+                    (
+                        "See also",
+                        plain([
+                            Subject::Design(order.design),
+                            Subject::Building(order.building),
+                            Subject::Node(order.node),
+                        ]),
+                    ),
+                ];
+            }
+            Vec::new()
         }
         Subject::Link(id) => {
             let def = &facts.defs.scenario.links[id];
@@ -95,6 +122,36 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
         Subject::Pop(id) => pop(facts, id),
         Subject::InterestGroup(id) => vec![("Followers", followers(facts, id))],
         Subject::Tech(id) => tech(facts, id),
+        Subject::Design(id) => {
+            let Some(row) = facts.snapshot.designs.get(id) else {
+                return Vec::new();
+            };
+            let forces = facts
+                .snapshot
+                .formations
+                .ids()
+                .filter(|fid| facts.snapshot.formations[*fid].design == id)
+                .map(|fid| (Subject::Formation(fid), Some(Measure::Readiness(fid))));
+            vec![
+                ("Country", plain([Subject::Country(row.country)])),
+                ("Active formations", forces.collect()),
+            ]
+        }
+        Subject::Formation(id) => {
+            let Some(row) = facts.snapshot.formations.get(id) else {
+                return Vec::new();
+            };
+            let mut places = vec![Subject::Node(row.node)];
+            if let Some(voyage) = row.voyage {
+                places.push(Subject::Node(voyage.to));
+            }
+            vec![
+                ("Design", plain([Subject::Design(row.design)])),
+                ("Location / destination", plain(places)),
+                ("Country", plain([Subject::Country(row.country)])),
+            ]
+        }
+        Subject::DraftStat(..) => Vec::new(),
     }
 }
 

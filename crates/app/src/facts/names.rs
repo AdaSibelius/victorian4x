@@ -1,8 +1,8 @@
 //! Names of everything that can be selected, and of its numbers.
 
 use defs::{
-    BuildingId, CountryId, GoodId, LinkId, LinkPriority, Measure, NodeId, PopId, Posting,
-    ProjectId, TechBranch, Work,
+    Arm, BuildingId, ComponentKind, CountryId, DesignId, DesignStat, FormationId, GoodId, LinkId,
+    LinkPriority, Measure, NodeId, PopId, Posting, ProjectId, TechBranch, Work,
 };
 
 use super::Facts;
@@ -51,6 +51,56 @@ impl<'a> Facts<'a> {
         format!("{from} – {to} ({})", self.link_mode(id))
     }
 
+    pub fn design(self, id: DesignId) -> String {
+        let num = id.0 + 1;
+        let Some(row) = self.snapshot.designs.get(id) else {
+            return format!("Design #{num}");
+        };
+        let lead = row
+            .parts
+            .iter()
+            .find(|p| {
+                matches!(
+                    self.defs.components[p.component].kind,
+                    ComponentKind::Hull { .. }
+                )
+            })
+            .or_else(|| row.parts.iter().next());
+        match lead {
+            Some(part) => format!("#{num} {}", self.defs.components[part.component].name),
+            None => format!("Design #{num}"),
+        }
+    }
+
+    pub fn formation(self, id: FormationId) -> String {
+        let num = id.0 + 1;
+        let prefix = self
+            .snapshot
+            .formations
+            .get(id)
+            .and_then(|row| self.design_arm(row.design))
+            .map_or("Formation", |arm| match arm {
+                Arm::Ships => "Fleet",
+                Arm::Armies => "Army",
+            });
+        format!("{prefix} {num}")
+    }
+
+    pub fn design_stat_name(self, stat: DesignStat) -> String {
+        match stat {
+            DesignStat::Load => "Component load, tons".to_owned(),
+            DesignStat::Displacement => "Displacement, tons".to_owned(),
+            DesignStat::Speed => "Speed, knots".to_owned(),
+            DesignStat::CoalBurn => "Coal burn, tons/day".to_owned(),
+            DesignStat::Bunkers => "Bunker capacity, tons".to_owned(),
+            DesignStat::Range => "Full-bunker range, km".to_owned(),
+            DesignStat::Armor => "Armor rating".to_owned(),
+            DesignStat::Firepower => "Firepower".to_owned(),
+            DesignStat::Soldiers => "Soldiers".to_owned(),
+            DesignStat::Cost(good) => format!("{} cost", self.good(good)),
+        }
+    }
+
     /// Without the node that builds it.
     pub fn work(self, work: Work) -> String {
         match work {
@@ -60,10 +110,18 @@ impl<'a> Facts<'a> {
     }
 
     fn project_name(self, id: ProjectId) -> String {
-        match self.project(id) {
-            Some(row) => format!("{}, built at {}", self.work(row.work), self.node(row.node)),
-            None => "Finished or cancelled project".to_owned(),
+        if let Some(row) = self.project(id) {
+            return format!("{}, built at {}", self.work(row.work), self.node(row.node));
         }
+        if let Some(order) = self.yard_order(id) {
+            return format!(
+                "{}× {}, {}",
+                order.count,
+                self.design(order.design),
+                self.building(order.building)
+            );
+        }
+        "Finished or cancelled project".to_owned()
     }
 
     pub fn subject(self, subject: Subject) -> String {
@@ -78,6 +136,9 @@ impl<'a> Facts<'a> {
             Subject::Pop(id) => self.pop(id),
             Subject::InterestGroup(id) => self.defs.interest_groups[id].name.clone(),
             Subject::Tech(id) => self.defs.techs[id].name.clone(),
+            Subject::Design(id) => self.design(id),
+            Subject::Formation(id) => self.formation(id),
+            Subject::DraftStat(_, stat) => format!("Draft — {}", self.design_stat_name(stat)),
         }
     }
 
@@ -148,6 +209,13 @@ impl<'a> Facts<'a> {
             }
             Measure::TechProgress(..) => "Research progress",
             Measure::Bureaucracy(_) => "Bureaucracy to spare",
+            Measure::YardWork(_) => "Yard output per day",
+            Measure::DesignStat(_, stat) => return self.design_stat_name(stat),
+            Measure::Readiness(_) => "Readiness",
+            Measure::NationalReadiness(_) => "Average military readiness",
+            Measure::Upkeep(_, good) => return format!("Weekly {} upkeep", self.good(good)),
+            Measure::Stores(_, good) => return format!("{} stores filled", self.good(good)),
+            Measure::Range(_) => "Range on board, km",
         };
         name.to_owned()
     }

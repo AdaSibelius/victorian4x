@@ -104,6 +104,12 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
             Subject::Tech(id),
         ));
     }
+    for id in facts.snapshot.designs.ids() {
+        items.push(entity("Design", facts.design(id), Subject::Design(id)));
+    }
+    for id in facts.snapshot.formations.ids() {
+        items.push(entity("Force", facts.formation(id), Subject::Formation(id)));
+    }
     items.extend([
         action(
             "Action",

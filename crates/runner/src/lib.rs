@@ -1,6 +1,7 @@
 //! Dedicated simulation thread runner and atomic snapshot channel.
 
 mod figures;
+mod figures_forces;
 mod pacing;
 mod projector;
 mod sim_thread;

@@ -123,7 +123,13 @@ fn indicators(ui: &mut egui::Ui, view: &mut View<'_>) {
         "Capacity-weighted load across domestic and border links",
     );
 
-    pending_indicator(ui, "Readiness", "Arrives with Designs & Forces (M7)");
+    live_indicator(
+        ui,
+        view,
+        "Readiness",
+        player.map(Measure::NationalReadiness),
+        "Average readiness across active fleets and armies (F9)",
+    );
     live_indicator(
         ui,
         view,
@@ -149,12 +155,6 @@ fn live_indicator(
             ui.weak("–");
         }
     }
-    ui.add_space(4.0);
-}
-
-fn pending_indicator(ui: &mut egui::Ui, label: &str, reason: &str) {
-    ui.label(RichText::new(label).weak());
-    ui.label("–").on_hover_text(reason);
     ui.add_space(4.0);
 }
 
