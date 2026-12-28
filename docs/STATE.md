@@ -5,13 +5,13 @@ focus: M8a (#12) built on `claude/m8a-diplomacy`: relations, treaties, plays, wa
 phase: Phase 1 — Vertical Slice (M0 to M8a merged)
 active_locks: none
 next_issue: "#13 — [M8b] AI Country Loop & Diplomacy Console (F10)"
-next_step: Land the `Move to…` fix, then start #13 on `claude/m8b-ai-diplomacy` (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/runner`, `crates/app`)
+next_step: Merge PR 33 (`Move to…` fix), then start #13 on `claude/m8b-ai-diplomacy` (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/runner`, `crates/app`)
 awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS GUI checks (M7b below); send back F12 p95 ms and any visual/UX notes
 
 ## Last Completed
 - M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`. Ten-year hash `bae0ad9b67bc1d17563f170e5b457536efeeb074747f8c5d0c2555e725817c29` (Linux, seed 42).
 - M8a merged as PR 32; M7b (#11): ADR-037, merged as PR 31.
-- F9 `Move to…` could not be clicked while no yard had orders: the empty queue covered the fleet table. Found by the operator on macOS, fixed, not yet seen running.
+- F9 `Move to…` could not be clicked while no yard had orders: the empty queue covered the fleet table. Found by the operator on macOS, fixed, and confirmed there.
 
 ## For #13
 - Nobody answers for France and Prussia yet: the AI should sign pacts and peace when `explain_treaty_acceptance` or `explain_peace_acceptance` is 0 or more, and give its forces missions.
