@@ -49,15 +49,8 @@ pub(super) fn travel(state: &mut State) {
         traffic.next_day();
     }
     let today = state.days_elapsed;
-    state
-        .shipments
-        .retain(|shipment| shipment.arrives + 7 > today);
-    let arrived: Vec<Shipment> = state
-        .shipments
-        .iter()
-        .filter(|shipment| shipment.arrives == today)
-        .cloned()
-        .collect();
+    let due = state.shipments.iter().filter(|s| s.arrives == today);
+    let arrived: Vec<Shipment> = due.cloned().collect();
     for Shipment {
         good, to, cargo, ..
     } in arrived
@@ -70,6 +63,12 @@ pub(super) fn travel(state: &mut State) {
 
 /// Send what the markets left over to where it earns more. The best trades book first.
 pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) {
+    // What arrived in the last seven days still counts as this week's trade. The rest is dropped
+    // only once a week, because the list can be long.
+    let today = state.days_elapsed;
+    state
+        .shipments
+        .retain(|shipment| shipment.arrives + 7 > today);
     let mut desk = Desk {
         outlook: Outlook::new(state, defs, roster),
         earned: state.links.level.iter().map(|_| 0.0).collect(),

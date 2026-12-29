@@ -180,35 +180,38 @@ impl<'a> Exchange<'a> {
         }
     }
 
-    /// Let a market ask for a good, if there is a supplier that pays off and it wants any.
+    /// Let a market ask for a good, if there may be a supplier that pays off and it wants any.
     fn call(&mut self, desk: &Desk, good: GoodId, market: Place) {
         if self.supplied[good][market.0 as usize] {
             return;
         }
-        let suppliers = self.suppliers[good].as_ref();
-        let Some(offer) = suppliers.and_then(|s| s.best(&self.map, market)) else {
+        let Some(suppliers) = &mut self.suppliers[good] else {
             return;
         };
-        let node = self.map.standing.spot(market).node;
-        let tons = self.defs.goods[good].tons_per_unit;
-        let profit = desk.outlook.prices(good)[node] / tons - offer.landed;
-        if profit <= 0.0 {
-            return;
+        let profit = match suppliers.ask(&self.map, market, f64::INFINITY) {
+            Answer::AtMost(profit) => profit,
+            Answer::Offer(offer) => {
+                let node = self.map.standing.spot(market).node;
+                let tons = self.defs.goods[good].tons_per_unit;
+                let (at, landed) = ((node, good), offer.landed * tons);
+                let wanted = desk
+                    .outlook
+                    .wanted(desk.state, self.defs, at, landed, offer.days);
+                if wanted * tons < self.defs.economy.freight.smallest_shipment {
+                    self.supplied[good][market.0 as usize] = true;
+                    return;
+                }
+                desk.outlook.prices(good)[node] / tons - offer.landed
+            }
+        };
+        if profit > 0.0 {
+            self.calls.push(Call {
+                waits: false,
+                profit,
+                good,
+                market,
+            });
         }
-        let landed = offer.landed * tons;
-        let wanted = desk
-            .outlook
-            .wanted(desk.state, self.defs, (node, good), landed, offer.days);
-        if wanted * tons < self.defs.economy.freight.smallest_shipment {
-            self.supplied[good][market.0 as usize] = true;
-            return;
-        }
-        self.calls.push(Call {
-            waits: false,
-            profit,
-            good,
-            market,
-        });
     }
 }
 

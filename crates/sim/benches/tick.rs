@@ -1,6 +1,10 @@
-//! What one day of each cadence costs, and a whole year, in the shipped scenario.
+//! What one day of each cadence costs, and a whole year, in the shipped scenario, and what a quiet
+//! day and a day of trade cost in a world of 2,500 nodes and 6,000 links.
 //!
 //! `cargo bench -p sim --bench tick`
+
+#[path = "../tests/common/world_scale.rs"]
+mod world_scale;
 
 use std::hint::black_box;
 use std::path::Path;
@@ -114,5 +118,30 @@ fn year(criterion: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, ticks, year);
+/// By then as many shipments arrive as leave.
+const WARM_UP_WEEKS: u64 = 5;
+
+fn full_size(criterion: &mut Criterion) {
+    let mut world = World::new(Arc::new(world_scale::world_scale_defs()), SEED);
+    while world.state().days_elapsed < 7 * WARM_UP_WEEKS {
+        world.tick_day();
+    }
+    let mut group = criterion.benchmark_group("full_size");
+    group.sample_size(10);
+    for (name, due) in &CADENCES[..2] {
+        while next_day(&world) != *due {
+            world.tick_day();
+        }
+        group.bench_function(BenchmarkId::from_parameter(name), |bencher| {
+            bencher.iter_batched_ref(
+                || world.clone(),
+                |world| black_box(world.tick_day()),
+                BatchSize::LargeInput,
+            );
+        });
+    }
+    group.finish();
+}
+
+criterion_group!(benches, ticks, year, full_size);
 criterion_main!(benches);

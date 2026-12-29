@@ -9,7 +9,7 @@ use super::terms::{Map, Terms};
 
 /// Places that the search goes on from before it looks whether that was enough. With fewer it
 /// looks more often, and with more it goes further than it has to.
-const AT_ONCE: usize = 64;
+const AT_ONCE: usize = 256;
 
 /// One link of a route, in the direction travelled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,7 +83,7 @@ impl Suppliers {
     }
 
     /// The cheapest goods from elsewhere at a place, as far as the search has gone.
-    pub(super) fn best(&self, map: &Map, place: Place) -> Option<Offer> {
+    fn best(&self, map: &Map, place: Place) -> Option<Offer> {
         let (cost, label) = (self.search.cost(place), self.search.label(place));
         let spot = map.standing.spot(place);
         if cost.is_infinite() || label.seller == spot.node {

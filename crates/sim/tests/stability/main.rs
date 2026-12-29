@@ -5,6 +5,7 @@
 
 mod player;
 mod watch;
+mod world_scale;
 
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
