@@ -139,7 +139,7 @@ To ensure the game is playable early and never collapses under scope, we use a *
 2. **Market Clearing:** `ratio = (demand - supply) / max(demand, supply, 0.001)` (bounded `[-1, 1]`); `target = base * (1.0 + 0.75 * ratio)`; `price += 0.5 * (target - price)`. Priority fill: pop basic needs → military/naval supply → building inputs → construction/equipment orders → pop luxuries.
 3. **Cash Settlement:** Buildings settle revenue/inputs at the **newly cleared weekly prices**, pay wages, and distribute profit.
 4. **Equipment & Wear:** Active equipment wears at 2%/month; **buffered equipment for a pending method upgrade does not wear until activated.**
-5. **Freight & Congestion:** `// SLICE-ONLY: Floyd-Warshall on cost/ton (max 3 hops) for <= 50 nodes`. Links above 90% load apply congestion surcharge `cost * (1.0 + 2.0 * (load - 0.9) / 0.1)`. Enemy naval blockades cut sea-lane capacity.
+5. **Freight & Congestion:** Each week, one deterministic search per good from all its sellers finds the cheapest supply for every market, on routes of any length; the most profitable trade books first (ADR-053). Links above 90% load apply congestion surcharge `cost * (1.0 + 2.0 * (load - 0.9) / 0.1)`. Enemy naval blockades cut sea-lane capacity.
 
 ### Milestones (Staged Delivery)
 * **M0 (Shell & Runner):** Workspace, pinned `egui`, single-window shell (top bar + persistent map canvas), `runner` thread, F12 CPU/GPU frame-work-time overlay (`<= 8.3 ms` target).

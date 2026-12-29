@@ -6,7 +6,7 @@ phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is 
 active_locks: crates/sim, crates/cli until the #16 PR is merged
 next_issue: "#17 — Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods)"
 next_step: Merge the #16 PR, then start #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`)
-awaiting_operator: macOS visual checks below; approval to change line 142 of `docs/DESIGN_BRIEF.md`, which still specifies the `SLICE-ONLY` Floyd-Warshall search that #16 retired
+awaiting_operator: macOS visual checks below
 
 ## Last Completed
 - #16: markets call for their cheapest suppliers, found by one search per good that is repaired only where something changed (ADR-053). No limit on the links of a route. Save version still 8.
