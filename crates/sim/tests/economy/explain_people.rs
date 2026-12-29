@@ -24,6 +24,7 @@ fn every_number_about_people_is_explained_by_its_terms() {
                     (state.pops.size[pop] * share, state.pops.employed[pop]);
                 let livings = &state.pops.livings[pop];
                 let others = livings.office
+                    + livings.school
                     + livings.army
                     + livings.service
                     + livings.land
@@ -96,10 +97,9 @@ fn every_line_of_the_treasury_is_explained_by_who_paid_it() {
                 world.explain_posting(country, posting, Some(&mut terms));
                 assert!(terms.iter().all(|term| term.cause != Cause::Unrecorded));
             }
-            let debt = (-treasury).max(0.0);
+            let loans = &state.countries.debt[country].loans;
+            let debt = loans.values().map(|loan| loan.owed).sum();
             assert_explained(debt, |out| world.explain_debt(country, out));
-            let limit = defs.economy.state.credit_limit;
-            assert_explained(limit - debt, |out| world.explain_credit_left(country, out));
             in_debt += u32::from(debt > 0.0);
         }
     }

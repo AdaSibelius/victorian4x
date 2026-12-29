@@ -94,6 +94,7 @@ impl GovernanceDefV9 {
                 unrest_at: self.politics.unrest_at,
                 bondage_unrest: standard.politics.bondage_unrest,
                 tariff_interests: self.politics.tariff_interests,
+                creditors: standard.politics.creditors,
             },
             administration: self.administration,
             research: self.research,

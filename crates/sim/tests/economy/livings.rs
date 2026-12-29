@@ -33,7 +33,8 @@ fn a_state_pays_officials_for_the_people_it_governs_from_what_it_has() {
         defs.economy.population.owners.clear();
         defs.livelihoods.officials.per_thousand = 3.0;
         defs.livelihoods.officials.professions = vec![CLERKS];
-        // France has debts, and clerks in Paris who would like the job.
+        // France has debts from an old save, and clerks in Paris who would like the job.
+        defs.scenario.countries[FRANCE].treasury = -50_000.0;
         defs.scenario.pops.push(StartPop {
             node: PARIS,
             profession: CLERKS,
@@ -69,7 +70,7 @@ fn a_state_dismisses_the_staff_it_cannot_pay() {
         defs.livelihoods.officials.professions = vec![CLERKS];
         // Half of the bill of 24 pounds. The income tax on wages comes in before.
         defs.scenario.countries[BRITAIN].treasury = 12.0;
-        defs.economy.state.income_tax = 0.0;
+        defs.budget.rates.income_tax.start = 0.0;
         defs.scenario.buildings.clear();
     });
     a_week(&mut world);
@@ -133,7 +134,7 @@ fn whoever_has_money_to_spare_hires_neighbors_without_a_job() {
     let mut world = world(|defs| {
         defs.livelihoods.service.spending = 0.1;
         defs.economy.population.owners.clear();
-        defs.economy.state.income_tax = 0.0;
+        defs.budget.rates.income_tax.start = 0.0;
         // Everyone starts with the four weeks of needs that people like to keep, and keeps them:
         // nobody sells grain, and it gets no dearer. So whatever they earn is to spare.
         defs.economy.market.price_swing = 0.0;

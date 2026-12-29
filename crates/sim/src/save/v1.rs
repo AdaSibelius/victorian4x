@@ -5,13 +5,14 @@ use std::sync::Arc;
 
 use defs::{
     BuildingDef, BuildingId, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs,
-    EconomyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry,
-    MethodDef, MethodId, NodeId, PopId, ProfessionDef, ProfessionId, TechDef, TechId,
+    GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef,
+    MethodId, NodeId, PopId, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
+use super::v10::EconomyDefV10;
 use super::v2::LinksV2;
 use super::v4::DefsV4;
 use super::v8::ScenarioV8;
@@ -133,7 +134,7 @@ impl ContentsV1 {
 impl DefsV1 {
     fn migrate(self) -> Defs {
         let defs = DefsV4 {
-            economy: EconomyDef::standard(&self.goods, &self.professions, &self.buildings),
+            economy: EconomyDefV10::standard(&self.goods, &self.professions, &self.buildings),
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,

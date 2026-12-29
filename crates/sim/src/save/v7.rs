@@ -4,12 +4,13 @@
 use std::sync::Arc;
 
 use defs::{
-    AiDef, BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Defs, DiplomacyDef, EconomyDef,
-    GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LivelihoodDef,
-    MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
+    AiDef, BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Defs, DiplomacyDef, GoodDef,
+    GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef,
+    MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use serde::Deserialize;
 
+use super::v10::EconomyDefV10;
 use super::v8::{ScenarioV8, StateV8};
 use super::v9::GovernanceDefV9;
 use crate::World;
@@ -31,7 +32,7 @@ pub(super) struct DefsV7 {
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
     pub(super) scenario: ScenarioV8,
-    pub(super) economy: EconomyDef,
+    pub(super) economy: EconomyDefV10,
     pub(super) governance: GovernanceDefV9,
     pub(super) military: MilitaryDef,
     pub(super) diplomacy: DiplomacyDef,
@@ -57,7 +58,11 @@ impl DefsV7 {
             &self.techs,
             &self.interest_groups,
         );
+        let scenario = self.scenario.migrate(&self.economy);
+        let (economy, budget) = self.economy.migrate();
         Defs {
+            economy,
+            budget,
             governance,
             ai: AiDef::standard(),
             livelihoods: LivelihoodDef::standard(&self.professions),
@@ -69,8 +74,7 @@ impl DefsV7 {
             link_modes: self.link_modes,
             professions: self.professions,
             interest_groups: self.interest_groups,
-            scenario: self.scenario.migrate(&self.economy),
-            economy: self.economy,
+            scenario,
             military: self.military,
             diplomacy: self.diplomacy,
         }

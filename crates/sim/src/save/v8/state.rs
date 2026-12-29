@@ -10,11 +10,12 @@ use defs::{
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use crate::save::v10::{widen, CountriesV10, LedgerV10, MarketV10, NodesV10, StandingV10};
 use crate::save::v9::LawSetV9;
 use crate::state::{
-    Buildings, Census, Colony, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings,
-    LoggedCommand, Market, Nodes, Pops, Project, Research, Savings, Shipments, Source, Standing,
-    State, Traffic, Unpaid,
+    Buildings, Census, Colony, Countries, Depot, Diplomacy, Forces, Goods, Links, Livings,
+    LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State, Traffic,
+    Unpaid,
 };
 
 /// Also the shape of version 7.
@@ -43,7 +44,7 @@ pub(in crate::save) struct CountriesV8 {
     techs: IdVec<CountryId, BTreeSet<TechId>>,
     research: IdVec<CountryId, Research>,
     laws: IdVec<CountryId, LawSetV9>,
-    standing: IdVec<CountryId, IdVec<IgId, Standing>>,
+    standing: IdVec<CountryId, IdVec<IgId, StandingV10>>,
     tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
     income_tax: IdVec<CountryId, f64>,
     ledger: IdVec<CountryId, LedgerV8>,
@@ -61,7 +62,7 @@ pub(in crate::save) struct LedgerV8 {
 #[derive(Deserialize)]
 pub(in crate::save) struct NodesV8 {
     owner: IdVec<NodeId, Option<CountryId>>,
-    market: IdVec<NodeId, Market>,
+    market: IdVec<NodeId, MarketV10>,
     harvest: IdVec<NodeId, f64>,
     projects: IdVec<NodeId, Vec<ProjectV8>>,
     projects_queued: u32,
@@ -118,13 +119,6 @@ struct CensusV8 {
     hunger_deaths: f64,
 }
 
-/// Nothing was posted under the kinds of income and spending added since.
-pub(in crate::save) fn widen(posted: [f64; 6]) -> [f64; Posting::ALL.len()] {
-    let mut all = [0.0; Posting::ALL.len()];
-    all[..posted.len()].copy_from_slice(&posted);
-    all
-}
-
 impl StateV8 {
     pub(in crate::save) fn migrate(self, defs: &Defs) -> State {
         State {
@@ -135,7 +129,7 @@ impl StateV8 {
             log: self.log,
             commands: self.commands,
             countries: self.countries.migrate(defs),
-            nodes: self.nodes.migrate(),
+            nodes: self.nodes.migrate(defs),
             links: self.links,
             shipments: self.shipments,
             buildings: self.buildings,
@@ -148,7 +142,7 @@ impl StateV8 {
 
 impl CountriesV8 {
     pub(in crate::save) fn migrate(self, defs: &Defs) -> Countries {
-        Countries {
+        let countries = CountriesV10 {
             treasury: self.treasury,
             techs: self.techs,
             research: self.research,
@@ -157,23 +151,24 @@ impl CountriesV8 {
             tariffs: self.tariffs,
             income_tax: self.income_tax,
             ledger: self.ledger.into_iter().map(LedgerV8::migrate).collect(),
-        }
+        };
+        countries.migrate(defs)
     }
 }
 
 impl LedgerV8 {
-    pub(in crate::save) fn migrate(self) -> Ledger {
-        Ledger {
+    pub(in crate::save) fn migrate(self) -> LedgerV10 {
+        LedgerV10 {
             opening: self.opening,
-            posted: widen(self.posted),
+            posted: widen(&self.posted),
             sources: self.sources,
         }
     }
 }
 
 impl NodesV8 {
-    pub(in crate::save) fn migrate(self) -> Nodes {
-        Nodes {
+    pub(in crate::save) fn migrate(self, defs: &Defs) -> Nodes {
+        let nodes = NodesV10 {
             owner: self.owner,
             market: self.market,
             harvest: self.harvest,
@@ -182,7 +177,8 @@ impl NodesV8 {
             depot: self.depot,
             berths: self.berths,
             colony: self.colony,
-        }
+        };
+        nodes.migrate(defs)
     }
 }
 

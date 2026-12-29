@@ -18,7 +18,7 @@ fn a_new_world_matches_its_scenario() {
     let state = world.state();
     // Values from scenario.ron.
     assert_eq!(state.date, Date::CAMPAIGN_START);
-    assert_eq!(*state.countries.treasury, [1_000_000.0, -50_000.0]);
+    assert_eq!(*state.countries.treasury, [1_000_000.0, 50_000.0]);
     assert!(state.countries.techs[BRITAIN].contains(&PUDDLING));
     assert!(state.countries.techs[FRANCE].is_empty());
     for research in state.countries.research.iter() {
@@ -62,10 +62,14 @@ fn commands_take_effect_on_the_next_tick_in_the_order_given() {
         let command = WorldCommand::SetIncomeTax { country, permille };
         assert_eq!(world.submit(command), Ok(()));
     }
-    // The rate of economy.ron, for one more day.
-    assert_eq!(*world.state().countries.income_tax, [0.1, 0.1]);
+    let taxes = |world: &World| {
+        let rates = world.state().countries.rates.iter();
+        rates.map(|rates| rates.income_tax).collect::<Vec<_>>()
+    };
+    // The rate of budget.ron, for one more day.
+    assert_eq!(taxes(&world), [0.1, 0.1]);
     world.tick_day();
-    assert_eq!(*world.state().countries.income_tax, [0.1, 0.3]);
+    assert_eq!(taxes(&world), [0.1, 0.3]);
 }
 
 #[test]

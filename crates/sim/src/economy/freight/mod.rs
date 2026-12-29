@@ -123,7 +123,7 @@ mod tests {
     fn a_blockade_turns_trade_onto_other_ways_until_it_ends() {
         let mut world = shipped_world();
         trades(&mut world, 20);
-        let before = trades(&mut world, 1);
+        let before = trades(&mut world, 4);
         let uses = |lane: LinkId, trade: &(_, _, _, Vec<LinkId>)| trade.3.contains(&lane);
         let sea = |link: &LinkId| world.defs.link_modes[world.defs.scenario.links[*link].mode].sea;
         let lanes = world.state.links.level.ids().filter(sea);
@@ -131,7 +131,7 @@ mod tests {
             .max_by_key(|lane| before.iter().filter(|trade| uses(*lane, trade)).count())
             .expect("there are sea lanes");
         world.state.links.open[lane] = 0.0;
-        let during = trades(&mut world, 1);
+        let during = trades(&mut world, 4);
         assert!(!during.iter().any(|trade| uses(lane, trade)));
         let turned = during.iter().filter(|(good, from, to, _)| {
             let same = |t: &&(_, _, _, _)| (t.0, t.1, t.2) == (*good, *from, *to);
@@ -139,7 +139,7 @@ mod tests {
         });
         assert!(turned.count() > 0, "nothing found another way");
         world.state.links.open[lane] = 1.0;
-        assert!(trades(&mut world, 1).iter().any(|trade| uses(lane, trade)));
+        assert!(trades(&mut world, 4).iter().any(|trade| uses(lane, trade)));
     }
 
     #[test]

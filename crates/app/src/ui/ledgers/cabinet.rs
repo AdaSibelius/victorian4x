@@ -48,7 +48,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let summary = [
         ("Treasury", Measure::Treasury(country)),
         ("Net this week", Measure::WeekNet(country)),
-        ("Credit left", Measure::CreditLeft(country)),
+        ("Debt", Measure::Debt(country)),
         ("Population", Measure::Population(country)),
         ("Living std", Measure::AverageStandardOfLiving(country)),
         ("No living", Measure::NationalUnemployment(country)),

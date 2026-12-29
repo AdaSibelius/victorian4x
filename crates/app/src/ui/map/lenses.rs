@@ -74,14 +74,14 @@ pub fn active_price_good(facts: Facts<'_>, chosen: Option<GoodId>) -> Option<Goo
         .or_else(|| facts.defs.goods.ids().next())
 }
 
-/// Peak `PriceOverBase` good at `node`, if any finite market figure exists.
+/// Peak `PriceOverNormal` good at `node`, if any finite market figure exists.
 pub fn worst_shortage(facts: Facts<'_>, node: NodeId) -> Option<(GoodId, f64)> {
     facts
         .defs
         .goods
         .ids()
         .filter_map(|good| {
-            let val = facts.value(Measure::PriceOverBase(node, good))?;
+            let val = facts.value(Measure::PriceOverNormal(node, good))?;
             val.is_finite().then_some((good, val))
         })
         .max_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
@@ -141,7 +141,7 @@ fn price_node(facts: Facts<'_>, price_good: Option<GoodId>, meta: NodeMeta) -> N
     };
     let (price, over) = (
         Measure::Price(meta.node, good),
-        Measure::PriceOverBase(meta.node, good),
+        Measure::PriceOverNormal(meta.node, good),
     );
     let (Some(price_val), Some(over_val)) = (facts.value(price), facts.value(over)) else {
         return meta.neutral("No market");
@@ -157,7 +157,7 @@ fn price_node(facts: Facts<'_>, price_good: Option<GoodId>, meta: NodeMeta) -> N
         Some(badge),
         price,
         Some(price),
-        Some(format!("vs base {}", rounded(over, over_val))),
+        Some(format!("vs normal {}", rounded(over, over_val))),
     )
 }
 
@@ -165,7 +165,7 @@ fn shortage_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
     let Some((good, over_val)) = worst_shortage(facts, meta.node) else {
         return meta.neutral("No market");
     };
-    let measure = Measure::PriceOverBase(meta.node, good);
+    let measure = Measure::PriceOverNormal(meta.node, good);
     let badge = (over_val >= TIGHT_THRESHOLD)
         .then(|| format!("{} {}", facts.good(good), rounded(measure, over_val)));
     meta.visual(

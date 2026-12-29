@@ -31,7 +31,8 @@ pub(crate) fn all(world: &World, history: &History, detail: Detail) -> BTreeMap<
 }
 
 fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail) -> Figure {
-    let elsewhere = crate::figures_forces::figure(world, measure, detail);
+    let elsewhere = crate::figures_budget::figure(world, measure, detail);
+    let elsewhere = elsewhere.or_else(|| crate::figures_forces::figure(world, measure, detail));
     let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::figure(world, measure, detail));
     if let Some(figure) = elsewhere {
         return figure;
@@ -40,7 +41,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
     let out = (detail == Detail::Terms).then_some(&mut terms);
     let value = match measure {
         Measure::Price(node, good) => world.explain_price(node, good, out),
-        Measure::PriceOverBase(node, good) => world.explain_price_over_base(node, good, out),
+        Measure::PriceOverNormal(node, good) => world.explain_price_over_normal(node, good, out),
         Measure::Supply(node, good) => world.explain_supply(node, good, out),
         Measure::Demand(node, good) => world.explain_demand(node, good, out),
         Measure::Stock(node, good) => world.explain_stock(node, good, out),
@@ -80,10 +81,6 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
             world.explain_tariff_revenue(country, out)
         }
         Measure::WeekPosted(country, posting) => world.explain_posting(country, posting, out),
-        Measure::Debt(country) => world.explain_debt(country, out),
-        Measure::CreditLimit(_) => world.explain_credit_limit(out),
-        Measure::CreditLeft(country) => world.explain_credit_left(country, out),
-        Measure::IncomeTax(country) => world.explain_income_tax(country, out),
         Measure::TariffRate {
             importer,
             partner,
@@ -109,6 +106,19 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
             terms = quarters(world, history, country, posting);
             total(&terms)
         }
+        Measure::Debt(_)
+        | Measure::DebtYears(_)
+        | Measure::Reserve(_)
+        | Measure::InterestAsked(_)
+        | Measure::Bonds { .. }
+        | Measure::BondInterest { .. }
+        | Measure::BondCost { .. }
+        | Measure::Money(_)
+        | Measure::Notes(_)
+        | Measure::NotesShare(_)
+        | Measure::PricesPaid(_)
+        | Measure::PricesWanted(_)
+        | Measure::Rate(..) => unreachable!("handled by figures_budget::figure"),
         Measure::YardWork(_)
         | Measure::DesignStat(..)
         | Measure::Readiness(_)

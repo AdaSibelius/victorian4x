@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use defs::{BuildingId, Cause, CountryId, FormationId, NodeId, PopId, Posting};
 use serde::{Deserialize, Serialize};
 
-use super::{Countries, Pops};
+use super::{Averages, Countries, Pops};
 
 /// Pounds. The treasury is `opening` and everything `posted`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -26,23 +26,31 @@ pub enum Source {
     /// A building site.
     Node(NodeId),
     Formation(FormationId),
-    /// Payer or receiver of reparations.
+    /// Payer or receiver of reparations, or where those who lent to the state live.
     Country(CountryId),
+    /// Owners who pay interest on the notes of the country's bank.
+    Bank,
 }
 
 impl Source {
     /// The first and the last in their order.
-    pub(crate) const ENDS: [Self; 2] = [Self::Pop(PopId(0)), Self::Country(CountryId(u16::MAX))];
+    pub(crate) const ENDS: [Self; 2] = [Self::Pop(PopId(0)), Self::Bank];
 }
 
 impl Source {
-    pub(crate) fn cause(self) -> Cause {
+    pub(crate) fn cause(self, posting: Posting) -> Cause {
         match self {
             Self::Pop(pop) => Cause::Pop(pop),
             Self::Building(building) => Cause::Building(building),
             Self::Node(node) => Cause::Node(node),
             Self::Formation(formation) => Cause::Formation(formation),
-            Self::Country(country) => Cause::Reparations(country),
+            Self::Country(country) => match posting {
+                Posting::Borrowing | Posting::Repayment | Posting::Interest => {
+                    Cause::LentBy(country)
+                }
+                _ => Cause::Reparations(country),
+            },
+            Self::Bank => Cause::BankLoans,
         }
     }
 }
@@ -77,6 +85,19 @@ impl Countries {
 }
 
 impl Ledger {
+    /// The week that it covers, as if all weeks were like it.
+    pub(crate) fn averages(&self) -> Averages {
+        let of = |wanted: fn(Posting) -> bool, sign: f64| -> f64 {
+            let postings = Posting::ALL.into_iter().filter(|posting| wanted(*posting));
+            let pounds = postings.map(|posting| sign * self.posted[posting as usize]);
+            pounds.filter(|pounds| *pounds > 0.0).sum()
+        };
+        Averages {
+            revenue: of(Posting::is_lasting, 1.0),
+            regular_spending: of(Posting::is_regular, -1.0),
+        }
+    }
+
     pub(crate) fn opening(treasury: f64) -> Self {
         Self {
             opening: treasury,
@@ -93,11 +114,16 @@ pub struct Savings {
     pub wages: f64,
     pub dividends: f64,
     pub freight: f64,
-    /// From the state, for officials and soldiers.
+    /// From the state, for officials, teachers, and soldiers.
     pub state_pay: f64,
     /// For work done for the people of the place.
     pub service: f64,
     pub tax: f64,
+    pub land_tax: f64,
+    /// On top of what purchases cost.
+    pub excise: f64,
+    /// From the state, for those without a living.
+    pub relief: f64,
     pub basic_needs: f64,
     pub luxuries: f64,
     /// Paid to local people for their work.
@@ -110,6 +136,12 @@ pub struct Savings {
     pub keep: f64,
     /// Put into businesses and projects, less what came back from those given up.
     pub backing: f64,
+    /// From states for their bonds, less what was lent to them.
+    pub lent: f64,
+    /// From states, on their bonds.
+    pub interest: f64,
+    /// From the bank, less what was paid back and the interest on it.
+    pub bank: f64,
     /// Brought along by newcomers, less taken along by leavers.
     pub moved: f64,
 }

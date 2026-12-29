@@ -33,7 +33,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** Single source of truth for simulation math and UI explanations; prevents formula drift between ledger display and simulation rules.
 
 ## ADR-006: Unified Physical Freight Graph & Locked Vertical-Slice Simulation Math
-- **Status:** Accepted
+- **Status:** Accepted; the price target follows the price level of ADR-063 instead of the base price
 - **Context:** Pillar `D2` requires trade, colonial extraction, and military/naval supply to run on one physical network with consistent, inspectable equations.
 - **Decision:** Lock these core vertical-slice equations (`docs/DESIGN_BRIEF.md` section 4):
   1. **Production:** `output = level * base_output * throughput(level) * staffing * input_fill * equipment_factor`.
@@ -131,7 +131,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** Rebalancing needs no recompile: copy the file into `data/` and edit it. Once it is there, make it required and delete the optional path.
 
 ## ADR-018: Who Owns Goods and Money
-- **Status:** Accepted (`#4`)
+- **Status:** Accepted (`#4`); item 2 amended by ADR-063 (banks create notes), and the credit of item 3 replaced by bonds in ADR-062
 - **Context:** ADR-006 gives the price formula and the order of settlement, but not who holds unsold goods, what a shortage of cash does, or who pays for buildings without a product.
 - **Decision:**
   1. Goods belong to buildings: `inputs`, unsold `outputs`, installed `equipment`, and an upgrade `buffer`. Market supply is everything in local output stores, and all sellers sell the same share. Buildings lay off staff as their store fills, instead of being paid for goods nobody bought.
@@ -143,7 +143,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** Two conservation tests guard every later system. Freight (`#5`) must move goods between owners and pay for them, not create a pool of its own.
 
 ## ADR-019: Construction and Method Switches
-- **Status:** Accepted (`#4`)
+- **Status:** Accepted (`#4`); working capital no longer exceeds what the treasury holds (ADR-062)
 - **Decision:**
   1. `Build` queues one level at a node the country owns. The first project of a queue orders its materials and the equipment for its method, paid by the state. A day of work needs its share of every good on site.
   2. A finished private level receives working capital from the treasury, even beyond the credit limit, since a building without cash could never open.
@@ -571,3 +571,63 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#45`)
 - **Decision:** Version 10 adds the rules of land, transport, building, emigration, and slavery, the two kinds of law, and the laws and enslaved people of a start to the embedded definitions. The state gains who is enslaved and what they were not paid, transport and building among the livings, the days that a crew is paid for, and the new entries of ledgers, savings, and censuses. A save of versions 1 to 9 gets the built-in rules; every country starts with land of one's own and free labor, whatever `scenario.ron` says today, and nobody is enslaved. Projects under way hire a crew in the first week after loading.
 - **Consequences:** `save_v10.bin` joins the fixtures that must never be regenerated.
+
+## ADR-061: What States Tax and Spend On
+- **Status:** Accepted (`#46`; the operator approved the rules); amends ADR-025 items 2 and 4, and replaces the tax rule of rivals in ADR-056
+- **Context:** The income tax was the only one, and money piled up in treasuries: £2.5M of £3.3M by 1914.
+- **Decision:**
+  1. **Income tax:** as before, and the only tax that a law limits. No new laws: their categories are an item of the roadmap.
+  2. **Land tax:** a share of what plots yield. Landlords pay it on the rent and those who live on a plot on the rest, at most what they have.
+  3. **Excise:** a share on top of the price, one rate for comforts and one for necessities. Buyers order less for the same money, and it counts in the real wage that politics looks at.
+  4. **Port dues:** pounds for each ton that a sea lane loads or lands, at both ends, part of what freight costs.
+  5. **Poor relief:** a share of the basic needs of people without a living, from what the treasury holds.
+  6. **Schools:** teachers for every 1,000 people, hired and paid like officials. People learn a trade faster by half for each teacher among 1,000.
+  7. Reparations are a line of their own.
+  8. Rates and rules are in `budget.ron`, an optional file with a built-in one (ADR-017). At the start: income 5%; land 3% (Britain) and 6%; comforts 6% (Britain) and 4%; necessities 0%; £0.20 a ton; relief 25%; 0.5 teachers. Every treasury starts with £60,000 and no debt. Debts of 1836 wait for the balance pass.
+  9. Subsidies, taxes on companies, monopolies, and state land belong to `#47`.
+- **Consequences:** Tests in `crates/sim/tests/economy/budget/taxes.rs` show what each tax costs. In Britain from 1838 to 1845, 20 seeds, in the prototype: 10 points more income tax lower needs met by 3%; 20 on land, the savings of farmers by 8%; 20 on comforts, dividends by 17%; 10 on necessities, needs met by 3%; £1 a ton more in port dues, the tons in ports by 49%.
+
+## ADR-062: Bonds, Bankruptcy, and a Treasury That Sets Its Own Rates
+- **Status:** Accepted (`#46`; the operator approved the rules)
+- **Decision:**
+  1. **Reserve:** 13 weeks of regular spending, averaged over 26 weeks, without what the state builds. Every week, a treasury below half of it sells bonds to fill it, and one above 1.5 times it repays 5% of what is over the reserve. Both also happen while a player sets the rates.
+  2. **Lenders:** owners at home first, then those of every country the state is not at war with, each with at most 20% of their savings a week, to all states together and less what they got back. This replaces the £500,000 that nobody lent, so a treasury never goes below zero.
+  3. **Interest:** 3%, a quarter of a point more for each year of revenue owed, 2 points more for each of at most two bankruptcies, up to 12%. Nobody lends beyond 20 years of revenue. A twelfth is due every month, and owners pay income tax on it.
+  4. **Bankruptcy:** after six months in a row without full interest (a month in which none is due ends the row), half of the debt is written off and nobody lends for five years. As long as that lasts, landed gentry and industrialists approve 5 points less. Relations with the countries of the lenders fall by 20.
+  5. **The Treasury sets the rates:** once a month, one tax moves by one step (a point, or £0.02 a ton) toward a surplus that leads to a debt of a year of revenue: a tenth of the distance each year, where what the treasury holds beyond 1.5 times its reserve counts against the debt, at most 15% of revenue, and nothing within 2%. The tax with the least load compared with its ceiling (25%, or £0.60) rises, and the one with the most falls; the excise on necessities is left to players. Income tax stays at 2% or more. With every tax at its floor, relief rises from 25% to at most 50%. With every tax at its ceiling, relief falls to as little as nothing, and it is back at 25% before any tax falls.
+  6. Every country does this, a player's too until they set a rate by hand or switch it off. Rivals build, arm, and colonize only with what they hold beyond six weeks of regular spending.
+- **Consequences:** Without a year of debt as the aim, treasuries would drain the economy again. If every country keeps the rates of 1836, Britain goes bankrupt in 19 of 20 seeds, and France and Prussia in all of them.
+
+## ADR-063: Price Levels, and Banks That Create Money
+- **Status:** Accepted (`#46`; the operator asked for central banks that create money, and approved the rules); amends ADR-006 and ADR-018 item 2
+- **Context:** People and output grow, and coin does not. More money moved no price for long either, because every price returned to its base.
+- **Decision:**
+  1. **Price level:** the normal price of a good in a country is its base price times the level. Every month the level closes 3% of the gap between what people pay (weighted by sales, averaged over six months) and 80% of base prices, where markets usually settle. Usual wages and freight costs follow it. A link has the mean of its ends, and a frontier that of all countries.
+  2. **Banks:** each country has one, from the second year on. Every month it lends new notes to owners, or calls some in: 5% of the gap between wanted and paid prices for every pound in the country, at most 1% of that money. Notes are at most half of it. Owners pay back at most a fifth of their savings in a month.
+  3. Owners pay 3% a year on notes, and the state gets it.
+  4. **The lever** is the goal for prices, from -1% to +3% a year, 0% at the start.
+  5. All countries use the same pound. Exchange rates are not part of the game.
+- **Consequences:** All money less all notes is constant, which the conservation tests and the long runs check. The limit on notes ends what a goal can do: with 3% from the start, notes reach half of all money around 1850, and by 1906 people pay 1.1 to 1.3 times base prices instead of 0.8. Raising them further takes a higher `most_notes`: prices rose about sevenfold in a prototype with 90%. Screens compare a price with its normal price; the index in the top bar compares with base prices.
+
+## ADR-064: Targets for Budgets
+- **Status:** Accepted (`#46`; the operator approved the targets).
+- **Decision:** For each of 20 seeds, with Britain, France, or Prussia idle or nobody played, on average over 1836–65, 1866–1905, and 1906–13. Behind each target is the range of all of these:
+
+  | | Britain | France | Prussia |
+  |---|---|---|---|
+  | Treasury, weeks of regular spending | 6–20: 8.6–18.8 | 6–20: 7.8–18.8 | 6–20: 7.7–16.2 |
+  | Debt, years of revenue | 0.3–1.5: 0.6–1.2 | 0.3–3.5: 0.4–1.6 | 0.3–1.5: 0.4–1.4 |
+  | Interest, share of revenue | ≤ 6%: up to 3.8% | ≤ 12%: up to 5.7% | ≤ 6%: up to 4.5% |
+  | Prices, share of base | 0.6–1.0: 0.70–0.86 | 0.6–1.35: 0.64–1.22 | 0.6–1.0: 0.67–0.97 |
+
+  No treasury holds more than 10% of all money (up to 9.6%), none goes below zero, and nobody goes bankrupt while treasuries set the rates.
+- **Consequences:**
+  - `crates/sim/tests/stability/budgets.rs` holds them. Those of ADR-055 and ADR-058 still hold with an idle Britain: needs met from 1906 at 77% (70–85), 84% (80–91), and 85% (80–90).
+  - The operator let relief fall below 25% after one of the 80 runs missed its debt. An idle France loses two of three provinces, and in 2 of 60 seeds a third of its workers then lose their living. Relief cost more than £700 a week with every tax at its ceiling, and the debt grew to 4.6 years of revenue. Now it is at most 1.6 in all 60. Relief is below 25% in 2% of the years of an idle France, and never in any other run.
+  - The operator lowered the floor for French prices from 0.65 to the 0.6 of the others, since an idle France with one province left can end below it: at 0.64 and 0.65 in 2 of these 20 seeds, and at 0.61 in the worst of 60. Its notes are at their limit of half of all money by then, so its bank cannot stop prices from sinking. A limit of 60% did not help.
+  - Ten years take about as long as before, 0.19 s in a container. The shipped map has 2,313 figures instead of about 2,190.
+
+## ADR-065: Save Version 11
+- **Status:** Accepted (`#46`)
+- **Decision:** Version 11 adds `budget.ron` and the rates of a start to the embedded definitions, and rates, debts, banks, price levels, averages, and the new lines of ledgers, savings, and livings to the state. A save of versions 1 to 10 keeps its money and its income tax. It starts without debt, notes, or new taxes and spending, at price level 1. Treasuries of rivals set their rates from then on, and a player's does so once told to. What a state owed under the old credit stays a treasury below zero until income or bonds make up for it.
+- **Consequences:** `save_v11.bin` joins the fixtures that must never be regenerated.

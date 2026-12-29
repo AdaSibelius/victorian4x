@@ -11,10 +11,11 @@ use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::LawSetV9;
+use crate::save::v10::{widen, CountriesV10, LedgerV10, MarketV10, NodesV10, StandingV10};
 use crate::state::{
-    Buildings, Census, Colony, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings,
-    LoggedCommand, Market, Nodes, Pops, Project, Research, Savings, Shipments, Source, Standing,
-    State, Traffic, Unpaid,
+    Buildings, Census, Colony, Countries, Depot, Diplomacy, Forces, Goods, Links, Livings,
+    LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State, Traffic,
+    Unpaid,
 };
 
 #[derive(Deserialize)]
@@ -41,7 +42,7 @@ struct CountriesV9 {
     techs: IdVec<CountryId, BTreeSet<TechId>>,
     research: IdVec<CountryId, Research>,
     laws: IdVec<CountryId, LawSetV9>,
-    standing: IdVec<CountryId, IdVec<IgId, Standing>>,
+    standing: IdVec<CountryId, IdVec<IgId, StandingV10>>,
     tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
     income_tax: IdVec<CountryId, f64>,
     ledger: IdVec<CountryId, LedgerV9>,
@@ -57,7 +58,7 @@ struct LedgerV9 {
 #[derive(Deserialize)]
 struct NodesV9 {
     owner: IdVec<NodeId, Option<CountryId>>,
-    market: IdVec<NodeId, Market>,
+    market: IdVec<NodeId, MarketV10>,
     harvest: IdVec<NodeId, f64>,
     projects: IdVec<NodeId, Vec<ProjectV9>>,
     projects_queued: u32,
@@ -137,7 +138,7 @@ impl StateV9 {
             log: self.log,
             commands: self.commands,
             countries: self.countries.migrate(defs),
-            nodes: self.nodes.migrate(),
+            nodes: self.nodes.migrate(defs),
             links: self.links,
             shipments: self.shipments,
             buildings: self.buildings,
@@ -150,13 +151,12 @@ impl StateV9 {
 
 impl CountriesV9 {
     fn migrate(self, defs: &Defs) -> Countries {
-        let ledgers = self.ledger.into_iter().map(|old| {
-            let mut ledger = Ledger::opening(old.opening);
-            ledger.posted[..old.posted.len()].copy_from_slice(&old.posted);
-            ledger.sources = old.sources;
-            ledger
+        let ledgers = self.ledger.into_iter().map(|old| LedgerV10 {
+            opening: old.opening,
+            posted: widen(&old.posted),
+            sources: old.sources,
         });
-        Countries {
+        let countries = CountriesV10 {
             ledger: ledgers.collect(),
             treasury: self.treasury,
             techs: self.techs,
@@ -165,13 +165,14 @@ impl CountriesV9 {
             standing: self.standing,
             tariffs: self.tariffs,
             income_tax: self.income_tax,
-        }
+        };
+        countries.migrate(defs)
     }
 }
 
 impl NodesV9 {
     /// Work under way waits for the first crew.
-    fn migrate(self) -> Nodes {
+    fn migrate(self, defs: &Defs) -> Nodes {
         let project = |old: ProjectV9| Project {
             id: old.id,
             work: old.work,
@@ -181,7 +182,7 @@ impl NodesV9 {
             purse: old.purse,
         };
         let queues = self.projects.into_iter();
-        Nodes {
+        let nodes = NodesV10 {
             projects: queues
                 .map(|queue| queue.into_iter().map(project).collect())
                 .collect(),
@@ -192,7 +193,8 @@ impl NodesV9 {
             depot: self.depot,
             berths: self.berths,
             colony: self.colony,
-        }
+        };
+        nodes.migrate(defs)
     }
 }
 

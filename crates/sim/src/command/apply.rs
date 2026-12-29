@@ -1,9 +1,9 @@
 //! What each world command does.
 
-use defs::{Defs, ResearchShares, Work, WorldCommand};
+use defs::{Defs, Rate, ResearchShares, Work, WorldCommand};
 
-use super::{check, diplomacy, method_to_build, share};
-use crate::government::{self, enact, tariff_limits, tax_limits};
+use super::{budget, check, diplomacy, method_to_build, share};
+use crate::government::{self, enact, tariff_limits};
 use crate::state::State;
 use crate::{economy, forces};
 
@@ -60,8 +60,22 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             forces::reorder(state, project, place);
         }
         WorldCommand::SetIncomeTax { country, permille } => {
-            let limits = tax_limits(defs, state.countries.laws[country]);
-            state.countries.income_tax[country] = limits.nearest(share(permille));
+            budget::set_rate(state, defs, country, Rate::IncomeTax, share(permille));
+        }
+        WorldCommand::SetRate {
+            country,
+            rate,
+            thousandths,
+        } => {
+            let value = f64::from(thousandths) / 1000.0;
+            budget::set_rate(state, defs, country, rate, value);
+        }
+        WorldCommand::AutomateRates { country, on } => state.countries.automated[country] = on,
+        WorldCommand::Borrow { country, pounds } => {
+            economy::borrow(state, defs, country, pounds.into());
+        }
+        WorldCommand::Repay { country, pounds } => {
+            economy::repay(state, defs, country, pounds.into());
         }
         WorldCommand::EnactLaw { country, law } => enact(state, defs, country, law),
         WorldCommand::SetResearchShares {

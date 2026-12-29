@@ -1,6 +1,6 @@
 //! Where a click on a term of a derivation leads.
 
-use defs::{Cause, Measure, Posting};
+use defs::{Cause, Measure, NodeId, Posting, Rate};
 
 use super::Facts;
 use crate::selection::{Selection, Subject};
@@ -34,9 +34,10 @@ impl Facts<'_> {
             .into_iter()
             .find(|posting| posting.cause() == cause);
         let deeper = match (measure, cause) {
-            (Measure::Price(node, good) | Measure::PriceOverBase(node, good), Cause::Scarcity) => {
-                Measure::Demand(node, good)
-            }
+            (
+                Measure::Price(node, good) | Measure::PriceOverNormal(node, good),
+                Cause::Scarcity,
+            ) => Measure::Demand(node, good),
             (Measure::Supply(_, good) | Measure::Stock(_, good), Cause::Building(id)) => {
                 Measure::Output(id, good)
             }
@@ -80,8 +81,16 @@ impl Facts<'_> {
                 Measure::NodeStandardOfLiving(id)
             }
             (Measure::PopSize(id), Cause::HungerDeaths) => Measure::StandardOfLiving(id),
-            (Measure::Wealth(id), Cause::TaxPaid) => {
-                Measure::IncomeTax(self.snapshot.owners[self.snapshot.pops[id].node]?)
+            (Measure::Wealth(id), _) => {
+                let country = self.snapshot.owners[self.snapshot.pops[id].node]?;
+                match cause {
+                    Cause::TaxPaid => Measure::Rate(country, Rate::IncomeTax),
+                    Cause::LandTaxPaid => Measure::Rate(country, Rate::LandTax),
+                    Cause::ExcisePaid => Measure::Rate(country, Rate::Comforts),
+                    Cause::ReliefReceived => Measure::Rate(country, Rate::PoorRelief),
+                    Cause::BankLoans => Measure::Notes(country),
+                    _ => return None,
+                }
             }
             (Measure::WeekPosted(..), Cause::Pop(id)) => Measure::Wealth(id),
             (Measure::WeekPosted(_, Posting::PublicWages), Cause::Building(id)) => {
@@ -114,7 +123,9 @@ impl Facts<'_> {
             (Measure::Approval(country, group), Cause::RealWage) => {
                 Measure::GroupRealWage(country, group)
             }
-            (Measure::Approval(country, _), Cause::IncomeTax) => Measure::IncomeTax(country),
+            (Measure::Approval(country, _), Cause::IncomeTax) => {
+                Measure::Rate(country, Rate::IncomeTax)
+            }
             (Measure::Approval(country, _), Cause::TariffsOn(good)) => {
                 Measure::AverageTariff(country, good)
             }
@@ -128,15 +139,44 @@ impl Facts<'_> {
             (Measure::ResearchPoints(_) | Measure::BranchPoints(..), Cause::Pop(pop)) => {
                 Measure::PopSize(pop)
             }
-            (Measure::CreditLeft(id), Cause::CreditLimit) => Measure::CreditLimit(id),
-            (Measure::CreditLeft(id), Cause::Debt) => Measure::Debt(id),
             (Measure::YearNet(id), _) => Measure::YearPosted(id, posting?),
-            (Measure::Treasury(id) | Measure::WeekNet(id) | Measure::Debt(id), _) => {
-                Measure::WeekPosted(id, posting?)
+            (Measure::Treasury(id) | Measure::WeekNet(id), _) => Measure::WeekPosted(id, posting?),
+            _ => {
+                let budget = self.budget_measure_behind(measure, cause);
+                return budget.or_else(|| self.diplomatic_measure_behind(measure, cause));
             }
-            _ => return self.diplomatic_measure_behind(measure, cause),
         };
         Some(deeper)
+    }
+
+    fn budget_measure_behind(self, measure: Measure, cause: Cause) -> Option<Measure> {
+        let owner = |node: NodeId| self.snapshot.owners[node];
+        Some(match (measure, cause) {
+            (Measure::Debt(country) | Measure::DebtYears(country), Cause::LentBy(lender)) => {
+                Measure::Bonds { country, lender }
+            }
+            (Measure::WeekPosted(country, Posting::Interest), Cause::LentBy(lender)) => {
+                Measure::BondCost { country, lender }
+            }
+            (Measure::WeekPosted(country, _), Cause::BankLoans) => Measure::Notes(country),
+            (Measure::BondCost { country, lender }, Cause::Debt) => {
+                Measure::Bonds { country, lender }
+            }
+            (Measure::BondCost { country, lender }, Cause::Interest) => {
+                Measure::BondInterest { country, lender }
+            }
+            (Measure::InterestAsked(country), Cause::Debt) => Measure::DebtYears(country),
+            (Measure::Approval(country, _), Cause::Bankruptcy) => Measure::Debt(country),
+            (Measure::Money(country), Cause::Treasury) => Measure::Treasury(country),
+            (Measure::Price(node, _), Cause::PriceLevel) => Measure::PricesPaid(owner(node)?),
+            (Measure::Wage(pop), Cause::PriceLevel) => {
+                Measure::PricesPaid(owner(self.snapshot.pops[pop].node)?)
+            }
+            (Measure::FreightCost(_), Cause::DuesAt(node)) => {
+                Measure::Rate(owner(node)?, Rate::PortDues)
+            }
+            _ => return None,
+        })
     }
 
     fn diplomatic_measure_behind(self, measure: Measure, cause: Cause) -> Option<Measure> {

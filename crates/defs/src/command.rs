@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     BuildingId, BuildingTypeId, CountryId, Demands, DesignId, FormationId, GoodId, LawId, LinkId,
-    MethodId, Mission, NodeId, Pact, Parts, ProjectId, TechId, TreatyId, WarId,
+    MethodId, Mission, NodeId, Pact, Parts, ProjectId, Rate, TechId, TreatyId, WarId,
 };
 
 /// How fast the simulation thread advances days.
@@ -102,7 +102,7 @@ pub enum WorldCommand {
         project: ProjectId,
         place: u32,
     },
-    /// Tax wages, dividends, and freight earnings at `permille` thousandths.
+    /// The same as [`Self::SetRate`] for the income tax, from before there were other rates.
     SetIncomeTax { country: CountryId, permille: u16 },
     /// Put a law in force in place of the one of its kind. Tariffs and taxes that it forbids move
     /// to the nearest rate that it allows.
@@ -179,6 +179,20 @@ pub enum WorldCommand {
         formation: FormationId,
         mission: Option<Mission>,
     },
+    /// Set a tax or another number that a government decides on. The treasury then no longer sets
+    /// the rates of the country itself.
+    SetRate {
+        country: CountryId,
+        rate: Rate,
+        /// Of a share, a pound, or a teacher.
+        thousandths: i16,
+    },
+    /// Let the treasury of a country set its rates itself, or no longer.
+    AutomateRates { country: CountryId, on: bool },
+    /// Sell bonds for so many pounds, or for as many as owners at home and abroad lend.
+    Borrow { country: CountryId, pounds: u32 },
+    /// Buy back bonds for so many pounds, or for what is owed or at hand if that is less.
+    Repay { country: CountryId, pounds: u32 },
 }
 
 /// What a construction project adds a level to. Saves store the variant's position.

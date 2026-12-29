@@ -3,17 +3,20 @@
 use std::sync::Arc;
 
 use defs::{CountryId, Defs, GoodId, Id, IdVec, LinkId, NodeId, PopId};
-use sim::{State, World};
+use sim::{Bank, State, World};
 
-/// ADR-006: the target price stays between 25% and 175% of the base price, and so does the price.
-const PRICES: std::ops::RangeInclusive<f64> = 0.25..=1.75;
+/// ADR-006: the target price stays between 25% and 175% of the normal price, and so does the price.
+const PRICES: [f64; 2] = [0.25, 1.75];
+/// Normal prices move by at most 3.6% a month (ADR-063: 3% of a gap of at most 1.75 / 0.8 - 1), and
+/// prices follow halfway in every week.
+const LAG: f64 = 1.04;
 /// Pounds that adding up in another order may make of a sum of some millions.
 const ROUNDING: f64 = 1e-3;
 
 pub struct Watch {
     defs: Arc<Defs>,
-    /// In all treasuries and purses on the first day. Money is only ever moved (ADR-018).
-    money: f64,
+    /// In all treasuries and purses on the first day. Only banks create any (ADR-063).
+    coin: f64,
     people: f64,
 }
 
@@ -23,7 +26,7 @@ impl Watch {
     pub fn new(world: &World) -> Self {
         Self {
             defs: Arc::clone(world.defs()),
-            money: money(world.state()),
+            coin: coin(world.state()),
             people: world.state().pops.size.iter().sum(),
         }
     }
@@ -41,12 +44,17 @@ impl Watch {
     }
 
     fn prices(&self, state: &State) -> Check {
+        // A node that changes hands gets the price level of its new country at once, and one that
+        // nobody rules has the mean of all.
+        let levels = || state.countries.bank.iter().map(|bank| bank.level);
+        let lowest = levels().fold(f64::INFINITY, f64::min) * PRICES[0] / LAG;
+        let highest = levels().fold(0.0, f64::max) * PRICES[1] * LAG;
         for node in state.nodes.market.ids() {
-            let price = &state.nodes.market[node].price;
+            let market = &state.nodes.market[node];
             for good in self.defs.goods.ids() {
-                let share = price[good] / self.defs.goods[good].base_price;
+                let share = market.price[good] / self.defs.goods[good].base_price;
                 // Also false for NaN, like every check here.
-                require(PRICES.contains(&share), || {
+                require((lowest..=highest).contains(&share), || {
                     format!("the price of {good:?} at {node:?} is {share} of its base")
                 })?;
             }
@@ -72,17 +80,21 @@ impl Watch {
     fn purses(&self, state: &State) -> Check {
         within("the savings", &state.pops.wealth, 0.0..=f64::MAX)?;
         within("the cash", &state.buildings.cash, 0.0..=f64::MAX)?;
-        let change = money(state) - self.money;
+        let change = coin(state) - self.coin;
         require(change.abs() < ROUNDING, || {
             format!("{change} pounds came from nowhere")
         })?;
-        // A new level gets its working capital even beyond the credit limit (ADR-019).
-        let limit = -1.1 * self.defs.economy.state.credit_limit;
+        // A state has no credit but what it sells bonds for (ADR-062). Spending all of it may leave
+        // a rounding trace.
         within(
             "the treasury",
             &state.countries.treasury,
-            limit..=self.money - limit,
-        )
+            -ROUNDING..=f64::MAX,
+        )?;
+        let notes = state.countries.bank.iter().map(notes);
+        require(notes.clone().all(|notes| notes >= 0.0), || {
+            format!("banks lent {:?}", notes.collect::<Vec<_>>())
+        })
     }
 }
 
@@ -131,13 +143,18 @@ fn require(holds: bool, problem: impl FnOnce() -> String) -> Check {
     }
 }
 
-/// Pounds in all treasuries and purses.
-fn money(state: &State) -> f64 {
+fn notes(bank: &Bank) -> f64 {
+    bank.notes_before + bank.notes_issued
+}
+
+/// Pounds in all treasuries and purses that no bank created.
+fn coin(state: &State) -> f64 {
     let treasuries = state.countries.treasury.iter();
     let purses = state.buildings.cash.iter().chain(state.pops.wealth.iter());
     let projects = state.nodes.projects.iter().flatten();
     let owners = projects.filter_map(|project| project.purse.as_ref());
-    treasuries.chain(purses).chain(owners).sum()
+    let money: f64 = treasuries.chain(purses).chain(owners).sum();
+    money - state.countries.bank.iter().map(notes).sum::<f64>()
 }
 
 /// A change to the state, and words from the complaint about it.
@@ -153,7 +170,7 @@ fn whatever_goes_wrong_is_noticed() {
         world.tick_day();
     }
     assert_eq!(watch.check(world.state()), Ok(()));
-    let faults: [Fault; 9] = [
+    let faults: [Fault; 10] = [
         (
             |s| s.nodes.market[NodeId(3)].price[GoodId(1)] = f64::NAN,
             "the price of GoodId(1) at NodeId(3)",
@@ -181,6 +198,10 @@ fn whatever_goes_wrong_is_noticed() {
                 s.pops.wealth[PopId(0)] += 1e7;
             },
             "the treasury of CountryId(1)",
+        ),
+        (
+            |s| s.countries.bank[CountryId(0)].notes_issued += 1.0,
+            "came from nowhere",
         ),
         (
             |s| s.links.open[LinkId(2)] = -0.1,

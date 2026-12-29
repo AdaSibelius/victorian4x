@@ -9,7 +9,7 @@ use super::roster::Roster;
 use crate::state::State;
 
 /// Once a month, some of those on a plot, unless they are bound to it, or without a living take up the trades with more jobs than
-/// workers. They bring their share of their savings along.
+/// workers, the faster the more teachers there are. They bring their share of their savings along.
 pub(super) fn retrain(state: &mut State, defs: &Defs) {
     let roster = Roster::new(state);
     for node in state.nodes.owner.ids() {
@@ -33,6 +33,11 @@ fn retrain_at(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) {
         let settled = hired + livings.total() - livings.land;
         (at_liberty(state, defs, pop) - settled).max(0.0) * per_worker
     };
+    let here = || roster.pops[node].iter();
+    let teachers: f64 = here().map(|pop| state.pops.livings[*pop].school).sum();
+    let people: f64 = here().map(|pop| state.pops.size[*pop]).sum();
+    // Nobody learns anything where nobody lives.
+    let taught = defs.budget.schools.learning * teachers * 1000.0 / people.max(1.0);
     let wanted: Vec<f64> = pops.iter().map(|pop| short(*pop)).collect();
     let willing = pops.iter().zip(&wanted).map(|(pop, short)| {
         // A trade that lacks people does not send any away.
@@ -40,7 +45,7 @@ fn retrain_at(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) {
         if stays {
             0.0
         } else {
-            free(*pop) * rules.share_per_month
+            free(*pop) * rules.share_per_month * (1.0 + taught)
         }
     });
     let willing: Vec<f64> = willing.collect();

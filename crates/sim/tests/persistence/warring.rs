@@ -42,6 +42,7 @@ pub fn warring_defs() -> Arc<Defs> {
         treasury: 1e6,
         techs: Vec::new(),
         laws: Vec::new(),
+        rates: Vec::new(),
     });
     scenario.nodes[LONDON].control = Control::Country(FRANCE);
     scenario.nodes[CAPE].control = Control::Country(PRUSSIA);

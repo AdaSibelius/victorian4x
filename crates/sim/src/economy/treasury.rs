@@ -52,34 +52,21 @@ pub(crate) fn explain_posting(
     let mut sum = Sum::new(out);
     let [first, last] = Source::ENDS;
     for ((_, source), pounds) in ledger.sources.range((posting, first)..=(posting, last)) {
-        sum.add(source.cause(), *pounds);
+        sum.add(source.cause(posting), *pounds);
     }
     sum.add_rest(ledger.posted[posting as usize]);
     sum.total()
 }
 
-/// Pounds a state owes: a treasury below zero.
-pub(crate) fn explain_debt(state: &State, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
-    let mut treasury = Vec::new();
-    let balance = explain_treasury(state, country, Some(&mut treasury));
-    let mut sum = Sum::new(out);
-    if balance < 0.0 {
-        for term in treasury {
-            sum.add(term.cause, -term.amount);
-        }
+/// What a state earned and spent in the week that ends now moves its averages. Before the ledgers
+/// are opened again.
+pub(super) fn average(state: &mut State, defs: &Defs) {
+    let countries = &mut state.countries;
+    for country in defs.scenario.countries.ids() {
+        let week = countries.ledger[country].averages();
+        let averages = &mut countries.averages[country];
+        let share = 1.0 / defs.budget.reserve.average_weeks;
+        averages.revenue += share * (week.revenue - averages.revenue);
+        averages.regular_spending += share * (week.regular_spending - averages.regular_spending);
     }
-    sum.total()
-}
-
-/// Pounds a state can still borrow. Startup capital may take it below zero (ADR-019).
-pub(crate) fn explain_credit_left(
-    state: &State,
-    defs: &Defs,
-    country: CountryId,
-    out: Option<&mut Vec<Term>>,
-) -> f64 {
-    let mut sum = Sum::new(out);
-    sum.add(Cause::CreditLimit, defs.economy.state.credit_limit);
-    sum.add(Cause::Debt, -explain_debt(state, country, None));
-    sum.total()
 }

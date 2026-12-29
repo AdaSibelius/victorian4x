@@ -1,11 +1,11 @@
 //! The numbers of a subject and what can be done with it.
 
-use defs::Measure;
+use defs::{Measure, Rate};
 use egui::Sides;
 
 use crate::selection::Subject;
-use crate::ui::orders;
 use crate::ui::view::View;
+use crate::ui::{orders, rates};
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
     actions(ui, view, subject);
@@ -69,7 +69,7 @@ fn actions(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
         Subject::Country(id) if view.facts.player() == Some(id) => {
             ui.horizontal(|ui| {
                 ui.label("Set income tax");
-                orders::income_tax(ui, view, id);
+                rates::rate(ui, view, id, Rate::IncomeTax);
             });
         }
         _ => {}

@@ -1,6 +1,6 @@
 //! F7 — Politics & Laws: interest groups, clickable approval breakdowns, and national laws.
 
-use defs::{CountryId, IgId, LawDef, LawEffect, LawId, LawKind, Measure, WorldCommand};
+use defs::{CountryId, IgId, LawDef, LawEffect, LawId, LawKind, Measure, Rate, WorldCommand};
 use egui::{Button, RichText};
 
 use super::table::{self, Cell, Column};
@@ -56,7 +56,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
         &[
             ("Unrest", Measure::Unrest(country)),
             ("Bureaucracy", Measure::Bureaucracy(country)),
-            ("Income Tax", Measure::IncomeTax(country)),
+            ("Income Tax", Measure::Rate(country, Rate::IncomeTax)),
         ],
     );
     ui.separator();

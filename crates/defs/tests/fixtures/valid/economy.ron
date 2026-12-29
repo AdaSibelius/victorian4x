@@ -28,10 +28,6 @@
         migration_per_month: 0.02,
         owners: ["clerks"],
     ),
-    state: (
-        income_tax: 0.1,
-        credit_limit: 100000.0,
-    ),
     harvest: (
         spread: 0.2,
         crops: ["grain"],

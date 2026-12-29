@@ -25,6 +25,7 @@ fn scenario(seed: u64, change: impl FnOnce(&mut Defs)) -> World {
 fn awake(change: impl FnOnce(&mut Defs)) -> World {
     theater(|defs| {
         defs.ai.enabled = true;
+        defs.ai.industry.reserve_weeks = 1e9;
         change(defs);
     })
 }

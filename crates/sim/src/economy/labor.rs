@@ -7,7 +7,7 @@ use super::land::at_liberty;
 use super::roster::Roster;
 use super::{basket_cost, equipment, is_public, production};
 use crate::explain::Sum;
-use crate::state::{Pops, State, Unpaid};
+use crate::state::{State, Unpaid};
 
 /// The staff hired for one week, to be paid at its end.
 pub(super) struct Payroll {
@@ -60,7 +60,7 @@ pub(super) fn hire(state: &mut State, defs: &Defs, roster: &Roster) -> Payroll {
         let full_cost: f64 = wages.sum();
         let (public, owner) = funding(state, defs, building);
         let funds = match (public, owner) {
-            (true, Some(country)) => state_funds(state, defs, country, &payroll),
+            (true, Some(country)) => state_funds(state, country, &payroll),
             (true, None) => 0.0,
             (false, _) => state.buildings.cash[building],
         };
@@ -99,15 +99,9 @@ pub(super) fn funding(
     )
 }
 
-/// Pounds a state can still spend this week, with its credit and after wages owed.
-pub(super) fn state_funds(
-    state: &State,
-    defs: &Defs,
-    country: CountryId,
-    payroll: &Payroll,
-) -> f64 {
-    let credit = defs.economy.state.credit_limit;
-    (state.countries.treasury[country] + credit - payroll.public_due[country]).max(0.0)
+/// Pounds a state can still spend this week, after wages owed.
+pub(super) fn state_funds(state: &State, country: CountryId, payroll: &Payroll) -> f64 {
+    (state.countries.treasury[country] - payroll.public_due[country]).max(0.0)
 }
 
 /// Staffing moves gradually from last week's to what stores of inputs and room for output
@@ -229,22 +223,30 @@ pub(super) fn adjust_wages(state: &mut State, defs: &Defs) {
         let Labor { jobs, workers } = labor_of(state, defs, &pops);
         state.pops.labor_scarcity[pop] = super::market::scarcity(jobs, workers);
         state.pops.previous_wage[pop] = state.pops.wage[pop];
-        state.pops.wage[pop] = explain_wage(defs, &state.pops, pop, None);
+        state.pops.wage[pop] = explain_wage(defs, state, pop, None);
     }
 }
 
 /// `target = reference * (1 + swing * scarcity); wage += speed * (target - wage)`, written as
-/// distances from the reference wage.
+/// distances from the reference wage, which follows the price level (ADR-063).
 pub(crate) fn explain_wage(
     defs: &Defs,
-    pops: &Pops,
+    state: &State,
     pop: PopId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
     let rules = &defs.economy.labor;
-    let reference = reference_wage(defs, pops.profession[pop]);
+    let pops = &state.pops;
+    let level = state.nodes.level[pops.node[pop]];
     let mut sum = Sum::new(out);
-    sum.add(Cause::ReferenceWage, reference);
+    sum.add(
+        Cause::ReferenceWage,
+        reference_wage(defs, pops.profession[pop]),
+    );
+    if level != 1.0 {
+        sum.scale(Cause::PriceLevel, level);
+    }
+    let reference = sum.total();
     sum.add(
         Cause::CarriedOver,
         (1.0 - rules.wage_speed) * (pops.previous_wage[pop] - reference),

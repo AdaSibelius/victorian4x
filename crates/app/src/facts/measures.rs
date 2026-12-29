@@ -3,7 +3,7 @@
 use defs::Measure;
 
 use super::diplomacy::pact_name;
-use super::names::{branch_name, living_name, posting_name};
+use super::names::{branch_name, living_name, posting_name, rate_name};
 use super::Facts;
 
 impl Facts<'_> {
@@ -11,7 +11,7 @@ impl Facts<'_> {
     pub fn measure(self, measure: Measure) -> String {
         let name = match measure {
             Measure::Price(..) => "Price",
-            Measure::PriceOverBase(..) => "Price against base",
+            Measure::PriceOverNormal(..) => "Price against normal",
             Measure::Supply(..) => "Supply last week",
             Measure::Demand(..) => "Demand last week",
             Measure::Stock(..) => "Stock for sale",
@@ -58,9 +58,24 @@ impl Facts<'_> {
                 return format!("{}, 52 weeks", posting_name(posting));
             }
             Measure::Debt(_) => "Debt",
-            Measure::CreditLimit(_) => "Credit limit",
-            Measure::CreditLeft(_) => "Credit left",
-            Measure::IncomeTax(_) => "Income tax",
+            Measure::DebtYears(_) => "Debt in years of revenue",
+            Measure::Reserve(_) => "Reserve that the state wants to have",
+            Measure::InterestAsked(_) => "Interest that lenders ask for today",
+            Measure::Bonds { lender, .. } => {
+                return format!("Bonds held in {}", self.country(lender));
+            }
+            Measure::BondInterest { lender, .. } => {
+                return format!("Interest on bonds held in {}", self.country(lender));
+            }
+            Measure::BondCost { lender, .. } => {
+                return format!("Interest a year to {}", self.country(lender));
+            }
+            Measure::Money(_) => "All money in the country",
+            Measure::Notes(_) => "Notes lent by the bank",
+            Measure::NotesShare(_) => "Notes as a share of all money",
+            Measure::PricesPaid(_) => "Prices paid, as a share of base",
+            Measure::PricesWanted(_) => "Prices the bank wants, as a share of base",
+            Measure::Rate(_, rate) => rate_name(rate),
             Measure::TariffRate { partner, good, .. } => {
                 let (good, partner) = (self.good(good), self.country(partner));
                 return format!("Tariff on {good} from {partner}");

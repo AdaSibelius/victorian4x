@@ -7,6 +7,7 @@ use defs::{Cause, Defs, NodeId, PopId, ProfessionId, Term};
 
 use super::finance;
 use super::labor::workers;
+use super::population::found;
 use super::roster::Roster;
 use super::{basket_cost, land};
 use crate::explain::Sum;
@@ -79,11 +80,8 @@ pub(super) fn abolish(state: &mut State, defs: &Defs) {
         if governor.is_none_or(|country| allows_slavery(defs, state.countries.laws[country])) {
             continue;
         }
-        let to = *free.entry((node, profession)).or_insert_with(|| {
-            let founded = state.pops.add_empty(defs, node, profession);
-            state.pops.basic[founded] = state.pops.basic[from].clone();
-            founded
-        });
+        let to = free.entry((node, profession));
+        let to = *to.or_insert_with(|| found(state, defs, node, from));
         let pops = &mut state.pops;
         let (people, pounds) = (pops.size[from], pops.wealth[from]);
         for (pop, sign) in [(from, -1.0), (to, 1.0)] {

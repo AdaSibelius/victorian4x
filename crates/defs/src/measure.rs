@@ -1,10 +1,9 @@
 //! A name for every number the UI shows.
 
-use serde::{Deserialize, Serialize};
-
 use crate::{
-    BuildingId, Cause, CountryId, Demand, DesignId, DesignStat, FormationId, FrontId, GoodId, IgId,
-    LinkId, Livelihood, NodeId, Pact, PopId, ProjectId, TechBranch, TechId, Term, TreatyId, WarId,
+    BuildingId, CountryId, Demand, DesignId, DesignStat, FormationId, FrontId, GoodId, IgId,
+    LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate, TechBranch, TechId, Term,
+    TreatyId, WarId,
 };
 
 /// Each variant is one kind of displayed number; its arguments say whose.
@@ -12,8 +11,9 @@ use crate::{
 pub enum Measure {
     /// Pounds per unit.
     Price(NodeId, GoodId),
-    /// Distance from the base price, as a share of it.
-    PriceOverBase(NodeId, GoodId),
+    /// Distance from the normal price, which is the base price at the price level of the country, as
+    /// a share of it.
+    PriceOverNormal(NodeId, GoodId),
     /// Units offered at the last market.
     Supply(NodeId, GoodId),
     /// Units ordered at the last market.
@@ -84,12 +84,41 @@ pub enum Measure {
     /// The same over up to 52 weeks, this one included.
     YearNet(CountryId),
     YearPosted(CountryId, Posting),
+    /// Pounds of bonds.
     Debt(CountryId),
-    /// Debt at which a state stops hiring and buying.
-    CreditLimit(CountryId),
-    CreditLeft(CountryId),
-    /// Share of wages and dividends.
-    IncomeTax(CountryId),
+    /// The debt in years of revenue.
+    DebtYears(CountryId),
+    /// Pounds that the state wants to have at hand.
+    Reserve(CountryId),
+    /// Interest that lenders ask of the state today, as a share of a loan and a year.
+    InterestAsked(CountryId),
+    /// Pounds of bonds of `country` in the hands of people in `lender`.
+    Bonds {
+        country: CountryId,
+        lender: CountryId,
+    },
+    /// The interest on them, as a share of a year.
+    BondInterest {
+        country: CountryId,
+        lender: CountryId,
+    },
+    /// The interest on them, in pounds a year.
+    BondCost {
+        country: CountryId,
+        lender: CountryId,
+    },
+    /// Pounds that everyone and everything in a country has together.
+    Money(CountryId),
+    /// Pounds of it that the bank created.
+    Notes(CountryId),
+    /// Those as a share of all money in the country.
+    NotesShare(CountryId),
+    /// What people paid at the last markets, as a share of base prices.
+    PricesPaid(CountryId),
+    /// What the bank wants that to be.
+    PricesWanted(CountryId),
+    /// A decision of the government.
+    Rate(CountryId, Rate),
     /// Share of the price at the origin.
     TariffRate {
         importer: CountryId,
@@ -203,49 +232,6 @@ pub enum Measure {
     ColonyProgress(NodeId),
     /// The part of it that the last month brought.
     ColonyGrowth(NodeId),
-}
-
-/// Why a treasury changed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub enum Posting {
-    IncomeTax,
-    PublicWages,
-    PublicPurchases,
-    ConstructionMaterials,
-    StartupCapital,
-    Tariffs,
-    OfficialPay,
-    SoldierPay,
-    BuilderPay,
-}
-
-impl Posting {
-    /// Saves store ledger amounts in this order.
-    pub const ALL: [Self; 9] = [
-        Self::IncomeTax,
-        Self::PublicWages,
-        Self::PublicPurchases,
-        Self::ConstructionMaterials,
-        Self::StartupCapital,
-        Self::Tariffs,
-        Self::OfficialPay,
-        Self::SoldierPay,
-        Self::BuilderPay,
-    ];
-
-    pub fn cause(self) -> Cause {
-        match self {
-            Self::IncomeTax => Cause::IncomeTax,
-            Self::PublicWages => Cause::PublicWages,
-            Self::PublicPurchases => Cause::PublicPurchases,
-            Self::ConstructionMaterials => Cause::ConstructionMaterials,
-            Self::StartupCapital => Cause::StartupCapital,
-            Self::Tariffs => Cause::Tariffs,
-            Self::OfficialPay => Cause::OfficialPay,
-            Self::SoldierPay => Cause::SoldierPay,
-            Self::BuilderPay => Cause::BuilderPay,
-        }
-    }
 }
 
 /// A displayed number with the terms that sum to it.

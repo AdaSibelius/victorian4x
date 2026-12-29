@@ -11,7 +11,7 @@ pub(crate) fn all(world: &Overview) -> Vec<Measure> {
     let nodes = || state.nodes.owner.ids();
     let of_markets: [fn(NodeId, GoodId) -> Measure; 6] = [
         Measure::Price,
-        Measure::PriceOverBase,
+        Measure::PriceOverNormal,
         Measure::Supply,
         Measure::Demand,
         Measure::Stock,
@@ -80,6 +80,7 @@ pub(crate) fn all(world: &Overview) -> Vec<Measure> {
         national(world, country, &mut all);
     }
     tariffs(world, &mut all);
+    crate::figures_budget::measures(world, &mut all);
     crate::figures_forces::measures(world, &mut all);
     crate::figures_diplomacy::measures(world, &mut all);
     all
@@ -95,10 +96,6 @@ fn national(world: &Overview, country: CountryId, all: &mut Vec<Measure>) {
         Measure::Treasury(country),
         Measure::WeekNet(country),
         Measure::YearNet(country),
-        Measure::Debt(country),
-        Measure::CreditLimit(country),
-        Measure::CreditLeft(country),
-        Measure::IncomeTax(country),
         Measure::Unrest(country),
         Measure::ResearchPoints(country),
         Measure::Bureaucracy(country),

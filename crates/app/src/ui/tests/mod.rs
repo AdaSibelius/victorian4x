@@ -1,6 +1,7 @@
 //! Runs the real shell headlessly with synthetic input.
 
 mod alerts;
+mod budget;
 mod diplomacy;
 mod forces;
 mod inspector;
@@ -25,7 +26,7 @@ use sim::World;
 
 use super::show;
 use crate::facts::Facts;
-use crate::shell::ShellState;
+use crate::shell::{DockSide, ShellState};
 
 static CHANNEL_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
@@ -134,6 +135,13 @@ impl Window {
             defs,
             ..Self::new(watched(world, years * 366), shell)
         }
+    }
+
+    /// High enough for all of a page that scrolls.
+    fn tall(mut self) -> Self {
+        self.size.y *= 2.0;
+        self.shell.dock_side = DockSide::Beside;
+        self
     }
 
     fn facts(&self) -> Facts<'_> {

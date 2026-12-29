@@ -1,7 +1,10 @@
 //! The nodal economy: who makes, sells, buys, earns, and moves what, and in which order.
 
 mod backing;
+mod bank;
 mod bondage;
+mod bonds;
+mod capital;
 mod census;
 mod construction;
 mod crews;
@@ -21,9 +24,11 @@ mod orders;
 mod population;
 mod production;
 mod prospects;
+mod relief;
 mod retraining;
 mod roster;
 mod settlement;
+mod taxes;
 mod treasury;
 mod welfare;
 
@@ -32,7 +37,12 @@ use defs::{Amount, Defs, MethodId, NodeId, PopId, ProfessionId};
 use crate::state::{Goods, State};
 
 pub(crate) use backing::{build_privately, investable};
+pub(crate) use bank::{explain_money, explain_notes, explain_notes_share, explain_prices_paid};
 pub(crate) use bondage::{explain_unpaid_work, in_bondage};
+pub(crate) use bonds::{
+    borrow, explain_debt, explain_debt_years, explain_interest_asked, explain_reserve, has_credit,
+    repay,
+};
 pub(crate) use census::{
     explain_average_standard_of_living, explain_node_standard_of_living, explain_pop_size,
     explain_population, explain_price_index, explain_support, explain_wealth,
@@ -48,7 +58,7 @@ pub(crate) use freight::{
     explain_transit_days, is_port, joined, link_load, ports, transit_days, Flows,
 };
 pub(crate) use labor::{explain_wage, reference_wage};
-pub(crate) use market::{explain_price, explain_price_over_base, scarcity};
+pub(crate) use market::{explain_price, explain_price_over_normal, scarcity};
 pub(crate) use occupations::{
     explain_living, explain_national_unemployment, explain_unemployment, explain_workers,
 };
@@ -56,9 +66,7 @@ pub(crate) use offers::{explain_demand, explain_stock, explain_supply, top_suppl
 pub(crate) use production::{activity, explain_output, scale_by_run, throughput};
 pub(crate) use prospects::{has_room, outlay, profit, upgrade_outlay};
 pub(crate) use roster::Roster;
-pub(crate) use treasury::{
-    explain_credit_left, explain_debt, explain_posting, explain_treasury, explain_week_net,
-};
+pub(crate) use treasury::{explain_posting, explain_treasury, explain_week_net};
 pub(crate) use welfare::{explain_real_wage, explain_standard_of_living};
 
 pub(crate) fn daily(state: &mut State, defs: &Defs) {
@@ -66,13 +74,15 @@ pub(crate) fn daily(state: &mut State, defs: &Defs) {
     construction::work(state, defs);
 }
 
-/// Physical production, then clearing at new prices, then cash settlement at those prices.
+/// A state first makes sure of its reserve. Then follow physical production, then clearing at new prices, then cash settlement at those prices.
 /// What local buyers left goes on its way before owners take out their profit. Whoever earned nothing
-/// so far then looks for another living, some of them with the links and building sites, and owners
-/// look after businesses without money.
+/// so far then looks for another living, some of them with the links and building sites or from
+/// the state, and owners look after businesses without money.
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {
+    treasury::average(state, defs);
     state.countries.open_ledgers();
     state.pops.open_savings();
+    bonds::balance(state, defs);
     bondage::abolish(state, defs);
     let roster = Roster::new(state);
     let payroll = labor::hire(state, defs, &roster);
@@ -84,12 +94,16 @@ pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     let earned = freight::dispatch(state, defs, &roster);
     finance::pay_dividends(state, defs, &roster);
     livings::find(state, defs, &roster, &earned);
+    relief::relieve(state, defs, &roster);
     backing::rescue(state, defs, &roster);
     equipment::install(state, defs);
 }
 
 pub(crate) fn monthly(state: &mut State, defs: &Defs) {
+    bank::follow_prices(state, defs);
     labor::adjust_wages(state, defs);
+    bonds::pay_interest(state, defs);
+    bank::issue_notes(state, defs);
     state.pops.open_census();
     population::migrate(state, defs);
     emigration::emigrate(state, defs);

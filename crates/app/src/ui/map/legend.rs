@@ -64,7 +64,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
                 status: good.is_none().then(|| "No goods defined".to_owned()),
                 legend: vec![
                     entry(price_color(-0.5), "Cheap (−35% or lower)"),
-                    entry(price_color(0.0), "Near base price"),
+                    entry(price_color(0.0), "Near normal price"),
                     entry(price_color(0.3), "Elevated (+25% to +50%)"),
                     entry(price_color(0.6), "Dear (+50% or higher)"),
                 ],
@@ -82,12 +82,12 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             let status = if facts.snapshot.markets.is_empty() {
                 Some("No markets yet".to_owned())
             } else if count == 0 {
-                Some("No shortages (+50% vs base)".to_owned())
+                Some("No shortages (+50% vs normal)".to_owned())
             } else {
                 Some(format!("{count} node(s) with shortages"))
             };
             LensReport {
-                title: "Shortage (peak good vs base)".to_owned(),
+                title: "Shortage (peak good vs normal)".to_owned(),
                 status,
                 legend: vec![
                     entry(shortage_color(0.0), "Supplied (< +25%)"),

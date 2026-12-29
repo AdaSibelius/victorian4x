@@ -184,7 +184,8 @@ fn open(
     building
 }
 
-/// Starting cash for a new level that is to earn money: what owners have left of theirs, or a grant.
+/// Starting cash for a new level that is to earn money: what owners have left of theirs, or a grant
+/// of the state, as far as it has the money.
 fn endow(
     state: &mut State,
     defs: &Defs,
@@ -201,6 +202,7 @@ fn endow(
     }
     let node = state.buildings.node[building];
     let capital = working_capital(state, defs, node, state.buildings.method[building]);
+    let capital = capital.min(state.countries.treasury[country].max(0.0));
     state.buildings.cash[building] += capital;
     let source = Source::Building(building);
     state

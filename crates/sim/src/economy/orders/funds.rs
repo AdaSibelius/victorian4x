@@ -2,31 +2,30 @@
 
 use std::collections::BTreeMap;
 
-use defs::Defs;
-
 use super::super::labor::{state_funds, Payroll};
+use super::super::taxes::excise;
 use super::{Order, Payer, Priority};
 use crate::state::{Goods, State};
 
-/// Cut orders to what their payers can afford at `price`. Payers serve their own orders by
+/// Cut orders to what their payers can afford at `price` and with the excise on top of it. Payers serve their own orders by
 /// priority, and orders of one priority shrink by the same share.
 pub(in crate::economy) fn limit_to_funds(
     orders: &mut [Order],
     price: &Goods,
     state: &State,
-    defs: &Defs,
     payroll: &Payroll,
 ) {
     let mut funds = BTreeMap::new();
     for priority in Priority::ORDER {
         let mut cost = BTreeMap::new();
         for order in orders.iter().filter(|order| order.priority() == priority) {
-            *cost.entry(order.payer).or_insert(0.0) += order.amount * price[order.good];
+            let price = price[order.good] * (1.0 + excise(state, order));
+            *cost.entry(order.payer).or_insert(0.0) += order.amount * price;
         }
         for (payer, cost) in &mut cost {
             let funds = funds
                 .entry(*payer)
-                .or_insert_with(|| spendable(state, defs, payroll, *payer));
+                .or_insert_with(|| spendable(state, payroll, *payer));
             let share = share_affordable(*funds, *cost);
             *funds = (*funds - *cost).max(0.0);
             *cost = share;
@@ -40,11 +39,11 @@ pub(in crate::economy) fn limit_to_funds(
     }
 }
 
-fn spendable(state: &State, defs: &Defs, payroll: &Payroll, payer: Payer) -> f64 {
+fn spendable(state: &State, payroll: &Payroll, payer: Payer) -> f64 {
     match payer {
         Payer::Pop(pop) => state.pops.wealth[pop],
         Payer::Building(building) => state.buildings.cash[building] - payroll.due[building],
-        Payer::State(country) => state_funds(state, defs, country, payroll),
+        Payer::State(country) => state_funds(state, country, payroll),
         Payer::Site(node) => {
             let project = state.nodes.projects[node].first();
             project.and_then(|project| project.purse).unwrap_or(0.0)

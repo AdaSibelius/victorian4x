@@ -30,7 +30,7 @@ pub(crate) fn explain_standard_of_living(
 }
 
 /// How many times over a worker's wage buys all needs of the people who live on it, at local
-/// prices. The reference wage at base prices buys them once.
+/// prices and with the excise on them. The reference wage at base prices buys them once.
 pub(crate) fn explain_real_wage(
     state: &State,
     defs: &Defs,
@@ -39,17 +39,30 @@ pub(crate) fn explain_real_wage(
 ) -> f64 {
     let def = &defs.professions[state.pops.profession[pop]];
     let price = &state.nodes.market[state.pops.node[pop]].price;
-    let needs = || def.basic_needs.iter().chain(&def.luxury_needs);
+    let country = state.governor(state.pops.node[pop]);
+    let rates = country.map(|country| state.countries.rates[country]);
+    let rates = rates.unwrap_or_default();
+    // What each unit costs with the excise on it.
+    let basic = def
+        .basic_needs
+        .iter()
+        .map(|need| (need, 1.0 + rates.necessities));
+    let luxuries = def
+        .luxury_needs
+        .iter()
+        .map(|need| (need, 1.0 + rates.comforts));
+    let needs = || basic.clone().chain(luxuries.clone());
     let base = |good: GoodId| defs.goods[good].base_price;
     let per_worker = 1.0 / 1000.0 / defs.economy.labor.workforce_share;
     let at_base = reference_wage(defs, state.pops.profession[pop]);
-    let here: f64 = needs().map(|n| n.amount * price[n.good]).sum::<f64>() * per_worker;
+    let here = needs().map(|(need, excise)| need.amount * price[need.good] * excise);
+    let here = here.sum::<f64>() * per_worker;
     let nominal = state.pops.wage[pop] / at_base;
     let mut sum = Sum::new(out);
     sum.add(Cause::Wages, nominal);
     // wage / here = wage / at_base * (1 - (here - at_base) / here), split by good.
-    for need in needs() {
-        let dearer = need.amount * (price[need.good] - base(need.good)) * per_worker;
+    for (need, excise) in needs() {
+        let dearer = need.amount * (price[need.good] * excise - base(need.good)) * per_worker;
         sum.add(Cause::Good(need.good), -nominal * dearer / here);
     }
     sum.total()

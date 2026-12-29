@@ -196,23 +196,24 @@ pub(super) fn tariff_rates(
         .collect()
 }
 
-/// Part of the income tax of the last weekly settlement goes to those who won a war.
+/// A part of the income tax of the last weekly settlement goes to those who won a war, as far as the
+/// money is there.
 pub(super) fn pay_reparations(state: &mut State, defs: &Defs) {
     let share = defs.diplomacy.peace.reparations_share;
-    let tax = Posting::IncomeTax;
-    let due: Vec<_> = state
-        .diplomacy
-        .in_force()
+    let in_force = state.diplomacy.in_force();
+    let due: Vec<_> = in_force
         .filter(|(_, treaty)| treaty.terms == TreatyTerms::Reparations)
         .map(|(_, treaty)| {
             let [receiver, payer] = treaty.countries;
-            let taxed = state.countries.ledger[payer].posted[tax as usize];
-            (receiver, payer, taxed * share)
+            let posted = &state.countries.ledger[payer].posted;
+            (receiver, payer, posted[Posting::IncomeTax as usize] * share)
         })
         .collect();
+    let posting = Posting::Reparations;
     for (receiver, payer, pounds) in due {
         let countries = &mut state.countries;
-        countries.post(payer, tax, Source::Country(receiver), -pounds);
-        countries.post(receiver, tax, Source::Country(payer), pounds);
+        let pounds = pounds.min(countries.treasury[payer].max(0.0));
+        countries.post(payer, posting, Source::Country(receiver), -pounds);
+        countries.post(receiver, posting, Source::Country(payer), pounds);
     }
 }

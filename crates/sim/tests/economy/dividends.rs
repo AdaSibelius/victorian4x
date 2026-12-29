@@ -33,7 +33,7 @@ fn paris_after_a_good_week(owners_at: &[NodeId]) -> World {
     weeks(&mut world, 1);
     assert_close(world.state().buildings.cash[PARIS_MINE], 487.5 - 168.75);
     // 10% of wages and dividends.
-    assert_close(world.state().countries.treasury[FRANCE], -50_000.0 + 20.625);
+    assert_close(world.state().countries.treasury[FRANCE], 50_000.0 + 20.625);
     world
 }
 

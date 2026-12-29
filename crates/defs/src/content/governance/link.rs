@@ -1,9 +1,9 @@
 //! Checks `governance.ron` and links it to the other definitions.
 
 use super::{
-    AdministrationRules, ColonizationRules, GovernanceDef, LawDef, LawEffect, LawKind, LawSet,
-    PerThousand, PoliticsRules, RawGovernance, ResearchRules, ResearchShares, School, Stance,
-    TariffInterest, TechBonus, FILE,
+    AdministrationRules, ColonizationRules, Creditor, GovernanceDef, LawDef, LawEffect, LawKind,
+    LawSet, PerThousand, PoliticsRules, RawGovernance, ResearchRules, ResearchShares, School,
+    Stance, TariffInterest, TechBonus, FILE,
 };
 use crate::content::check::{Entry, Keys};
 use crate::content::DefsError;
@@ -127,7 +127,17 @@ fn politics(raw: PoliticsRules<String, String>, refs: &Refs) -> Result<PoliticsR
     let interests = interests.collect::<Result<Vec<_>, DefsError>>()?;
     let pairs = interests.iter().map(|i| (i.group, i.good));
     at.distinct("tariff_interests", pairs)?;
+    let creditors = raw.creditors.iter().map(|creditor| {
+        at.finite("creditors", creditor.approval)?;
+        Ok(Creditor {
+            group: at.id("creditors", refs.groups, &creditor.group)?,
+            approval: creditor.approval,
+        })
+    });
+    let creditors = creditors.collect::<Result<Vec<_>, DefsError>>()?;
+    at.distinct("creditors", creditors.iter().map(|c| c.group))?;
     Ok(PoliticsRules {
+        creditors,
         tariff_interests: interests,
         wealth_unit: raw.wealth_unit,
         expected_living: raw.expected_living,

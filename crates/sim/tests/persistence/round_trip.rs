@@ -6,6 +6,7 @@ use defs::{BuildingId, BuildingTypeId, Date, Defs, MethodId, NodeId, WorldComman
 use sim::{CommandLog, FormatError, ReplayError, World};
 
 use crate::arming::arming_campaign;
+use crate::budgets::indebted_campaign;
 use crate::campaign::{campaign, DRILL};
 use crate::common::{fixture_defs, run, BRITAIN};
 use crate::livings::living_campaign;
@@ -132,6 +133,7 @@ fn campaigns_with_work_under_way_survive_saving_and_replay() {
         rival_campaign(),
         living_campaign(),
         bound_campaign(),
+        indebted_campaign(),
     ];
     for mut original in campaigns {
         let mut loaded = World::load(&original.save()).expect("a fresh save loads");
@@ -145,7 +147,7 @@ fn campaigns_with_work_under_way_survive_saving_and_replay() {
 }
 
 /// Every version ever shipped, oldest first. Never regenerate one.
-const SHIPPED: [&[u8]; 10] = [
+const SHIPPED: [&[u8]; 11] = [
     include_bytes!("../fixtures/save_v1.bin"),
     include_bytes!("../fixtures/save_v2.bin"),
     include_bytes!("../fixtures/save_v3.bin"),
@@ -156,6 +158,7 @@ const SHIPPED: [&[u8]; 10] = [
     include_bytes!("../fixtures/save_v8.bin"),
     include_bytes!("../fixtures/save_v9.bin"),
     include_bytes!("../fixtures/save_v10.bin"),
+    include_bytes!("../fixtures/save_v11.bin"),
 ];
 
 #[test]
@@ -175,5 +178,5 @@ fn the_current_format_writes_the_bytes_that_were_shipped() {
     let shipped = SHIPPED[SHIPPED.len() - 1];
     let world = World::load(shipped).expect("the newest fixture is readable");
     // Otherwise the format changed, which takes a new version (ADR-015).
-    assert!(world.save() == shipped, "version 10 is written differently");
+    assert!(world.save() == shipped, "version 11 is written differently");
 }

@@ -43,6 +43,12 @@ pub(crate) fn explain_wealth(state: &State, pop: PopId, out: Option<&mut Vec<Ter
         (Cause::BuildingEarnings, savings.building),
         (Cause::Rent, savings.rent),
         (Cause::Keep, savings.keep),
+        (Cause::LandTaxPaid, savings.land_tax),
+        (Cause::ExcisePaid, savings.excise),
+        (Cause::ReliefReceived, savings.relief),
+        (Cause::BondsBought, savings.lent),
+        (Cause::BondIncome, savings.interest),
+        (Cause::BankLoans, savings.bank),
     ] {
         if pounds != 0.0 {
             sum.add(cause, pounds);
@@ -166,17 +172,11 @@ pub(crate) fn explain_price_index(
     let mut sum = Sum::new(out);
     if count > 0.0 {
         for good in defs.goods.ids() {
-            let total: f64 = nodes
+            let base = defs.goods[good].base_price;
+            let prices = nodes
                 .iter()
-                .map(|node| {
-                    super::market::explain_price_over_base(
-                        defs,
-                        &state.nodes.market[*node],
-                        good,
-                        None,
-                    )
-                })
-                .sum();
+                .map(|node| state.nodes.market[*node].price[good]);
+            let total: f64 = prices.map(|price| price / base - 1.0).sum();
             sum.add(Cause::Good(good), total / count);
         }
     }

@@ -28,10 +28,11 @@ pub use forces::{explain_design, DesignFlaw};
 pub use overview::Overview;
 pub use replay::{CommandLog, ReplayError};
 pub use state::{
-    Buildings, Census, Colony, ColonyMonth, Countries, Depot, Designs, Diplomacy, Duty, Forces,
-    Formations, Front, Goods, Ledger, Leg, Links, Livings, LoggedCommand, Market, Mood, Nodes,
-    Parcel, Pops, Project, Research, Role, Run, Savings, Shipment, Side, Source, Standing, State,
-    SupplyDay, Traffic, Treaty, TreatyPhase, TreatyTerms, UnitOrder, Unpaid, Voyage, War, WarPhase,
+    Averages, Bank, Buildings, Census, Colony, ColonyMonth, Countries, Depot, Designs, Diplomacy,
+    Duty, Forces, Formations, Front, Goods, Ledger, Leg, Links, Livings, Loan, LoggedCommand,
+    Market, Mood, Nodes, Parcel, Pops, Project, PublicDebt, Research, Role, Run, Savings, Shipment,
+    Side, Source, Standing, State, SupplyDay, Traffic, Treaty, TreatyPhase, TreatyTerms, UnitOrder,
+    Unpaid, Voyage, War, WarPhase,
 };
 
 /// The definitions of a campaign and its current state. Only [`World::submit`] and

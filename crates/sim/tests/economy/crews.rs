@@ -157,10 +157,10 @@ fn a_site_stands_still_without_builders_and_slows_down_with_too_few() {
 }
 
 #[test]
-fn a_state_without_money_hires_nobody_and_never_on_credit() {
+fn a_state_without_money_hires_nobody() {
     let mut world = site(|defs| {
         defs.scenario.countries[BRITAIN].treasury = 0.0;
-        defs.economy.state.income_tax = 0.0;
+        defs.budget.rates.income_tax.start = 0.0;
     });
     a_week(&mut world);
     assert_eq!(days_worked(&world), Some(0));

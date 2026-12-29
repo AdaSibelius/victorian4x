@@ -139,12 +139,18 @@ fn every_number_about_freight_is_explained_by_its_terms() {
 
             // ADR-006, from the distance alone.
             let def = &defs.scenario.links[link];
-            let normal = def.distance_km * defs.link_modes[def.mode].cost_per_ton_km;
+            let levels = state.nodes.level[def.from] + state.nodes.level[def.to];
+            let cost_per_ton_km = defs.link_modes[def.mode].cost_per_ton_km;
+            let normal = def.distance_km * cost_per_ton_km * levels / 2.0;
             let surcharge = normal * 2.0 * (load - 0.9).max(0.0) / 0.1;
             assert_explained(surcharge, |out| {
                 world.explain_congestion_surcharge(link, out)
             });
-            assert_close(cost, normal + surcharge);
+            // Ports at both ends of a sea lane charge the 0.2 of budget.ron for every ton.
+            let mode = &defs.link_modes[def.mode];
+            let ends = [def.from, def.to].into_iter();
+            let ports = ends.filter(|end| mode.sea && state.nodes.owner[*end].is_some());
+            assert_close(cost, normal + surcharge + 0.2 * ports.count() as f64);
             crowded += u32::from(surcharge > 0.0);
         }
         for node in state.nodes.owner.ids() {
@@ -177,9 +183,9 @@ fn every_market_number_names_who_offers_and_who_orders() {
                     assert_explained(market.demand[good], |out| {
                         world.explain_demand(node, good, out)
                     });
-                    let base = defs.goods[good].base_price;
-                    assert_explained(market.price[good] / base - 1.0, |out| {
-                        world.explain_price_over_base(node, good, out)
+                    let normal = defs.goods[good].base_price * market.level;
+                    assert_explained(market.price[good] / normal - 1.0, |out| {
+                        world.explain_price_over_normal(node, good, out)
                     });
                     let here = state
                         .buildings

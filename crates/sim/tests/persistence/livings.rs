@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use defs::{AiDef, BuildingTypeId, LivelihoodDef, MethodId, NodeId, PopId, ProfessionId, StartPop};
+use defs::{BuildingTypeId, LivelihoodDef, MethodId, NodeId, PopId, ProfessionId, StartPop};
 use sim::World;
 
 use crate::campaign::FRANCE;
@@ -74,12 +74,11 @@ fn private_project(world: &World) -> Option<(NodeId, defs::Work)> {
 }
 
 #[test]
-fn a_version_8_save_gains_livings_plots_and_a_tax_rule_and_britain_stays_the_players() {
+fn a_version_8_save_gains_livings_and_plots_and_britain_stays_the_players() {
     let mut world = World::load(SAVE_V8).expect("version 8 saves stay readable");
     let defs = Arc::clone(world.defs());
     assert_eq!(defs.scenario.player, Some(BRITAIN));
     assert_eq!(defs.livelihoods, LivelihoodDef::standard(&defs.professions));
-    assert_eq!(defs.ai.budget, AiDef::standard().budget);
     // Half of the fifth of 26,000 people at Wigan who work.
     assert_eq!(defs.scenario.nodes[WIGAN].plots, 2600);
     let without = |world: &World| world.explain_unemployment(WIGAN_LABORERS, None);

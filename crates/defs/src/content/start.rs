@@ -1,5 +1,6 @@
 //! Checks and links the scenario against the other definitions.
 
+use super::budget::BudgetDef;
 use super::check::{Entry, Keys};
 use super::error::DefsError;
 use super::governance::GovernanceDef;
@@ -23,6 +24,7 @@ pub(super) struct Refs<'a> {
     pub(super) tech_defs: &'a IdVec<TechId, TechDef>,
     pub(super) laws: &'a Keys<LawId>,
     pub(super) governance: &'a GovernanceDef,
+    pub(super) budget: &'a BudgetDef,
 }
 
 pub(super) fn scenario(
@@ -172,7 +174,7 @@ fn country(
 ) -> Result<CountryDef, DefsError> {
     let entry = &raw.key;
     let at = Entry { file, entry };
-    at.finite("treasury", raw.treasury)?;
+    at.not_negative("treasury", raw.treasury)?;
 
     let capital = at.id("capital", nodes, &raw.capital)?;
     let own_id = at.id("key", countries, &raw.key)?;
@@ -207,8 +209,15 @@ fn country(
         .iter()
         .map(|law| refs.governance.laws[*law].effect.kind());
     at.distinct("laws", kinds)?;
+    at.distinct("rates", raw.rates.iter().map(|(rate, _)| *rate))?;
+    for (rate, value) in &raw.rates {
+        let rules = refs.budget.rates[*rate];
+        at.not_below("rates", *value, rules.least)?;
+        at.not_below("rates", rules.most, *value)?;
+    }
     Ok(CountryDef {
         laws,
+        rates: raw.rates,
         capital,
         treasury: raw.treasury,
         techs,

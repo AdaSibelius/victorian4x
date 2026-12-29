@@ -89,7 +89,7 @@ fn group_clout(standing: &Standing, out: Option<&mut Vec<Term>>) -> f64 {
 fn mood(state: &State, defs: &Defs, country: CountryId, group: IgId) -> Mood {
     let rules = &defs.governance.politics;
     let mut mood = Mood {
-        income_tax: -rules.tax_weight * state.countries.income_tax[country],
+        income_tax: -rules.tax_weight * state.countries.rates[country].income_tax,
         ..Mood::default()
     };
     let citizens = || state.citizens(country);
@@ -105,6 +105,11 @@ fn mood(state: &State, defs: &Defs, country: CountryId, group: IgId) -> Mood {
         for stance in stances.filter(|stance| stance.group == group) {
             mood.laws.insert(law, stance.approval);
         }
+    }
+    if state.days_elapsed < state.countries.debt[country].shut_until {
+        let creditors = rules.creditors.iter();
+        let ours = creditors.filter(|creditor| creditor.group == group);
+        mood.bankruptcy = ours.map(|creditor| creditor.approval).sum();
     }
     let interests = rules.tariff_interests.iter();
     for interest in interests.filter(|interest| interest.group == group) {
@@ -138,6 +143,9 @@ pub(crate) fn explain_approval(
     sum.add(Cause::LivingStandard, mood.living);
     sum.add(Cause::RealWage, mood.real_wage);
     sum.add(Cause::IncomeTax, mood.income_tax);
+    if mood.bankruptcy != 0.0 {
+        sum.add(Cause::Bankruptcy, mood.bankruptcy);
+    }
     for (law, points) in &mood.laws {
         sum.add(Cause::Law(*law), *points);
     }

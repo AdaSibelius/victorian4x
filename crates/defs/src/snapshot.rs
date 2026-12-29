@@ -34,6 +34,10 @@ pub struct Snapshot {
     pub techs: IdVec<CountryId, BTreeSet<TechId>>,
     pub unlocked_components: IdVec<CountryId, BTreeSet<ComponentId>>,
     pub laws: IdVec<CountryId, LawSet>,
+    /// Whether the treasury sets the rates itself.
+    pub automated: IdVec<CountryId, bool>,
+    /// Countries whose people hold bonds of each country.
+    pub lenders: IdVec<CountryId, Vec<CountryId>>,
     pub research: IdVec<CountryId, ResearchRow>,
     pub markets: Vec<MarketRow>,
     pub buildings: IdVec<BuildingId, BuildingRow>,
@@ -210,6 +214,8 @@ pub enum Interrupt {
         node: NodeId,
         by: CountryId,
     },
+    /// A country did not pay the interest on its bonds for too long.
+    Bankrupt(CountryId),
 }
 
 impl Interrupt {
@@ -227,7 +233,8 @@ impl Interrupt {
             | Self::TreatyEnded(_)
             | Self::PeaceSigned(_)
             | Self::FrontierClaimed { .. }
-            | Self::ColonyEstablished { .. } => false,
+            | Self::ColonyEstablished { .. }
+            | Self::Bankrupt(_) => false,
         }
     }
 }

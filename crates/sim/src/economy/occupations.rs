@@ -103,7 +103,7 @@ fn living_by(state: &State, defs: &Defs, pop: PopId, living: Livelihood) -> f64 
     }
     match living {
         Livelihood::Job => hired,
-        Livelihood::Office => livings.office,
+        Livelihood::Office => livings.office + livings.school,
         Livelihood::Army => livings.army,
         Livelihood::Service => livings.service,
         Livelihood::Transport => livings.transport,

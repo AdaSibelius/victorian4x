@@ -117,6 +117,7 @@ pub fn scenario_defs() -> Defs {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     let mut defs = load_defs(&dir).expect("data/ is valid");
     defs.ai.enabled = false;
+    defs.budget.automation.at_start = false;
     defs
 }
 

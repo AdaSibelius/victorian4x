@@ -1,5 +1,6 @@
 //! Everything that changes during a campaign, as one column per property.
 
+mod budget;
 mod diplomacy;
 mod forces;
 mod freight;
@@ -15,11 +16,12 @@ use std::sync::Arc;
 
 use defs::{
     BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, IgId, Interrupt, LawSet, LogEntry,
-    MethodId, NodeId, ProjectId, TechId, Work, WorldCommand,
+    MethodId, NodeId, ProjectId, Rates, TechId, Work, WorldCommand,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
+pub use budget::{Averages, Bank, Loan, PublicDebt};
 pub use defs::{TreatyPhase, TreatyTerms, WarPhase};
 pub use diplomacy::{Diplomacy, Front, Role, Side, Treaty, War};
 pub use forces::{Designs, Forces, Formations, SupplyDay, UnitOrder, Voyage};
@@ -66,7 +68,7 @@ pub struct LoggedCommand {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Countries {
-    /// Pounds; negative is debt. Changes only through [`Countries::post`].
+    /// Pounds. Changes only through [`Countries::post`].
     pub treasury: IdVec<CountryId, f64>,
     pub techs: IdVec<CountryId, BTreeSet<TechId>>,
     pub research: IdVec<CountryId, Research>,
@@ -76,10 +78,15 @@ pub struct Countries {
     /// The share of a good's price charged when it is imported, by importer, country of origin,
     /// and good.
     pub tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
-    /// The share of all income that the state takes.
-    pub income_tax: IdVec<CountryId, f64>,
+    /// Taxes and what else a government sets a number for.
+    pub rates: IdVec<CountryId, Rates>,
+    /// Whether the treasury sets them itself.
+    pub automated: IdVec<CountryId, bool>,
     /// What changed the treasury since the last weekly settlement began.
     pub ledger: IdVec<CountryId, Ledger>,
+    pub averages: IdVec<CountryId, Averages>,
+    pub debt: IdVec<CountryId, PublicDebt>,
+    pub bank: IdVec<CountryId, Bank>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -87,6 +94,9 @@ pub struct Nodes {
     /// `None` is an uncolonized frontier.
     pub owner: IdVec<NodeId, Option<CountryId>>,
     pub market: IdVec<NodeId, Market>,
+    /// The price level of the country that owned a node when it was last looked up, and at
+    /// frontiers the mean of all countries.
+    pub level: IdVec<NodeId, f64>,
     /// This year's crop yield relative to a normal year.
     pub harvest: IdVec<NodeId, f64>,
     /// Construction queue. Only the first project receives materials and work.
@@ -108,6 +118,8 @@ pub struct Market {
     /// Pounds per unit, for this week's sales and until the next clearing.
     pub price: Goods,
     pub previous_price: Goods,
+    /// Normal prices as a multiple of base prices.
+    pub level: f64,
     /// Units offered: everything in the stores of local producers and in the depot.
     pub supply: Goods,
     /// Units ordered by buyers who could pay last week's price.

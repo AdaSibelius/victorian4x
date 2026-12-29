@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     BuildingTypeId, CountryId, Date, IdVec, LawId, LinkId, LinkModeId, MethodId, NodeId,
-    ProfessionId, TechId,
+    ProfessionId, Rate, TechId,
 };
 
 /// The scenario as written: every reference is a key.
@@ -70,13 +70,16 @@ pub struct CountryDef<N = NodeId, T = TechId, L = LawId> {
     pub name: String,
     /// A node this country controls.
     pub capital: N,
-    /// Pounds; negative is debt.
+    /// Pounds.
     pub treasury: f64,
     /// Techs known at the start, including everything they require.
     pub techs: Vec<T>,
     /// In force here at the start instead of the usual ones of their kinds.
     #[serde(default = "Vec::new")]
     pub laws: Vec<L>,
+    /// Set here at the start instead of the usual rates in `budget.ron`.
+    #[serde(default)]
+    pub rates: Vec<(Rate, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -5,15 +5,16 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use defs::{
-    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, EconomyDef,
-    GoodDef, GoodId, HarvestRules, IdVec, IgId, IndustryRules, InterestGroupDef, LaborRules,
-    LinkId, LinkModeDef, LinkModeId, LogEntry, MarketRules, MethodDef, MethodId, NodeId,
-    PopulationRules, ProfessionDef, ProfessionId, StateRules, TechDef, TechId, Work,
+    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, GoodDef, GoodId,
+    HarvestRules, IdVec, IgId, IndustryRules, InterestGroupDef, LaborRules, LinkId, LinkModeDef,
+    LinkModeId, LogEntry, MarketRules, MethodDef, MethodId, NodeId, PopulationRules, ProfessionDef,
+    ProfessionId, TechDef, TechId, Work,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
+use super::v10::{EconomyDefV10, StateRulesV10};
 use super::v3::{MarketV3, PopsV3};
 use super::v4::DefsV4;
 use super::v8::ScenarioV8;
@@ -49,7 +50,7 @@ struct EconomyV2 {
     industry: IndustryRules,
     labor: LaborRules,
     population: PopulationRules,
-    state: StateRules,
+    state: StateRulesV10,
     harvest: HarvestRules,
 }
 
@@ -146,9 +147,9 @@ impl ContentsV2 {
 
 impl DefsV2 {
     fn migrate(self) -> Defs {
-        let standard = EconomyDef::standard(&self.goods, &self.professions, &self.buildings);
+        let standard = EconomyDefV10::standard(&self.goods, &self.professions, &self.buildings);
         let defs = DefsV4 {
-            economy: EconomyDef {
+            economy: EconomyDefV10 {
                 market: self.economy.market,
                 industry: self.economy.industry,
                 labor: self.economy.labor,

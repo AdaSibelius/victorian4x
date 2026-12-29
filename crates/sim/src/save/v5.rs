@@ -4,13 +4,14 @@
 use std::sync::Arc;
 
 use defs::{
-    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Date, Defs, EconomyDef, GoodDef,
-    GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef, MethodId,
-    MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
+    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Date, Defs, GoodDef, GoodId, IdVec,
+    IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef, MethodId, MilitaryDef,
+    ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use super::v10::EconomyDefV10;
 use super::v6::DefsV6;
 use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
 use super::v9::GovernanceDefV9;
@@ -34,7 +35,7 @@ pub(super) struct DefsV5 {
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
     pub(super) scenario: ScenarioV8,
-    pub(super) economy: EconomyDef,
+    pub(super) economy: EconomyDefV10,
     pub(super) governance: GovernanceDefV9,
 }
 
@@ -65,7 +66,7 @@ impl ContentsV5 {
             log: old.log,
             commands: old.commands,
             countries: old.countries.migrate(&defs),
-            nodes: old.nodes.migrate(),
+            nodes: old.nodes.migrate(&defs),
             links: old.links,
             shipments: old.shipments.into(),
             buildings: old.buildings,

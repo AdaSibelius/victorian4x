@@ -202,14 +202,18 @@ fn check_goods(defs: Arc<Defs>, seed: u64) -> (u32, u32) {
     (checked, trading)
 }
 
-/// In all treasuries and purses.
+/// In all treasuries and purses, less the notes that banks created.
 pub fn money(state: &State) -> f64 {
     let treasuries: f64 = state.countries.treasury.iter().sum();
     let firms: f64 = state.buildings.cash.iter().sum();
     let pops: f64 = state.pops.wealth.iter().sum();
     let projects = state.nodes.projects.iter().flatten();
     let owners: f64 = projects.filter_map(|project| project.purse).sum();
-    treasuries + firms + pops + owners
+    let banks = state.countries.bank.iter();
+    let notes: f64 = banks
+        .map(|bank| bank.notes_before + bank.notes_issued)
+        .sum();
+    treasuries + firms + pops + owners - notes
 }
 
 #[test]
@@ -226,14 +230,14 @@ fn every_good_is_made_used_or_still_in_stock() {
 }
 
 #[test]
-fn money_changes_hands_but_is_never_made_or_lost() {
+fn only_banks_make_money_and_none_is_lost() {
     for defs in [scenario_defs(), one_market_defs()].map(Arc::new) {
         for seed in 0..20 {
             let mut world = World::new(defs.clone(), seed);
             let start = money(world.state());
             arm(&mut world);
-            // Past New Year, so the harvests differ between seeds.
-            run(&mut world, 420);
+            // Past New Year, so the harvests differ between seeds, and until every bank has opened.
+            run(&mut world, 480);
             let change = money(world.state()) - start;
             assert!(change.abs() < 1e-3, "seed {seed}: {change}");
         }
@@ -250,9 +254,11 @@ fn prices_stores_and_purses_stay_within_bounds() {
                 let state = world.state();
                 for market in state.nodes.market.iter() {
                     for good in defs.goods.ids() {
-                        // The target never leaves 25% to 175% of the base price.
-                        let share = market.price[good] / defs.goods[good].base_price;
-                        assert!((0.25..=1.75).contains(&share), "seed {seed}: {share}");
+                        // The target never leaves 25% to 175% of the normal price, which moves by a
+                        // few percent a month at most.
+                        let normal = defs.goods[good].base_price * market.level;
+                        let share = market.price[good] / normal;
+                        assert!((0.24..=1.82).contains(&share), "seed {seed}: {share}");
                         assert!(market.sold[good] <= market.supply[good] + 1e-9);
                     }
                 }

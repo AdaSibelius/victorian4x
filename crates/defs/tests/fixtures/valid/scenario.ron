@@ -3,7 +3,7 @@
     player: "britain",
     countries: [
         (key: "britain", name: "Britain", capital: "london", treasury: 1000000.0, techs: ["puddling"]),
-        (key: "france", name: "France", capital: "paris", treasury: -50000.0, techs: []),
+        (key: "france", name: "France", capital: "paris", treasury: 50000.0, techs: []),
     ],
     nodes: [
         (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain")),

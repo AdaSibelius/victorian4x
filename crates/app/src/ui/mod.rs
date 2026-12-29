@@ -8,6 +8,7 @@ mod ledgers;
 pub mod map;
 mod orders;
 pub mod palette;
+mod rates;
 mod shortcuts;
 #[cfg(test)]
 mod tests;

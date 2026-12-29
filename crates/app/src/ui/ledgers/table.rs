@@ -40,6 +40,17 @@ struct Sort {
     descending: bool,
 }
 
+fn row_height(ui: &egui::Ui) -> f32 {
+    ui.spacing().interact_size.y + 2.0
+}
+
+/// Room for a table with all of its `rows` in sight, on a page that scrolls as a whole.
+pub fn in_full(ui: &mut egui::Ui, rows: usize, add: impl FnOnce(&mut egui::Ui)) {
+    let row = row_height(ui) + ui.spacing().item_spacing.y;
+    let size = egui::vec2(ui.available_width(), (rows + 1) as f32 * row);
+    ui.allocate_ui(size, add);
+}
+
 /// `subject` is what a row is about: a click on the row selects it, and the row of the selected
 /// subject stands out.
 pub fn show<R>(
@@ -61,7 +72,7 @@ pub fn show<R>(
         rows.sort_by(|a, b| compare(view.facts, cell, a, b, sort.descending));
     }
 
-    let height = ui.spacing().interact_size.y + 2.0;
+    let height = row_height(ui);
     let selected = view.shell.selection.map(|selection| selection.subject);
     egui::ScrollArea::horizontal().id_salt(id).show(ui, |ui| {
         let mut table = TableBuilder::new(ui)

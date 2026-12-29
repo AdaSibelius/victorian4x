@@ -125,6 +125,13 @@ impl Projector {
             techs: state.countries.techs.clone(),
             unlocked_components,
             laws: state.countries.laws.clone(),
+            automated: state.countries.automated.clone(),
+            lenders: state
+                .countries
+                .debt
+                .iter()
+                .map(|debt| debt.loans.keys().copied().collect())
+                .collect(),
             research: state
                 .countries
                 .research

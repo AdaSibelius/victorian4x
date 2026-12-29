@@ -52,6 +52,8 @@ pub struct Mood {
     pub living: f64,
     pub real_wage: f64,
     pub income_tax: f64,
+    /// For groups that lent to a state that then went bankrupt.
+    pub bankruptcy: f64,
     pub laws: BTreeMap<LawId, f64>,
     pub tariffs: BTreeMap<GoodId, f64>,
 }

@@ -3,7 +3,7 @@
 
 use defs::{
     BuildingId, BuildingTypeId, Cause, Date, GoodId, IgId, LawId, LinkId, LinkPriority, MethodId,
-    NodeId, PopId, Posting, ProjectId, TechBranch, Work, WorldCommand,
+    NodeId, PopId, Posting, ProjectId, Rate, TechBranch, Work, WorldCommand,
 };
 use sim::{CommandLog, ReplayError, World};
 
@@ -163,7 +163,7 @@ fn a_version_3_save_explains_its_numbers_and_what_it_never_wrote_down() {
         assert!((world.explain_wealth(pop, None) - wealth).abs() < 0.01);
     }
     // The rate of the fixture's economy.ron, which version 3 charged everywhere.
-    assert_eq!(world.explain_income_tax(BRITAIN, None), 0.1);
+    assert_eq!(world.explain_rate(BRITAIN, Rate::IncomeTax, None), 0.1);
     // Its link upgrade can be cancelled like any other project.
     let (country, project) = (BRITAIN, ProjectId(0));
     let cancel = WorldCommand::CancelProject { country, project };
@@ -183,7 +183,8 @@ fn a_version_4_save_loads_with_its_taxes_queue_and_ledgers() {
     let state = world.state();
     let wigan = NodeId(1);
     assert_eq!((state.days_elapsed, state.seed), (30, 42));
-    assert_eq!(*state.countries.income_tax, [0.25, 0.1]);
+    let tax = |country| state.countries.rates[country].income_tax;
+    assert_eq!([BRITAIN, FRANCE].map(tax), [0.25, 0.1]);
     let mine = Work::Building {
         building_type: BuildingTypeId(0),
         method: MethodId(0),

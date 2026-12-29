@@ -1,10 +1,10 @@
 //! Fifty years for each of twenty seeds, checked every week: with a player who does nothing, and
-//! with one who never rests. And how well everyone lives until 1914, and
-//! from what. Each seed is a test of its
-//! own, so a failure names it.
+//! with one who never rests. And how well everyone lives until 1914, from what, and what states and
+//! banks owe by then. Each seed is a test of its own, so a failure names it.
 //!
 //! `cargo test --profile qa -p sim --test stability`
 
+mod budgets;
 mod occupations;
 mod player;
 mod prosperity;
@@ -81,6 +81,18 @@ macro_rules! seeds {
         }
         mod idle_countries_prosper_until_1914 {
             $(#[test] fn $name() { crate::prosperity::check($seed); })*
+        }
+        mod budgets_hold_until_1914_with_an_idle_britain {
+            $(#[test] fn $name() { crate::budgets::check("britain", $seed); })*
+        }
+        mod budgets_hold_until_1914_with_an_idle_france {
+            $(#[test] fn $name() { crate::budgets::check("france", $seed); })*
+        }
+        mod budgets_hold_until_1914_with_an_idle_prussia {
+            $(#[test] fn $name() { crate::budgets::check("prussia", $seed); })*
+        }
+        mod budgets_hold_until_1914_if_nobody_plays {
+            $(#[test] fn $name() { crate::budgets::check("nobody", $seed); })*
         }
         mod fifty_restless_years_stay_sound_and_repeat_exactly {
             $(#[test] fn $name() { super::restless($seed); })*

@@ -42,6 +42,7 @@ An invariant without a reason gets broken by the next agent; one without enforce
 | I3 | same seed and inputs give the same result | bugs reproduce, balance runs compare | deterministic `blake3` hash and replay test in `crates/cli`; fifty years for each of twenty seeds in the `stability` stage of the full gate |
 | I4 | old saves load | user progress is not recoverable by us | save fixture per shipped version in `crates/sim/tests/fixtures/` |
 | I5 | every number on screen has a derivation that adds up to it | `D4`: nothing is opaque | tables accept only a `Measure`; projection test in `crates/runner` and click test in `crates/app` |
+| I6 | all money less the notes of the banks stays the same | a leak would look like growth or a slump, and balance runs would measure it | conservation test in `crates/sim/tests/economy`, and every week of the `stability` runs |
 
 ## 4. Adding a feature
 1. Find the owning boundary in section 1. If two fit, the rule goes in core and its display in shell.

@@ -7,6 +7,8 @@ use crate::shell::Screen;
 
 /// Below half of its basic needs, a pop that buys no luxuries has fewer points than this.
 const HUNGRY: f64 = 5.0;
+/// Years of revenue. Interest then takes about a sixth of all that comes in.
+const DEEP_IN_DEBT: f64 = 4.0;
 /// Two thirds of the largest rise that a shortage can cause (ADR-006).
 const DEAR: f64 = 0.5;
 
@@ -43,8 +45,10 @@ pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
     };
 
     diplomatic(facts, player, &mut check);
-    let debt = Measure::Debt(player);
-    check("In debt", Screen::Treasury, debt, |pounds| pounds > 0.0);
+    let debt = Measure::DebtYears(player);
+    check("Deep in debt", Screen::Treasury, debt, |years| {
+        years > DEEP_IN_DEBT
+    });
     for id in snapshot
         .pops
         .ids()
@@ -81,7 +85,7 @@ pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
         }
     }
     for row in snapshot.markets.iter().filter(|row| ours(row.node)) {
-        let price = Measure::PriceOverBase(row.node, row.good);
+        let price = Measure::PriceOverNormal(row.node, row.good);
         check("Shortage", Screen::Markets, price, |share| share >= DEAR);
     }
     found

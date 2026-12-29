@@ -242,7 +242,7 @@ fn audio_cues_detect_events_respect_mute_and_synthesize_valid_wav() {
     let mut in_debt = next.clone();
     in_debt
         .figures
-        .get_mut(&Measure::Debt(BRITAIN))
+        .get_mut(&Measure::DebtYears(BRITAIN))
         .expect("debt measure")
         .value = 500.0;
     assert!(tracker.observe(facts_of(&in_debt), true).is_empty());

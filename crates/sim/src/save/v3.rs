@@ -12,8 +12,8 @@ use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
+use super::v10::widen;
 use super::v4::DefsV4;
-use super::v8::widen;
 use crate::state::{
     Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings,
     LoggedCommand, Market, Nodes, Pops, Project, Savings, Shipment, State, Traffic, Unpaid,
@@ -118,7 +118,7 @@ impl ContentsV3 {
             .iter()
             .map(|ledger| Ledger {
                 opening: ledger.opening,
-                posted: widen(ledger.posted),
+                posted: widen(&ledger.posted),
                 sources: BTreeMap::new(),
             })
             .collect();
@@ -160,6 +160,7 @@ impl MarketV3 {
         Market {
             price: self.price.clone(),
             previous_price: self.previous_price.clone(),
+            level: 1.0,
             supply: self.supply.clone(),
             demand: self.demand.clone(),
             sold: self.sold.clone(),

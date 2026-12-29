@@ -21,7 +21,7 @@ const WIGAN: NodeId = NodeId(1);
 pub fn rival_campaign() -> World {
     let mut defs = (*warring_defs()).clone();
     defs.ai.enabled = true;
-    defs.ai.industry.reserve = 0.0;
+    defs.ai.industry.reserve_weeks = 0.0;
     defs.ai.statecraft.risk_of_war = 0.0;
     for country in defs.scenario.countries.iter_mut() {
         country.treasury = 1e6;

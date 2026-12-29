@@ -74,7 +74,16 @@ fn stored(world: &World, measure: Measure) -> Option<f64> {
         Measure::WeekPosted(country, posting) => {
             state.countries.ledger[country].posted[posting as usize]
         }
-        Measure::IncomeTax(country) => state.countries.income_tax[country],
+        Measure::Rate(country, rate) => state.countries.rates[country][rate],
+        Measure::Debt(country) => {
+            let loans = state.countries.debt[country].loans.values();
+            loans.map(|loan| loan.owed).sum()
+        }
+        Measure::Bonds { country, lender } => state.countries.debt[country].loans[&lender].owed,
+        Measure::Notes(country) => {
+            let bank = &state.countries.bank[country];
+            bank.notes_before + bank.notes_issued
+        }
         Measure::TariffRate {
             importer,
             partner,
@@ -134,7 +143,8 @@ fn the_year_adds_up_its_weeks_including_costs_between_two_settlements() {
     let latest = capital.terms.last().expect("four quarters");
     assert_eq!(latest.cause, Cause::QuarterTo(world.state().date));
 
-    // After two years, only the last 52 weeks count.
+    // After two years, only the last 52 weeks count. Three days on, the current one is complete.
+    run(&mut world, &mut projector, 3);
     let mut weeks = Vec::new();
     for _ in 0..104 {
         run(&mut world, &mut projector, 7);
@@ -209,12 +219,12 @@ fn node_sol_price_index_and_national_freight_load_match_their_weighted_definitio
         node_fig.value
     );
 
-    // PriceIndex equals mean PriceOverBase across Britain's domestic markets.
+    // PriceIndex equals mean PriceOverNormal across Britain's domestic markets.
     let mut market_sum = 0.0;
     let mut market_count = 0.0;
     for row in &snapshot.markets {
         if snapshot.owners[row.node] == Some(BRITAIN) {
-            market_sum += snapshot.figures[&Measure::PriceOverBase(row.node, row.good)].value;
+            market_sum += snapshot.figures[&Measure::PriceOverNormal(row.node, row.good)].value;
             market_count += 1.0;
         }
     }

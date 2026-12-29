@@ -28,7 +28,7 @@ fn a_rival_studies_the_cheapest_tech_of_each_branch_that_it_can() {
 #[test]
 fn a_rival_keeps_its_reserve() {
     let mut world = scenario(42, |defs| {
-        defs.ai.industry.reserve = 1e9;
+        defs.ai.industry.reserve_weeks = 1e9;
         // What owners build is theirs to decide.
         defs.livelihoods.owners.projects = 0;
     });

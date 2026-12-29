@@ -3,28 +3,30 @@
     start: (1836, 1, 1),
     // The country that waits for commands. Leave this out, and every country governs itself.
     player: "britain",
-    // `laws` are in force at the start instead of the usual ones of their kinds in `governance.ron`.
+    // `laws` are in force at the start instead of the usual ones of their kinds in `governance.ron`, and
+    // `rates` instead of the usual ones in `budget.ron`.
     countries: [
         (
             key: "britain",
             name: "Britain",
             capital: "london",
-            treasury: 1200000.0,
+            treasury: 60000.0,
             techs: ["puddling", "steam_engine", "locomotives", "power_looms", "joint_stock_companies"],
             laws: ["tenancy"],
+            rates: [(LandTax, 0.03), (Comforts, 0.06)],
         ),
         (
             key: "france",
             name: "France",
             capital: "paris",
-            treasury: 850000.0,
+            treasury: 60000.0,
             techs: ["puddling", "steam_engine", "joint_stock_companies", "percussion_caps"],
         ),
         (
             key: "prussia",
             name: "Prussia",
             capital: "berlin",
-            treasury: 600000.0,
+            treasury: 60000.0,
             techs: ["puddling", "percussion_caps", "joint_stock_companies", "central_statistics"],
             laws: ["tenancy"],
         ),
