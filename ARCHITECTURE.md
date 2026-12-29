@@ -13,7 +13,7 @@ Doc contract (checked by the gate):
 | core | `crates/sim/` | deterministic simulation rules, state transitions, pure `explain_*` derivations | `defs` | UI, threads, network, clock, storage, unseeded RNG | `crates/sim/src/lib.rs` |
 | runner | `crates/runner/` | dedicated simulation thread, command channel, snapshot projection, history, atomic snapshot swap | `sim`, `defs` | UI widgets, rendering, direct shell state | `crates/runner/src/lib.rs` |
 | shell | `crates/app/` | native `egui`/`eframe` Metal UI, persistent schematic map, docked ledgers, inspector, audio cues, save I/O | `runner`, `sim`, `defs` | direct mutation of `sim` state | `crates/app/src/main.rs` |
-| cli | `crates/cli/` | headless batch simulation, deterministic `blake3` hashing, replay and stress harness | `sim`, `defs` | UI, rendering, `runner` | `crates/cli/src/main.rs` |
+| cli | `crates/cli/` | headless batch simulation, deterministic `blake3` hashing, replay | `sim`, `defs` | UI, rendering, `runner` | `crates/cli/src/main.rs` |
 | content | `data/` | declarative `.ron` scenario, goods, buildings, methods, techs, and component definitions | nothing | code | validated by `crates/defs` |
 
 Enforced by `boundaries` in `scripts/gate.json`. A new boundary needs a row here and an entry there in the same commit.
@@ -38,7 +38,7 @@ An invariant without a reason gets broken by the next agent; one without enforce
 |---|---|---|---|
 | I1 | core runs without shell | fast headless tests and simulation | gate boundary `core-is-pure` |
 | I2 | state changes only through the mutation path | one place to validate, log, and replay | Cargo crate isolation (`app` talks to `sim` via `runner` commands) and command-log replay test |
-| I3 | same seed and inputs give the same result | bugs reproduce, balance runs compare | deterministic `blake3` hash and replay test in `crates/cli` |
+| I3 | same seed and inputs give the same result | bugs reproduce, balance runs compare | deterministic `blake3` hash and replay test in `crates/cli`; fifty years for each of twenty seeds in the `stability` stage of the full gate |
 | I4 | old saves load | user progress is not recoverable by us | save fixture per shipped version in `crates/sim/tests/fixtures/` |
 | I5 | every number on screen has a derivation that adds up to it | `D4`: nothing is opaque | tables accept only a `Measure`; projection test in `crates/runner` and click test in `crates/app` |
 

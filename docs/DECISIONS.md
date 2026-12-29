@@ -400,3 +400,20 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#13`; the operator missed an ultimatum at a numbered speed)
 - **Decision:** Demands made of the player, a war they are in, a peace offered to them, and a node taken by or from them pause the game at every speed. `Interrupt::is_urgent` lists them. Everything else, such as an offered pact or a colony, still ends only run-to-interrupt. An urgent event is told before others of the same day. `Space` goes on at the same speed.
 - **Consequences:** Pausing stays in the runner, so replays and hashes do not change.
+
+## ADR-049: Fifty Years for Twenty Seeds, in a Stage of Their Own
+- **Status:** Accepted (`#14`)
+- **Context:** Long simulations need an optimized build, and `cargo test` has to stay fast. A release build hides integer overflow.
+- **Decision:**
+  1. The `qa` profile is `release` with overflow checks and debug assertions. The stages `stability` and `bench` of the full gate use it. `cargo test` skips their targets (`test = false`), but clippy still checks them.
+  2. Each of the seeds 0 to 19 runs 50 years twice: with a player who does nothing, and with one who gives an order of some kind every week. A test holds one seed, so its name tells which one failed; the message adds the date.
+  3. Checked every week: prices within 25% to 175% of the base price (ADR-006); no pop, purse, or till below zero; the sum of all money (ADR-018); treasuries no more than 10% beyond the credit limit, because of working capital (ADR-019); readiness, strength, and open lanes from 0 to 1; and the number of people within what the birth and death rates allow. Every four weeks, no number anywhere in the state may be `NaN` or infinite.
+  4. The busy campaign is also saved and loaded after 25 years, and replayed from its command log. All three must end with the same hash.
+  5. Gate #2 (`cli --years 10 --seed 42` in less than two seconds) is a test in `crates/cli`, since `crates/sim` has no clock. The `criterion` benchmarks report times and enforce none; the gate only runs each once.
+- **Consequences:** The bounds are what the rules guarantee, not what is good for the game: a slow decline passes. Balance over decades is `#15`. No saved type changed, so saves stay at version 8.
+
+## ADR-050: `--stress` Repeats the Scenario
+- **Status:** Accepted (`#14`)
+- **Context:** The shipped scenario has 120 markets, 43 buildings, and 56 pops. Copied table rows would test the table alone, not the figures, the Inspector, or the snapshots behind it.
+- **Decision:** `app --stress` starts a campaign with the scenario in it as often as needed until Markets, Production, and Population each list at least 500 rows: 12 times today, for 1,440, 516, and 672 rows. The three countries own all copies. It opens with Markets, the scope `World`, and the frame times of `F12`. Rivals rest, because their demands would pause the game. The map shows one copy, so that it costs what it does in a normal campaign.
+- **Consequences:** Its 144 nodes are beyond the 50 that ADR-007 allows for. Routing still works, but a snapshot takes the simulation thread 18 ms instead of 0.4 ms, for ten times the figures. Frames do not wait for it. `Fit` shows all copies at about twice the CPU time of a frame, which `#17` has to solve with levels of detail.
