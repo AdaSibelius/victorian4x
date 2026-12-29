@@ -12,7 +12,7 @@ use rand_chacha::ChaCha8Rng;
 
 use super::{
     Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Market, Nodes,
-    Pops, Research, Savings, Standing, State, Traffic,
+    Pops, Research, Savings, Shipments, Standing, State, Traffic,
 };
 use crate::{economy, government};
 
@@ -53,7 +53,7 @@ impl State {
                     .collect(),
             ),
             links: Links::new(links.iter().map(|l| l.level).collect()),
-            shipments: Vec::new(),
+            shipments: Shipments::default(),
             buildings: Buildings::default(),
             pops: Pops::default(),
             forces: Forces::default(),

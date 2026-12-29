@@ -143,7 +143,7 @@ impl ContentsV3 {
             countries,
             nodes,
             links: old.links,
-            shipments: old.shipments,
+            shipments: old.shipments.into(),
             buildings: old.buildings,
             pops: old.pops.migrate(),
             forces: Forces::default(),

@@ -15,7 +15,7 @@ use super::revive;
 use super::v2::LinksV2;
 use super::v4::DefsV4;
 use crate::state::{
-    Buildings, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops, State,
+    Buildings, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops, Shipments, State,
 };
 use crate::World;
 
@@ -119,7 +119,7 @@ impl ContentsV1 {
             ),
             nodes: Nodes::new(&defs, old.nodes.owner),
             links: Links::new(old.links.level),
-            shipments: Vec::new(),
+            shipments: Shipments::default(),
             buildings,
             pops,
             forces: Forces::default(),

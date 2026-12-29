@@ -93,7 +93,7 @@ impl ContentsV6 {
             countries: old.countries,
             nodes: old.nodes,
             links: old.links,
-            shipments: old.shipments,
+            shipments: old.shipments.into(),
             buildings: old.buildings,
             pops: old.pops,
             forces,

@@ -6,7 +6,7 @@ Exit criteria are observable by the operator. Canonical product spec: `docs/DESI
 | Phase | Goal | Exit Criteria | Status |
 |---|---|---|---|
 | **Phase 0** | Governance, Roadmap & Workspace Scaffold | `Cargo.toml` 5-crate skeleton present; `AGENTS.md`, `CLAUDE.md`, `docs/ROADMAP.md`, `docs/STATE.md`, and `docs/DECISIONS.md` committed; GitHub labels & issues `#1`–`#19` created; full gate passes | done |
-| **Phase 1** | Vertical Slice — North Atlantic & Channel 1836 (`M0`–`M9`, 3 Great Powers + 2 Frontiers, ~12 nodes, 10 goods) | All 7 key acceptance gates below pass across `#1`–`#15`, including `< 1s` cold start, `<= 8.3 ms` p95 frame work time, deterministic `cli` hash & replay, economic/political/tech/ship/diplomacy/conquest tests, and 50-year / 20-seed stability | merged; macOS checks in `docs/STATE.md` open |
+| **Phase 1** | Vertical Slice — North Atlantic & Channel 1836 (`M0`–`M9`, 3 Great Powers + 2 Frontiers, ~12 nodes, 10 goods) | All 7 key acceptance gates below pass across `#1`–`#15`, including `< 1s` cold start, `<= 8.3 ms` p95 frame work time, deterministic `cli` hash & replay, economic/political/tech/ship/diplomacy/conquest tests, and 50-year / 20-seed stability | merged; macOS checks done |
 | **Phase 2** | World Scale & Depth (`#16`–`#19`, ~2,500 nodes, ~6,000 links, 50 goods, 1836–1914) | Deterministic freight routing keeps to the budgets of ADR-053 at full size; full Earth map renders at `<= 8.3 ms` p95 via LOD; full 1836–1914 tech tree and Great-Power crisis diplomacy pass 78-year multi-seed stability | active |
 
 ---
