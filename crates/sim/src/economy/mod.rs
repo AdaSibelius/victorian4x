@@ -37,7 +37,7 @@ pub(crate) use equipment::explain_condition;
 pub(crate) use freight::{
     connects, explain_congestion_surcharge, explain_link_capacity, explain_link_cost,
     explain_link_load, explain_national_freight_load, explain_net_flow, explain_tariff_revenue,
-    explain_transit_days, is_port, joined, transit_days,
+    explain_transit_days, is_port, joined, link_load, transit_days,
 };
 pub(crate) use labor::{explain_wage, reference_wage};
 pub(crate) use market::{explain_price, explain_price_over_base, scarcity};

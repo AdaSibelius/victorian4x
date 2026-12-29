@@ -161,17 +161,19 @@ fn new_methods(state: &State, defs: &Defs, country: CountryId) -> Vec<Plan> {
     plans
 }
 
+/// The fullest link that a node of the country can work on, unless even that has room.
 fn widen_full_link(state: &State, defs: &Defs, country: CountryId) -> Option<Plan> {
-    let load = |link: &LinkId| economy::explain_link_load(defs, state, *link, None);
-    let links = defs.scenario.links.ids();
-    let started = |link: &LinkId| is_under_way(state, Work::Link(*link), None);
-    let full = links.filter(|link| load(link) >= defs.ai.industry.link_load && !started(link));
-    let link = full.max_by(|a, b| load(a).total_cmp(&load(b)))?;
-    let def = &defs.scenario.links[link];
-    let mut ends = [def.from, def.to].into_iter();
-    let node = ends.find(|node| state.governor(*node) == Some(country))?;
+    let load = |link: LinkId| economy::link_load(defs, state, link);
+    let started = |link: LinkId| is_under_way(state, Work::Link(link), None);
+    let full = defs.scenario.links.ids().filter_map(|link| {
+        let def = &defs.scenario.links[link];
+        let mut ends = [def.from, def.to].into_iter();
+        let node = ends.find(|node| state.governor(*node) == Some(country))?;
+        (load(link) >= defs.ai.industry.link_load && !started(link)).then_some((link, node))
+    });
+    let (link, node) = full.max_by(|(a, _), (b, _)| load(*a).total_cmp(&load(*b)))?;
     let price = &state.nodes.market[node].price;
-    let materials = &defs.link_modes[def.mode].upgrade_cost;
+    let materials = &defs.link_modes[defs.scenario.links[link].mode].upgrade_cost;
     Some(Plan {
         command: WorldCommand::UpgradeLink {
             country,

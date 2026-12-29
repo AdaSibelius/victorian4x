@@ -31,6 +31,7 @@ use outlook::Outlook;
 
 pub(crate) use flows::{
     explain_link_load, explain_national_freight_load, explain_net_flow, explain_tariff_revenue,
+    link_load,
 };
 pub(crate) use links::{
     connects, explain_congestion_surcharge, explain_link_capacity, explain_link_cost,
