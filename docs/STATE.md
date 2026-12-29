@@ -3,13 +3,13 @@ Snapshot, not a log. Overwrite fields; history is in git.
 
 focus: "#46 is done: taxes, relief, schools, bonds, bankruptcy, banks, and price levels. The map data of #17 has not started."
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged and its macOS checks are done)
-active_locks: `crates/sim`, `crates/defs`, `data/`, `crates/app` (Claude, #46, until its pull request is merged)
+active_locks: none
 next_issue: "#17 — Full 1836–1914 Earth Map (map data)"
-next_step: "Merge the pull request of #46 when the operator says so; then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). The balance pass #50 follows #19"
-awaiting_operator: F8 on macOS (built, not yet seen running there): (1) `cargo run -p app`, F8: the page scrolls through rates, the ledger, bonds, and tariffs; (2) set the land tax by hand: the box "The Treasury sets the rates" clears; (3) Borrow £10,000, a day later: lenders appear, and the treasury grows; (4) Repay: the debt shrinks; (5) click any number: its terms add up. Also the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
+next_step: "The map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). The balance pass #50 follows #19"
+awaiting_operator: the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
-- #46: land tax, two excises, port dues, poor relief, and schools; bonds with lenders at home and abroad, and bankruptcy; treasuries that set their own rates; banks that create notes, and price levels (ADR-061 to ADR-065). Save version 11.
+- #46: land tax, two excises, port dues, poor relief, and schools; bonds with lenders at home and abroad, and bankruptcy; treasuries that set their own rates; banks that create notes, and price levels (ADR-061 to ADR-065; pull request #52). Save version 11. The operator saw F8 on macOS.
 - #45: who carries, builds, rents a plot, or emigrates; land and labor laws, with serfdom and slavery, their unpaid work, and their end (ADR-058 to ADR-060). Save version 10. Nobody on the shipped map is a serf or enslaved: tests on a small world show the rules. The operator saw F6, F7, and F8 on macOS.
 - #41: people live on a job, a state office, the army, service, a plot, or property; owners rescue and build with their own money; people learn trades; unplayed countries set their taxes; `--play <country|nobody>` (ADR-055 to ADR-057).
 - #17, first step: all figures of a full-size world come from one look at it (ADR-054). A snapshot takes 0.20–0.35 s in a Linux container instead of 227 s, the weekly history 0.20–0.30 s; on the operator's Mac 0.075 s and 0.069 s. The gate allows 1 s for each. Figures, hashes, and saves of the shipped map did not change.
