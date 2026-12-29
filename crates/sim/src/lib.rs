@@ -8,6 +8,7 @@ mod envelope;
 mod explain;
 mod forces;
 mod government;
+mod graph;
 mod replay;
 mod save;
 mod state;

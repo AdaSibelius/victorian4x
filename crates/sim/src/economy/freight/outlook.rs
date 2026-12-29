@@ -11,8 +11,10 @@ pub(super) struct Outlook {
     made: IdVec<NodeId, Goods>,
     /// Units for sale that this week's buyers left.
     stock: IdVec<NodeId, Goods>,
-    /// Units on their way, with the day they arrive.
-    incoming: IdVec<NodeId, IdVec<GoodId, Vec<(u64, f64)>>>,
+    /// Units on their way, by the number of market days until one can sell them, less one.
+    incoming: IdVec<NodeId, IdVec<GoodId, Vec<f64>>>,
+    /// Pounds per unit. The same as in the markets, but next to those of other nodes.
+    price: IdVec<GoodId, IdVec<NodeId, f64>>,
 }
 
 impl Outlook {
@@ -26,6 +28,13 @@ impl Outlook {
                 .iter()
                 .map(|_| defs.goods.iter().map(|_| Vec::new()).collect())
                 .collect(),
+            price: {
+                let markets = || state.nodes.market.iter();
+                let goods = defs.goods.ids();
+                goods
+                    .map(|good| markets().map(|market| market.price[good]).collect())
+                    .collect()
+            },
         };
         for node in state.nodes.owner.ids() {
             let stock = &mut outlook.stock[node];
@@ -45,7 +54,7 @@ impl Outlook {
             }
         }
         for shipment in state.in_transit() {
-            outlook.expect(shipment);
+            outlook.expect(state.days_elapsed, shipment);
         }
         outlook
     }
@@ -55,6 +64,16 @@ impl Outlook {
         let demand = state.nodes.market[node].demand[good];
         let needed = (demand - self.made[node][good]).max(0.0);
         (self.stock[node][good] - needed).max(0.0)
+    }
+
+    /// Whether a node has enough to spare for a shipment.
+    pub(super) fn sends(&self, state: &State, defs: &Defs, node: NodeId, good: GoodId) -> bool {
+        let tons = self.spare(state, node, good) * defs.goods[good].tons_per_unit;
+        tons >= defs.economy.freight.smallest_shipment
+    }
+
+    pub(super) fn prices(&self, good: GoodId) -> &IdVec<NodeId, f64> {
+        &self.price[good]
     }
 
     /// Units a market can still take at the first clearing after `days`, before its price would
@@ -68,32 +87,35 @@ impl Outlook {
         days: usize,
     ) -> f64 {
         let (made, demand) = (self.made[node][good], state.nodes.market[node].demand[good]);
+        let most = supply_priced_at(defs, good, demand, landed);
+        if most <= made {
+            return 0.0;
+        }
         // The goods are in time for the last of these clearings. The ones before use up what
         // is there by then.
-        let clearings = days.div_ceil(7).max(1) as u64;
-        let mut supply = self.stock[node][good] + made;
-        for clearing in 1..=clearings {
-            let day = state.days_elapsed + 7 * clearing;
-            let arrivals = self.incoming[node][good].iter();
-            supply += arrivals
-                .filter(|(arrives, _)| (day - 6..=day).contains(arrives))
-                .map(|(_, amount)| amount)
-                .sum::<f64>();
-            if clearing < clearings {
-                supply = (supply - demand).max(0.0) + made;
-            }
+        let clearings = days.div_ceil(7).max(1);
+        let incoming = &self.incoming[node][good];
+        let arriving = |clearing| incoming.get(clearing).copied().unwrap_or_default();
+        let mut supply = self.stock[node][good] + made + arriving(0);
+        for clearing in 1..clearings {
+            supply = (supply - demand).max(0.0) + made + arriving(clearing);
         }
-        (supply_priced_at(defs, good, demand, landed) - supply).max(0.0)
+        (most - supply).max(0.0)
     }
 
-    pub(super) fn sent(&mut self, shipment: &Shipment) {
+    pub(super) fn sent(&mut self, today: u64, shipment: &Shipment) {
         self.stock[shipment.from][shipment.good] -= shipment.amount();
-        self.expect(shipment);
+        self.expect(today, shipment);
     }
 
-    fn expect(&mut self, shipment: &Shipment) {
+    fn expect(&mut self, today: u64, shipment: &Shipment) {
         let incoming = &mut self.incoming[shipment.to][shipment.good];
-        incoming.push((shipment.arrives, shipment.amount()));
+        let days = (shipment.arrives - today) as usize;
+        let clearing = days.div_ceil(7).max(1) - 1;
+        if incoming.len() <= clearing {
+            incoming.resize(clearing + 1, 0.0);
+        }
+        incoming[clearing] += shipment.amount();
     }
 }
 

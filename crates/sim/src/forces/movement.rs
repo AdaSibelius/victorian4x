@@ -7,6 +7,7 @@ use super::arm_of;
 use super::design::{self, explain_design};
 use crate::diplomacy::admits;
 use crate::economy;
+use crate::graph::Graph;
 use crate::state::{State, Voyage};
 use crate::CommandRejection;
 
@@ -90,28 +91,12 @@ fn shortest_ways(
     from: NodeId,
     length: impl Fn(LinkId, bool) -> Option<f64>,
 ) -> IdVec<NodeId, f64> {
-    let links = economy::joined(defs, state).into_iter();
-    let links: Vec<_> = links
-        .filter_map(|(link, sea)| {
-            let def = &defs.scenario.links[link];
-            length(link, sea).map(|length| (def.from, def.to, length))
-        })
-        .collect();
-    let mut best: IdVec<NodeId, f64> = state.nodes.owner.iter().map(|_| f64::INFINITY).collect();
-    best[from] = 0.0;
-    let mut improved = true;
-    while improved {
-        improved = false;
-        for &(a, b, length) in &links {
-            for (near, far) in [(a, b), (b, a)] {
-                if best[near] + length < best[far] {
-                    best[far] = best[near] + length;
-                    improved = true;
-                }
-            }
-        }
+    let links = state.links.level.iter();
+    let mut lengths: IdVec<LinkId, f64> = links.map(|_| f64::INFINITY).collect();
+    for (link, sea) in economy::joined(defs, state) {
+        lengths[link] = length(link, sea).unwrap_or(f64::INFINITY);
     }
-    best
+    Graph::new(defs).nearest(from, |link| lengths[link])
 }
 
 /// An earlier command of the same day may have sent the formation elsewhere. Then it stays with

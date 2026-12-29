@@ -5,12 +5,19 @@
 //! takes them.
 
 mod booking;
+mod exchange;
 mod flows;
 mod links;
+mod network;
 mod outlook;
 mod passage;
-mod routes;
+mod search;
+mod standing;
+mod suppliers;
+mod terms;
 mod trades;
+#[cfg(test)]
+mod trials;
 
 use defs::{Defs, IdVec, LinkId};
 
@@ -19,6 +26,7 @@ use super::roster::Roster;
 use crate::state::{Shipment, State};
 
 use booking::Desk;
+use exchange::Exchange;
 use outlook::Outlook;
 
 pub(crate) use flows::{
@@ -26,12 +34,12 @@ pub(crate) use flows::{
 };
 pub(crate) use links::{
     connects, explain_congestion_surcharge, explain_link_capacity, explain_link_cost,
-    explain_transit_days, is_port, joined, transit_days,
+    explain_transit_days, is_port, joined, link_load, transit_days,
 };
 
-/// Links are filled to these shares of the capacity above `free_load`, one after the other.
-/// Between two steps, traffic may turn to a route that has become cheaper.
-const STEPS: [f64; 5] = [0.0, 0.25, 0.5, 0.75, 1.0];
+/// Links are filled to `free_load` first, and then to these shares of what is above it. Between two
+/// steps, traffic may turn to a route that has become cheaper.
+const STEPS: [f64; 4] = [0.25, 0.5, 0.75, 1.0];
 
 /// Yesterday's traffic makes room, and shipments due today reach their market.
 pub(super) fn travel(state: &mut State) {
@@ -40,15 +48,8 @@ pub(super) fn travel(state: &mut State) {
         traffic.next_day();
     }
     let today = state.days_elapsed;
-    state
-        .shipments
-        .retain(|shipment| shipment.arrives + 7 > today);
-    let arrived: Vec<Shipment> = state
-        .shipments
-        .iter()
-        .filter(|shipment| shipment.arrives == today)
-        .cloned()
-        .collect();
+    let due = state.shipments.iter().filter(|s| s.arrives == today);
+    let arrived: Vec<Shipment> = due.cloned().collect();
     for Shipment {
         good, to, cargo, ..
     } in arrived
@@ -61,34 +62,26 @@ pub(super) fn travel(state: &mut State) {
 
 /// Send what the markets left over to where it earns more. The best trades book first.
 pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) {
+    // What arrived in the last seven days still counts as this week's trade. The rest is dropped
+    // only once a week, because the list can be long.
+    let today = state.days_elapsed;
+    state
+        .shipments
+        .retain(|shipment| shipment.arrives + 7 > today);
     let mut desk = Desk {
         outlook: Outlook::new(state, defs, roster),
-        crowded: false,
         earned: state.links.level.iter().map(|_| 0.0).collect(),
         state,
         defs,
         roster,
     };
     let free = defs.economy.freight.free_load;
+    let mut exchange = Exchange::new(&desk, free);
+    exchange.trade(&mut desk, free);
     for step in STEPS {
         let ceiling = free + (1.0 - free) * step;
-        desk.crowded = false;
-        // Every booking uses up part of a link, a port, a stock, or a market, so this ends.
-        loop {
-            let (routes, all_open) = links::open_routes(desk.state, defs, roster, ceiling);
-            desk.crowded |= !all_open;
-            let mut booked = false;
-            for trade in trades::worthwhile(desk.state, defs, &desk.outlook, &routes) {
-                booked |= desk.book(&routes, &trade, ceiling);
-            }
-            if !booked {
-                break;
-            }
-        }
-        if !desk.crowded {
-            // More room would not bring more trade.
-            break;
-        }
+        exchange.raise(&desk, ceiling);
+        exchange.trade(&mut desk, ceiling);
     }
     let earned = desk.earned;
     pay_carriers(state, defs, roster, &earned);
@@ -113,14 +106,107 @@ mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
+    use defs::{Defs, GoodId, LinkId, NodeId};
+
     use crate::World;
+
+    const SEED: u64 = 42;
+
+    fn shipped_defs() -> Defs {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        defs::load_defs(&data).expect("data/ is valid")
+    }
+
+    fn shipped_world() -> World {
+        World::new(Arc::new(shipped_defs()), SEED)
+    }
+
+    /// Goods, origin, and destination of what left in the next `weeks`, with the links it took.
+    fn trades(world: &mut World, weeks: u64) -> Vec<(GoodId, NodeId, NodeId, Vec<LinkId>)> {
+        let since = world.state.days_elapsed;
+        for _ in 0..7 * weeks {
+            world.tick_day();
+        }
+        let left = world.state.shipments.iter();
+        left.filter(|shipment| shipment.departed > since)
+            .map(|shipment| {
+                let links = shipment.legs.iter().map(|leg| leg.link).collect();
+                (shipment.good, shipment.from, shipment.to, links)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_blockade_turns_trade_onto_other_ways_until_it_ends() {
+        let mut world = shipped_world();
+        trades(&mut world, 20);
+        let before = trades(&mut world, 1);
+        let uses = |lane: LinkId, trade: &(_, _, _, Vec<LinkId>)| trade.3.contains(&lane);
+        let sea = |link: &LinkId| world.defs.link_modes[world.defs.scenario.links[*link].mode].sea;
+        let lanes = world.state.links.level.ids().filter(sea);
+        let lane = lanes
+            .max_by_key(|lane| before.iter().filter(|trade| uses(*lane, trade)).count())
+            .expect("there are sea lanes");
+        world.state.links.open[lane] = 0.0;
+        let during = trades(&mut world, 1);
+        assert!(!during.iter().any(|trade| uses(lane, trade)));
+        let turned = during.iter().filter(|(good, from, to, _)| {
+            let same = |t: &&(_, _, _, _)| (t.0, t.1, t.2) == (*good, *from, *to);
+            before.iter().filter(same).any(|trade| uses(lane, trade))
+        });
+        assert!(turned.count() > 0, "nothing found another way");
+        world.state.links.open[lane] = 1.0;
+        assert!(trades(&mut world, 1).iter().any(|trade| uses(lane, trade)));
+    }
+
+    #[test]
+    fn a_higher_level_makes_room_for_the_next_dispatch() {
+        let mut defs = shipped_defs();
+        for mode in &mut *defs.link_modes {
+            mode.capacity_per_level /= 10.0;
+        }
+        let mut world = World::new(Arc::new(defs), SEED);
+        trades(&mut world, 20);
+        let tons = |world: &World, link: LinkId| world.state.links.traffic[link].this_week();
+        let full = world
+            .state
+            .links
+            .level
+            .ids()
+            .find(|link| tons(&world, *link) > 0.99 * world.explain_link_capacity(*link, None));
+        let full = full.expect("a tenth of the capacity is too little somewhere");
+        let before = tons(&world, full);
+        world.state.links.level[full] += 1;
+        trades(&mut world, 1);
+        let after = tons(&world, full);
+        assert!(after > 1.01 * before, "{after} after {before}");
+    }
+
+    #[test]
+    fn a_lane_closed_behind_several_goods_is_full_once() {
+        let mut world = shipped_world();
+        trades(&mut world, 20);
+        let goods = |lane: LinkId| {
+            let mut terms = Vec::new();
+            world.explain_link_load(lane, Some(&mut terms));
+            terms.len()
+        };
+        let sea = |link: &LinkId| world.defs.link_modes[world.defs.scenario.links[*link].mode].sea;
+        let mut lanes = world.state.links.level.ids().filter(sea);
+        let lane = lanes.find(|lane| goods(*lane) > 1);
+        let lane = lane.expect("some lane carries more than one good");
+        world.state.links.open[lane] = 0.0;
+        let mut terms = Vec::new();
+        let load = world.explain_link_load(lane, Some(&mut terms));
+        assert!((load - 1.0).abs() < 1e-9, "{load}");
+        assert!(terms.len() > 1 && terms.iter().all(|term| term.amount > 0.0));
+    }
 
     /// Tons entering sea lanes and other links in the first ten weeks of the real scenario, when
     /// blockades leave `open` of every sea lane's capacity.
     fn tons_by_sea_and_land(open: f64) -> (f64, f64) {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
-        let defs = Arc::new(defs::load_defs(&data).expect("data/ is valid"));
-        let mut world = World::new(defs.clone(), 42);
+        let mut world = shipped_world();
+        let defs = world.defs.clone();
         for link in &mut *world.state.links.open {
             *link = open;
         }

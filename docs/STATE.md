@@ -1,18 +1,19 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: M9b (#15) balance tuning, UX audit, and README complete on `agy/m9b-balance-readme`; Phase 1 vertical slice ready to close pending PR merge and macOS checks.
-phase: Phase 1 — Vertical Slice (M0 to M9a merged; M9b in PR)
-active_locks: data/, README.md, docs/ (`agy/m9b-balance-readme`)
-next_issue: "#16 — Scalable World-Scale Freight Routing (Phase 2)"
-next_step: Merge #15 PR and confirm macOS checks below; operator approval required to start Phase 2 (#16, Claude high-reasoning; locks `crates/sim`, `crates/cli`)
-awaiting_operator: Remaining M7b (#11) and M9b (#15) macOS visual checks below
+focus: World-scale freight routing (#16) done on `claude/intelligent-meitner-hp1zx4`, in PR.
+phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged, its macOS checks are open)
+active_locks: crates/sim, crates/cli until the #16 PR is merged
+next_issue: "#17 — Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods)"
+next_step: Merge the #16 PR. Then, as the first step of #17, make the figures of a full-size world cheap (Claude; locks `crates/runner`, `crates/sim`); only then the map itself (Gemini; locks `data/`, `crates/defs`, `crates/app`)
+awaiting_operator: macOS visual checks below
 
 ## Last Completed
-- M9b (#15): Tuned `data/` (`economy.ron`, `ai.ron`, `methods.ron`, `professions.ron`, `scenario.ron`; ADR-051), wrote `README.md`, completed `D1`–`D7` / `F1`–`F11` UX audit (ADR-052). Zero `crates/` edits; save version still 8; versions 1–8 still load.
-- 50-year / 20-seed idle balance (ADR-051): population `69.9%–86.4%` (`75.7%` avg) → `95.0%–98.6%` (`96.6%` avg); treasuries at credit limit `37/60` → `0/60`; owner cash share `107.3%` → `2.2%`; stalled buildings `32.7` → `9.3`; Prussia Y1 research `0.81` → `2.81` (vs Britain `3.44`).
-- 10-year CLI hash (seed 42, tuned `data/`): `640f1a98137b6f23ca44d43c993ac2b7ab1d84c2b7eba3a56d344ee501910192` (`data hash: 9d57361083aaf4542f0c7e2858641f74ceb8b622a5a78df8cdf2e8e7d1c5842f`, `0.207 s` on Linux).
-- M9a (#14): merged (`ee66c8c`); macOS `--stress` confirmed good (`F6` p95 CPU `3.14 ms`, GPU `3.49 ms`, target `8.3 ms`).
+- #16: markets call for their cheapest suppliers, found by one search per good that is repaired only where something changed (ADR-053). No limit on the links of a route. Save version still 8.
+- Full size (2,500 nodes, 6,000 links, 50 goods; made up in `crates/sim/tests/common/world_scale.rs`): a quiet day takes 2.7 ms and a week 0.5–0.9 s on one core of a Linux container. That keeps up with speed 2. Some weeks miss speed 3 (0.7 s), and all miss speeds 4 and 5.
+- Rivals widen their own fullest link even if a foreign one is fuller.
+- 50-year / 20-seed idle balance: population `96.4%` avg (`95.6%`–`98.0%`), no treasury below zero, `9.9`/`61.8` buildings stalled.
+- 10-year CLI hash (seed 42): `664633fd3dc05711fb38e48d004859c4d33425e70c661b3727166a816c6d2ce6` (`data hash: 9d57361083aaf4542f0c7e2858641f74ceb8b622a5a78df8cdf2e8e7d1c5842f`, `0.15 s` on Linux).
 
 ## macOS GUI Checks (awaiting_operator)
 1. M7b `F9` (`Designs & Forces`): confirm hull-only draft shows `"A ship class needs an engine or sail rig."` and coal engine without bunker shows `"A coal-burning engine needs a coal bunker."`; queue a frigate at London and Liverpool, verify `⏶`/`⏷`/`Cancel`, run until both commission, verify `Readiness`/`Stores`/`Range (km)` and `Move to…` lock.
@@ -22,8 +23,9 @@ awaiting_operator: Remaining M7b (#11) and M9b (#15) macOS visual checks below
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
-| `widen_full_link` picks global max-load link before checking ownership | A congested foreign link blocks an AI from widening its own links | `crates/sim/src/ai/industry.rs:169` (ADR-052) |
-| Private buildings without cash never reopen | A handful of buildings stall permanently when cash hits 0 (ADR-018 #4); needs credit/bankruptcy mechanic | ~9.3/61.0 avg at 50y (was 32.7/59.4) |
+| A full-size week takes 0.5–0.9 s | Speeds 4 and 5, and at times 3, run slower than labeled once #17 ships the full map | ADR-053; `cargo bench -p sim --bench tick -- full_size` |
+| The runner works out every figure for each snapshot, and many of them look at every shipment | One set of figures of a full-size world takes 227 s, so the full map cannot be played until this is fixed. The shipped map is not affected | Measured once on the made-up world, day 62, 88,000 shipments, Linux container. Net flows take about 34 s of it, link loads 8 s, stocks 4 s (extrapolated from samples); the rest is not traced. `figures::all` in `crates/runner/src/figures.rs` (outside the `#16` lock) |
+| Private buildings without cash never reopen | A handful of buildings stall permanently when cash hits 0 (ADR-018 #4); needs credit/bankruptcy mechanic | ~9.9/61.8 avg at 50y |
 | Owners count as unemployed | `capitalists`/`landowners` inflate reported unemployment rates | ADR-018/ADR-020 (`crates/sim`) |
 | Rivals act deterministically across seeds | France always issues first demand on `1 Sep 1840` across seeds 0–19 (ADR-043 #2) | 20-seed telemetry |
 | No bonds, save/load, country picker, or seed picker UI | Campaign always starts as Britain on seed 42; `F8` states bonds are absent | `crates/app/src/app.rs`, `treasury.rs` |
@@ -33,5 +35,5 @@ awaiting_operator: Remaining M7b (#11) and M9b (#15) macOS visual checks below
 | item | reason |
 |---|---|
 | Move optional `economy.ron`, `governance.ron`, `military.ron`, `diplomacy.ron`, and `ai.ron` to required in `data/` | `economy.ron` and `ai.ron` now live in `data/`; removing built-in fallbacks requires `crates/defs` |
-| Figures only for what is on screen (18 ms snapshot with 144 nodes); labels out of sight; `SLICE-ONLY` Floyd-Warshall | Phase 2 `#16`/`#17` |
-| Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#15` lock |
+| Figures only for what is on screen (18 ms snapshot with 144 nodes); labels out of sight | Phase 2 `#17` |
+| Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#16` lock |

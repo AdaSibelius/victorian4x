@@ -1,6 +1,6 @@
 //! What rivals build, widen, and study.
 
-use defs::{TechBranch, Work};
+use defs::{Control, TechBranch, Work};
 
 use super::*;
 
@@ -51,6 +51,35 @@ fn a_rival_widens_a_link_that_is_full_before_it_builds_anything_else() {
     assert!(matches!(works[0], Work::Link(_)), "{works:?}");
     // One new level at a time.
     assert_eq!(works.iter().filter(|work| **work == works[0]).count(), 1);
+}
+
+#[test]
+fn a_fuller_link_elsewhere_does_not_keep_a_rival_from_widening_its_own() {
+    // Little traffic counts as full, but British links are far fuller, and nobody widens them.
+    let mut world = scenario(42, |defs| {
+        defs.ai.industry.link_load = 1e-3;
+        let nodes = &defs.scenario.nodes;
+        let british = |node: NodeId| nodes[node].control == Control::Country(BRITAIN);
+        for link in &mut *defs.scenario.links {
+            link.level *= if british(link.from) && british(link.to) {
+                1
+            } else {
+                100
+            };
+        }
+    });
+    run(&mut world, 31);
+    let (state, links) = (world.state(), &world.defs().scenario.links);
+    for country in RIVALS {
+        let ours = |node: &NodeId| state.nodes.owner[*node] == Some(country);
+        let nodes = state.nodes.owner.ids().filter(ours);
+        let mut works = nodes.flat_map(|node| state.nodes.projects[node].iter().map(|p| p.work));
+        let widens = works.any(|work| match work {
+            Work::Link(link) => [links[link].from, links[link].to].iter().any(ours),
+            _ => false,
+        });
+        assert!(widens, "{country:?} widens nothing");
+    }
 }
 
 #[test]

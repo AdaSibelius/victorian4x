@@ -44,7 +44,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** Prevents double-counting, stale-price profit distortions, and premature upgrade spoilage; all formulas are directly unit-testable.
 
 ## ADR-007: Slice-Only Floyd-Warshall Freight Routing (`SLICE-ONLY`)
-- **Status:** Accepted (temporary for Phase 1; revisit in Phase 2 `#16`)
+- **Status:** Superseded by ADR-053 (`#16`)
 - **Context:** The Phase 1 vertical slice has ~12 nodes (`<= 50`), where simplicity and determinism matter more than asymptotic graph speed.
 - **Decision:** Use Floyd-Warshall on cost/ton (max 3 hops) tagged `// SLICE-ONLY: Floyd-Warshall on cost/ton (max 3 hops) for <= 50 nodes` throughout Phase 1. Replace it with scalable deterministic routing in Phase 2 Epic `#16` before scaling to ~2,500 nodes / ~6,000 links.
 - **Consequences:** Delivers M3 freight arbitrage quickly and deterministically while clearly bounding technical debt with a tracked epic.
@@ -416,7 +416,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#14`)
 - **Context:** The shipped scenario has 120 markets, 43 buildings, and 56 pops. Copied table rows would test the table alone, not the figures, the Inspector, or the snapshots behind it.
 - **Decision:** `app --stress` starts a campaign with the scenario in it as often as needed until Markets, Production, and Population each list at least 500 rows: 12 times today, for 1,440, 516, and 672 rows. The three countries own all copies. It opens with Markets, the scope `World`, and the frame times of `F12`. Rivals rest, because their demands would pause the game. The map shows one copy, so that it costs what it does in a normal campaign.
-- **Consequences:** Its 144 nodes are beyond the 50 that ADR-007 allows for. Routing still works, but a snapshot takes the simulation thread 18 ms instead of 0.4 ms, for ten times the figures. Frames do not wait for it. `Fit` shows all copies at about twice the CPU time of a frame, which `#17` has to solve with levels of detail.
+- **Consequences:** Routing takes its 144 nodes easily since ADR-053, but a snapshot takes the simulation thread 18 ms instead of 0.4 ms, for ten times the figures. Frames do not wait for it. `Fit` shows all copies at about twice the CPU time of a frame, which `#17` has to solve with levels of detail.
 
 ## ADR-051: M9b Balance Tuning in `data/` (Zero `crates/` Changes)
 - **Status:** Accepted (`#15`)
@@ -441,5 +441,23 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   - `D6` (single-player sandbox, non-railroaded): Pass — no multiplayer; note campaign still launches only as Britain/seed 42 with no save/load/country picker UI yet.
   - `D7` (mutable unobtrusive audio cues): Pass — edge-triggered `CueTracker` with top-bar mute toggle; macOS WAV synthesis via `afplay` (no-op on Linux).
   - **UI honesty gaps (all explicit, none faked):** `F8` notes bonds are not yet modelled; no campaign save/load/country/seed picker yet.
-  - **Sim bug noted outside `#15` crate lock:** `crates/sim/src/ai/industry.rs:169` (`widen_full_link`) selects the global highest-load link before checking whether the AI country owns either endpoint, so a congested foreign link blocks an AI from widening its own links. Fix in a `crates/sim` issue.
+  - **Sim bug noted outside `#15` crate lock (fixed in `#16`):** `crates/sim/src/ai/industry.rs:169` (`widen_full_link`) selects the global highest-load link before checking whether the AI country owns either endpoint, so a congested foreign link blocks an AI from widening its own links. Fix in a `crates/sim` issue.
 - **Consequences:** All Phase 1 UI/UX pillars are verified in code and headless tests; final macOS visual checks stay tracked in `docs/STATE.md` under `awaiting_operator`.
+
+## ADR-053: Markets Call for Their Cheapest Suppliers
+- **Status:** Accepted (`#16`); supersedes ADR-007
+- **Context:** Phase 2 needs about 2,500 nodes, 6,000 links, and 50 goods. Floyd-Warshall grows with the cube of the nodes, and trying every seller for every market with their square. Blockades, upgrades, wars, pacts, and occupation change ways at any time.
+- **Decision:**
+  1. For each good, one search (Dijkstra) starts from all sellers at once, at the prices they ask, and finds the cheapest goods at every node. Goods that may go on through a country (ADR-038) are kept apart by origin; all others share one place per node, since they can only serve its country.
+  2. Each market calls for goods from its own country, from frontiers, and from abroad (from each country with transit rights there separately). The call that earns the most per ton is booked first, at the rates of that moment. A market calls again until it wants no more, or until nothing pays.
+  3. When a seller sells out, or a link becomes dearer or full, only what was reached through it is looked for again, and only until no better offer than the next call can turn up.
+  4. Nothing is kept between two weeks. A blockade, an upgrade, or a war therefore counts at the next dispatch without any notice to a cache.
+  5. A route has no limit on its links. It cannot come back to a node.
+  6. Equal offers go by ID. No `HashMap`, no clock, no threads.
+  7. Budgets at full size, held by a test of `crates/cli` in the `stability` stage: the median day without trade in 1/240 s (speed 5), and the median week in 7/3 s (speed 2). Medians, because a busy machine slows single days; a few slow ones therefore pass.
+- **Alternatives:** The old semantics without the limit of three links, by a search from every seller, gave the same hash as Floyd-Warshall over 20 seeds of 50 years, but took 6 to 35 s for a week at full size. One call per market instead of one per source took a third less time, but trade then hardly turned when Le Havre changed hands: its British share rose by 3 points for one seed, where the old routing gave 11.
+- **Consequences:**
+  - Full size on one core of a Linux container: 2.7 ms for a quiet day, 0.5 to 0.9 s for a week with 25,000 new shipments. That keeps up with speed 2. Some weeks miss speed 3 (0.7 s), and all miss speeds 4 and 5, so these run slower than labeled on such a map. Frames do not wait for it (ADR-003). The slice got faster: ten years in 0.15 s.
+  - Among sellers of one country, the search keeps the cheapest at each node. Behind a border the tariff depends on the price at the origin (ADR-021), so another one may be cheaper there. On random maps with tariffs up to 49%, over 95% of the offers are still the cheapest.
+  - Fifty idle years over 20 seeds: population 96.4% of the start (95.6% to 98.0%), 9.9 of 62 buildings stalled, no treasury below zero. Before, 96.6%, 9.3, and none. Prussia's average treasury falls from £353k to £245k.
+  - Shipments that arrived over a week ago leave the state on market days, not daily. No saved type changed, so saves stay at version 8. The hash of a campaign changes.

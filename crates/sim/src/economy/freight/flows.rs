@@ -81,9 +81,11 @@ pub(crate) fn explain_link_load(
         }
     }
     let capacity = links::explain_link_capacity(defs, state, link, None);
+    let all: f64 = tons.values().sum();
+    let load = links::load(all, capacity);
     let mut sum = Sum::new(out);
     for (good, tons) in tons {
-        sum.add(Cause::Cargo(good), links::load(tons, capacity));
+        sum.add(Cause::Cargo(good), load * tons / all);
     }
     sum.total()
 }
@@ -110,7 +112,7 @@ pub(crate) fn explain_national_freight_load(
     let mut sum = Sum::new(out);
     if total_capacity > 0.0 {
         for (link, capacity) in touching {
-            let load = explain_link_load(defs, state, link, None);
+            let load = links::link_load(defs, state, link);
             let share = capacity * load / total_capacity;
             if share > 0.0 {
                 sum.add(Cause::Link(link), share);

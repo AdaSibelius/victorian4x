@@ -3,8 +3,6 @@
 use defs::{Cause, CountryId, Defs, FreightRules, LinkId, NodeId, Term};
 
 use super::super::roster::Roster;
-use super::routes::{Edge, Routes};
-use crate::diplomacy::{may_pass, may_trade};
 use crate::explain::Sum;
 use crate::state::State;
 
@@ -71,6 +69,17 @@ fn surcharge(rules: &FreightRules, load: f64) -> f64 {
     rules.full_surcharge * above / (1.0 - rules.free_load)
 }
 
+/// The total of [`super::explain_link_load`], without a look at every shipment. A link without
+/// traffic is empty, even if it could not carry anything.
+pub(crate) fn link_load(defs: &Defs, state: &State, link: LinkId) -> f64 {
+    if state.links.traffic[link].this_week() > 0.0 {
+        load_now(defs, state, link)
+    } else {
+        0.0
+    }
+}
+
+/// What the next ton finds on a link.
 fn load_now(defs: &Defs, state: &State, link: LinkId) -> f64 {
     let capacity = explain_link_capacity(defs, state, link, None);
     load(state.links.traffic[link].this_week(), capacity)
@@ -117,7 +126,7 @@ pub(super) fn berth_capacity(defs: &Defs, state: &State, roster: &Roster, node: 
 }
 
 /// Whether ships can use a link: it is on land, or has a port at both ends.
-fn has_ports(defs: &Defs, state: &State, roster: &Roster, link: LinkId) -> bool {
+pub(super) fn has_ports(defs: &Defs, state: &State, roster: &Roster, link: LinkId) -> bool {
     let def = &defs.scenario.links[link];
     let port = |node| berth_capacity(defs, state, roster, node) > 0.0;
     !defs.link_modes[def.mode].sea || (port(def.from) && port(def.to))
@@ -155,45 +164,6 @@ pub(super) fn carriers(state: &State, defs: &Defs, roster: &Roster, link: LinkId
     let pops = [def.from, def.to].map(|node| &roster.pops[node]);
     let sizes = pops.into_iter().flatten().map(|pop| state.pops.size[*pop]);
     sizes.sum()
-}
-
-/// The cheapest routes over links that are less full than `ceiling`, and whether that is every
-/// link in use.
-pub(super) fn open_routes(
-    state: &State,
-    defs: &Defs,
-    roster: &Roster,
-    ceiling: f64,
-) -> (Routes, bool) {
-    let mut all_open = true;
-    let mut edges = Vec::new();
-    for link in state.links.level.ids() {
-        let def = &defs.scenario.links[link];
-        let capacity = explain_link_capacity(defs, state, link, None);
-        let tons = state.links.traffic[link].this_week();
-        if capacity * ceiling - tons < defs.economy.freight.smallest_shipment {
-            all_open &= capacity <= 0.0;
-            continue;
-        }
-        if carriers(state, defs, roster, link) <= 0.0 {
-            continue;
-        }
-        if !has_ports(defs, state, roster, link) || !may_trade(state, def.from, def.to) {
-            continue;
-        }
-        let cost = cost_at(defs, link, load(tons, capacity), None);
-        for (from, to) in [(def.from, def.to), (def.to, def.from)] {
-            edges.push(Edge {
-                from,
-                to,
-                link,
-                cost,
-            });
-        }
-    }
-    let passes = |origin, via, next| may_pass(state, origin, via, next);
-    let routes = Routes::new(state.nodes.owner.len(), &edges, passes);
-    (routes, all_open)
 }
 
 #[cfg(test)]

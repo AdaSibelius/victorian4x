@@ -1,6 +1,6 @@
 //! Goods move between markets when that pays, as far as there is room, and stay their maker's.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{Defs, LinkId, NodeId};
@@ -146,6 +146,7 @@ fn every_shipment_pays_and_no_link_or_port_exceeds_its_capacity() {
 
                 let tons = shipment.amount() * defs.goods[shipment.good].tons_per_unit;
                 let mut at = shipment.from;
+                let mut visited = BTreeSet::new();
                 for leg in &shipment.legs {
                     let link = &defs.scenario.links[leg.link];
                     let next = if link.from == at { link.to } else { link.from };
@@ -160,10 +161,11 @@ fn every_shipment_pays_and_no_link_or_port_exceeds_its_capacity() {
                             *ports.entry(node).or_default().entry(day).or_default() += tons;
                         }
                     }
+                    assert!(visited.insert(at), "seed {seed}: it goes in circles");
                     at = next;
                 }
                 assert_eq!(at, shipment.to);
-                assert!((1..=3).contains(&shipment.legs.len()));
+                assert!(!visited.is_empty());
             }
         }
         for (link, by_day) in &links {

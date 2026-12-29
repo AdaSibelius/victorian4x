@@ -6,7 +6,6 @@ use super::super::roster::Roster;
 use super::super::settlement::spend;
 use super::outlook::Outlook;
 use super::passage::Passage;
-use super::routes::Routes;
 use super::trades::Trade;
 use crate::state::{Duty, Parcel, Shipment, State};
 
@@ -18,44 +17,55 @@ pub(super) struct Desk<'a> {
     pub(super) outlook: Outlook,
     /// Pounds paid for the use of each link, not handed out yet.
     pub(super) earned: IdVec<LinkId, f64>,
-    /// Whether a trade was cut short or shut out for lack of room.
-    pub(super) crowded: bool,
+}
+
+/// What became of a trade.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Booking {
+    Sent,
+    /// The market has enough by the time the goods would be there.
+    Unwanted,
+    /// This link, or a port that it leads to, has no room.
+    Full(LinkId),
+    /// The room that is left costs more than the market pays.
+    TooDear,
+    /// The owners cannot advance the charges.
+    Unpaid,
 }
 
 impl Desk<'_> {
     /// Send as much as pays, fits below `ceiling`, and has owners who can advance the charges.
-    /// Returns whether anything left.
-    pub(super) fn book(&mut self, routes: &Routes, trade: &Trade, ceiling: f64) -> bool {
+    pub(super) fn book(&mut self, trade: &Trade, ceiling: f64) -> Booking {
         let (good, from, to) = (trade.good, trade.from, trade.to);
         let weight = self.defs.goods[good].tons_per_unit;
         let smallest = self.defs.economy.freight.smallest_shipment;
-        let passage = Passage::plan(self.state, self.defs, self.roster, &routes.legs(from, to));
+        let passage = Passage::plan(self.state, self.defs, self.roster, &trade.route);
 
-        let spare = self.outlook.spare(self.state, from, good);
-        let room = passage.room(ceiling) / weight;
-        self.crowded |= room < spare;
-        let most = spare.min(room);
-        if most * weight < smallest {
-            return false;
+        let mut most = self.outlook.spare(self.state, from, good);
+        if let Some((room, link)) = passage.room(ceiling) {
+            if room < smallest {
+                return Booking::Full(link);
+            }
+            most = most.min(room / weight);
         }
         let charge = passage.cost(self.defs, most * weight) * weight + trade.duty;
         let price = |node: NodeId| self.state.nodes.market[node].price[good];
         let landed = price(from) + charge;
         if landed >= price(to) {
-            return false;
+            return Booking::TooDear;
         }
         let market = (to, good);
         let wanted = self
             .outlook
             .wanted(self.state, self.defs, market, landed, passage.days);
-        let most = most.min(wanted);
+        most = most.min(wanted);
         if most * weight < smallest {
-            return false;
+            return Booking::Unwanted;
         }
         let cargo = self.offers(trade, most, charge);
         let amount: f64 = cargo.iter().map(|parcel| parcel.amount).sum();
         if amount * weight < smallest {
-            return false;
+            return Booking::Unpaid;
         }
 
         // At most what the owners were asked for above, since the links get no fuller.
@@ -79,9 +89,9 @@ impl Desk<'_> {
             freight: amount * freight,
             duty: self.pay_duty(trade, amount),
         };
-        self.outlook.sent(&shipment);
+        self.outlook.sent(today, &shipment);
         self.state.shipments.push(shipment);
-        true
+        Booking::Sent
     }
 
     /// Every owner of the good at the origin sends the same share of its stock, or less if it
