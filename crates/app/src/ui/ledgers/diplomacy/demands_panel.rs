@@ -185,6 +185,7 @@ fn peace(
     answer(ui, view, power, Some(war), demands, "Would sign");
     if let Some(offer) = row.sides[side].offer {
         ui.weak(format!("Our offer stands: {}", view.facts.demands(&offer)));
+        ui.weak("They decide on the first of the month.");
     }
     line(ui, |ui| {
         let hover = "They sign from 0 points on. Without demands, everything returns to its owner.";
@@ -194,15 +195,20 @@ fn peace(
             demands,
         };
         order(ui, view, "Offer peace", hover, offer);
-        if side == 1 {
-            let hover = "Grant everything they went to war for";
-            order(
-                ui,
-                view,
-                "Give in",
-                hover,
-                WorldCommand::Concede { country, war },
-            );
-        }
+    });
+    if side == 1 {
+        surrender(ui, view, country, war);
+    }
+}
+
+/// Kept away from the offer, because it ends the war at once and on the worst terms.
+fn surrender(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: WarId) {
+    let wanted = view.facts.demands(&view.facts.snapshot.wars[war].demands);
+    ui.separator();
+    ui.label(format!("They went to war for: {wanted}"));
+    line(ui, |ui| {
+        let hover = "The war ends the next day, and they get all of it";
+        let concede = WorldCommand::Concede { country, war };
+        order(ui, view, "Give in", hover, concede);
     });
 }

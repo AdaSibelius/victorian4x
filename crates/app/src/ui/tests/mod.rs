@@ -83,6 +83,7 @@ struct Text {
     text: String,
     center: Pos2,
     color: Color32,
+    lines: usize,
 }
 
 impl Drawn {
@@ -245,6 +246,7 @@ fn collect_shapes(
                 text: text.galley.text().to_owned(),
                 center: text.pos + text.galley.rect.center().to_vec2(),
                 color: color.unwrap_or(text.fallback_color),
+                lines: text.galley.rows.len(),
             });
         }
         egui::Shape::Circle(circle) => {

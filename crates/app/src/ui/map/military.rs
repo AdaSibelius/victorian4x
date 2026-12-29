@@ -140,8 +140,18 @@ pub(super) fn node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
             row.node == meta.node && row.voyage.is_none()
         })
         .collect();
-    if !forces.is_empty() {
-        tags.push(counted(forces.len(), "force"));
+    let holder = occupier.copied().or(snapshot.owners[meta.node]);
+    for country in facts.defs.scenario.countries.ids() {
+        let theirs = forces.iter();
+        let theirs = theirs.filter(|id| snapshot.formations[**id].country == country);
+        match theirs.count() {
+            0 => {}
+            count if holder == Some(country) => tags.push(counted(count, "force")),
+            count => {
+                let name = facts.country(country);
+                tags.push(format!("{} of {name}", counted(count, "force")));
+            }
+        }
     }
     // Forces matter more, and a badge with everything would cover the nodes around it.
     if tags.is_empty() {

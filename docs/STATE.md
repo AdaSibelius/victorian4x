@@ -14,11 +14,10 @@ awaiting_operator: M5 (#7), M6b (#9), M7b (#11), and M8b (#13) macOS GUI checks 
 - M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`.
 
 ## M8b GUI Check (awaiting_operator)
-1. Run `cargo run --release -p app`, open `F10`, and run at speed 4: by summer 1836 a rival offers a pact, the clock stops, and top-bar `Diplomatic` counts it. Click its `Worth to us` number: the terms add up to the total. `Sign` it.
-2. Pick the other power, tick `Reparations`, and click the `Would give in` number: the Inspector lists the cost of the demand. `Make demands` shows `Ordered` until the next day.
-3. Refuse all pacts, raise no forces, and claim nothing. On 1 January 1838 the clock stops, and the log says that France founds a colony at the West African Coast; `F10` shows its progress. By 1841 a rival makes demands, `Ultimatum` leads the alerts, and `Give in` or `Declare war` ends the wait.
-4. In the war, pick the lens `Military Supply / Fronts`: fronts are red with a badge that moves, taken nodes read `Held by …`, and closed sea lanes are orange. `Sign peace` on `F10` ends it.
-5. Commission a fleet and give it a `Mission` on `F9`: its status changes to `On a mission`, and the lane shows `Patrol`. `F12` p95 CPU/GPU stay `<= 8.3 ms`.
+Operator screenshots of 26e09cb show steps 1 and 5 done, step 2 but for `Ordered`, F12 p95 at 0.91 ms CPU and 4.02 ms GPU, a red front, a closed sea lane, and France with both frontiers. Still open:
+1. Run `cargo run --release -p app`, refuse all pacts, and raise no forces. By 1841 a rival makes demands: `Ultimatum` leads the alerts.
+2. Let the war come, open `F10`, and pick the enemy: `Give in` stands below `Offer peace`, next to what they went to war for. After `Offer peace`, a line says that they decide on the first of the month.
+3. On the lens `Military Supply / Fronts`, taken nodes read `Held by …`, and foreign forces read `3 forces of France`. Move the pointer from a node to a lane: the tooltip is not squeezed.
 
 ## M7b GUI Check (awaiting_operator)
 Operator screenshots show the empty draft message, the Timber breakdown, and both queued orders. Still open: the other two messages of step 1, `Cancel`/reorder of step 3, and steps 4 and 5.

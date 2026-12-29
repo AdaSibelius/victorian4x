@@ -145,7 +145,8 @@ fn show_hover_tooltip(
     lens: MapLens,
     price_good: Option<defs::GoodId>,
 ) {
-    let tip_id = Id::new("map_tip");
+    // One for each place, because egui wraps a tooltip to the width it had before.
+    let tip_id = Id::new(("map_tip", hit));
     egui::Tooltip::always_open(
         ctx.clone(),
         egui::LayerId::new(egui::Order::Tooltip, tip_id),

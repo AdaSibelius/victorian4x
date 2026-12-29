@@ -123,3 +123,56 @@ fn the_answer_to_a_draft_is_what_the_other_country_would_say() {
     let gives_in = world.explain_submission(BRITAIN, target, &demands, None);
     assert!((answer(None) - gives_in).abs() < 0.01);
 }
+
+#[test]
+fn giving_in_names_its_price_and_stands_apart_from_the_offer() {
+    let mut world = INVADED.clone();
+    let drawn = console_against(&world).settled();
+    let wanted = world.state().diplomacy.wars[WAR].demands;
+    let price = {
+        let window = console(watched(world.clone(), 0));
+        window.facts().demands(&wanted)
+    };
+    let price = format!("They went to war for: {price}");
+    let [offer, price, give_in] = ["Offer peace", &price, "Give in"].map(|text| {
+        let position = drawn.position(text);
+        position.y
+    });
+    assert!(offer < price && price < give_in);
+
+    let answer = "They decide on the first of the month.";
+    assert!(!drawn.shows(answer));
+    let offer = WorldCommand::OfferPeace {
+        country: BRITAIN,
+        war: WAR,
+        demands: Demands::default(),
+    };
+    assert_eq!(world.submit(offer), Ok(()));
+    world.tick_day();
+    assert!(console_against(&world).settled().shows(answer));
+}
+
+#[test]
+fn forces_abroad_are_shown_as_those_of_their_country() {
+    let mut window = console(watched(INVADED.clone(), 0));
+    let enemy = enemy(&INVADED);
+    let forces = &window.snapshot.formations;
+    let mut theirs = forces.ids().filter(|id| forces[*id].country == enemy);
+    let force = theirs.next().expect("it invades us");
+    let mut owners = window.snapshot.owners.ids();
+    let london = owners.find(|node| window.facts().node(*node) == "London");
+    let london = london.expect("it is on the map");
+    for (id, row) in window.snapshot.formations.iter_mut().enumerate() {
+        row.voyage = None;
+        row.node = if id == force.0 as usize {
+            london
+        } else {
+            row.node
+        };
+    }
+    window.snapshot.occupied.clear();
+    let visual = lenses::node_visual(window.facts(), MapLens::Military, None, london);
+    let badge = visual.badge.expect("an army is there");
+    let name = window.facts().country(enemy).to_owned();
+    assert!(badge.contains(&format!("1 force of {name}")), "{badge}");
+}

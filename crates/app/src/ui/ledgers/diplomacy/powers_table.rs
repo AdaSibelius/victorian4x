@@ -23,7 +23,7 @@ const POWERS: [Column<CountryId>; 6] = [
         65.0,
         Cell::Number(|_, id| Some(Measure::NationalPower(*id))),
     ),
-    Column::new("Treaties", 150.0, Cell::Text(treaties)),
+    Column::new("Treaties", 240.0, Cell::Text(treaties)),
     Column::new("Status", 145.0, Cell::Text(status)),
     Column::new(
         "Threat",

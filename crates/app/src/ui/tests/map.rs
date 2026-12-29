@@ -287,7 +287,7 @@ fn map_rect(window: &Window) -> Rect {
     )
 }
 
-fn node_screen_pos(window: &Window, node: NodeId) -> Pos2 {
+pub(super) fn node_screen_pos(window: &Window, node: NodeId) -> Pos2 {
     geometry::world_to_screen(
         window.defs.scenario.nodes[node].position,
         window.shell.map_camera,
