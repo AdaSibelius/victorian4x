@@ -104,7 +104,7 @@ fn owners_build_with_their_own_money_in_a_country_that_somebody_plays() {
 }
 
 #[test]
-fn owners_add_to_a_project_whose_goods_became_dearer() {
+fn owners_add_to_a_project_that_became_dearer() {
     // Building a mine takes 10 iron. There is none, so its price rises after the start.
     let campaign = |rescue_share: f64| {
         world(|defs| {
@@ -114,6 +114,9 @@ fn owners_add_to_a_project_whose_goods_became_dearer() {
             defs.economy.industry.working_capital_weeks = 0.0;
             defs.scenario.pops[4].size = 20_000;
             defs.buildings[COAL_MINE].construction_cost = vec![amount(IRON, 10.0)];
+            defs.buildings[COAL_MINE].construction_days = 14;
+            defs.livelihoods.building.crew = 100;
+            defs.livelihoods.building.professions = vec![LABORERS];
         })
     };
     let site = |world: &World| {
@@ -128,7 +131,15 @@ fn owners_add_to_a_project_whose_goods_became_dearer() {
     for world in [&mut alone, &mut helped] {
         weeks(world, 8);
     }
-    let needed = |world: &World, node| 10.0 * world.state().nodes.market[node].price[IRON];
+    // The iron, and a crew of 100 for two weeks. No work was done without iron.
+    let needed = |world: &World, node| {
+        let state = world.state();
+        let mut pops = state.pops.node.ids();
+        let laborers = pops
+            .find(|pop| state.pops.node[*pop] == node && state.pops.profession[*pop] == LABORERS);
+        let wage = state.pops.wage[laborers.expect("somebody can build")];
+        10.0 * state.nodes.market[node].price[IRON] + 2.0 * 100.0 * wage
+    };
     let (node, purse) = site(&alone).expect("no iron, no mine");
     assert!(purse < needed(&alone, node), "{purse} is enough");
     let (node, purse) = site(&helped).expect("no iron, no mine");

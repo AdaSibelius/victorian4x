@@ -47,6 +47,22 @@ pub fn staff_the_ironworks(defs: &mut Defs) {
     });
 }
 
+/// An ironworks at Wigan that looks for many more clerks than live there, for others to become.
+pub fn look_for_clerks(defs: &mut Defs) {
+    staff_the_ironworks(defs);
+    let clerks = defs.scenario.pops.last_mut().expect("it was just added");
+    clerks.size = 50;
+    defs.scenario.buildings.push(StartBuilding {
+        node: WIGAN,
+        building: BuildingTypeId(1),
+        method: SMELTING,
+        level: 8,
+    });
+    defs.livelihoods.retraining.share_per_month = 0.5;
+    // Owners do not take in anyone, and clerks are the owners of the fixture.
+    defs.economy.population.owners.clear();
+}
+
 pub fn amount(good: GoodId, amount: f64) -> Amount {
     Amount { good, amount }
 }

@@ -1,6 +1,7 @@
 //! Treaties, wars, and what they do to trade, observed through a running world.
 
 mod access;
+mod enslaved;
 mod fronts;
 mod gate;
 mod navy;

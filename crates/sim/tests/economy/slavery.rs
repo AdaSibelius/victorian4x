@@ -7,7 +7,7 @@
 use defs::{Cause, Defs, IgId, LawId, Livelihood, PopId, StartPop, WorldCommand};
 use sim::World;
 
-use crate::common::BRITAIN;
+use crate::common::{run, BRITAIN};
 use crate::conservation::money;
 use crate::explain::assert_explained;
 use crate::setup::*;
@@ -130,6 +130,34 @@ fn enslaved_people_cannot_leave_serve_carry_or_speak_and_their_lot_causes_unrest
     assert_close(unrest.expect("they are listed").amount, expected);
     let sum: f64 = terms.iter().map(|term| term.amount).sum();
     assert_explained(sum, |out| world.explain_unrest(BRITAIN, out));
+}
+
+#[test]
+fn enslaved_people_learn_no_trade_and_hold_no_office() {
+    // The ironworks looks for clerks, and most laborers of Wigan have no job.
+    let mut world = slavery(20_000, |defs| {
+        look_for_clerks(defs);
+        defs.economy.population.migration_per_month = 0.0;
+        defs.scenario.pops.push(StartPop {
+            node: LONDON,
+            profession: CLERKS,
+            size: 10_000,
+            enslaved: true,
+        });
+    });
+    run(&mut world, 31);
+    let pops = &world.state().pops;
+    assert!(pops.census[WIGAN_LABORERS].retrained < 0.0);
+    assert_close(pops.census[ENSLAVED].retrained, 0.0);
+    assert_close(pops.size[ENSLAVED], 20_000.0);
+    // Clerks run the administration, but not these.
+    let mut terms = Vec::new();
+    world.explain_bureaucracy(BRITAIN, Some(&mut terms));
+    let provides = |pop| terms.iter().any(|term| term.cause == Cause::Pop(pop));
+    let enslaved_clerks = pops.enslaved.ids().last().expect("they are the last pop");
+    assert!(pops.enslaved[enslaved_clerks] && enslaved_clerks != ENSLAVED);
+    assert!(provides(LONDON_CLERKS));
+    assert!(!provides(enslaved_clerks));
 }
 
 #[test]
