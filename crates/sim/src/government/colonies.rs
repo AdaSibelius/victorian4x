@@ -1,7 +1,7 @@
 //! Colonies on frontiers: claimed, supplied through the local market, and one day part of the
 //! country that founded them.
 
-use defs::{Cause, CountryId, Defs, GoodId, NodeId, Term};
+use defs::{Cause, CountryId, Defs, GoodId, Interrupt, NodeId, Term};
 
 use super::administration::share_for_colonies;
 use super::laws::{allows_colonies, colonial_factors};
@@ -13,12 +13,17 @@ const ESTABLISHED: f64 = 1.0 - 1e-9;
 
 /// Only the first claim to a node counts.
 pub(crate) fn claim(state: &mut State, defs: &Defs, country: CountryId, node: NodeId) {
-    state.nodes.colony[node].get_or_insert_with(|| Colony {
+    let colony = &mut state.nodes.colony[node];
+    if colony.is_some() {
+        return;
+    }
+    *colony = Some(Colony {
         country,
         earlier: 0.0,
         last_month: None,
         delivered: no_goods(defs),
     });
+    state.report(Interrupt::FrontierClaimed { node, by: country });
 }
 
 pub(crate) fn abandon(state: &mut State, country: CountryId, node: NodeId) {
@@ -29,7 +34,7 @@ pub(crate) fn abandon(state: &mut State, country: CountryId, node: NodeId) {
 }
 
 /// Bureaucracy that each colony of a country ties up.
-pub(super) fn bureaucracy_needed(state: &State, defs: &Defs, country: CountryId) -> f64 {
+pub(crate) fn bureaucracy_needed(state: &State, defs: &Defs, country: CountryId) -> f64 {
     let (_, factor) = colonial_factors(defs, state.countries.laws[country].colonial);
     defs.governance.colonization.bureaucracy * factor
 }
@@ -72,7 +77,9 @@ pub(super) fn grow(state: &mut State, defs: &Defs) {
         colony.earlier = explain_progress(defs, &colony, None);
         colony.last_month = Some(month);
         if explain_progress(defs, &colony, None) >= ESTABLISHED {
-            state.nodes.owner[node] = Some(colony.country);
+            let by = colony.country;
+            state.nodes.owner[node] = Some(by);
+            state.report(Interrupt::ColonyEstablished { node, by });
         } else {
             state.nodes.colony[node] = Some(colony);
         }

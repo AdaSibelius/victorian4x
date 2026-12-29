@@ -148,3 +148,22 @@ fn a_pact_makes_a_sound_only_if_it_is_ours() {
     assert_eq!(cues(&signed([FRANCE, prussia])), []);
     assert_eq!(cues(&signed([FRANCE, BRITAIN])), [AudioCue::Interrupt]);
 }
+
+#[test]
+fn a_colony_of_a_rival_is_told_in_the_log_and_leads_to_the_console() {
+    let mut window = console(CAMPAIGN.clone());
+    window.shell.docked = None;
+    window.shell.event_log_open = true;
+    let mut owners = window.snapshot.owners.ids();
+    let node = owners.find(|node| window.snapshot.owners[*node].is_none());
+    let node = node.expect("two frontiers are free");
+    let (date, by) = (window.snapshot.date, FRANCE);
+    let interrupt = Interrupt::FrontierClaimed { node, by };
+    Arc::make_mut(&mut window.snapshot.log).push(LogEntry { date, interrupt });
+    let name = window.facts().node(node);
+    let told = format!("France founds a colony at {name}.");
+    window.click(&told);
+    assert_eq!(window.shell.docked, Some(Screen::Diplomacy));
+    let selected = window.shell.selection.expect("it was clicked");
+    assert_eq!(selected.subject, Subject::Node(node));
+}

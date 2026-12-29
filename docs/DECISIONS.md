@@ -362,7 +362,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   2. Rivals give `WorldCommand`s that pass the same checks as a player's and take effect at once. They are not written to the command log. They follow from the state alone and draw no random numbers, so a replay of the player's commands brings them back.
   3. All thresholds live in `ai.ron`, built into `crates/defs` until `data/` brings its own, as in ADR-017.
   4. An army only aims at fronts it can reach, and attacks where it has 1.25 times the defense. Nobody queues the same building, method, or link twice.
-- **Consequences:** Saves of older versions get rivals that act from the day they are loaded. Rivals claim no frontier yet: the issue does not ask for it, and the first claim shuts out everyone else. That is a decision for the operator.
+- **Consequences:** Saves of older versions get rivals that act from the day they are loaded.
 
 ## ADR-044: When Rivals Threaten, Give In, and Make Peace
 - **Status:** Accepted (`#13`; the operator chose the temper "opportunistic")
@@ -384,5 +384,13 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 
 ## ADR-046: Save Version 8
 - **Status:** Accepted (`#13`)
-- **Decision:** Version 8 adds the rules of the rivals to the embedded definitions and diplomatic events to the log. Saves of versions 1 to 7 load with the built-in rules.
+- **Decision:** Version 8 adds the rules of the rivals to the embedded definitions, and events of diplomacy and colonies to the log. Saves of versions 1 to 7 load with the built-in rules.
 - **Consequences:** `save_v8.bin` joins the fixtures that must never be regenerated.
+
+## ADR-047: Rivals Found Colonies
+- **Status:** Accepted (`#13`; asked for by the operator)
+- **Decision:**
+  1. A rival claims the free frontier that is the cheapest to supply, as soon as it has money above its reserve and officials to spare for the whole colony.
+  2. The first claim shuts out everyone else, so rivals leave all frontiers to the player for the first 24 months. `head_start_months` in `ai.ron` sets how long.
+  3. A claim and an established colony are events in the log. The clock stops for the colonies of rivals, and when one of the player's own is done.
+- **Consequences:** An idle Britain loses the West African Coast to France on 1 January 1838, and the Cape Outpost about three years later, because France has a way there only from the coast. Whoever holds the coast keeps France out of both. Prussia has no lane to either, so it founds none.

@@ -36,6 +36,7 @@ fn a_version_8_save_loads_with_its_rivals_and_the_war_they_began() {
     let mut world = World::load(SAVE_V8).expect("version 8 saves stay readable");
     assert!(world.defs().ai.enabled);
     assert_eq!(world.defs().ai.statecraft.risk_of_war, 0.0);
+    assert_eq!(world.defs().ai.colonies.head_start_months, 24);
     let state = world.state();
     assert_eq!((state.days_elapsed, state.seed), (300, 42));
     // Everything in it is their own doing.

@@ -14,6 +14,10 @@
         // Share of its capacity that a link carries when it needs another level.
         link_load: 0.9,
     ),
+    colonies: (
+        // Months from the start of the campaign in which rivals leave all frontiers to the player.
+        head_start_months: 24,
+    ),
     statecraft: (
         // Months between looking for new treaties.
         proposal_months: 6,

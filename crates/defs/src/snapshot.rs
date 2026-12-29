@@ -198,6 +198,15 @@ pub enum Interrupt {
         node: NodeId,
         by: CountryId,
     },
+    FrontierClaimed {
+        node: NodeId,
+        by: CountryId,
+    },
+    /// A colony is done, and its node belongs to the country that founded it.
+    ColonyEstablished {
+        node: NodeId,
+        by: CountryId,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

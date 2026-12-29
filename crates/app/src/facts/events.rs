@@ -57,6 +57,16 @@ impl Facts<'_> {
             Interrupt::NodeTaken { node, by } => {
                 format!("{} takes {}.", self.country(by), self.node(node))
             }
+            Interrupt::FrontierClaimed { node, by } => {
+                format!(
+                    "{} founds a colony at {}.",
+                    self.country(by),
+                    self.node(node)
+                )
+            }
+            Interrupt::ColonyEstablished { node, by } => {
+                format!("{} now belongs to {}.", self.node(node), self.country(by))
+            }
         }
     }
 
@@ -72,7 +82,9 @@ impl Facts<'_> {
             | Interrupt::WarDeclared(id)
             | Interrupt::PeaceOffered { war: id, .. }
             | Interrupt::PeaceSigned(id) => Subject::War(id),
-            Interrupt::NodeTaken { node, .. } => Subject::Node(node),
+            Interrupt::NodeTaken { node, .. }
+            | Interrupt::FrontierClaimed { node, .. }
+            | Interrupt::ColonyEstablished { node, .. } => Subject::Node(node),
         })
     }
 

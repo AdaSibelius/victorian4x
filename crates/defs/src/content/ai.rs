@@ -15,6 +15,7 @@ pub struct AiDef {
     /// Whether countries other than the first of the scenario act on their own.
     pub enabled: bool,
     pub industry: IndustryPlans,
+    pub colonies: ColonialPlans,
     pub statecraft: StatecraftRules,
     pub armament: ArmamentRules,
     pub campaigns: CampaignRules,
@@ -31,6 +32,13 @@ pub struct IndustryPlans {
     pub payback_weeks: f64,
     /// Share of its capacity that a link carries when it needs another level.
     pub link_load: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ColonialPlans {
+    /// Months from the start of the campaign in which rivals leave all frontiers to the player.
+    pub head_start_months: u32,
 }
 
 /// Points for and against making demands, and giving in to them.

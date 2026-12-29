@@ -4,6 +4,7 @@
 
 mod armament;
 mod campaigns;
+mod colonies;
 mod industry;
 mod statecraft;
 
@@ -17,6 +18,7 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     let countries: Vec<CountryId> = defs.scenario.countries.ids().collect();
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
         industry::invest(state, defs, country);
+        colonies::claim(state, defs, country);
         armament::arm(state, defs, country);
         statecraft::negotiate(state, defs, country);
         statecraft::seek_peace(state, defs, country);
@@ -68,5 +70,7 @@ pub(crate) fn is_news(state: &State, defs: &Defs, interrupt: Interrupt) -> bool 
         Interrupt::NodeTaken { node, by } => {
             played(&by) || state.nodes.owner[node].iter().any(played)
         }
+        Interrupt::FrontierClaimed { by, .. } => !played(&by),
+        Interrupt::ColonyEstablished { .. } => true,
     }
 }

@@ -1,5 +1,6 @@
 //! What countries do that nobody plays. Britain is the player's.
 
+mod colonies;
 mod gate;
 mod industry;
 mod statecraft;

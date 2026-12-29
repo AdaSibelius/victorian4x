@@ -20,7 +20,7 @@ use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-pub use ai::{AiDef, ArmamentRules, CampaignRules, IndustryPlans, StatecraftRules};
+pub use ai::{AiDef, ArmamentRules, CampaignRules, ColonialPlans, IndustryPlans, StatecraftRules};
 pub use diplomacy::{
     DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules, RecoveryRules,
     RelationRules, SeaRules,
