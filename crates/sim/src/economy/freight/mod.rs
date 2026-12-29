@@ -23,7 +23,7 @@ use defs::{Defs, IdVec, LinkId};
 
 use super::finance::{receive, Income};
 use super::roster::Roster;
-use crate::state::{Shipment, State};
+use crate::state::State;
 
 use booking::Desk;
 use exchange::Exchange;
@@ -48,16 +48,13 @@ pub(super) fn travel(state: &mut State) {
         traffic.next_day();
     }
     let today = state.days_elapsed;
-    let due = state.shipments.iter().filter(|s| s.arrives == today);
-    let arrived: Vec<Shipment> = due.cloned().collect();
-    for Shipment {
-        good, to, cargo, ..
-    } in arrived
-    {
-        for parcel in cargo {
-            *state.store_at(to, good, parcel.owner) += parcel.amount;
+    let shipments = std::mem::take(&mut state.shipments);
+    for shipment in shipments.arriving(today) {
+        for parcel in &shipment.cargo {
+            *state.store_at(shipment.to, shipment.good, parcel.owner) += parcel.amount;
         }
     }
+    state.shipments = shipments;
 }
 
 /// Send what the markets left over to where it earns more. The best trades book first.

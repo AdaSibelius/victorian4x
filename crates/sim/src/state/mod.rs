@@ -5,6 +5,7 @@ mod forces;
 mod freight;
 mod government;
 mod ledger;
+mod shipments;
 mod start;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,6 +24,7 @@ pub use forces::{Designs, Forces, Formations, SupplyDay, UnitOrder, Voyage};
 pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
 pub use government::{Colony, ColonyMonth, Mood, Research, Standing};
 pub use ledger::{Census, Ledger, Savings, Source};
+pub use shipments::Shipments;
 pub(crate) use start::no_goods;
 
 /// An amount or price of every good.
@@ -45,8 +47,7 @@ pub struct State {
     pub countries: Countries,
     pub nodes: Nodes,
     pub links: Links,
-    /// In the order sent.
-    pub shipments: Vec<Shipment>,
+    pub shipments: Shipments,
     pub buildings: Buildings,
     pub pops: Pops,
     pub forces: Forces,
