@@ -85,11 +85,8 @@ pub(super) fn settle(
         .collect();
     for (Move { from, to, .. }, (people, pounds)) in moves.iter().zip(parties) {
         let profession = state.pops.profession[*from];
-        let to = *pop_of.entry((*to, profession)).or_insert_with(|| {
-            let founded = state.pops.add_empty(defs, *to, profession);
-            state.pops.basic[founded] = state.pops.basic[*from].clone();
-            founded
-        });
+        let to = pop_of.entry((*to, profession));
+        let to = *to.or_insert_with_key(|(node, _)| found(state, defs, *node, *from));
         state.pops.size[*from] -= people;
         state.pops.wealth[*from] -= pounds;
         state.pops.size[to] += people;
@@ -99,6 +96,17 @@ pub(super) fn settle(
             state.pops.savings[pop].moved += sign * pounds;
         }
     }
+}
+
+/// A free pop at a node without anyone in it yet, for people who leave `from`. It has what that has,
+/// except for wealth, and the usual wage of the place.
+pub(super) fn found(state: &mut State, defs: &Defs, node: NodeId, from: PopId) -> PopId {
+    let profession = state.pops.profession[from];
+    let founded = state.pops.add_empty(defs, node, profession);
+    state.pops.basic[founded] = state.pops.basic[from].clone();
+    state.pops.wage[founded] *= state.nodes.level[node];
+    state.pops.previous_wage[founded] = state.pops.wage[founded];
+    founded
 }
 
 /// The standard of living of the average person at each node.

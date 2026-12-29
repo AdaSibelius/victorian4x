@@ -32,16 +32,62 @@ pub(crate) fn explain_link_cost(
     link: LinkId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    cost_at(defs, link, load_now(defs, state, link), out)
+    Fare::new(defs, state, link).at(defs, load_now(defs, state, link), out)
 }
 
-/// ADR-006: above 90% load, `cost * (1.0 + 2.0 * (load - 0.9) / 0.1)`.
-pub(super) fn cost_at(defs: &Defs, link: LinkId, load: f64, out: Option<&mut Vec<Term>>) -> f64 {
-    let mut sum = Sum::new(out);
-    sum.add(Cause::Distance, normal_cost(defs, link));
-    let surcharge = surcharge(&defs.economy.freight, load);
-    sum.scale(Cause::Congestion, 1.0 + surcharge);
-    sum.total()
+/// What a ton pays on a link, whatever is on it already.
+pub(super) struct Fare {
+    /// Pounds for the way at the price level of 1836.
+    distance: f64,
+    /// The mean price level of both ends (ADR-063).
+    level: f64,
+    /// Pounds that the ports at the ends of a sea lane charge for their states.
+    dues: [(NodeId, f64); 2],
+}
+
+impl Fare {
+    pub(super) fn new(defs: &Defs, state: &State, link: LinkId) -> Self {
+        let def = &defs.scenario.links[link];
+        let mode = &defs.link_modes[def.mode];
+        let ends = [def.from, def.to];
+        let dues = |node| if mode.sea { dues_at(state, node) } else { 0.0 };
+        Self {
+            distance: def.distance_km * mode.cost_per_ton_km,
+            level: ends.map(|node| state.nodes.level[node]).iter().sum::<f64>() / 2.0,
+            dues: ends.map(|node| (node, dues(node))),
+        }
+    }
+
+    pub(super) fn dues(&self) -> f64 {
+        self.dues.iter().map(|(_, pounds)| pounds).sum()
+    }
+
+    /// ADR-006: above 90% load, `cost * (1.0 + 2.0 * (load - 0.9) / 0.1)`. Dues come on top.
+    pub(super) fn at(&self, defs: &Defs, load: f64, out: Option<&mut Vec<Term>>) -> f64 {
+        let mut sum = Sum::new(out);
+        self.add_way(&mut sum);
+        let surcharge = surcharge(&defs.economy.freight, load);
+        sum.scale(Cause::Congestion, 1.0 + surcharge);
+        for (node, pounds) in self.dues {
+            if pounds > 0.0 {
+                sum.add(Cause::DuesAt(node), pounds);
+            }
+        }
+        sum.total()
+    }
+
+    fn add_way(&self, sum: &mut Sum) {
+        sum.add(Cause::Distance, self.distance);
+        if self.level != 1.0 {
+            sum.scale(Cause::PriceLevel, self.level);
+        }
+    }
+}
+
+/// Pounds that the state of a port charges for each ton loaded or landed there.
+pub(super) fn dues_at(state: &State, node: NodeId) -> f64 {
+    let country = state.governor(node);
+    country.map_or(0.0, |country| state.countries.rates[country].port_dues)
 }
 
 /// The part of [`explain_link_cost`] that is due to a load above 90%.
@@ -52,15 +98,10 @@ pub(crate) fn explain_congestion_surcharge(
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
     let mut sum = Sum::new(out);
-    sum.add(Cause::Distance, normal_cost(defs, link));
+    Fare::new(defs, state, link).add_way(&mut sum);
     let surcharge = surcharge(&defs.economy.freight, load_now(defs, state, link));
     sum.scale(Cause::Congestion, surcharge);
     sum.total()
-}
-
-fn normal_cost(defs: &Defs, link: LinkId) -> f64 {
-    let def = &defs.scenario.links[link];
-    def.distance_km * defs.link_modes[def.mode].cost_per_ton_km
 }
 
 /// Share of the normal cost added at `load`.
@@ -185,12 +226,16 @@ mod tests {
     fn the_surcharge_starts_above_ninety_percent_and_triples_the_cost_of_a_full_link() {
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let defs = defs::load_defs(&data).expect("data/ is valid");
-        let link = LinkId(0);
-        let normal = cost_at(&defs, link, 0.0, None);
+        let fare = Fare {
+            distance: 2.0,
+            level: 1.0,
+            dues: [(NodeId(0), 0.0), (NodeId(1), 0.0)],
+        };
+        let normal = 2.0;
         // ADR-006: 1 + 2 * (load - 0.9) / 0.1.
         for (load, factor) in [(0.5, 1.0), (0.9, 1.0), (0.91, 1.2), (0.95, 2.0), (1.0, 3.0)] {
             let mut terms = Vec::new();
-            let cost = cost_at(&defs, link, load, Some(&mut terms));
+            let cost = fare.at(&defs, load, Some(&mut terms));
             assert!((cost - normal * factor).abs() < 1e-9, "{load}: {cost}");
             let sum: f64 = terms.iter().map(|term| term.amount).sum();
             assert!((sum - cost).abs() < 0.01, "{load}: {terms:?}");

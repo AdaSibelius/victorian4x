@@ -8,6 +8,7 @@
 //! version.
 
 mod v1;
+mod v10;
 mod v2;
 mod v3;
 mod v4;
@@ -26,6 +27,7 @@ use crate::envelope::{Format, FormatError};
 use crate::state::State;
 use crate::{government, World};
 use v1::ContentsV1;
+use v10::{take_over_budgets, ContentsV10};
 use v2::ContentsV2;
 use v3::ContentsV3;
 use v4::ContentsV4;
@@ -38,7 +40,7 @@ use v9::ContentsV9;
 const SAVE: Format = Format {
     kind: "save",
     magic: *b"ILSV",
-    version: 10,
+    version: 11,
 };
 
 /// Written from borrowed parts, read as owned ones.
@@ -48,8 +50,10 @@ struct Contents<D, S> {
     state: S,
 }
 
-/// The world of an older save. No version before 5 asked interest groups, so they are asked now.
+/// The world of a save from before version 5. Nobody had asked its interest groups, so they are asked
+/// now.
 fn revive(defs: Defs, mut state: State) -> World {
+    take_over_budgets(&mut state.countries, &defs);
     government::count_politics(&mut state, &defs);
     World {
         defs: Arc::new(defs),
@@ -78,6 +82,7 @@ impl World {
             7 => return SAVE.decode(payload).map(ContentsV7::migrate),
             8 => return SAVE.decode(payload).map(ContentsV8::migrate),
             9 => return SAVE.decode(payload).map(ContentsV9::migrate),
+            10 => return SAVE.decode(payload).map(ContentsV10::migrate),
             _ => {}
         }
         let contents: Contents<Defs, State> = SAVE.decode(payload)?;

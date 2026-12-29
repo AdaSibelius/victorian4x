@@ -1,6 +1,6 @@
 //! Digits of every measure: rounded for reading in a table, to a hundredth in the Inspector.
 
-use defs::{DesignStat, Measure};
+use defs::{DesignStat, Measure, Rate};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Unit {
@@ -32,8 +32,11 @@ fn unit(measure: Measure) -> Unit {
         | Measure::YearNet(_)
         | Measure::YearPosted(..)
         | Measure::Debt(_)
-        | Measure::CreditLimit(_)
-        | Measure::CreditLeft(_)
+        | Measure::Reserve(_)
+        | Measure::Bonds { .. }
+        | Measure::BondCost { .. }
+        | Measure::Money(_)
+        | Measure::Notes(_)
         | Measure::UnpaidWork(_) => Unit::Pounds,
         Measure::Price(..)
         | Measure::FreightCost(_)
@@ -69,8 +72,14 @@ fn unit(measure: Measure) -> Unit {
         | Measure::FrontAttack { .. }
         | Measure::FrontDefense { .. }
         | Measure::Upkeep(..)
+        | Measure::DebtYears(_)
         | Measure::Range(_) => Unit::Amount,
         Measure::DesignStat(_, stat) => stat_unit(stat),
+        Measure::Rate(_, rate) => match rate {
+            Rate::PortDues => Unit::Pence,
+            Rate::Schools => Unit::Amount,
+            _ => Unit::Share,
+        },
         Measure::BuildingLevel(_)
         | Measure::Workers(_)
         | Measure::LinkLevel(_)
@@ -79,7 +88,7 @@ fn unit(measure: Measure) -> Unit {
         | Measure::TreatyDays(_)
         | Measure::PlayDays(_)
         | Measure::Population(_) => Unit::Count,
-        Measure::PriceOverBase(..)
+        Measure::PriceOverNormal(..)
         | Measure::PriceIndex(_)
         | Measure::EquipmentCondition(_)
         | Measure::Progress(_)
@@ -90,7 +99,11 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Support(..)
         | Measure::NationalUnemployment(_)
         | Measure::LivingBy(..)
-        | Measure::IncomeTax(_)
+        | Measure::InterestAsked(_)
+        | Measure::BondInterest { .. }
+        | Measure::NotesShare(_)
+        | Measure::PricesPaid(_)
+        | Measure::PricesWanted(_)
         | Measure::TariffRate { .. }
         | Measure::AverageTariff(..)
         | Measure::Clout(..)
@@ -118,7 +131,7 @@ pub fn rounded(measure: Measure, value: f64) -> String {
     };
     let signed = matches!(
         measure,
-        Measure::PriceOverBase(..)
+        Measure::PriceOverNormal(..)
             | Measure::PriceIndex(_)
             | Measure::NetFlow(..)
             | Measure::WeekNet(_)
@@ -211,7 +224,10 @@ mod tests {
         assert_eq!(change(treasury, 999.996), "+£1,000.00");
         let (node, good) = (NodeId(0), GoodId(0));
         assert_eq!(rounded(Measure::Price(node, good), 100.0), "£100.00");
-        assert_eq!(rounded(Measure::PriceOverBase(node, good), 0.375), "+37.5%");
+        assert_eq!(
+            rounded(Measure::PriceOverNormal(node, good), 0.375),
+            "+37.5%"
+        );
         assert_eq!(rounded(Measure::PopSize(PopId(0)), 1000.0), "1,000");
     }
 

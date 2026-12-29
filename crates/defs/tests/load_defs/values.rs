@@ -157,8 +157,6 @@ fn economy_numbers_outside_their_range_are_rejected() {
         ("deaths_per_year: 0.022", "1.0"),
         ("hunger_deaths_per_year: 0.03", "1.0"),
         ("migration_per_month: 0.02", "1.0"),
-        ("income_tax: 0.1", "1.0"),
-        ("credit_limit: 100000.0", "-1.0"),
         ("spread: 0.2", "1.0"),
         ("free_load: 0.9", "1.0"),
         ("full_surcharge: 2.0", "-1.0"),

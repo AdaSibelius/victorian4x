@@ -39,6 +39,12 @@ pub enum CommandRejection {
     UnknownProject,
     #[error("a tax cannot take more than all of an income")]
     TaxAboveIncome,
+    #[error("no country can set this rate")]
+    RateOutOfRange,
+    #[error("nobody lends to this country")]
+    NoCredit,
+    #[error("the country owes nothing")]
+    NoDebt,
     #[error("there is no such law")]
     UnknownLaw,
     #[error("this law is already in force")]

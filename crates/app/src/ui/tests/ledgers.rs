@@ -125,12 +125,12 @@ fn clicking_a_column_title_sorts_by_it_largest_first() {
 fn an_alert_opens_the_screen_that_can_fix_it() {
     let mut window = ledger(Screen::Cabinet, Scope::Ours);
     let player = window.facts().player().expect("Britain is there");
-    let debt = defs::Measure::Debt(player);
+    let debt = defs::Measure::DebtYears(player);
     let figure = window.snapshot.figures.get_mut(&debt);
     figure.expect("a debt, perhaps of 0").value = 500.0;
 
     let drawn = window.settled();
-    let row = drawn.position("In debt").y;
+    let row = drawn.position("Deep in debt").y;
     let mut buttons = pane(&drawn, Screen::Cabinet).into_iter();
     let button = buttons.rfind(|text| text.text == "Treasury" && (text.center.y - row).abs() < 8.0);
     window.click_at(button.expect("a button in its row").center);

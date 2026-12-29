@@ -13,7 +13,7 @@ use crate::state::State;
 
 /// The share of what a plot at a node yields that is owed as rent, and whether people are bound to
 /// it. Where no country governs, nobody claims either.
-fn terms(state: &State, defs: &Defs, node: NodeId) -> (f64, bool) {
+pub(super) fn terms(state: &State, defs: &Defs, node: NodeId) -> (f64, bool) {
     let country = state.governor(node);
     country.map_or((0.0, false), |country| {
         land_terms(defs, state.countries.laws[country])
@@ -83,8 +83,15 @@ fn settle(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId, pops: &
     }
 }
 
-/// Whoever has a plot owes a share of what it yields, at last week's prices and at most what they
-/// have. Without landlords in the country, nobody collects it.
+/// Pounds a week that the plots of a pop yield, at last week's prices.
+pub(super) fn yields(state: &State, defs: &Defs, pop: PopId) -> f64 {
+    let needs = &defs.professions[state.pops.profession[pop]].basic_needs;
+    let price = &state.nodes.market[state.pops.node[pop]].price;
+    let people = state.pops.livings[pop].land / defs.economy.labor.workforce_share;
+    defs.livelihoods.land.share_of_needs * people * basket_cost(needs, price) / 1000.0
+}
+
+/// Whoever has a plot owes a share of what it yields, at most what they have. Without landlords in the country, nobody collects it.
 pub(super) fn pay_rent(
     state: &mut State,
     defs: &Defs,
@@ -92,7 +99,6 @@ pub(super) fn pay_rent(
     landlords: &Landlords,
     node: NodeId,
 ) {
-    let rules = &defs.livelihoods.land;
     let (rent, _) = terms(state, defs, node);
     if rent <= 0.0 {
         return;
@@ -103,11 +109,7 @@ pub(super) fn pay_rent(
     }
     let mut collected = 0.0;
     for pop in roster.pops[node].iter().copied() {
-        let needs = &defs.professions[state.pops.profession[pop]].basic_needs;
-        let per_person = basket_cost(needs, &state.nodes.market[node].price) / 1000.0;
-        let people = state.pops.livings[pop].land / defs.economy.labor.workforce_share;
-        let due = rent * rules.share_of_needs * per_person * people;
-        let paid = due.min(state.pops.wealth[pop]);
+        let paid = (rent * yields(state, defs, pop)).min(state.pops.wealth[pop]);
         if paid > 0.0 {
             spend(&mut state.pops.wealth[pop], paid);
             state.pops.savings[pop].rent -= paid;
@@ -141,7 +143,7 @@ impl Landlords {
     }
 
     /// Those of the node, or else those of its country.
-    fn of(&self, state: &State, node: NodeId) -> Vec<PopId> {
+    pub(super) fn of(&self, state: &State, node: NodeId) -> Vec<PopId> {
         let Some(country) = state.nodes.owner[node] else {
             return Vec::new();
         };

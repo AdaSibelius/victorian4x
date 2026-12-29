@@ -50,7 +50,9 @@ fn a_new_taxation_law_lowers_a_tax_that_is_too_high_for_it() {
     enact(&mut world, LOW_TAX);
     run(&mut world, 1);
     // From 10% to the 5% that the law allows. France has its own laws.
-    assert_eq!(*world.state().countries.income_tax, [0.05, 0.1]);
+    let rates = &world.state().countries.rates;
+    let taxes = [BRITAIN, FRANCE].map(|country| rates[country].income_tax);
+    assert_eq!(taxes, [0.05, 0.1]);
 }
 
 #[test]
@@ -65,7 +67,7 @@ fn a_rate_against_the_law_is_refused() {
     run(&mut world, 1);
     let countries = &world.state().countries;
     assert_eq!(countries.tariffs[BRITAIN][FRANCE][COAL], 0.5);
-    assert_eq!(countries.income_tax[BRITAIN], 0.05);
+    assert_eq!(countries.rates[BRITAIN].income_tax, 0.05);
 
     assert_eq!(world.submit(tariff(499)), refused);
     assert_eq!(world.submit(tariff(500)), Ok(()));

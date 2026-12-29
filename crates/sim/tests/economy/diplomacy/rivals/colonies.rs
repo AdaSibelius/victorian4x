@@ -81,7 +81,7 @@ fn a_colony_that_is_done_opens_the_way_to_the_next_frontier() {
 
 #[test]
 fn a_rival_without_money_or_officials_claims_nothing() {
-    let poor = eager(0, |defs| defs.ai.industry.reserve = 1e9);
+    let poor = eager(0, |defs| defs.ai.industry.reserve_weeks = 1e9);
     let idle = eager(0, |defs| defs.governance.colonization.bureaucracy = 1e6);
     for mut world in [poor, idle] {
         run(&mut world, 200);

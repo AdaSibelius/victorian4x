@@ -1,6 +1,6 @@
 //! Each country sets its own income tax.
 
-use defs::{CountryId, Posting, WorldCommand};
+use defs::{CountryId, Posting, Rate, WorldCommand};
 use sim::{CommandRejection, World};
 
 use crate::common::BRITAIN;
@@ -31,8 +31,8 @@ fn a_tax_takes_its_share_of_all_income_in_its_own_country_only() {
     let mut world = world(staff_the_ironworks);
     assert_eq!(world.submit(set_tax(BRITAIN, 400)), Ok(()));
     weeks(&mut world, 2);
-    // The fixture's economy.ron starts every country at its own rate.
-    let start = world.defs().economy.state.income_tax;
+    // The fixture's budget.ron starts every country at its own rate.
+    let start = world.defs().budget.rates.income_tax.start;
     assert!(start < 0.4);
     for (country, rate) in [(BRITAIN, 0.4), (FRANCE, start)] {
         let (income, tax) = income_and_tax(&world, country);
@@ -40,7 +40,7 @@ fn a_tax_takes_its_share_of_all_income_in_its_own_country_only() {
         assert_close(tax, income * rate);
         let posted = world.explain_posting(country, Posting::IncomeTax, None);
         assert_close(posted, tax);
-        assert_close(world.explain_income_tax(country, None), rate);
+        assert_close(world.explain_rate(country, Rate::IncomeTax, None), rate);
     }
 }
 

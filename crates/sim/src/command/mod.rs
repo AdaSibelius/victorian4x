@@ -1,19 +1,22 @@
 //! What each world command requires.
 
 mod apply;
+mod budget;
 mod diplomacy;
 mod forces;
 mod government;
 mod rejection;
 
 use defs::{
-    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, TechId, WorldCommand,
+    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, Rate, TechId,
+    WorldCommand,
 };
 
-use crate::government::{tariff_limits, tax_limits};
+use crate::government::tariff_limits;
 use crate::state::State;
 
 pub(crate) use apply::apply;
+pub(crate) use budget::bounds;
 pub use rejection::CommandRejection;
 
 /// Commands are checked when submitted and applied by the next tick, before anything else in it.
@@ -96,13 +99,16 @@ pub(crate) fn check(
             country, project, ..
         } => queued(state, defs, country, project),
         WorldCommand::SetIncomeTax { country, permille } => {
-            known_country(defs, country)?;
-            if permille > 1000 {
-                return Err(CommandRejection::TaxAboveIncome);
-            }
-            let limits = tax_limits(defs, state.countries.laws[country]);
-            government::lawful(limits, permille)
+            budget::rate(state, defs, country, Rate::IncomeTax, share(permille))
         }
+        WorldCommand::SetRate {
+            country,
+            rate,
+            thousandths,
+        } => budget::rate(state, defs, country, rate, f64::from(thousandths) / 1000.0),
+        WorldCommand::AutomateRates { country, .. } => known_country(defs, country),
+        WorldCommand::Borrow { country, .. } => budget::borrow(state, defs, country),
+        WorldCommand::Repay { country, .. } => budget::repay(state, defs, country),
         WorldCommand::EnactLaw { country, law } => government::law(state, defs, country, law),
         WorldCommand::SetResearchShares {
             country,

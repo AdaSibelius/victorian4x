@@ -6,20 +6,21 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use defs::{
-    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, EconomyDef,
-    GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
-    LogEntry, MethodDef, MethodId, NodeId, ProfessionDef, ProfessionId, TechDef, TechId,
+    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, GoodDef, GoodId,
+    GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef,
+    MethodId, NodeId, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
+use super::v10::{EconomyDefV10, MarketV10};
 use super::v5::DefsV5;
 use super::v8::{LedgerV8, PopsV8, ProjectV8, ScenarioV8};
 use super::v9::GovernanceDefV9;
 use crate::state::{
-    Buildings, Countries, Depot, Diplomacy, Forces, Goods, Links, LoggedCommand, Market, Nodes,
-    Shipment, State, Traffic,
+    Buildings, Countries, Depot, Diplomacy, Forces, Goods, Links, LoggedCommand, Nodes, Shipment,
+    State, Traffic,
 };
 use crate::World;
 
@@ -41,7 +42,7 @@ pub(super) struct DefsV4 {
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
     pub(super) scenario: ScenarioV8,
-    pub(super) economy: EconomyDef,
+    pub(super) economy: EconomyDefV10,
 }
 
 #[derive(Deserialize)]
@@ -73,7 +74,7 @@ struct CountriesV4 {
 #[derive(Deserialize)]
 struct NodesV4 {
     owner: IdVec<NodeId, Option<CountryId>>,
-    market: IdVec<NodeId, Market>,
+    market: IdVec<NodeId, MarketV10>,
     harvest: IdVec<NodeId, f64>,
     projects: IdVec<NodeId, Vec<ProjectV8>>,
     projects_queued: u32,
@@ -93,11 +94,23 @@ impl ContentsV4 {
             old.countries.research,
         );
         countries.tariffs = old.countries.tariffs;
-        countries.income_tax = old.countries.income_tax;
+        for (country, rate) in old
+            .countries
+            .income_tax
+            .ids()
+            .zip(&*old.countries.income_tax)
+        {
+            countries.rates[country].income_tax = *rate;
+        }
         let ledgers = old.countries.ledger.into_iter();
-        countries.ledger = ledgers.map(LedgerV8::migrate).collect();
+        countries.ledger = ledgers.map(|ledger| ledger.migrate().migrate()).collect();
         let nodes = Nodes {
-            market: old.nodes.market,
+            market: old
+                .nodes
+                .market
+                .into_iter()
+                .map(MarketV10::migrate)
+                .collect(),
             harvest: old.nodes.harvest,
             projects: ProjectV8::migrate_all(old.nodes.projects),
             projects_queued: old.nodes.projects_queued,

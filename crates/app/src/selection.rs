@@ -64,7 +64,7 @@ impl Subject {
     pub fn of(measure: Measure) -> Self {
         match measure {
             Measure::Price(node, good)
-            | Measure::PriceOverBase(node, good)
+            | Measure::PriceOverNormal(node, good)
             | Measure::Supply(node, good)
             | Measure::Demand(node, good)
             | Measure::Stock(node, good)
@@ -140,9 +140,18 @@ impl Subject {
             | Measure::YearNet(country)
             | Measure::YearPosted(country, _)
             | Measure::Debt(country)
-            | Measure::CreditLimit(country)
-            | Measure::CreditLeft(country)
-            | Measure::IncomeTax(country)
+            | Measure::DebtYears(country)
+            | Measure::Reserve(country)
+            | Measure::InterestAsked(country)
+            | Measure::Bonds { country, .. }
+            | Measure::BondInterest { country, .. }
+            | Measure::BondCost { country, .. }
+            | Measure::Money(country)
+            | Measure::Notes(country)
+            | Measure::NotesShare(country)
+            | Measure::PricesPaid(country)
+            | Measure::PricesWanted(country)
+            | Measure::Rate(country, _)
             | Measure::AverageTariff(country, _)
             | Measure::Unrest(country)
             | Measure::ResearchPoints(country)

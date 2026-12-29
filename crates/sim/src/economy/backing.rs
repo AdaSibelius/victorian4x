@@ -1,52 +1,14 @@
 //! What owners do with their savings: they keep the businesses of their country going, and pay for
 //! new ones.
 
-use defs::{BuildingId, CountryId, Defs, IdVec, NodeId, PopId, Work};
+use defs::{BuildingId, CountryId, Defs, IdVec, NodeId, Work};
 
+use super::capital::{collect, hand_out, owners, savings};
 use super::construction;
 use super::is_public;
-use super::livings::is_owner;
 use super::orders::weekly_cost;
 use super::roster::Roster;
 use crate::state::State;
-
-/// The owners of every country.
-fn owners(state: &State, defs: &Defs) -> IdVec<CountryId, Vec<PopId>> {
-    let mut owners: IdVec<_, _> = state
-        .countries
-        .treasury
-        .iter()
-        .map(|_| Vec::new())
-        .collect();
-    for pop in state
-        .pops
-        .node
-        .ids()
-        .filter(|pop| is_owner(state, defs, *pop))
-    {
-        if let Some(country) = state.nodes.owner[state.pops.node[pop]] {
-            owners[country].push(pop);
-        }
-    }
-    owners
-}
-
-fn savings(state: &State, owners: &[PopId]) -> f64 {
-    owners.iter().map(|pop| state.pops.wealth[*pop]).sum()
-}
-
-/// Take `pounds`, no more than they have, from owners by what each of them has.
-fn collect(state: &mut State, owners: &[PopId], pounds: f64) {
-    let all = savings(state, owners);
-    if all <= 0.0 {
-        return;
-    }
-    for pop in owners {
-        let part = state.pops.wealth[*pop] * pounds / all;
-        state.pops.wealth[*pop] -= part;
-        state.pops.savings[*pop].backing -= part;
-    }
-}
 
 /// Something that owners started and that ran out of money.
 #[derive(Clone, Copy)]
@@ -98,7 +60,9 @@ pub(super) fn rescue(state: &mut State, defs: &Defs, roster: &Roster) {
         if given <= 0.0 {
             continue;
         }
-        collect(state, &owners[country], given);
+        collect(state, &owners[country], given, |savings| {
+            &mut savings.backing
+        });
         for (needy, pounds) in missing {
             let pounds = pounds * given / needed;
             match *needy {
@@ -129,7 +93,9 @@ pub(crate) fn build_privately(
     pounds: f64,
 ) {
     let owners = owners(state, defs);
-    collect(state, &owners[country], pounds);
+    collect(state, &owners[country], pounds, |savings| {
+        &mut savings.backing
+    });
     construction::queue(state, defs, node, work, Some(pounds));
 }
 
@@ -142,10 +108,5 @@ pub(super) fn give_back(state: &mut State, defs: &Defs, node: NodeId, pounds: f6
     if savings(state, &receivers) <= 0.0 {
         receivers = state.pops_at(node).collect();
     }
-    let people: f64 = receivers.iter().map(|pop| state.pops.size[*pop]).sum();
-    for pop in receivers {
-        let part = pounds * state.pops.size[pop] / people;
-        state.pops.wealth[pop] += part;
-        state.pops.savings[pop].backing += part;
-    }
+    hand_out(state, &receivers, pounds, |savings| &mut savings.backing);
 }

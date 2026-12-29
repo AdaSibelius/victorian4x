@@ -65,14 +65,15 @@ impl World {
         economy::explain_price(&self.defs, &self.state.nodes.market[node], good, out)
     }
 
-    /// How far the price is above the base price, as a share of it.
-    pub fn explain_price_over_base(
+    /// How far the price is above normal, as a share of that. Normal is the base price at the price
+    /// level of the country.
+    pub fn explain_price_over_normal(
         &self,
         node: NodeId,
         good: GoodId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        economy::explain_price_over_base(&self.defs, &self.state.nodes.market[node], good, out)
+        economy::explain_price_over_normal(&self.defs, &self.state.nodes.market[node], good, out)
     }
 
     /// Units of `good` offered at the last market.

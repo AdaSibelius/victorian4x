@@ -8,17 +8,18 @@ use std::sync::Arc;
 
 use defs::{
     AiDef, ArmamentRules, BuildingDef, BuildingTypeId, CampaignRules, ColonialPlans, ComponentDef,
-    ComponentId, Control, CountryId, Date, Defs, DiplomacyDef, EconomyDef, GoodDef, GoodId, IdVec,
-    IgId, IndustryPlans, InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef,
-    MethodDef, MethodId, MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario,
-    StartBuilding, StatecraftRules, TechDef, TechId,
+    ComponentId, Control, CountryId, Date, Defs, DiplomacyDef, GoodDef, GoodId, IdVec, IgId,
+    InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId,
+    MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario, StartBuilding,
+    StatecraftRules, TechDef, TechId,
 };
 use serde::Deserialize;
 
+use super::v10::{EconomyDefV10, IndustryPlansV10};
 use super::v9::{CountryDefV9, GovernanceDefV9, StartPopV9};
 use crate::World;
 
-pub(super) use state::{widen, CountriesV8, LedgerV8, NodesV8, PopsV8, ProjectV8, StateV8};
+pub(super) use state::{CountriesV8, LedgerV8, NodesV8, PopsV8, ProjectV8, StateV8};
 
 #[derive(Deserialize)]
 pub(super) struct ContentsV8 {
@@ -37,7 +38,7 @@ struct DefsV8 {
     professions: IdVec<ProfessionId, ProfessionDef>,
     interest_groups: IdVec<IgId, InterestGroupDef>,
     scenario: ScenarioV8,
-    economy: EconomyDef,
+    economy: EconomyDefV10,
     governance: GovernanceDefV9,
     military: MilitaryDef,
     diplomacy: DiplomacyDef,
@@ -47,7 +48,7 @@ struct DefsV8 {
 #[derive(Deserialize)]
 struct AiDefV8 {
     enabled: bool,
-    industry: IndustryPlans,
+    industry: IndustryPlansV10,
     colonies: ColonialPlans,
     statecraft: StatecraftRules,
     armament: ArmamentRules,
@@ -84,7 +85,7 @@ impl ContentsV8 {
 }
 
 impl DefsV8 {
-    /// From now on people find other livings by the built-in rules, and rivals adjust their tax.
+    /// From now on people find other livings by the built-in rules, and by the built-in rules of a treasury.
     fn migrate(self) -> Defs {
         let governance = self.governance.migrate(
             &self.goods,
@@ -93,14 +94,17 @@ impl DefsV8 {
             &self.techs,
             &self.interest_groups,
         );
+        let scenario = self.scenario.migrate(&self.economy);
+        let (economy, budget) = self.economy.migrate();
         Defs {
+            economy,
+            budget,
             governance,
             livelihoods: LivelihoodDef::standard(&self.professions),
-            scenario: self.scenario.migrate(&self.economy),
+            scenario,
             ai: AiDef {
-                budget: AiDef::standard().budget,
                 enabled: self.ai.enabled,
-                industry: self.ai.industry,
+                industry: self.ai.industry.migrate(),
                 colonies: self.ai.colonies,
                 statecraft: self.ai.statecraft,
                 armament: self.ai.armament,
@@ -114,7 +118,6 @@ impl DefsV8 {
             link_modes: self.link_modes,
             professions: self.professions,
             interest_groups: self.interest_groups,
-            economy: self.economy,
             military: self.military,
             diplomacy: self.diplomacy,
         }
@@ -122,7 +125,7 @@ impl DefsV8 {
 }
 
 impl ScenarioV8 {
-    pub(super) fn migrate(self, economy: &EconomyDef) -> Scenario {
+    pub(super) fn migrate(self, economy: &EconomyDefV10) -> Scenario {
         let mut people: IdVec<NodeId, f64> = self.nodes.iter().map(|_| 0.0).collect();
         let pops = StartPopV9::migrate_all(self.pops);
         for pop in &pops {

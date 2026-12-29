@@ -3,7 +3,7 @@
 use defs::{Defs, IdVec, LinkId, NodeId};
 
 use super::super::roster::Roster;
-use super::links;
+use super::links::{self, Fare};
 use crate::diplomacy::Borders;
 use crate::graph::Graph;
 use crate::state::State;
@@ -18,6 +18,7 @@ pub(super) struct Network {
     ends: IdVec<LinkId, [NodeId; 2]>,
     /// Days from one end to the other.
     days: IdVec<LinkId, u32>,
+    fares: IdVec<LinkId, Fare>,
     /// Tons per week.
     capacity: IdVec<LinkId, f64>,
 }
@@ -45,6 +46,7 @@ impl Network {
             days: links()
                 .map(|link| links::transit_days(defs, link))
                 .collect(),
+            fares: links().map(|link| Fare::new(defs, state, link)).collect(),
             capacity: links()
                 .map(|link| links::explain_link_capacity(defs, state, link, None))
                 .collect(),
@@ -72,7 +74,7 @@ impl Network {
                 reopened.push(link);
             }
             self.now[link] = if open {
-                links::cost_at(defs, link, links::load(tons, capacity), None)
+                self.fares[link].at(defs, links::load(tons, capacity), None)
             } else {
                 f64::INFINITY
             };

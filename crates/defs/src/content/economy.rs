@@ -20,7 +20,6 @@ pub struct EconomyDef<G = GoodId, P = ProfessionId, B = BuildingTypeId> {
     pub industry: IndustryRules,
     pub labor: LaborRules,
     pub population: PopulationRules<P>,
-    pub state: StateRules,
     pub harvest: HarvestRules<G>,
     pub freight: FreightRules<B>,
 }
@@ -84,15 +83,6 @@ pub struct PopulationRules<P = ProfessionId> {
     pub migration_per_month: f64,
     /// Professions that receive dividends.
     pub owners: Vec<P>,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StateRules {
-    /// Share of all income that every country takes at the start.
-    pub income_tax: f64,
-    /// Pounds of debt at which a state stops hiring and buying.
-    pub credit_limit: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -191,10 +181,6 @@ pub(super) fn link(
     at_population.below_one("hunger_deaths_per_year", population.hunger_deaths_per_year)?;
     at_population.below_one("migration_per_month", population.migration_per_month)?;
 
-    let state = at("state");
-    state.below_one("income_tax", raw.state.income_tax)?;
-    state.not_negative("credit_limit", raw.state.credit_limit)?;
-
     let harvest = at("harvest");
     harvest.below_one("spread", raw.harvest.spread)?;
 
@@ -212,7 +198,6 @@ pub(super) fn link(
             hunger_deaths_per_year: population.hunger_deaths_per_year,
             migration_per_month: population.migration_per_month,
         },
-        state: raw.state,
         harvest: HarvestRules {
             spread: raw.harvest.spread,
             crops: harvest.ids("crops", goods, &raw.harvest.crops)?,

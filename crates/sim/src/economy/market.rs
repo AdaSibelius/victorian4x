@@ -21,14 +21,16 @@ pub(super) fn clear(
 ) {
     let mut orders = orders::collect(state, defs, roster, payroll, node);
     let old_price = &state.nodes.market[node].price;
-    orders::limit_to_funds(&mut orders, old_price, state, defs, payroll);
+    orders::limit_to_funds(&mut orders, old_price, state, payroll);
 
     let offers = offers(state, roster, node);
     let mut supply = no_goods(defs);
     for ((good, _), amount) in &offers {
         supply[*good] += amount;
     }
+    let level = state.nodes.level[node];
     let market = &mut state.nodes.market[node];
+    market.level = level;
     market.previous_price = market.price.clone();
     market.demand = total(defs, &orders);
     market.supply = supply;
@@ -42,7 +44,7 @@ pub(super) fn clear(
     }
 
     let new_price = &state.nodes.market[node].price;
-    orders::limit_to_funds(&mut orders, new_price, state, defs, payroll);
+    orders::limit_to_funds(&mut orders, new_price, state, payroll);
     ration(&state.nodes.market[node].supply, &mut orders);
     state.nodes.market[node].sold = total(defs, &orders);
 
@@ -59,7 +61,8 @@ pub(super) fn clear(
 }
 
 /// ADR-006: `target = base * (1 + swing * ratio); price += speed * (target - price)`, written
-/// as distances from the base price.
+/// as distances from the normal price. That is the base price at the price level of the country
+/// (ADR-063).
 pub(crate) fn explain_price(
     defs: &Defs,
     market: &Market,
@@ -68,15 +71,22 @@ pub(crate) fn explain_price(
 ) -> f64 {
     let mut sum = Sum::new(out);
     sum.add(Cause::BasePrice, defs.goods[good].base_price);
+    if market.level != 1.0 {
+        sum.scale(Cause::PriceLevel, market.level);
+    }
     for (cause, pounds) in above_base(defs, market, good) {
         sum.add(cause, pounds);
     }
     sum.total()
 }
 
-/// What takes the price away from its base, in pounds.
+fn normal_price(defs: &Defs, market: &Market, good: GoodId) -> f64 {
+    defs.goods[good].base_price * market.level
+}
+
+/// What takes the price away from normal, in pounds.
 fn above_base(defs: &Defs, market: &Market, good: GoodId) -> [(Cause, f64); 2] {
-    let (rules, base) = (&defs.economy.market, defs.goods[good].base_price);
+    let (rules, base) = (&defs.economy.market, normal_price(defs, market, good));
     let ratio = scarcity(market.demand[good], market.supply[good]);
     let carried_over = (1.0 - rules.price_speed) * (market.previous_price[good] - base);
     let scarcity = rules.price_speed * rules.price_swing * ratio * base;
@@ -86,14 +96,14 @@ fn above_base(defs: &Defs, market: &Market, good: GoodId) -> [(Cause, f64); 2] {
     ]
 }
 
-/// How far the price is above its base, as a share of it.
-pub(crate) fn explain_price_over_base(
+/// How far the price is above normal, as a share of that.
+pub(crate) fn explain_price_over_normal(
     defs: &Defs,
     market: &Market,
     good: GoodId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    let base = defs.goods[good].base_price;
+    let base = normal_price(defs, market, good);
     let mut sum = Sum::new(out);
     for (cause, pounds) in above_base(defs, market, good) {
         sum.add(cause, pounds / base);

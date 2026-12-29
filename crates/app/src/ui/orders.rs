@@ -1,9 +1,7 @@
-//! Controls that give orders to the simulation. All of them only write a [`WorldCommand`].
+//! Controls that give orders to the simulation, except for those in `rates`. All of them only write a [`WorldCommand`].
 
-use defs::{
-    BuildingId, CountryId, GoodId, LinkId, LinkPriority, Measure, NodeId, ProjectId, WorldCommand,
-};
-use egui::{Button, ComboBox, DragValue};
+use defs::{BuildingId, LinkId, LinkPriority, NodeId, ProjectId, WorldCommand};
+use egui::{Button, ComboBox};
 
 use super::view::View;
 use crate::facts::names::priority_name;
@@ -218,78 +216,4 @@ pub fn priority(ui: &mut egui::Ui, view: &mut View<'_>, id: LinkId) {
                 }
             }
         });
-}
-
-pub fn income_tax(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
-    let ordered = view.facts.ordered(|command| match command {
-        WorldCommand::SetIncomeTax {
-            country: c,
-            permille,
-        } if *c == country => Some(*permille),
-        _ => None,
-    });
-    if let Some(permille) = rate(ui, view, Measure::IncomeTax(country), ordered, 100.0) {
-        view.order(WorldCommand::SetIncomeTax { country, permille });
-    }
-}
-
-pub fn tariff(ui: &mut egui::Ui, view: &mut View<'_>, partner: CountryId, good: GoodId) {
-    let Some(country) = view.facts.player() else {
-        return;
-    };
-    let ordered = view.facts.ordered(|command| match command {
-        WorldCommand::SetTariff {
-            country: c,
-            partner: p,
-            good: g,
-            permille,
-        } if (*c, *p, *g) == (country, partner, good) => Some(*permille),
-        _ => None,
-    });
-    let measure = Measure::TariffRate {
-        importer: country,
-        partner,
-        good,
-    };
-    if let Some(permille) = rate(ui, view, measure, ordered, 500.0) {
-        view.order(WorldCommand::SetTariff {
-            country,
-            partner,
-            good,
-            permille,
-        });
-    }
-}
-
-/// Edit a share in percent. Returns the new thousandths once the player lets go or presses
-/// Enter, so that a drag gives one order instead of dozens.
-fn rate(
-    ui: &mut egui::Ui,
-    view: &View<'_>,
-    measure: Measure,
-    ordered: Option<u16>,
-    most: f64,
-) -> Option<u16> {
-    // A treaty may change a rate after the player set it. The first term is what was set.
-    let set = view.facts.figure(measure)?.terms.first();
-    let now = set.map_or(0.0, |term| term.amount) * 1000.0;
-    let now = ordered.unwrap_or(now.round() as u16);
-    let draft_id = ui.id().with(("rate", measure));
-    let draft: Option<f64> = ui.data(|data| data.get_temp(draft_id));
-    let mut percent = draft.unwrap_or(f64::from(now) / 10.0);
-    let field = DragValue::new(&mut percent)
-        .range(0.0..=most)
-        .speed(0.1)
-        .fixed_decimals(1)
-        .suffix("%")
-        .update_while_editing(false);
-    let response = ui.add(field).on_hover_text("Drag, or click to type");
-    if response.dragged() {
-        ui.data_mut(|data| data.insert_temp(draft_id, percent));
-        return None;
-    }
-    ui.data_mut(|data| data.remove_temp::<f64>(draft_id));
-    let permille = (percent * 10.0).round() as u16;
-    let done = response.drag_stopped() || response.changed();
-    (done && permille != now).then_some(permille)
 }

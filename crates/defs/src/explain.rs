@@ -124,14 +124,65 @@ pub enum Cause {
         partner: CountryId,
         good: GoodId,
     },
-    CreditLimit,
+    LandTax,
+    ComfortExcise,
+    NecessityExcise,
+    PortDues,
+    /// Interest that owners pay the bank for its notes.
+    BankProfit,
+    PoorRelief,
+    Schools,
+    /// On bonds.
+    Interest,
+    Borrowing,
+    Repayment,
+    ReparationsPaid,
+    /// Pounds of bonds in the hands of people in a country, or paid to or by them.
+    LentBy(CountryId),
     Debt,
+    /// What a state spends every week, on average.
+    RegularSpending,
+    /// So many weeks of it.
+    WeeksInReserve,
+    /// What lenders ask of a state without any debt.
+    UsualInterest,
+    PastBankruptcies,
+
+    // Money and prices
+    /// How far normal prices are from their base.
+    PriceLevel,
+    Treasury,
+    /// The savings of all pops of a country.
+    Savings,
+    /// The cash of all its businesses.
+    Businesses,
+    /// Set aside by owners for what they are building.
+    BuildingFunds,
+    /// Notes that were issued before this month.
+    NotesBefore,
+    /// Notes issued this month, less those called in.
+    NotesIssued,
+    /// Interest on loans of the bank and what was paid back, less new loans.
+    BankLoans,
+    /// Bonds bought, less those sold back.
+    BondsBought,
+    /// Interest from bonds.
+    BondIncome,
+    /// Paid by those who own or work a plot.
+    LandTaxPaid,
+    /// Paid on top of the price of purchases.
+    ExcisePaid,
+    ReliefReceived,
+    /// The state did not pay its debts.
+    Bankruptcy,
     /// The thirteen weeks that end on a day, or as many of them as were recorded.
     QuarterTo(Date),
 
     // Freight
     /// Moving one ton the length of a link.
     Distance,
+    /// What the state of a port charges for each ton loaded or landed there.
+    DuesAt(NodeId),
     /// Cargo arrives in the morning, so a part of a day counts as a whole one.
     WholeDays,
     /// The surcharge on a link that is nearly full.

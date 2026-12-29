@@ -14,7 +14,6 @@ pub(super) const STANDARD: &str = include_str!("ai.ron");
 pub struct AiDef {
     /// Whether countries that nobody plays act on their own.
     pub enabled: bool,
-    pub budget: BudgetRules,
     pub industry: IndustryPlans,
     pub colonies: ColonialPlans,
     pub statecraft: StatecraftRules,
@@ -22,25 +21,11 @@ pub struct AiDef {
     pub campaigns: CampaignRules,
 }
 
-/// How a country finds its income tax. Money that lies in a treasury buys and pays nothing.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BudgetRules {
-    /// Pounds in the treasury below which the tax rises.
-    pub scarce: f64,
-    /// Pounds above which it falls.
-    pub ample: f64,
-    /// Change of the rate in a month.
-    pub step: f64,
-    pub least_tax: f64,
-    pub most_tax: f64,
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IndustryPlans {
-    /// Pounds that a state does not spend on industry, ships, or armies.
-    pub reserve: f64,
+    /// Weeks of regular spending that a state does not put into industry, ships, or armies.
+    pub reserve_weeks: f64,
     /// Buildings, links, and changes of method under way at the same time.
     pub projects: u32,
     /// Weeks in which something new has to earn back what it cost.
@@ -108,16 +93,8 @@ impl AiDef {
     pub(super) fn check(&self) -> Result<(), DefsError> {
         let at = |entry| Entry { file: FILE, entry };
 
-        let (budget, rules) = (at("budget"), &self.budget);
-        budget.finite("scarce", rules.scarce)?;
-        budget.not_below("ample", rules.ample, rules.scarce)?;
-        budget.below_one("step", rules.step)?;
-        budget.below_one("least_tax", rules.least_tax)?;
-        budget.below_one("most_tax", rules.most_tax)?;
-        budget.not_below("most_tax", rules.most_tax, rules.least_tax)?;
-
         let (industry, plans) = (at("industry"), &self.industry);
-        industry.not_negative("reserve", plans.reserve)?;
+        industry.not_negative("reserve_weeks", plans.reserve_weeks)?;
         industry.positive("payback_weeks", plans.payback_weeks)?;
         industry.share("link_load", plans.link_load)?;
 

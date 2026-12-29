@@ -1,6 +1,7 @@
 //! The countries that nobody plays. Once a month, and for reforms once a year, each of them looks
 //! at the world and gives commands that have to pass the same checks as a player's. So do the
-//! owners in every country, who build with their own money. Nothing here is random, so a replay of
+//! owners in every country, who build with their own money. A treasury may set the rates of its
+//! country even if somebody plays it. Nothing here is random, so a replay of
 //! the player's commands brings back theirs.
 
 mod armament;
@@ -22,9 +23,9 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     let countries: Vec<CountryId> = defs.scenario.countries.ids().collect();
     for country in &countries {
         owners::invest(state, defs, *country);
+        budget::set_rates(state, defs, *country);
     }
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
-        budget::adjust_tax(state, defs, country);
         industry::invest(state, defs, country);
         colonies::claim(state, defs, country);
         armament::arm(state, defs, country);
@@ -58,7 +59,8 @@ fn order(state: &mut State, defs: &Defs, command: WorldCommand) -> bool {
 
 /// Pounds that a country can spend today without touching its reserve.
 fn budget(state: &State, defs: &Defs, country: CountryId) -> f64 {
-    state.countries.treasury[country] - defs.ai.industry.reserve
+    let weekly = state.countries.averages[country].regular_spending;
+    state.countries.treasury[country] - defs.ai.industry.reserve_weeks * weekly
 }
 
 /// Whether a player has to know about an event. What they did themselves is no news to them.
@@ -88,5 +90,9 @@ pub(crate) fn is_news(state: &State, defs: &Defs, interrupt: Interrupt) -> bool 
         }
         Interrupt::FrontierClaimed { by, .. } => !played(&by),
         Interrupt::ColonyEstablished { .. } => true,
+        Interrupt::Bankrupt(country) => {
+            let lenders = state.countries.debt[country].loans.keys();
+            lenders.chain([&country]).any(played)
+        }
     }
 }

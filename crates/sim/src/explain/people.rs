@@ -17,7 +17,7 @@ impl World {
 
     /// Pounds a worker of this pop earns per week, before tax.
     pub fn explain_wage(&self, pop: PopId, out: Option<&mut Vec<Term>>) -> f64 {
-        economy::explain_wage(&self.defs, &self.state.pops, pop, out)
+        economy::explain_wage(&self.defs, &self.state, pop, out)
     }
 
     /// From 0 (nothing to live on) to 20 (as many luxuries as a pop buys).

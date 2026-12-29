@@ -10,6 +10,8 @@ use super::{Census, Savings};
 pub struct Livings {
     /// Paid by the state to govern.
     pub office: f64,
+    /// Paid by the state to teach.
+    pub school: f64,
     pub army: f64,
     /// Paid by the people of the place.
     pub service: f64,

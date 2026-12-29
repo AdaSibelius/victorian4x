@@ -4,15 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    BuildingId, BuildingTypeId, Control, CountryId, Defs, IdVec, IgId, MethodId, NodeId, PopId,
-    ProfessionId, Scenario, TechId,
+    BudgetDef, BuildingId, BuildingTypeId, Control, CountryDef, CountryId, Defs, IdVec, IgId,
+    MethodId, NodeId, PopId, ProfessionId, Rate, Rates, Scenario, TechId,
 };
 use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 use super::{
-    Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings, Market,
-    Nodes, Pops, Research, Savings, Shipments, Standing, State, Traffic, Unpaid,
+    Averages, Bank, Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links,
+    Livings, Market, Nodes, Pops, PublicDebt, Research, Savings, Shipments, Standing, State,
+    Traffic, Unpaid,
 };
 use crate::{economy, government};
 
@@ -83,8 +84,8 @@ impl State {
 }
 
 impl Countries {
-    /// Every country starts with the laws of the scenario, the same tariff on everything, and the same
-    /// income tax. `active` is the one tech it may be working on. Interest groups take their
+    /// Every country starts with the laws and rates of the scenario, the same tariff on everything, and
+    /// no debt. `active` is the one tech it may be working on. Interest groups take their
     /// stand at the first count, which needs the people of the country.
     pub(crate) fn new(
         defs: &Defs,
@@ -94,15 +95,21 @@ impl Countries {
     ) -> Self {
         let ledger = treasury.iter().copied().map(Ledger::opening).collect();
         let governance = &defs.governance;
-        let countries = defs.scenario.countries.iter();
+        let countries = || defs.scenario.countries.iter();
+        let budget = &defs.budget;
+        let averages = treasury.iter();
+        let averages = averages.map(|pounds| Averages::of_treasury(budget, *pounds));
         let groups = defs.interest_groups.iter();
         let undecided: IdVec<IgId, _> = groups.map(|_| Standing::default()).collect();
-        let income_tax = treasury.iter().map(|_| defs.economy.state.income_tax);
         Self {
-            income_tax: income_tax.collect(),
+            rates: countries().map(|def| starting_rates(budget, def)).collect(),
+            automated: countries().map(|_| budget.automation.at_start).collect(),
+            averages: averages.collect(),
+            debt: countries().map(|_| PublicDebt::default()).collect(),
+            bank: countries().map(|_| Bank::new(budget)).collect(),
             treasury,
             research: active.iter().map(|tech| research(defs, *tech)).collect(),
-            laws: countries.map(|def| governance.laws_of(def)).collect(),
+            laws: countries().map(|def| governance.laws_of(def)).collect(),
             standing: techs.iter().map(|_| undecided.clone()).collect(),
             techs,
             ledger,
@@ -117,6 +124,7 @@ impl Nodes {
         let market = Market {
             price: base_prices(defs),
             previous_price: base_prices(defs),
+            level: 1.0,
             supply: no_goods(defs),
             demand: no_goods(defs),
             sold: no_goods(defs),
@@ -125,6 +133,7 @@ impl Nodes {
         };
         Self {
             market: owner.iter().map(|_| market.clone()).collect(),
+            level: owner.iter().map(|_| 1.0).collect(),
             harvest: owner.iter().map(|_| 1.0).collect(),
             projects: owner.iter().map(|_| Vec::new()).collect(),
             projects_queued: 0,
@@ -230,6 +239,17 @@ impl Pops {
         self.basic.push(vec![0.0; def.basic_needs.len()]);
         self.luxury.push(vec![0.0; def.luxury_needs.len()])
     }
+}
+
+fn starting_rates(budget: &BudgetDef, country: &CountryDef) -> Rates {
+    let mut rates = Rates::default();
+    for rate in Rate::ALL {
+        rates[rate] = budget.rates[rate].start;
+    }
+    for (rate, value) in &country.rates {
+        rates[*rate] = *value;
+    }
+    rates
 }
 
 fn research(defs: &Defs, active: Option<TechId>) -> Research {

@@ -74,8 +74,8 @@ fn luxuries_wait_until_industry_has_its_inputs() {
 }
 
 #[test]
-fn a_state_at_its_credit_limit_stops_hiring_and_buying() {
-    // Smelting without a product is a public service. France owes 50,000 of 100,000 credit.
+fn a_state_without_money_stops_hiring_and_buying() {
+    // Smelting without a product is a public service.
     let run_with_treasury = |treasury: f64| {
         let mut world = world(|defs| {
             staff_the_ironworks(defs);
@@ -87,10 +87,10 @@ fn a_state_at_its_credit_limit_stops_hiring_and_buying() {
         let staffing = state.buildings.last_run[WIGAN_IRONWORKS].map(|run| run.staffing);
         (staffing, state.countries.treasury[crate::common::BRITAIN])
     };
-    assert_eq!(run_with_treasury(0.0).0, Some(1.0));
-    // 134 left of the 268 a full staff costs. Income taxes come in after the wages.
-    let (staffing, treasury) = run_with_treasury(-99_866.0);
+    assert_eq!(run_with_treasury(100_000.0).0, Some(1.0));
+    // Half of the 268 that a full staff costs. Income taxes come in after the wages.
+    let (staffing, treasury) = run_with_treasury(134.0);
     assert_close(staffing.expect("a week has passed"), 0.5);
-    assert!(treasury >= -100_000.0, "{treasury}");
-    assert_eq!(run_with_treasury(-200_000.0).0, Some(0.0));
+    assert!(treasury >= 0.0, "{treasury}");
+    assert_eq!(run_with_treasury(0.0).0, Some(0.0));
 }

@@ -190,7 +190,9 @@ fn pop_orders(state: &State, defs: &Defs, pop: PopId, orders: &mut Vec<Order>) {
         });
     }
     let budget = beyond_savings(state, defs, pop) * rules.luxury_spending;
-    let one_basket = basket_cost(&def.luxury_needs, price) * thousands;
+    let country = state.governor(state.pops.node[pop]);
+    let excise = country.map_or(0.0, |country| state.countries.rates[country].comforts);
+    let one_basket = basket_cost(&def.luxury_needs, price) * thousands * (1.0 + excise);
     if one_basket <= 0.0 || budget <= 0.0 {
         return;
     }

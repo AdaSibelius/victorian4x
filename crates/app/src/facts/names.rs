@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use defs::{
     Arm, BuildingId, ComponentKind, CountryId, DesignId, DesignStat, FormationId, GoodId, LinkId,
-    LinkPriority, Livelihood, NodeId, PopId, Posting, ProjectId, TechBranch, Work,
+    LinkPriority, Livelihood, NodeId, PopId, Posting, ProjectId, Rate, TechBranch, Work,
 };
 
 use super::Facts;
@@ -176,6 +176,30 @@ pub fn posting_name(posting: Posting) -> &'static str {
         Posting::OfficialPay => "Pay of officials",
         Posting::SoldierPay => "Pay of soldiers",
         Posting::BuilderPay => "Pay of builders",
+        Posting::LandTax => "Land tax",
+        Posting::ComfortExcise => "Excise on comforts",
+        Posting::NecessityExcise => "Excise on necessities",
+        Posting::PortDues => "Port dues",
+        Posting::BankProfit => "Profit of the bank",
+        Posting::PoorRelief => "Poor relief",
+        Posting::Schools => "Pay of teachers",
+        Posting::Interest => "Interest on bonds",
+        Posting::Borrowing => "Bonds sold",
+        Posting::Repayment => "Bonds bought back",
+        Posting::Reparations => "Reparations",
+    }
+}
+
+pub fn rate_name(rate: Rate) -> &'static str {
+    match rate {
+        Rate::IncomeTax => "Income tax",
+        Rate::LandTax => "Land tax",
+        Rate::Comforts => "Excise on comforts",
+        Rate::Necessities => "Excise on necessities",
+        Rate::PortDues => "Port dues per ton",
+        Rate::PoorRelief => "Poor relief",
+        Rate::Schools => "Teachers per 1,000",
+        Rate::PriceGoal => "Price goal per year",
     }
 }
 

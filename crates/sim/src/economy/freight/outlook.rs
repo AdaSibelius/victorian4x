@@ -87,7 +87,7 @@ impl Outlook {
         days: usize,
     ) -> f64 {
         let (made, demand) = (self.made[node][good], state.nodes.market[node].demand[good]);
-        let most = supply_priced_at(defs, good, demand, landed);
+        let most = supply_priced_at(defs, good, demand, landed / state.nodes.level[node]);
         if most <= made {
             return 0.0;
         }
@@ -119,7 +119,7 @@ impl Outlook {
     }
 }
 
-/// The supply at which a market's target price is `price`: ADR-006 solved for supply, but at
+/// The supply at which a market's target price is `price`, at the price level of 1836: ADR-006 solved for supply, but at
 /// most a few weeks of demand.
 fn supply_priced_at(defs: &Defs, good: GoodId, demand: f64, price: f64) -> f64 {
     let ratio = (price / defs.goods[good].base_price - 1.0) / defs.economy.market.price_swing;

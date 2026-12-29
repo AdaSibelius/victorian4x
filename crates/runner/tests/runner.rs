@@ -189,7 +189,7 @@ fn a_world_command_waits_for_the_next_day_and_a_refusal_says_why() {
         (&[tax(200)][..], 0)
     );
     assert_eq!(ordered.refusal, None);
-    let rate = Measure::IncomeTax(country);
+    let rate = Measure::Rate(country, defs::Rate::IncomeTax);
     assert_ne!(ordered.figures[&rate].value, 0.2);
 
     send(&runner, &[Command::World(tax(1001))]);

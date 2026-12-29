@@ -4,6 +4,7 @@ use defs::{Defs, NodeId, Posting};
 
 use super::orders::{Order, Payer, Priority, Purpose};
 use super::roster::Roster;
+use super::taxes;
 use crate::state::{Source, State};
 
 /// Orders never exceed the purse, except by a rounding trace. That is dropped, because a
@@ -22,6 +23,7 @@ pub(super) fn pay(state: &mut State, node: NodeId, order: &Order) {
                 Priority::Luxuries => savings.luxuries -= pounds,
                 _ => savings.basic_needs -= pounds,
             }
+            taxes::pay_excise(state, order, pounds);
         }
         Payer::Building(building) => spend(&mut state.buildings.cash[building], pounds),
         Payer::Site(node) => {

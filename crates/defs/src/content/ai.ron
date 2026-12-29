@@ -4,18 +4,9 @@
 (
     // Whether countries that nobody plays act on their own.
     enabled: true,
-    budget: (
-        // Pounds in the treasury below which the income tax rises, and above which it falls.
-        scarce: 300000.0,
-        ample: 600000.0,
-        // Change of the rate in a month, and where it stops.
-        step: 0.01,
-        least_tax: 0.02,
-        most_tax: 0.25,
-    ),
     industry: (
-        // Pounds that a state does not spend on industry, ships, or armies.
-        reserve: 250000.0,
+        // Weeks of regular spending that a state does not put into industry, ships, or armies.
+        reserve_weeks: 6.0,
         // Buildings, links, and changes of method under way at the same time.
         projects: 2,
         // Weeks in which something new has to earn back what it cost.

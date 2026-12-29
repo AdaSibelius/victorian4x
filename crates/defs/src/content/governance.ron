@@ -141,6 +141,11 @@
             (group: "industrialists", good: "machinery", approval: 4.0),
             (group: "armed_forces", good: "arms_munitions", approval: 4.0),
         ],
+        // What those who lent to the state make of its bankruptcy, while nobody lends to it.
+        creditors: [
+            (group: "landed_gentry", approval: -5.0),
+            (group: "industrialists", approval: -5.0),
+        ],
     ),
     administration: (
         officials: [(profession: "clerks", amount: 4.0)],

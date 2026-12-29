@@ -80,6 +80,6 @@ fn a_tariff_shows_what_the_player_set_and_not_what_a_pact_leaves_of_it() {
         event_log_open: false,
         ..ShellState::default()
     };
-    let mut window = Window::new(watched(world, 1), shell);
+    let mut window = Window::new(watched(world, 1), shell).tall();
     assert!(window.settled().shows("12.3%"));
 }

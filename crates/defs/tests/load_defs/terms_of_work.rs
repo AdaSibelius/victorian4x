@@ -8,7 +8,7 @@ use crate::fixture::{copy_of_valid, load_with};
 
 const SCENARIO: &str = "scenario.ron";
 /// The start of the entry of France, which has no laws of its own in the fixture.
-const FRANCE: &str = "treasury: -50000.0,";
+const FRANCE: &str = "treasury: 50000.0,";
 const PARIS: &str = "(node: \"paris\", profession: \"laborers\", size: 90000)";
 
 fn with_laws(name: &str, laws: &str) -> Result<defs::Defs, DefsError> {

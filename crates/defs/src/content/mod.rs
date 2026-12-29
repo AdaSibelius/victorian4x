@@ -1,6 +1,7 @@
 //! Static definitions: the `.ron` files of a data directory, validated once when loaded.
 
 mod ai;
+mod budget;
 mod check;
 mod definitions;
 mod diplomacy;
@@ -21,8 +22,10 @@ use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-pub use ai::{
-    AiDef, ArmamentRules, BudgetRules, CampaignRules, ColonialPlans, IndustryPlans, StatecraftRules,
+pub use ai::{AiDef, ArmamentRules, CampaignRules, ColonialPlans, IndustryPlans, StatecraftRules};
+pub use budget::{
+    AutomationRules, BankRules, BondRules, BudgetDef, RateRules, RateSteps, ReserveRules,
+    SchoolRules,
 };
 pub use diplomacy::{
     DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules, RecoveryRules,
@@ -30,13 +33,13 @@ pub use diplomacy::{
 };
 pub use economy::{
     Berths, EconomyDef, FreightRules, HarvestRules, IndustryRules, LaborRules, MarketRules,
-    PopulationRules, StateRules,
+    PopulationRules,
 };
 pub use error::{DefsError, Site};
 pub use governance::{
-    AdministrationRules, ColonizationRules, GovernanceDef, LawDef, LawEffect, LawKind, LawSet,
-    PerThousand, PoliticsRules, ResearchRules, ResearchShares, School, Stance, TariffInterest,
-    TechBonus,
+    AdministrationRules, ColonizationRules, Creditor, GovernanceDef, LawDef, LawEffect, LawKind,
+    LawSet, PerThousand, PoliticsRules, ResearchRules, ResearchShares, School, Stance,
+    TariffInterest, TechBonus,
 };
 pub use livelihoods::{
     BuildingRules, EmigrationRules, LandRules, LivelihoodDef, OfficialRules, OwnerRules,
@@ -84,6 +87,7 @@ pub struct Defs {
     pub diplomacy: DiplomacyDef,
     pub ai: AiDef,
     pub livelihoods: LivelihoodDef,
+    pub budget: BudgetDef,
 }
 
 impl Defs {
@@ -99,6 +103,7 @@ impl Defs {
             diplomacy: DiplomacyDef::standard(),
             ai: AiDef::standard(),
             livelihoods: LivelihoodDef::standard(&professions),
+            budget: BudgetDef::standard(),
             goods,
             buildings,
             methods,
@@ -148,6 +153,8 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     diplomacy.check()?;
     let ai: AiDef = read_or(dir, ai::FILE, ai::STANDARD)?;
     ai.check()?;
+    let budget: BudgetDef = read_or(dir, budget::FILE, budget::STANDARD)?;
+    budget.check()?;
     let livelihoods: RawLivelihoods = read_or(dir, livelihoods::FILE, livelihoods::STANDARD)?;
 
     let good_keys = Keys::collect(GOODS, &goods)?;
@@ -205,6 +212,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         tech_defs: &techs,
         laws: &Keys::collect(governance::FILE, &governance.laws)?,
         governance: &governance,
+        budget: &budget,
     };
     let scenario = start::scenario(SCENARIO, scenario, &refs)?;
     Ok(Defs {
@@ -223,6 +231,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         diplomacy,
         ai,
         livelihoods,
+        budget,
     })
 }
 

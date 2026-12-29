@@ -41,6 +41,8 @@ impl GovernanceDef {
         raw.politics
             .tariff_interests
             .retain(|interest| refs.groups.has(&interest.group) && refs.goods.has(&interest.good));
+        let creditors = &mut raw.politics.creditors;
+        creditors.retain(|creditor| refs.groups.has(&creditor.group));
         let administration = &mut raw.administration;
         administration
             .officials

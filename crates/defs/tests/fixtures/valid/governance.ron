@@ -37,6 +37,7 @@
         unrest_at: 12.0,
         bondage_unrest: 0.5,
         tariff_interests: [(group: "workingmen", good: "coal", approval: -6.0)],
+        creditors: [(group: "workingmen", approval: -2.5)],
     ),
     administration: (
         officials: [(profession: "clerks", amount: 3.0)],

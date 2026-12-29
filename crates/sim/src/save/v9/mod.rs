@@ -8,13 +8,14 @@ mod state;
 use std::sync::Arc;
 
 use defs::{
-    AiDef, BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryDef, CountryId, Date,
-    Defs, DiplomacyDef, EconomyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkDef,
-    LinkId, LinkModeDef, LinkModeId, MethodDef, MethodId, MilitaryDef, NodeDef, NodeId,
-    ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, TechDef, TechId,
+    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryDef, CountryId, Date, Defs,
+    DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkDef, LinkId, LinkModeDef,
+    LinkModeId, MethodDef, MethodId, MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId,
+    Scenario, StartBuilding, StartPop, TechDef, TechId,
 };
 use serde::Deserialize;
 
+use super::v10::{AiDefV10, EconomyDefV10};
 use crate::World;
 
 use rules::LivelihoodDefV9;
@@ -38,11 +39,11 @@ struct DefsV9 {
     professions: IdVec<ProfessionId, ProfessionDef>,
     interest_groups: IdVec<IgId, InterestGroupDef>,
     scenario: ScenarioV9,
-    economy: EconomyDef,
+    economy: EconomyDefV10,
     governance: GovernanceDefV9,
     military: MilitaryDef,
     diplomacy: DiplomacyDef,
-    ai: AiDef,
+    ai: AiDefV10,
     livelihoods: LivelihoodDefV9,
 }
 
@@ -96,7 +97,10 @@ impl DefsV9 {
             &self.techs,
             &self.interest_groups,
         );
+        let (economy, budget) = self.economy.migrate();
         Defs {
+            economy,
+            budget,
             governance,
             livelihoods: self.livelihoods.migrate(&self.professions),
             scenario: Scenario {
@@ -116,10 +120,9 @@ impl DefsV9 {
             link_modes: self.link_modes,
             professions: self.professions,
             interest_groups: self.interest_groups,
-            economy: self.economy,
             military: self.military,
             diplomacy: self.diplomacy,
-            ai: self.ai,
+            ai: self.ai.migrate(),
         }
     }
 }
@@ -133,6 +136,7 @@ impl CountryDefV9 {
             treasury: old.treasury,
             techs: old.techs,
             laws: Vec::new(),
+            rates: Vec::new(),
         };
         old.into_iter().map(migrate).collect()
     }

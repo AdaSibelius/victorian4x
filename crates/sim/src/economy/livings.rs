@@ -8,13 +8,19 @@ use super::labor::workers;
 use super::orders::beyond_savings;
 use super::roster::Roster;
 use super::settlement::spend;
-use super::{bondage, crews, land};
+use super::{bondage, crews, land, taxes};
 use crate::forces;
 use crate::state::{Livings, Source, State};
 
 impl Livings {
     pub(super) fn total(&self) -> f64 {
-        self.office + self.army + self.service + self.land + self.transport + self.building
+        self.office
+            + self.school
+            + self.army
+            + self.service
+            + self.land
+            + self.transport
+            + self.building
     }
 }
 
@@ -37,6 +43,7 @@ pub(super) fn find(state: &mut State, defs: &Defs, roster: &Roster, earned: &IdV
     for node in state.nodes.owner.ids() {
         work_for_neighbors(state, defs, roster, node);
         land::settle_the_rest(state, defs, roster, node);
+        taxes::tax_land(state, defs, roster, &landlords, node);
         land::pay_rent(state, defs, roster, &landlords, node);
     }
     bondage::keep_the_others(state, defs, roster);
@@ -56,7 +63,7 @@ pub(super) fn idle(state: &State, defs: &Defs, pop: PopId) -> f64 {
     (workers(state, defs, pop) - busy).max(0.0)
 }
 
-/// Officials for the people a state governs, and the men of its garrisons and armies, who come from
+/// Officials and teachers for the people a state governs, and the men of its garrisons and armies, who come from
 /// everywhere in the country. A state pays them from what it has, never on credit, and dismisses
 /// those it cannot pay.
 fn serve_the_state(state: &mut State, defs: &Defs, roster: &Roster) {
@@ -79,19 +86,24 @@ fn serve_the_state(state: &mut State, defs: &Defs, roster: &Roster) {
         let all: f64 = governed[country].iter().map(|node| people[*node]).sum();
         let garrison = soldiers.garrison_per_thousand * all / 1000.0;
         let armed = armies[country].max(garrison);
+        let teachers = state.countries.rates[country].schools;
         let mut staff = Vec::new();
         for &node in governed[country].iter().filter(|node| people[**node] > 0.0) {
-            let wanted = officials.per_thousand * people[node] / 1000.0;
-            let appointed = appoint(state, defs, roster, node, &officials.professions, wanted);
-            for (pop, workers) in appointed {
-                state.pops.livings[pop].office += workers;
-                let pounds = workers * state.pops.wage[pop];
-                staff.push((pop, Posting::OfficialPay, pounds));
+            for (posting, per_thousand) in [
+                (Posting::OfficialPay, officials.per_thousand),
+                (Posting::Schools, teachers),
+            ] {
+                let wanted = per_thousand * people[node] / 1000.0;
+                let appointed = appoint(state, defs, roster, node, &officials.professions, wanted);
+                for (pop, workers) in appointed {
+                    *serving(state, pop, posting) += workers;
+                    staff.push((pop, posting, workers * state.pops.wage[pop]));
+                }
             }
             let wanted = armed * people[node] / all;
             let recruited = appoint(state, defs, roster, node, &soldiers.professions, wanted);
             for (pop, workers) in recruited {
-                state.pops.livings[pop].army += workers;
+                *serving(state, pop, Posting::SoldierPay) += workers;
                 let pounds = workers * state.pops.wage[pop] * soldiers.pay;
                 staff.push((pop, Posting::SoldierPay, pounds));
             }
@@ -100,15 +112,21 @@ fn serve_the_state(state: &mut State, defs: &Defs, roster: &Roster) {
         let funds = state.countries.treasury[country].max(0.0);
         let kept = if bill > funds { funds / bill } else { 1.0 };
         for (pop, posting, pounds) in staff {
-            let livings = &mut state.pops.livings[pop];
-            match posting {
-                Posting::OfficialPay => livings.office *= kept,
-                _ => livings.army *= kept,
-            }
+            *serving(state, pop, posting) *= kept;
             let (source, pounds) = (Source::Pop(pop), pounds * kept);
             state.countries.post(country, posting, source, -pounds);
             receive(state, state.pops.node[pop], pop, pounds, Income::StatePay);
         }
+    }
+}
+
+/// Workers of a pop whom the state pays for one kind of service.
+fn serving(state: &mut State, pop: PopId, posting: Posting) -> &mut f64 {
+    let livings = &mut state.pops.livings[pop];
+    match posting {
+        Posting::OfficialPay => &mut livings.office,
+        Posting::Schools => &mut livings.school,
+        _ => &mut livings.army,
     }
 }
 

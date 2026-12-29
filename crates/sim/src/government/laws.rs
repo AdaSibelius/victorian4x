@@ -80,7 +80,7 @@ pub(crate) fn enact(state: &mut State, defs: &Defs, country: CountryId, law: Law
     {
         *rate = tariffs.nearest(*rate);
     }
-    let rate = &mut countries.income_tax[country];
+    let rate = &mut countries.rates[country].income_tax;
     *rate = tax.nearest(*rate);
 }
 

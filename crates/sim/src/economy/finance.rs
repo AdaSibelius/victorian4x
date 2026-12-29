@@ -19,6 +19,8 @@ pub(super) enum Income {
     Service,
     Building,
     Rent,
+    /// On bonds.
+    Interest,
 }
 
 impl Income {
@@ -31,6 +33,7 @@ impl Income {
             Self::Service => &mut savings.service,
             Self::Building => &mut savings.building,
             Self::Rent => &mut savings.rent,
+            Self::Interest => &mut savings.interest,
         }
     }
 }
@@ -134,7 +137,7 @@ pub(super) fn receive(
 ) {
     let tax = match state.governor(earned_at) {
         Some(country) => {
-            let tax = pounds * state.countries.income_tax[country];
+            let tax = pounds * state.countries.rates[country].income_tax;
             let source = Source::Pop(pop);
             state
                 .countries

@@ -1,7 +1,8 @@
 //! Controls change the world only through the command channel.
 
 use defs::{
-    BuildingTypeId, Command, CountryId, LinkPriority, Measure, NodeId, ProjectId, WorldCommand,
+    BuildingTypeId, Command, CountryId, LinkPriority, Measure, NodeId, ProjectId, Rate,
+    WorldCommand,
 };
 
 use super::{campaign, Drawn, Window, CAMPAIGN};
@@ -141,9 +142,10 @@ fn an_order_and_a_refusal_are_reported_without_moving_the_buttons() {
     };
     let mut window = Window::new(CAMPAIGN.clone(), shell);
     let before = nth_from_top(&window.settled(), "Expand", 0);
-    window.snapshot.waiting = vec![WorldCommand::SetIncomeTax {
+    window.snapshot.waiting = vec![WorldCommand::SetRate {
         country: BRITAIN,
-        permille: 100,
+        rate: Rate::IncomeTax,
+        thousandths: 100,
     }];
     let drawn = window.settled();
     assert!(drawn.shows("Orders for the next day: 1"));
@@ -181,8 +183,10 @@ fn a_link_can_be_upgraded_and_given_a_priority() {
 #[test]
 fn dragging_the_income_tax_gives_one_order_when_let_go() {
     let mut window = inspecting(Subject::Country(BRITAIN));
-    let rate = window.facts().value(Measure::IncomeTax(BRITAIN));
-    let before = (rate.expect("Britain taxes incomes") * 1000.0).round() as u16;
+    let rate = window
+        .facts()
+        .value(Measure::Rate(BRITAIN, Rate::IncomeTax));
+    let before = (rate.expect("Britain taxes incomes") * 1000.0).round() as i16;
     let drawn = window.settled();
     let label = drawn.position("Set income tax");
     let field = drawn.texts.iter().filter(|text| text.text.ends_with('%'));
@@ -192,11 +196,15 @@ fn dragging_the_income_tax_gives_one_order_when_let_go() {
 
     let [dragging, sent] = window.drag(start, 50);
     assert!(dragging.is_empty(), "{dragging:?}");
-    let [Command::World(WorldCommand::SetIncomeTax { country, permille })] = sent[..] else {
+    let [Command::World(WorldCommand::SetRate {
+        country: BRITAIN,
+        rate: Rate::IncomeTax,
+        thousandths,
+    })] = sent[..]
+    else {
         panic!("one tax order, not {sent:?}");
     };
-    assert_eq!(country, BRITAIN);
-    assert!(permille > before, "{permille} after {before}");
+    assert!(thousandths > before, "{thousandths} after {before}");
     assert!(window.settled().commands.is_empty(), "nothing more follows");
 }
 
@@ -206,7 +214,7 @@ fn a_tariff_is_charged_on_the_good_and_partner_of_its_row() {
         docked: Some(Screen::Treasury),
         ..ShellState::default()
     };
-    let mut window = Window::new(CAMPAIGN.clone(), shell);
+    let mut window = Window::new(CAMPAIGN.clone(), shell).tall();
     let drawn = window.settled();
     let near = |a: f32, b: f32| (a - b).abs() < 8.0;
     let prussia = window.defs.scenario.countries.ids().nth(2);

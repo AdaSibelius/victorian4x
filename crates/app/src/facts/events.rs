@@ -67,6 +67,10 @@ impl Facts<'_> {
             Interrupt::ColonyEstablished { node, by } => {
                 format!("{} now belongs to {}.", self.node(node), self.country(by))
             }
+            Interrupt::Bankrupt(country) => format!(
+                "{} is bankrupt. Its lenders lose a part of their money.",
+                self.country(country)
+            ),
         }
     }
 
@@ -85,6 +89,7 @@ impl Facts<'_> {
             Interrupt::NodeTaken { node, .. }
             | Interrupt::FrontierClaimed { node, .. }
             | Interrupt::ColonyEstablished { node, .. } => Subject::Node(node),
+            Interrupt::Bankrupt(country) => Subject::Country(country),
         })
     }
 

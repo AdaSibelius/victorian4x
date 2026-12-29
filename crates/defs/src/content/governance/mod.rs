@@ -70,6 +70,16 @@ pub struct PoliticsRules<G = GoodId, I = IgId> {
     /// Unrest if everyone lived in serfdom or slavery, before what interest groups add.
     pub bondage_unrest: f64,
     pub tariff_interests: Vec<TariffInterest<G, I>>,
+    /// Groups that lent to the state, and what they make of its bankruptcy.
+    pub creditors: Vec<Creditor<I>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Creditor<I = IgId> {
+    pub group: I,
+    /// Points of approval for as long as nobody lends to the state again.
+    pub approval: f64,
 }
 
 /// What a group makes of tariffs on a good, whoever they are charged on.

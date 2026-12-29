@@ -24,9 +24,9 @@ const COLUMNS: [Column<MarketRow>; 9] = [
         Cell::Number(|_, row| Some(Measure::Price(row.node, row.good))),
     ),
     Column::new(
-        "vs base",
+        "vs normal",
         58.0,
-        Cell::Number(|_, row| Some(Measure::PriceOverBase(row.node, row.good))),
+        Cell::Number(|_, row| Some(Measure::PriceOverNormal(row.node, row.good))),
     ),
     Column::new(
         "Supply",

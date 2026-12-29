@@ -13,10 +13,11 @@ use crate::facts::Facts;
 /// Every threshold just barely kept.
 fn healthy(measure: Measure) -> Option<f64> {
     match measure {
-        Measure::Debt(_) | Measure::CongestionSurcharge(_) => Some(0.0),
+        Measure::DebtYears(_) => Some(4.0),
+        Measure::CongestionSurcharge(_) => Some(0.0),
         Measure::StandardOfLiving(_) => Some(5.0),
         Measure::Workers(_) | Measure::Materials(_) => Some(1.0),
-        Measure::PriceOverBase(..) => Some(0.49),
+        Measure::PriceOverNormal(..) => Some(0.49),
         Measure::Threat { .. } => Some(-0.1),
         _ => None,
     }
@@ -25,12 +26,12 @@ fn healthy(measure: Measure) -> Option<f64> {
 /// The same figures with one threshold crossed, and the alert that must follow.
 fn ill(measure: Measure) -> Option<(f64, &'static str)> {
     match measure {
-        Measure::Debt(_) => Some((1.0, "In debt")),
+        Measure::DebtYears(_) => Some((4.1, "Deep in debt")),
         Measure::CongestionSurcharge(_) => Some((0.01, "Crowded")),
         Measure::StandardOfLiving(_) => Some((4.9, "Hungry")),
         Measure::Workers(_) => Some((0.0, "Idle")),
         Measure::Materials(_) => Some((0.9, "Waits for goods")),
-        Measure::PriceOverBase(..) => Some((0.5, "Shortage")),
+        Measure::PriceOverNormal(..) => Some((0.5, "Shortage")),
         Measure::Threat { .. } => Some((0.0, "Threat")),
         _ => None,
     }
@@ -39,7 +40,7 @@ fn ill(measure: Measure) -> Option<(f64, &'static str)> {
 fn is_ours(facts: Facts<'_>, measure: Measure) -> bool {
     let snapshot = facts.snapshot;
     match measure {
-        Measure::Debt(country) => country == CountryId(0),
+        Measure::DebtYears(country) => country == CountryId(0),
         Measure::CongestionSurcharge(link) => {
             let def = &facts.defs.scenario.links[link];
             facts.is_ours(def.from) || facts.is_ours(def.to)
@@ -47,7 +48,7 @@ fn is_ours(facts: Facts<'_>, measure: Measure) -> bool {
         Measure::StandardOfLiving(pop) => facts.is_ours(snapshot.pops[pop].node),
         Measure::Workers(building) => facts.is_ours(snapshot.buildings[building].node),
         Measure::Materials(project) => facts.is_ours(facts.project(project).expect("queued").node),
-        Measure::PriceOverBase(node, _) => facts.is_ours(node),
+        Measure::PriceOverNormal(node, _) => facts.is_ours(node),
         Measure::Threat { target, .. } => target == CountryId(0),
         _ => false,
     }

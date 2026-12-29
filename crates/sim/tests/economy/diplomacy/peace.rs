@@ -184,11 +184,13 @@ fn reparations_pass_a_tenth_of_the_income_tax_to_the_winner_for_five_years() {
     weeks(&mut world, 1);
     let line = |world: &World, country, other| {
         let mut terms = Vec::new();
-        world.explain_posting(country, Posting::IncomeTax, Some(&mut terms));
-        let ours = |term: &&defs::Term| term.cause == Cause::Reparations(other);
-        let found = terms.iter().find(ours).map(|term| term.amount);
-        let people = terms.iter().filter(|term| !ours(term));
-        (found, people.map(|term| term.amount).sum::<f64>())
+        world.explain_posting(country, Posting::Reparations, Some(&mut terms));
+        let mut ours = terms
+            .iter()
+            .filter(|term| term.cause == Cause::Reparations(other));
+        let found = ours.next().map(|term| term.amount);
+        let taxed = world.explain_posting(country, Posting::IncomeTax, None);
+        (found, taxed)
     };
     let (paid, taxed) = line(&world, FRANCE, BRITAIN);
     let paid = paid.expect("France pays");

@@ -44,10 +44,10 @@ fn all_six_lenses_handle_extreme_and_non_finite_figures_cleanly() {
     let mut snapshot = CAMPAIGN.clone();
     for (measure, figure) in &mut snapshot.figures {
         figure.value = match measure {
-            Measure::PriceOverBase(NodeId(0), _) => f64::NAN,
-            Measure::PriceOverBase(NodeId(1), _) => f64::INFINITY,
-            Measure::PriceOverBase(NodeId(2), _) => -50.0,
-            Measure::PriceOverBase(..) => 12.5,
+            Measure::PriceOverNormal(NodeId(0), _) => f64::NAN,
+            Measure::PriceOverNormal(NodeId(1), _) => f64::INFINITY,
+            Measure::PriceOverNormal(NodeId(2), _) => -50.0,
+            Measure::PriceOverNormal(..) => 12.5,
             Measure::NodeStandardOfLiving(NodeId(0)) => f64::NAN,
             Measure::NodeStandardOfLiving(NodeId(1)) => 999.0,
             Measure::NodeStandardOfLiving(..) => -5.0,
@@ -99,7 +99,7 @@ fn clicking_nodes_in_data_lenses_opens_their_measure_derivations() {
         }
     }
 
-    // Shortage lens opens the worst good's PriceOverBase derivation for London.
+    // Shortage lens opens the worst good's PriceOverNormal derivation for London.
     let mut window = Window::new(
         CAMPAIGN.clone(),
         ShellState {
@@ -114,7 +114,7 @@ fn clicking_nodes_in_data_lenses_opens_their_measure_derivations() {
     window.click_at(pos);
     assert_eq!(
         window.shell.selection,
-        Some(Measure::PriceOverBase(LONDON, worst_good).into())
+        Some(Measure::PriceOverNormal(LONDON, worst_good).into())
     );
 }
 

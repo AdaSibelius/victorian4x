@@ -1,12 +1,12 @@
 //! One cargo's way over its links and through its ports: when it is where, how much still fits,
 //! and what that costs.
 
-use defs::{Defs, IdVec, LinkId, NodeId};
+use defs::{Defs, IdVec, LinkId, NodeId, Posting};
 
 use super::super::roster::Roster;
-use super::links;
+use super::links::{self, Fare};
 use super::suppliers::Hop;
-use crate::state::{Leg, State};
+use crate::state::{Leg, Source, State};
 
 pub(super) struct Passage {
     /// Days from departure to arrival.
@@ -23,6 +23,7 @@ struct Stage {
     capacity: f64,
     /// Tons in the busiest week that includes that day.
     booked: f64,
+    fare: Fare,
 }
 
 /// Ships loading or landing the cargo.
@@ -47,6 +48,7 @@ impl Passage {
                 enters,
                 capacity: links::explain_link_capacity(defs, state, link, None),
                 booked: state.links.traffic[link].busiest_week(enters),
+                fare: Fare::new(defs, state, link),
             });
             if defs.link_modes[defs.scenario.links[link].mode].sea {
                 for (node, day) in [(hop.from, enters), (hop.to, day)] {
@@ -90,7 +92,7 @@ impl Passage {
         costs.sum()
     }
 
-    /// Book the space, and note what each link earns.
+    /// Book the space, note what each link earns, and pay the dues to the states of the ports.
     pub(super) fn reserve(
         &self,
         state: &mut State,
@@ -99,11 +101,18 @@ impl Passage {
         earned: &mut IdVec<LinkId, f64>,
     ) {
         for stage in &self.stages {
-            earned[stage.link] += tons * stage.cost(defs, tons);
+            earned[stage.link] += tons * (stage.cost(defs, tons) - stage.fare.dues());
             state.links.traffic[stage.link].book(stage.enters, tons);
         }
         for call in &self.calls {
             state.nodes.berths[call.node].book(call.day, tons);
+            let dues = tons * links::dues_at(state, call.node);
+            if let (Some(country), true) = (state.governor(call.node), dues > 0.0) {
+                let source = Source::Node(call.node);
+                state
+                    .countries
+                    .post(country, Posting::PortDues, source, dues);
+            }
         }
     }
 
@@ -119,6 +128,6 @@ impl Passage {
 impl Stage {
     fn cost(&self, defs: &Defs, tons: f64) -> f64 {
         let load = links::load(self.booked + tons, self.capacity);
-        links::cost_at(defs, self.link, load, None)
+        self.fare.at(defs, load, None)
     }
 }
