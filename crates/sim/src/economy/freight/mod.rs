@@ -4,22 +4,31 @@
 //! pay its freight and tariff in advance and receive the price when a buyer at the destination
 //! takes them.
 
+mod bids;
 mod booking;
+mod changes;
 mod flows;
 mod links;
+mod network;
 mod outlook;
 mod passage;
-mod routes;
+mod search;
 mod trades;
 
 use defs::{Defs, IdVec, LinkId};
 
 use super::finance::{receive, Income};
 use super::roster::Roster;
+use crate::diplomacy::Borders;
 use crate::state::{Shipment, State};
 
+use bids::Bids;
 use booking::Desk;
+use changes::Changes;
+use network::Network;
 use outlook::Outlook;
+use search::View;
+use trades::Lots;
 
 pub(crate) use flows::{
     explain_link_load, explain_national_freight_load, explain_net_flow, explain_tariff_revenue,
@@ -60,32 +69,81 @@ pub(super) fn travel(state: &mut State) {
 }
 
 /// Send what the markets left over to where it earns more. The best trades book first.
+///
+/// This goes in rounds. All trades of a round are chosen by the freight rates and markets at its
+/// start, and each books at the rates that the ones before it left. The last round books nothing.
 pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) {
+    let outlook = Outlook::new(state, defs, roster);
+    let borders = Borders::new(state);
+    let mut network = Network::new(state, defs, roster, &borders);
+    let bids = Bids::new(state, defs, &outlook, &network);
     let mut desk = Desk {
-        outlook: Outlook::new(state, defs, roster),
-        crowded: false,
+        outlook,
         earned: state.links.level.iter().map(|_| 0.0).collect(),
         state,
         defs,
         roster,
     };
+    /// The desk changes between one look at the trades and the next.
+    macro_rules! view {
+        () => {
+            View {
+                state: desk.state,
+                defs,
+                outlook: &desk.outlook,
+                borders: &borders,
+                network: &network,
+                bids: &bids,
+            }
+        };
+    }
+    let mut lots = Lots::new(view!());
+    let mut changes = Changes::new(desk.state);
     let free = defs.economy.freight.free_load;
     for step in STEPS {
         let ceiling = free + (1.0 - free) * step;
-        desk.crowded = false;
+        network.update(desk.state, defs, ceiling, desk.state.links.level.ids());
+        let mut more_room = true;
         // Every booking uses up part of a link, a port, a stock, or a market, so this ends.
         loop {
-            let (routes, all_open) = links::open_routes(desk.state, defs, roster, ceiling);
-            desk.crowded |= !all_open;
-            let mut booked = false;
-            for trade in trades::worthwhile(desk.state, defs, &desk.outlook, &routes) {
-                booked |= desk.book(&routes, &trade, ceiling);
+            changes.start_round();
+            desk.outlook.start_round();
+            let mut round = lots.start_round(view!(), &changes, more_room);
+            more_room = false;
+            let mut waiting = Vec::new();
+            while let Some((trade, lot)) = round.pop() {
+                if trade.waits {
+                    waiting.push((trade.clone(), lot));
+                } else {
+                    let booking = desk.book(&trade, ceiling);
+                    if booking.crowded {
+                        lots.crowd(lot);
+                    }
+                    if booking.sent {
+                        changes.note(defs, &trade);
+                    }
+                }
+                if desk.outlook.sends(desk.state, defs, trade.from, trade.good) {
+                    if let Some(next) = lots.next(view!(), lot) {
+                        round.push(next, lot);
+                    }
+                }
             }
-            if !booked {
+            for (trade, lot) in waiting {
+                let booking = desk.book(&trade, ceiling);
+                if booking.crowded {
+                    lots.crowd(lot);
+                }
+                if booking.sent {
+                    changes.note(defs, &trade);
+                }
+            }
+            if changes.links().is_empty() {
                 break;
             }
+            network.update(desk.state, defs, ceiling, changes.links().iter().copied());
         }
-        if !desk.crowded {
+        if !lots.any_crowded(view!()) {
             // More room would not bring more trade.
             break;
         }

@@ -5,7 +5,7 @@ use defs::{Defs, IdVec, LinkId, NodeId};
 
 use super::super::roster::Roster;
 use super::links;
-use super::routes::Edge;
+use super::search::Hop;
 use crate::state::{Leg, State};
 
 pub(super) struct Passage {
@@ -34,11 +34,11 @@ struct PortCall {
 }
 
 impl Passage {
-    pub(super) fn plan(state: &State, defs: &Defs, roster: &Roster, route: &[Edge]) -> Self {
+    pub(super) fn plan(state: &State, defs: &Defs, roster: &Roster, route: &[Hop]) -> Self {
         let (mut stages, mut calls) = (Vec::new(), Vec::new());
         let mut day = 0;
-        for edge in route {
-            let link = edge.link;
+        for hop in route {
+            let link = hop.link;
             let enters = day;
             day += links::transit_days(defs, link) as usize;
             stages.push(Stage {
@@ -48,7 +48,7 @@ impl Passage {
                 booked: state.links.traffic[link].busiest_week(enters),
             });
             if defs.link_modes[defs.scenario.links[link].mode].sea {
-                for (node, day) in [(edge.from, enters), (edge.to, day)] {
+                for (node, day) in [(hop.from, enters), (hop.to, day)] {
                     let capacity = links::berth_capacity(defs, state, roster, node);
                     let free = capacity - state.nodes.berths[node].busiest_week(day);
                     calls.push(PortCall { node, day, free });
