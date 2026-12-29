@@ -9,7 +9,7 @@ next_step: Merge the pull request of #13, then start #14 (Recommended: Claude, h
 awaiting_operator: M5 (#7), M6b (#9), M7b (#11), and M8b (#13) macOS GUI checks (the last two below); send back F12 p95 ms and any visual/UX notes
 
 ## Last Completed
-- M8b (#13): ADR-043 to ADR-047. Ten-year hash with rivals `fb732c5d8792842824663e40a85b2d8a964c3c0b7af59bc67d68d2a87b9959bf` (Linux, seed 42).
+- M8b (#13): ADR-043 to ADR-047. Ten-year hash with rivals `1b7056b938bd67ce649f3b4ccc60804e915985ee6cdceeb901ab81262fe30359` (Linux, seed 42).
 - Critic loop (deep) for #13: all criteria pass after three rounds, but the verifier rejected the paperwork (an artifact verdict carried over from round 2), so it counts as halted; the operator decides whether to land. Colonies of rivals (ADR-047) came after it and were not reviewed.
 - M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`.
 
@@ -17,7 +17,7 @@ awaiting_operator: M5 (#7), M6b (#9), M7b (#11), and M8b (#13) macOS GUI checks 
 Operator screenshots of 26e09cb show steps 1 and 5 done, step 2 but for `Ordered`, F12 p95 at 0.91 ms CPU and 4.02 ms GPU, a red front, a closed sea lane, and France with both frontiers. Still open:
 1. Run `cargo run --release -p app`, refuse all pacts, and raise no forces. By 1841 a rival makes demands: `Ultimatum` leads the alerts.
 2. Let the war come, open `F10`, and pick the enemy: `Give in` stands below `Offer peace`, next to what they went to war for. After `Offer peace`, a line says that they decide on the first of the month.
-3. On the lens `Military Supply / Fronts`, taken nodes read `Held by …`, and foreign forces read `3 forces of France`. Move the pointer from a node to a lane: the tooltip is not squeezed.
+3. On the lens `Military Supply / Fronts`, taken nodes read `Held by …`, and foreign forces read `3 forces of France`. Move the pointer from a node to a lane: the tooltip is not squeezed. In the second month after the last war, no foreign forces are left in Britain.
 
 ## M7b GUI Check (awaiting_operator)
 Operator screenshots show the empty draft message, the Timber breakdown, and both queued orders. Still open: the other two messages of step 1, `Cancel`/reorder of step 3, and steps 4 and 5.

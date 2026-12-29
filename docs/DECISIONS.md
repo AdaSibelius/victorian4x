@@ -371,6 +371,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   2. `submission = 40 * advantage - 20 - the cost of each demand`. From 0 on, a country gives in without a war. The costs are those of a peace treaty (ADR-041).
   3. A country demands the most populous node across its land border, and a treaty port and reparations from a country overseas.
   4. Pacts and peace offers are signed from an acceptance of 0 on. Every six months a country offers each other one the first pact that both want. In war it offers as many of its goals as the enemy would sign, and settles for less after six months.
+  5. On the first of a month in which it is not at war, a rival sends every force that is abroad to the nearest node of its own (the operator's choice). A treaty port still lets a player's forces stay.
 - **Consequences:** In ten years, a Britain that does nothing is attacked twice and loses nodes. One that signs the pacts it is offered has no war.
 
 ## ADR-045: Diplomacy on Screen

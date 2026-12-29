@@ -97,3 +97,29 @@ fn a_war_that_nobody_wins_ends_when_both_are_tired_of_it() {
     assert!(!at_war(&world));
     assert_eq!(world.state().nodes.owner[WIGAN], Some(FRANCE));
 }
+
+#[test]
+fn a_rival_calls_its_forces_home_in_peace_even_from_its_treaty_port() {
+    let mut world = awake(|_| {});
+    let forces = [ARMY, SHIP].map(|design| raise(&mut world, FRANCE, design, 1));
+    let play = WorldCommand::StartPlay {
+        country: FRANCE,
+        target: BRITAIN,
+        demands: demands(&[Demand::TreatyPort(LONDON)]),
+    };
+    order(&mut world, play);
+    let (country, war) = (BRITAIN, WAR);
+    order(&mut world, WorldCommand::Concede { country, war });
+    let at = |world: &World, node| {
+        let formations = &world.state().forces.formations;
+        forces.map(|id| formations.node[id] == node && formations.voyage[id].is_none())
+    };
+    for force in forces {
+        submit(&mut world, send(FRANCE, force, LONDON));
+    }
+    // It is the middle of January, and rivals act on the first of a month.
+    run(&mut world, 10);
+    assert_eq!(at(&world, LONDON), [true; 2]);
+    run(&mut world, 31);
+    assert_eq!(at(&world, PARIS), [true; 2]);
+}

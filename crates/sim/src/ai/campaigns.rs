@@ -36,10 +36,33 @@ pub(super) fn deploy(state: &mut State, defs: &Defs, country: CountryId) {
     }
 }
 
-/// Nobody has a mission in peace.
+/// In peace nobody has a mission, and whoever is abroad returns to the nearest node of its own
+/// country, even from where a treaty lets it stay.
 fn call_home(state: &mut State, defs: &Defs, country: CountryId) {
-    for formation in state.forces.formations.country.ids() {
+    let formations = &state.forces.formations;
+    let ours = formations.country.ids();
+    let ours: Vec<_> = ours
+        .filter(|id| formations.country[*id] == country)
+        .collect();
+    for formation in ours {
         assign(state, defs, country, formation, None);
+        let is_home = |node: &NodeId| state.nodes.owner[*node] == Some(country);
+        if is_home(&state.forces.formations.node[formation]) {
+            continue;
+        }
+        let homes = state.nodes.owner.ids().filter(is_home);
+        let ways = homes.filter_map(|node| {
+            let days = forces::plan_move(state, defs, formation, node).ok()?;
+            Some((days, node))
+        });
+        if let Some((_, node)) = ways.min() {
+            let command = WorldCommand::MoveFormation {
+                country,
+                formation,
+                node,
+            };
+            order(state, defs, command);
+        }
     }
 }
 
