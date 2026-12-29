@@ -6,8 +6,8 @@ Exit criteria are observable by the operator. Canonical product spec: `docs/DESI
 | Phase | Goal | Exit Criteria | Status |
 |---|---|---|---|
 | **Phase 0** | Governance, Roadmap & Workspace Scaffold | `Cargo.toml` 5-crate skeleton present; `AGENTS.md`, `CLAUDE.md`, `docs/ROADMAP.md`, `docs/STATE.md`, and `docs/DECISIONS.md` committed; GitHub labels & issues `#1`–`#19` created; full gate passes | done |
-| **Phase 1** | Vertical Slice — North Atlantic & Channel 1836 (`M0`–`M9`, 3 Great Powers + 2 Frontiers, ~12 nodes, 10 goods) | All 7 key acceptance gates below pass across `#1`–`#15`, including `< 1s` cold start, `<= 8.3 ms` p95 frame work time, deterministic `cli` hash & replay, economic/political/tech/ship/diplomacy/conquest tests, and 50-year / 20-seed stability | active |
-| **Phase 2** | World Scale & Depth (`#16`–`#19`, ~2,500 nodes, ~6,000 links, 50 goods, 1836–1914) | `SLICE-ONLY` Floyd-Warshall retired in favor of scalable deterministic routing; full Earth map renders at `<= 8.3 ms` p95 via LOD; full 1836–1914 tech tree and Great-Power crisis diplomacy pass 78-year multi-seed stability | planned |
+| **Phase 1** | Vertical Slice — North Atlantic & Channel 1836 (`M0`–`M9`, 3 Great Powers + 2 Frontiers, ~12 nodes, 10 goods) | All 7 key acceptance gates below pass across `#1`–`#15`, including `< 1s` cold start, `<= 8.3 ms` p95 frame work time, deterministic `cli` hash & replay, economic/political/tech/ship/diplomacy/conquest tests, and 50-year / 20-seed stability | merged; macOS checks in `docs/STATE.md` open |
+| **Phase 2** | World Scale & Depth (`#16`–`#19`, ~2,500 nodes, ~6,000 links, 50 goods, 1836–1914) | Deterministic freight routing keeps to the budgets of ADR-053 at full size; full Earth map renders at `<= 8.3 ms` p95 via LOD; full 1836–1914 tech tree and Great-Power crisis diplomacy pass 78-year multi-seed stability | active |
 
 ---
 
@@ -47,7 +47,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 - **`#2` (M1a — Claude, high-reasoning):** Typed IDs (`CountryId`–`FrontId`), `.ron` edge validator rejecting bad refs, SoA `sim::World`, single `ChaCha8Rng`, fixed daily tick skeleton, versioned `postcard` save + command-log contract, and `cli` reproducing `blake3` hashes across repeat runs and replay.
 - **`#3` (M1b — Gemini, balanced/fast):** Valid `data/*.ron` for 10 goods, 12-node theater (Britain, France, Prussia, West African Coast, Cape Outpost), links with schematic coordinates, professions, IGs, buildings/methods, starter tech tree, and ship/army components; `cli --years 10 --seed 42` loads and runs `< 2s`.
 - **`#4` (M2 — Claude, high-reasoning):** Locked production, bounded market clearing, priority fill, new-price cash settlement, construction queues, active (`2%/month`) vs. buffered upgrade (`0%`) equipment wear, yearly harvest index, and `explain_*` functions accurate within `0.01`.
-- **`#5` (M3 — Claude, high-reasoning):** `SLICE-ONLY` Floyd-Warshall routing (`<= 50` nodes, max 3 hops), profitable arbitrage capped by link capacity, daily shipment transit, congestion surcharge above `90%` load, bilateral border tariffs, link upgrades, blockade multiplier hook, and `explain_*` derivations.
+- **`#5` (M3 — Claude, high-reasoning):** Floyd-Warshall routing (`<= 50` nodes, max 3 hops; replaced in `#16`), profitable arbitrage capped by link capacity, daily shipment transit, congestion surcharge above `90%` load, bilateral border tariffs, link upgrades, blockade multiplier hook, and `explain_*` derivations.
 - **`#6` (M4 — Claude, high-reasoning):** `Snapshot` + weekly `Arc<History>`, unified `Selection` + Watch List, virtualized `TableBuilder::rows` ledgers (`F1`, `F3`–`F6`, `F8`), and collapsible right Inspector drawer (`Vec<Term>` clickable terms + 10-year `egui_plot` sparklines) reproducing every cell within `0.01`.
 - **`#7` (M5 — Gemini, high-reasoning UI):** Live persistent schematic map (`F2` full-screen toggle), all 6 lenses (Political, Price of Good X, Shortage, Freight Load, SoL, Military Supply/Fronts), bidirectional map-to-table cross-highlighting, `⌘K` palette, `⌘[`/`⌘]` history, filterable Event Log strip, mutable audio cues (`D7`), and Retina readability polish.
 - **`#8` (M6a — Claude, high-reasoning):** Monthly IG clout/approval, modifiable laws, 3-branch tech tree unlocking methods/components/laws, and frontier colonization consuming bureaucracy/supply; proves Gate #4 (tariff -> price -> real wage -> IG approval), Gate #5 part 1 (tech unlock), and Gate #6 part 2 (colonization transfer).
@@ -75,12 +75,12 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 
 | Issue | Epic | Owned Crates | Dependencies | Recommended Agent & Tier |
 |---|---|---|---|---|
-| `#16` | Scalable World-Scale Freight Routing (Replace `SLICE-ONLY` Floyd-Warshall) | `crates/sim`, `crates/cli` | `#14`, `#15` | **Claude** (high-reasoning) |
+| `#16` | Scalable World-Scale Freight Routing | `crates/sim`, `crates/cli` | `#14`, `#15` | **Claude** (high-reasoning) |
 | `#17` | Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods) | `data/`, `crates/defs`, `crates/app` | `#16` | **Gemini** (balanced/high-reasoning) |
 | `#18` | Full 1836–1914 Technology Tree, Industrial Eras & Hardware Components | `data/`, `crates/defs`, `crates/sim` | `#16`, `#17` | **Gemini** (balanced) |
 | `#19` | Expanded Great-Power Diplomacy, Concert of Europe & Crisis Escalation | `crates/defs`, `crates/sim`, `crates/app` | `#16`, `#17` | **Claude** (high-reasoning) |
 
-- **`#16`:** Replace `SLICE-ONLY` Floyd-Warshall (`<= 50` nodes, max 3 hops) with deterministic scalable routing (e.g., cached multi-source Dijkstra / hub hierarchy / contraction hierarchy with blockade/upgrade invalidation) benchmarked at 2,500 nodes / 6,000 links; retire `SLICE-ONLY` markers and update `ARCHITECTURE.md`.
+- **`#16`:** One search per good from all its sellers, repaired only where something changed, replaces Floyd-Warshall (ADR-053). Tested and benchmarked on a made-up world of 2,500 nodes, 6,000 links, and 50 goods.
 - **`#17`:** Expand to ~2,500 Earth nodes, ~6,000 links, ~50 historical goods, Suez/Panama canals, global powers, and worldwide frontiers, plus spatial indexing / zoom-level LOD / frustum culling in `crates/app` preserving `<= 8.3 ms` p95 frame work time.
 - **`#18`:** Complete 1836–1914 Industry, Society, and Military/Naval tech trees, era production methods, and Aurora-style components with zero dead-end prerequisites or deflation spirals across 78-year / 20-seed campaigns.
 - **`#19`:** Multi-party diplomatic plays & crisis conferences, spheres of influence / customs unions, colonial partition agreements, debt/gunboat diplomacy, alliance cascades, and multi-theater Great-Power AI with inspectable `explain_*` scoring.

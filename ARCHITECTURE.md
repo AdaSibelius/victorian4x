@@ -55,6 +55,7 @@ An invariant without a reason gets broken by the next agent; one without enforce
 | decision | reason | revisit when |
 |---|---|---|
 | Single-window docked split-pane UI (no multi-viewport OS windows) | Avoids macOS Metal multi-viewport glitches while keeping persistent map spatial context | `egui`/`eframe` macOS multi-viewport stabilizes and operator asks for floating OS windows |
-| Floyd-Warshall freight routing (max three hops) in vertical slice | Simple, deterministic routing for the initial compact theater (tagged `SLICE-ONLY`) | Expanding the map beyond the North Atlantic vertical slice |
+| Freight routes are searched anew every week and never cached (ADR-053) | A cache would need word of every blockade, upgrade, war, pact, and occupation, and one missed notice would send goods along a closed way. One search per good from all its sellers at once is cheap enough | Weekly trade has to keep up with speeds 4 and 5 on the full map |
+| A market hears only of its cheapest supplier at home, at frontiers, and abroad, not of every seller | Matching every seller with every market grows with the square of the map | Players miss trades that would have paid |
 | Saves embed all definitions | State refers to definitions by position, so edited `data/` would silently change what an old save means | Players need balance fixes in running campaigns |
 | No `HashMap` or `HashSet` in `crates/sim` | Hash iteration order varies across runs and platforms, breaking deterministic `blake3` replay | Never — determinism is a permanent invariant |
