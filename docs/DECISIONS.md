@@ -585,7 +585,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   7. Reparations are a line of their own.
   8. Rates and rules are in `budget.ron`, an optional file with a built-in one (ADR-017). At the start: income 5%; land 3% (Britain) and 6%; comforts 6% (Britain) and 4%; necessities 0%; £0.20 a ton; relief 25%; 0.5 teachers. Every treasury starts with £60,000 and no debt. Debts of 1836 wait for the balance pass.
   9. Subsidies, taxes on companies, monopolies, and state land belong to `#47`.
-- **Consequences:** Tests in `crates/sim/tests/economy/budget/taxes.rs` show what each tax costs. In Britain from 1838 to 1845, 20 seeds: 10 points more income tax lower needs met by 3%; 20 on land, the savings of farmers by 8%; 20 on comforts, dividends by 17%; 10 on necessities, needs met by 3%; £1 a ton more in port dues, the tons in ports by 49%.
+- **Consequences:** Tests in `crates/sim/tests/economy/budget/taxes.rs` show what each tax costs. In Britain from 1838 to 1845, 20 seeds, in the prototype: 10 points more income tax lower needs met by 3%; 20 on land, the savings of farmers by 8%; 20 on comforts, dividends by 17%; 10 on necessities, needs met by 3%; £1 a ton more in port dues, the tons in ports by 49%.
 
 ## ADR-062: Bonds, Bankruptcy, and a Treasury That Sets Its Own Rates
 - **Status:** Accepted (`#46`; the operator approved the rules)

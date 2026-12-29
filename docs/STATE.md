@@ -1,11 +1,11 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#46 is built: taxes, relief, schools, bonds, bankruptcy, banks, and price levels. The map data of #17 has not started."
+focus: "#46 is done: taxes, relief, schools, bonds, bankruptcy, banks, and price levels. The map data of #17 has not started."
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged and its macOS checks are done)
-active_locks: `crates/sim`, `crates/defs`, `data/`, `crates/app` (Claude, #46)
+active_locks: `crates/sim`, `crates/defs`, `data/`, `crates/app` (Claude, #46, until its pull request is merged)
 next_issue: "#17 — Full 1836–1914 Earth Map (map data)"
-next_step: "Merge the pull request of #46 when the operator says so; then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). A balance pass follows #19 at the operator's request (ROADMAP)"
+next_step: "Merge the pull request of #46 when the operator says so; then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). The balance pass #50 follows #19"
 awaiting_operator: F8 on macOS (built, not yet seen running there): (1) `cargo run -p app`, F8: the page scrolls through rates, the ledger, bonds, and tariffs; (2) set the land tax by hand: the box "The Treasury sets the rates" clears; (3) Borrow £10,000, a day later: lenders appear, and the treasury grows; (4) Repay: the debt shrinks; (5) click any number: its terms add up. Also the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
@@ -19,6 +19,8 @@ awaiting_operator: F8 on macOS (built, not yet seen running there): (1) `cargo r
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
+| F8 says nothing about a bankruptcy | Only the event log does, and "Lenders ask for" shows a rate while nobody lends | Review of #46; `crates/app/src/ui/ledgers/budget_panel.rs` |
+| "Excise" in what people live on always opens the rate on comforts | Wrong for people who paid the one on necessities | Review of #46; `crates/app/src/facts/behind.rs` |
 | A full-size week takes 0.41 s on an M5 Pro | Speeds 4 and 5 run slower than labeled once #17 ships the full map | ADR-053; `cargo bench -p sim --bench tick -- full_size` |
 | History of a full-size world fills the memory | Ten years hold 522 values of 1.18 million figures: 4.9 GB, at 9.4 MB a week. Has to be solved before the full map is played for long | Calculated from `crates/defs/src/history.rs` (8 bytes a value); outside the locks of the first step |
 | A full-size snapshot still holds 1.18 million figures | Speed 3 cannot keep to 0.7 s a week with seven of them: on the Mac a week takes about 1.0 s. A frame that lets go of the last copy of one has to clear it away, about 50 ms in a container | ADR-054; needs figures on demand, which changes the snapshot contract |
