@@ -1,12 +1,12 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: First step of #17, cheap figures for a full-size world, is done and waits for review. The map data of #17 has not started.
+focus: #41 is measured, no rule is changed yet. It waits for the operator to approve rules and targets. The map data of #17 has not started.
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged and its macOS checks are done)
 active_locks: none
 next_issue: "#41 — Jobs and Hunger: Stop the Slow Decline of the Economy"
-next_step: "#41 (Claude; locks `crates/sim`, `crates/defs`, `data/`; rules and targets need the operator's approval). Then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`)"
-awaiting_operator: rules and targets for #41; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
+next_step: "#41 (Claude; locks `crates/sim`, `crates/defs`, `data/`, and `crates/app` if approved), then #45 and #46 (Claude), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`)"
+awaiting_operator: rules and targets for #41, and `crates/app` as a lock for it; the order of #45, #46, and #47 in the roadmap; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
 - #17, first step: all figures of a full-size world come from one look at it (ADR-054). A snapshot takes 0.20–0.35 s in a Linux container instead of 227 s, the weekly history 0.20–0.30 s; on the operator's Mac 0.075 s and 0.069 s. The gate allows 1 s for each. Figures, hashes, and saves of the shipped map did not change.
@@ -29,6 +29,8 @@ awaiting_operator: rules and targets for #41; the time limits of ADR-054; whethe
 | Transit pacts double the time of a full-size market day | 150 of them (600 pacts in all) take it from 1.4 to 2.5 s in a container, above the 2.3 s of ADR-053, whose test has no pacts | Both worlds side by side, weeks 5 and 6; goods that may go on keep a place for each origin |
 | A slow market day is not made up for | The pacer drops the delay, so the six quiet days after it still take their full time | `Pacer::ticked` in `crates/runner/src/pacing.rs` |
 | 65–80% of workers have no job, so they cannot pay for food | With nobody playing, Britain shrinks to 72% of its people by 1914 and owes £481k; averages over the countries hide it | #41; 10 seeds, 1836–1914 |
+| Treasuries end up with most of all the money | Money is never created (ADR-018) and rivals never change their tax, so nobody else can buy or hire. By 1914 the three treasuries hold about £2.8M of £3.1M | #41, #46; idle player, 20 seeds. A rough trial in which rivals set their tax by need took France from 142% to 200% of its people and Prussia from 95% to 126%, with no other rule changed (4 seeds) |
+| Clerks, officers, soldiers, and carriers have no real jobs | Clerks run the bureaucracy unpaid, armies have no people or pay, and freight money goes to everyone nearby | #41, #45; Britain starts with about 3,400 clerk workers and 300 clerk jobs |
 | Most prices rest near 63% of base, with spikes | Traders stock two weeks of demand (`stock_weeks`), but the price formula weighs that against one week, so a full market sits at 62.5%. Goods arrive in lumps, so a missed week makes a spike. Makers earn less for it | #41. Sales-weighted price over 8 seeds to 1914: 0.82 of base with 1 week, 0.64 with 2, 0.59 with 3; jobs barely change (33%, 30%, 29%) |
 | A good that nobody makes or wants at a node shows its base price | Machinery at London reads £120.00 forever, as if it were traded | Screens could say "no trade" (`crates/app`) |
 | Private buildings without cash never reopen | A handful of buildings stall permanently when cash hits 0 (ADR-018 #4); needs credit/bankruptcy mechanic | ~9.9/61.8 avg at 50y |

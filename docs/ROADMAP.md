@@ -78,12 +78,17 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 | `#16` | Scalable World-Scale Freight Routing | `crates/sim`, `crates/cli` | `#14`, `#15` | **Claude** (high-reasoning) |
 | `#17` | Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods) | `data/`, `crates/defs`, `crates/app`; first step `crates/runner`, `crates/sim` | `#16` | **Gemini** (balanced/high-reasoning) |
 | `#41` | Jobs and Hunger: Stop the Slow Decline of the Economy | `crates/sim`, `crates/defs`, `data/` | `#16`, first step of `#17`; before the map data of `#17` | **Claude** (high-reasoning) |
+| `#45` | Job Types and Terms of Work (Transport, Builders, Tenants, Serfs, Slavery, Emigration) | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#41`; before the map data of `#17` | **Claude** (high-reasoning) |
+| `#46` | Government Budget: Taxes, Spending, Bonds, and the Supply of Money | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#41`, `#45`; before the map data of `#17` and before `#19` | **Claude** (high-reasoning) |
+| `#47` | Companies That Specialize, Freight and Shipping Included, and How Taxes Shape Them | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#45`, `#46`; can follow the map data of `#17` | **Claude** (high-reasoning) |
 | `#18` | Full 1836–1914 Technology Tree, Industrial Eras & Hardware Components | `data/`, `crates/defs`, `crates/sim` | `#16`, `#17` | **Gemini** (balanced) |
 | `#19` | Expanded Great-Power Diplomacy, Concert of Europe & Crisis Escalation | `crates/defs`, `crates/sim`, `crates/app` | `#16`, `#17` | **Claude** (high-reasoning) |
 
 - **`#16`:** One search per good from all its sellers, repaired only where something changed, replaces Floyd-Warshall (ADR-053). Tested and benchmarked on a made-up world of 2,500 nodes, 6,000 links, and 50 goods.
 - **`#17`, first step (done):** Preparing the figures of a full-size snapshot took 227 s and now takes 0.20 to 0.35 s in a container (ADR-054). `crates/runner` holds it to 1 s with a full-size test in the `stability` stage.
 - **`#41`, before the map data of `#17`:** Most people have no job and cannot pay for food, so Britain shrinks to 72% by 1914. Rules and targets need the operator's approval first.
+- **`#45`, `#46`, before the map data of `#17`:** The map data says who lives in every place and which budget each country starts with, so the kinds of people and of taxes have to be settled first. Proposed order; both need the operator's approval of their rules.
+- **`#47`:** Companies own buildings in several places, freight among them, and react to taxes on profits.
 - **`#17`:** Expand to ~2,500 Earth nodes, ~6,000 links, ~50 historical goods, Suez/Panama canals, global powers, and worldwide frontiers, plus spatial indexing / zoom-level LOD / frustum culling in `crates/app` preserving `<= 8.3 ms` p95 frame work time.
 - **`#18`:** Complete 1836–1914 Industry, Society, and Military/Naval tech trees, era production methods, and Aurora-style components with zero dead-end prerequisites or deflation spirals across 78-year / 20-seed campaigns.
 - **`#19`:** Multi-party diplomatic plays & crisis conferences, spheres of influence / customs unions, colonial partition agreements, debt/gunboat diplomacy, alliance cascades, and multi-theater Great-Power AI with inspectable `explain_*` scoring.
