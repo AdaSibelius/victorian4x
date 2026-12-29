@@ -23,7 +23,12 @@ fn every_number_about_people_is_explained_by_its_terms() {
                 let (workforce, employed) =
                     (state.pops.size[pop] * share, state.pops.employed[pop]);
                 let livings = &state.pops.livings[pop];
-                let others = livings.office + livings.army + livings.service + livings.land;
+                let others = livings.office
+                    + livings.army
+                    + livings.service
+                    + livings.land
+                    + livings.transport
+                    + livings.building;
                 let at_work = employed + others;
                 let owners = &defs.economy.population.owners;
                 let idle = if owners.contains(&state.pops.profession[pop]) {

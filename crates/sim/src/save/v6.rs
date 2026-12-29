@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use defs::{
     BuildingDef, BuildingId, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs,
-    DesignId, DiplomacyDef, EconomyDef, FormationId, GoodDef, GoodId, GovernanceDef, IdVec, IgId,
+    DesignId, DiplomacyDef, EconomyDef, FormationId, GoodDef, GoodId, IdVec, IgId,
     InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef, MethodId, MilitaryDef, NodeId,
     ProfessionDef, ProfessionId, TechDef, TechId,
 };
@@ -16,6 +16,7 @@ use serde::Deserialize;
 
 use super::v7::DefsV7;
 use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
+use super::v9::GovernanceDefV9;
 use crate::state::{
     no_goods, Buildings, Designs, Diplomacy, Forces, Formations, Goods, Links, LoggedCommand,
     Shipment, State, SupplyDay, UnitOrder, Voyage,
@@ -40,7 +41,7 @@ pub(super) struct DefsV6 {
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
     pub(super) scenario: ScenarioV8,
     pub(super) economy: EconomyDef,
-    pub(super) governance: GovernanceDef,
+    pub(super) governance: GovernanceDefV9,
     pub(super) military: MilitaryDef,
 }
 
@@ -91,7 +92,7 @@ impl ContentsV6 {
             rng: old.rng,
             log: old.log,
             commands: old.commands,
-            countries: old.countries.migrate(),
+            countries: old.countries.migrate(&defs),
             nodes: old.nodes.migrate(),
             links: old.links,
             shipments: old.shipments.into(),

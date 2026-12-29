@@ -38,6 +38,7 @@ fn a_state_pays_officials_for_the_people_it_governs_from_what_it_has() {
             node: PARIS,
             profession: CLERKS,
             size: 1000,
+            enslaved: false,
         });
     });
     let wealth = world.state().pops.wealth[LONDON_CLERKS];

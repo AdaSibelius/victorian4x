@@ -80,6 +80,42 @@ fn enacting_a_law_in_f7_dispatches_command_and_shows_pending_state() {
 }
 
 #[test]
+fn f7_names_serfdom_and_slavery_but_offers_neither() {
+    let shell = ShellState {
+        docked: Some(Screen::Politics),
+        ..ShellState::default()
+    };
+    let mut window = Window::new(CAMPAIGN.clone(), shell);
+    // The list of laws scrolls.
+    window.size.y = 4000.0;
+    let laws = &window.defs.governance.laws;
+    let bondage: Vec<String> = laws
+        .iter()
+        .filter(|law| law.effect.is_bondage())
+        .map(|law| law.name.clone())
+        .collect();
+    assert_eq!(bondage, ["Serfdom", "Slavery"]);
+    let drawn = window.settled();
+    for name in &bondage {
+        let row = drawn.position(name).y;
+        let mut texts = drawn.texts.iter();
+        let button = texts.find(|text| text.text == "Enact" && (text.center.y - row).abs() < 6.0);
+        let button = button.expect("every law has a button").center;
+        assert_eq!(window.click_at(button), [], "{name}");
+    }
+    // Tenancy is in force, and Smallholding could replace it.
+    let smallholding = drawn.position("Smallholding").y;
+    let mut texts = drawn.texts.iter();
+    let button =
+        texts.find(|text| text.text == "Enact" && (text.center.y - smallholding).abs() < 6.0);
+    let sent = window.click_at(button.expect("it is allowed").center);
+    assert!(matches!(
+        sent[..],
+        [Command::World(WorldCommand::EnactLaw { .. })]
+    ));
+}
+
+#[test]
 fn f11_selects_tech_and_research_shares_and_embeds_event_log() {
     let shell = ShellState {
         docked: Some(Screen::Research),

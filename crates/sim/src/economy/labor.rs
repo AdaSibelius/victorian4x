@@ -1,11 +1,13 @@
 //! Jobs, hiring, and wages.
 
-use defs::{BuildingId, Cause, CountryId, Defs, IdVec, PopId, ProfessionId, Term};
+use defs::{BuildingId, Cause, CountryId, Defs, IdVec, NodeId, PopId, ProfessionId, Term};
 
+use super::bondage::cost_of;
+use super::land::at_liberty;
 use super::roster::Roster;
 use super::{basket_cost, equipment, is_public, production};
 use crate::explain::Sum;
-use crate::state::{Pops, State};
+use crate::state::{Pops, State, Unpaid};
 
 /// The staff hired for one week, to be paid at its end.
 pub(super) struct Payroll {
@@ -21,6 +23,7 @@ pub(super) struct Payroll {
 pub(super) struct Wages {
     pub(super) building: BuildingId,
     pub(super) pop: PopId,
+    pub(super) workers: f64,
     pub(super) pounds: f64,
 }
 
@@ -42,15 +45,19 @@ pub(super) fn hire(state: &mut State, defs: &Defs, roster: &Roster) -> Payroll {
         public_due: state.countries.treasury.iter().map(|_| 0.0).collect(),
     };
     for building in state.buildings.node.ids() {
-        let staff = staff_of(state, defs, roster, building);
-        let available = staff
+        let node = state.buildings.node[building];
+        let mut staff = Vec::new();
+        let mut available: f64 = 1.0;
+        for (profession, workers) in staff_of(state, defs, building) {
+            let hands = hands(state, defs, roster, (node, profession));
+            available = available.min(hands.available);
+            let pops = hands.pops.into_iter();
+            staff.extend(pops.map(|(pop, share)| (pop, workers * share)));
+        }
+        let wages = staff
             .iter()
-            .map(|(pop, _)| pop.map_or(0.0, |pop| share_available(state, defs, pop)))
-            .fold(1.0, f64::min);
-        let full_cost: f64 = staff
-            .iter()
-            .filter_map(|(pop, workers)| pop.map(|pop| workers * state.pops.wage[pop]))
-            .sum();
+            .map(|(pop, workers)| workers * cost_of(state, defs, *pop));
+        let full_cost: f64 = wages.sum();
         let (public, owner) = funding(state, defs, building);
         let funds = match (public, owner) {
             (true, Some(country)) => state_funds(state, defs, country, &payroll),
@@ -62,12 +69,13 @@ pub(super) fn hire(state: &mut State, defs: &Defs, roster: &Roster) -> Payroll {
             staffing = funds / full_cost;
         }
         for (pop, workers) in staff {
-            let Some(pop) = pop else { continue };
-            state.pops.employed[pop] += workers * staffing;
+            let workers = workers * staffing;
+            state.pops.employed[pop] += workers;
             payroll.wages.push(Wages {
                 building,
                 pop,
-                pounds: workers * staffing * state.pops.wage[pop],
+                workers,
+                pounds: workers * cost_of(state, defs, pop),
             });
         }
         if let (true, Some(country)) = (public, owner) {
@@ -117,50 +125,90 @@ fn wanted_staffing(state: &State, defs: &Defs, building: BuildingId) -> f64 {
     }
 }
 
+/// Enslaved people are put to work first, and the jobs they cannot fill are open to the free.
 fn count_jobs(state: &mut State, defs: &Defs, roster: &Roster, wanted: &IdVec<BuildingId, f64>) {
     state.pops.jobs.fill(0.0);
     state.pops.employed.fill(0.0);
+    state.pops.unpaid.fill(Unpaid::default());
     for building in state.buildings.node.ids() {
-        for (pop, workers) in staff_of(state, defs, roster, building) {
-            if let Some(pop) = pop {
+        let node = state.buildings.node[building];
+        for (profession, workers) in staff_of(state, defs, building) {
+            let [free, enslaved] = roster.of_trade((node, profession));
+            if let Some(pop) = free.or(enslaved) {
                 state.pops.jobs[pop] += workers * wanted[building];
             }
         }
     }
+    for (trade, enslaved) in &roster.enslaved_of {
+        if let Some(free) = roster.pop_of.get(trade) {
+            let taken = state.pops.jobs[*free].min(workers(state, defs, *enslaved));
+            state.pops.jobs[*free] -= taken;
+            state.pops.jobs[*enslaved] = taken;
+        }
+    }
 }
 
-/// Workers a fully staffed building employs from each local pop. `None` is a profession
-/// nobody here has.
+/// Workers that a fully staffed building employs in each profession.
 fn staff_of(
     state: &State,
     defs: &Defs,
-    roster: &Roster,
     building: BuildingId,
-) -> Vec<(Option<PopId>, f64)> {
-    let node = state.buildings.node[building];
+) -> impl Iterator<Item = (ProfessionId, f64)> {
     let levels = f64::from(state.buildings.level[building]);
-    defs.methods[state.buildings.method[building]]
+    let staff = defs.methods[state.buildings.method[building]]
         .workforce
+        .clone();
+    let staff = staff.into_iter();
+    staff.map(move |staff| (staff.profession, f64::from(staff.workers) * levels))
+}
+
+/// Who fills the jobs of a trade at a node.
+struct Hands {
+    /// Share of the jobs for which there is anyone. Every building gets the same share of those it
+    /// wants.
+    available: f64,
+    /// With the share of these jobs that each of them takes.
+    pops: Vec<(PopId, f64)>,
+}
+
+fn hands(state: &State, defs: &Defs, roster: &Roster, trade: (NodeId, ProfessionId)) -> Hands {
+    let pops: Vec<PopId> = roster.of_trade(trade).into_iter().flatten().collect();
+    let Labor { jobs, workers } = labor_of(state, defs, &pops);
+    let available = match pops[..] {
+        [] => 0.0,
+        _ if jobs > workers => workers / jobs,
+        _ => 1.0,
+    };
+    let taken: Vec<f64> = pops
         .iter()
-        .map(|staff| {
-            let pop = roster.pop_of.get(&(node, staff.profession)).copied();
-            (pop, f64::from(staff.workers) * levels)
-        })
-        .collect()
+        .map(|pop| state.pops.jobs[*pop].min(at_liberty(state, defs, *pop)))
+        .collect();
+    let all: f64 = taken.iter().sum();
+    let alone = pops.len() == 1 || all <= 0.0;
+    let shares = taken
+        .iter()
+        .map(|taken| if alone { 1.0 } else { taken / all });
+    Hands {
+        available,
+        pops: pops.iter().copied().zip(shares).collect(),
+    }
+}
+
+/// Jobs in a trade and workers for them, free and enslaved.
+struct Labor {
+    jobs: f64,
+    workers: f64,
+}
+
+fn labor_of(state: &State, defs: &Defs, pops: &[PopId]) -> Labor {
+    Labor {
+        jobs: pops.iter().map(|pop| state.pops.jobs[*pop]).sum(),
+        workers: pops.iter().map(|pop| at_liberty(state, defs, *pop)).sum(),
+    }
 }
 
 pub(super) fn workers(state: &State, defs: &Defs, pop: PopId) -> f64 {
     state.pops.size[pop] * defs.economy.labor.workforce_share
-}
-
-/// When a pop is short of workers, every building gets the same share of those it wants.
-fn share_available(state: &State, defs: &Defs, pop: PopId) -> f64 {
-    let (jobs, workers) = (state.pops.jobs[pop], workers(state, defs, pop));
-    if jobs > workers {
-        workers / jobs
-    } else {
-        1.0
-    }
 }
 
 /// The wage at which a fully employed pop can buy all its needs once at base prices.
@@ -172,9 +220,13 @@ pub(crate) fn reference_wage(defs: &Defs, profession: ProfessionId) -> f64 {
     per_person / defs.economy.labor.workforce_share
 }
 
+/// Free and enslaved people compete for the same jobs, so their work has the same price.
 pub(super) fn adjust_wages(state: &mut State, defs: &Defs) {
+    let roster = Roster::new(state);
     for pop in state.pops.node.ids() {
-        let (jobs, workers) = (state.pops.jobs[pop], workers(state, defs, pop));
+        let trade = (state.pops.node[pop], state.pops.profession[pop]);
+        let pops: Vec<PopId> = roster.of_trade(trade).into_iter().flatten().collect();
+        let Labor { jobs, workers } = labor_of(state, defs, &pops);
         state.pops.labor_scarcity[pop] = super::market::scarcity(jobs, workers);
         state.pops.previous_wage[pop] = state.pops.wage[pop];
         state.pops.wage[pop] = explain_wage(defs, &state.pops, pop, None);

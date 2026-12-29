@@ -56,7 +56,18 @@ pub(crate) fn all(world: &Overview) -> Vec<Measure> {
     for kind in of_pops {
         all.extend(state.pops.node.ids().map(kind));
     }
-    for pop in state.pops.node.ids() {
+    let enslaved = state
+        .pops
+        .node
+        .ids()
+        .filter(|pop| state.pops.enslaved[*pop]);
+    all.extend(enslaved.map(Measure::UnpaidWork));
+    let free = state
+        .pops
+        .node
+        .ids()
+        .filter(|pop| !state.pops.enslaved[*pop]);
+    for pop in free {
         let profession = state.pops.profession[pop];
         let groups = defs.interest_groups.ids().filter(|group| {
             let mut support = defs.interest_groups[*group].support.iter();

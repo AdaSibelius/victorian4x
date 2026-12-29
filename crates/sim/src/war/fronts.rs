@@ -137,7 +137,7 @@ pub(crate) fn explain_defense(
 
 fn militia(state: &State, defs: &Defs, node: NodeId) -> f64 {
     let pops = state.pops.node.ids();
-    let here = pops.filter(|pop| state.pops.node[*pop] == node);
+    let here = pops.filter(|pop| state.pops.node[*pop] == node && !state.pops.enslaved[*pop]);
     let people: f64 = here.map(|pop| state.pops.size[pop]).sum();
     defs.diplomacy.fronts.militia_per_thousand * people / 1000.0
 }

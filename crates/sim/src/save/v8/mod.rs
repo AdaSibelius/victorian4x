@@ -8,14 +8,14 @@ use std::sync::Arc;
 
 use defs::{
     AiDef, ArmamentRules, BuildingDef, BuildingTypeId, CampaignRules, ColonialPlans, ComponentDef,
-    ComponentId, Control, CountryDef, CountryId, Date, Defs, DiplomacyDef, EconomyDef, GoodDef,
-    GoodId, GovernanceDef, IdVec, IgId, IndustryPlans, InterestGroupDef, LinkDef, LinkId,
-    LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, NodeDef, NodeId,
-    ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, StatecraftRules, TechDef,
-    TechId,
+    ComponentId, Control, CountryId, Date, Defs, DiplomacyDef, EconomyDef, GoodDef, GoodId, IdVec,
+    IgId, IndustryPlans, InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef,
+    MethodDef, MethodId, MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario,
+    StartBuilding, StatecraftRules, TechDef, TechId,
 };
 use serde::Deserialize;
 
+use super::v9::{CountryDefV9, GovernanceDefV9, StartPopV9};
 use crate::World;
 
 pub(super) use state::{widen, CountriesV8, LedgerV8, NodesV8, PopsV8, ProjectV8, StateV8};
@@ -38,7 +38,7 @@ struct DefsV8 {
     interest_groups: IdVec<IgId, InterestGroupDef>,
     scenario: ScenarioV8,
     economy: EconomyDef,
-    governance: GovernanceDef,
+    governance: GovernanceDefV9,
     military: MilitaryDef,
     diplomacy: DiplomacyDef,
     ai: AiDefV8,
@@ -58,11 +58,11 @@ struct AiDefV8 {
 #[derive(Deserialize)]
 pub(super) struct ScenarioV8 {
     start: Date,
-    countries: IdVec<CountryId, CountryDef>,
+    countries: IdVec<CountryId, CountryDefV9>,
     nodes: IdVec<NodeId, NodeDefV8>,
     links: IdVec<LinkId, LinkDef>,
     buildings: Vec<StartBuilding>,
-    pops: Vec<StartPop>,
+    pops: Vec<StartPopV9>,
 }
 
 #[derive(Deserialize)]
@@ -75,9 +75,10 @@ struct NodeDefV8 {
 
 impl ContentsV8 {
     pub(super) fn migrate(self) -> World {
+        let defs = self.defs.migrate();
         World {
-            defs: Arc::new(self.defs.migrate()),
-            state: self.state.migrate(),
+            state: self.state.migrate(&defs),
+            defs: Arc::new(defs),
         }
     }
 }
@@ -85,7 +86,15 @@ impl ContentsV8 {
 impl DefsV8 {
     /// From now on people find other livings by the built-in rules, and rivals adjust their tax.
     fn migrate(self) -> Defs {
+        let governance = self.governance.migrate(
+            &self.goods,
+            &self.professions,
+            &self.methods,
+            &self.techs,
+            &self.interest_groups,
+        );
         Defs {
+            governance,
             livelihoods: LivelihoodDef::standard(&self.professions),
             scenario: self.scenario.migrate(&self.economy),
             ai: AiDef {
@@ -106,7 +115,6 @@ impl DefsV8 {
             professions: self.professions,
             interest_groups: self.interest_groups,
             economy: self.economy,
-            governance: self.governance,
             military: self.military,
             diplomacy: self.diplomacy,
         }
@@ -116,7 +124,8 @@ impl DefsV8 {
 impl ScenarioV8 {
     pub(super) fn migrate(self, economy: &EconomyDef) -> Scenario {
         let mut people: IdVec<NodeId, f64> = self.nodes.iter().map(|_| 0.0).collect();
-        for pop in &self.pops {
+        let pops = StartPopV9::migrate_all(self.pops);
+        for pop in &pops {
             people[pop.node] += f64::from(pop.size);
         }
         let share = economy.labor.workforce_share * LivelihoodDef::PLOTS_PER_WORKER;
@@ -133,10 +142,10 @@ impl ScenarioV8 {
                     plots: (people * share) as u32,
                 })
                 .collect(),
-            countries: self.countries,
+            countries: CountryDefV9::migrate_all(self.countries),
             links: self.links,
             buildings: self.buildings,
-            pops: self.pops,
+            pops,
         }
     }
 }

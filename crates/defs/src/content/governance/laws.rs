@@ -17,11 +17,13 @@ pub struct LawDef<T = TechId, I = IgId> {
 }
 
 /// A country has one law of each kind in force.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LawKind {
     Trade,
     Taxation,
     Colonial,
+    Land,
+    Labor,
 }
 
 /// Tariffs and taxes are shares of a price or income.
@@ -35,6 +37,11 @@ pub enum LawEffect {
     /// Both numbers multiply those of the colonization rules. Without growth, a country can
     /// found no colonies.
     Colonial { growth: f64, bureaucracy: f64 },
+    /// The share of what a plot yields that is owed as rent, and whether those who live on one are
+    /// bound to it and to their trade.
+    Land { rent: f64, bound: bool },
+    /// Whether people can be held in slavery.
+    Labor { slavery: bool },
 }
 
 impl LawEffect {
@@ -43,6 +50,17 @@ impl LawEffect {
             Self::Trade { .. } => LawKind::Trade,
             Self::Taxation { .. } => LawKind::Taxation,
             Self::Colonial { .. } => LawKind::Colonial,
+            Self::Land { .. } => LawKind::Land,
+            Self::Labor { .. } => LawKind::Labor,
+        }
+    }
+
+    /// Serfdom and slavery.
+    pub fn is_bondage(self) -> bool {
+        match self {
+            Self::Land { bound, .. } => bound,
+            Self::Labor { slavery } => slavery,
+            Self::Trade { .. } | Self::Taxation { .. } | Self::Colonial { .. } => false,
         }
     }
 }
@@ -65,11 +83,19 @@ pub struct LawSet<L = LawId> {
     pub trade: L,
     pub taxation: L,
     pub colonial: L,
+    pub land: L,
+    pub labor: L,
 }
 
 impl LawSet {
-    pub fn each(self) -> [LawId; 3] {
-        [self.trade, self.taxation, self.colonial]
+    pub fn each(self) -> [LawId; 5] {
+        [
+            self.trade,
+            self.taxation,
+            self.colonial,
+            self.land,
+            self.labor,
+        ]
     }
 
     /// Replace the law of a kind.
@@ -78,6 +104,8 @@ impl LawSet {
             LawKind::Trade => self.trade = law,
             LawKind::Taxation => self.taxation = law,
             LawKind::Colonial => self.colonial = law,
+            LawKind::Land => self.land = law,
+            LawKind::Labor => self.labor = law,
         }
     }
 }

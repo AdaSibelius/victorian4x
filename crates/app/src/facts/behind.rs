@@ -64,7 +64,14 @@ impl Facts<'_> {
                 Measure::Stock(self.snapshot.formations.get(id)?.node, good)
             }
             (Measure::Unemployment(_), Cause::Building(id)) => Measure::Workers(id),
-            (Measure::Wealth(id), Cause::StatePay | Cause::ServiceEarnings) => Measure::Wage(id),
+            (
+                Measure::Wealth(id),
+                Cause::Wages | Cause::StatePay | Cause::ServiceEarnings | Cause::BuildingEarnings,
+            )
+            | (Measure::UnpaidWork(id), Cause::WagesDue) => Measure::Wage(id),
+            (Measure::Wealth(id), Cause::Keep) if self.snapshot.pops[id].enslaved => {
+                Measure::UnpaidWork(id)
+            }
             (Measure::StandardOfLiving(id), Cause::BasicNeed(good) | Cause::LuxuryNeed(good)) => {
                 Measure::Price(self.snapshot.pops[id].node, good)
             }
@@ -73,7 +80,6 @@ impl Facts<'_> {
                 Measure::NodeStandardOfLiving(id)
             }
             (Measure::PopSize(id), Cause::HungerDeaths) => Measure::StandardOfLiving(id),
-            (Measure::Wealth(id), Cause::Wages) => Measure::Wage(id),
             (Measure::Wealth(id), Cause::TaxPaid) => {
                 Measure::IncomeTax(self.snapshot.owners[self.snapshot.pops[id].node]?)
             }
@@ -98,6 +104,7 @@ impl Facts<'_> {
                     good,
                 }
             }
+            (Measure::Unrest(country), Cause::Living(living)) => Measure::LivingBy(country, living),
             (Measure::Unrest(country), Cause::LeaningTo(group)) => {
                 Measure::Approval(country, group)
             }

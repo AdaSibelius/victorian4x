@@ -16,7 +16,7 @@ use super::v4::DefsV4;
 use super::v8::widen;
 use crate::state::{
     Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings,
-    LoggedCommand, Market, Nodes, Pops, Project, Savings, Shipment, State, Traffic,
+    LoggedCommand, Market, Nodes, Pops, Project, Savings, Shipment, State, Traffic, Unpaid,
 };
 use crate::World;
 
@@ -174,6 +174,8 @@ impl PopsV3 {
         Pops {
             savings: self.wealth.iter().copied().map(Savings::opening).collect(),
             census: self.size.iter().copied().map(Census::before).collect(),
+            enslaved: self.node.iter().map(|_| false).collect(),
+            unpaid: self.node.iter().map(|_| Unpaid::default()).collect(),
             node: self.node,
             profession: self.profession,
             size: self.size,
@@ -200,6 +202,7 @@ impl Nodes {
                     work,
                     delivered,
                     days_worked,
+                    days_paid: 0.0,
                     purse: None,
                 });
                 self.projects_queued += 1;

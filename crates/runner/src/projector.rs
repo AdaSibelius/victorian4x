@@ -154,6 +154,7 @@ impl Projector {
                 .map(|id| PopRow {
                     node: pops.node[id],
                     profession: pops.profession[id],
+                    enslaved: pops.enslaved[id],
                 })
                 .collect(),
             designs,

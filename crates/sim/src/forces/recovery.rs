@@ -72,22 +72,25 @@ pub(super) fn refit(state: &mut State, defs: &Defs) {
     }
 }
 
-fn pops_at(state: &State, node: NodeId) -> impl Iterator<Item = PopId> + '_ {
-    let pops = state.pops.node.ids();
-    pops.filter(move |pop| state.pops.node[*pop] == node)
+/// Those who can be called up.
+fn free_pops_at(state: &State, node: NodeId) -> impl Iterator<Item = PopId> + '_ {
+    let pops = state.pops_at(node);
+    pops.filter(|pop| !state.pops.enslaved[*pop])
 }
 
 fn people(state: &State, node: NodeId) -> f64 {
-    pops_at(state, node).map(|pop| state.pops.size[pop]).sum()
+    free_pops_at(state, node)
+        .map(|pop| state.pops.size[pop])
+        .sum()
 }
 
-/// Every pop at the node gives the same share of its people, who leave their savings behind.
+/// Every free pop at the node gives the same share of its people, who leave their savings behind.
 fn call_up(state: &mut State, node: NodeId, soldiers: f64) {
     if soldiers <= 0.0 {
         return;
     }
     let share = soldiers / people(state, node);
-    let pops: Vec<PopId> = pops_at(state, node).collect();
+    let pops: Vec<PopId> = free_pops_at(state, node).collect();
     for pop in pops {
         let leaving = state.pops.size[pop] * share;
         state.pops.size[pop] -= leaving;

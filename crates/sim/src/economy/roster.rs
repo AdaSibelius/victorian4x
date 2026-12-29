@@ -9,7 +9,10 @@ use crate::state::State;
 pub(crate) struct Roster {
     pub(crate) buildings: IdVec<NodeId, Vec<BuildingId>>,
     pub(crate) pops: IdVec<NodeId, Vec<PopId>>,
+    /// Free people.
     pub(crate) pop_of: BTreeMap<(NodeId, ProfessionId), PopId>,
+    /// People held in slavery.
+    pub(crate) enslaved_of: BTreeMap<(NodeId, ProfessionId), PopId>,
 }
 
 impl Roster {
@@ -18,15 +21,28 @@ impl Roster {
             buildings: state.nodes.owner.iter().map(|_| Vec::new()).collect(),
             pops: state.nodes.owner.iter().map(|_| Vec::new()).collect(),
             pop_of: BTreeMap::new(),
+            enslaved_of: BTreeMap::new(),
         };
         for id in state.buildings.node.ids() {
             roster.buildings[state.buildings.node[id]].push(id);
         }
         for id in state.pops.node.ids() {
-            let node = state.pops.node[id];
-            roster.pops[node].push(id);
-            roster.pop_of.insert((node, state.pops.profession[id]), id);
+            let trade = (state.pops.node[id], state.pops.profession[id]);
+            // Slavery that ended leaves a pop without anyone in it.
+            if state.pops.size[id] > 0.0 {
+                roster.pops[trade.0].push(id);
+            }
+            if !state.pops.enslaved[id] {
+                roster.pop_of.insert(trade, id);
+            } else if state.pops.size[id] > 0.0 {
+                roster.enslaved_of.insert(trade, id);
+            }
         }
         roster
+    }
+
+    /// Free and enslaved people of a trade, who are asked for the same jobs.
+    pub(super) fn of_trade(&self, trade: (NodeId, ProfessionId)) -> [Option<PopId>; 2] {
+        [&self.pop_of, &self.enslaved_of].map(|pops| pops.get(&trade).copied())
     }
 }

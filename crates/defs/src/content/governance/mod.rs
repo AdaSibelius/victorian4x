@@ -7,6 +7,7 @@ mod standard;
 
 use serde::{Deserialize, Serialize};
 
+use super::scenario::CountryDef;
 use super::schema::{Amount, TechBranch};
 use crate::{GoodId, IdVec, IgId, LawId, MethodId, ProfessionId, TechId};
 
@@ -30,12 +31,24 @@ pub struct GovernanceDef<
     L = LawId,
 > {
     pub laws: IdVec<LawId, LawDef<T, I>>,
-    /// In force in every country at the start. None of them may need a tech.
+    /// In force at the start in every country that the scenario gives no others. None of them may
+    /// need a tech.
     pub starting_laws: LawSet<L>,
     pub politics: PoliticsRules<G, I>,
     pub administration: AdministrationRules<P, T>,
     pub research: ResearchRules<P, M>,
     pub colonization: ColonizationRules<G, T>,
+}
+
+impl GovernanceDef {
+    /// In force at the start in a country with these laws of its own.
+    pub fn laws_of(&self, country: &CountryDef) -> LawSet {
+        let mut laws = self.starting_laws;
+        for law in &country.laws {
+            laws.enact(self.laws[*law].effect.kind(), *law);
+        }
+        laws
+    }
 }
 
 /// Approval is counted in points: 0 is indifference, below it lies discontent.
@@ -54,6 +67,8 @@ pub struct PoliticsRules<G = GoodId, I = IgId> {
     pub tax_weight: f64,
     /// Points below zero at which all of a group's clout turns against the state.
     pub unrest_at: f64,
+    /// Unrest if everyone lived in serfdom or slavery, before what interest groups add.
+    pub bondage_unrest: f64,
     pub tariff_interests: Vec<TariffInterest<G, I>>,
 }
 

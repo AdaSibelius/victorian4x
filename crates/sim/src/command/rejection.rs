@@ -43,6 +43,8 @@ pub enum CommandRejection {
     UnknownLaw,
     #[error("this law is already in force")]
     LawInForce,
+    #[error("no country can bring back serfdom or slavery")]
+    BringsBackBondage,
     #[error("a law in force does not allow this rate")]
     AgainstTheLaw,
     #[error("the shares of the branches must add up to all research points")]

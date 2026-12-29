@@ -5,6 +5,7 @@ mod forces;
 mod freight;
 mod government;
 mod ledger;
+mod people;
 mod places;
 mod shipments;
 mod start;
@@ -14,7 +15,7 @@ use std::sync::Arc;
 
 use defs::{
     BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, IgId, Interrupt, LawSet, LogEntry,
-    MethodId, NodeId, PopId, ProfessionId, ProjectId, TechId, Work, WorldCommand,
+    MethodId, NodeId, ProjectId, TechId, Work, WorldCommand,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,7 @@ pub use forces::{Designs, Forces, Formations, SupplyDay, UnitOrder, Voyage};
 pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
 pub use government::{Colony, ColonyMonth, Mood, Research, Standing};
 pub use ledger::{Census, Ledger, Savings, Source};
+pub use people::{Livings, Pops, Unpaid};
 pub use shipments::Shipments;
 pub(crate) use start::no_goods;
 
@@ -126,6 +128,8 @@ pub struct Project {
     /// Materials and equipment on site.
     pub delivered: Goods,
     pub days_worked: u32,
+    /// Days for which a crew has been paid in advance and that it has not worked yet.
+    pub days_paid: f64,
     /// Pounds that owners set aside for it. The state pays for a project without any.
     pub purse: Option<f64>,
 }
@@ -216,46 +220,4 @@ pub struct Run {
     pub input_fill: f64,
     /// Share of the required equipment installed.
     pub equipment_factor: f64,
-}
-
-/// Workers of a pop that no building hired, by what they live on. The rest have nothing.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Livings {
-    /// Paid by the state to govern.
-    pub office: f64,
-    pub army: f64,
-    /// Paid by the people of the place.
-    pub service: f64,
-    /// On a plot of their own.
-    pub land: f64,
-}
-
-/// At most one pop per node and profession.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Pops {
-    pub node: IdVec<PopId, NodeId>,
-    pub profession: IdVec<PopId, ProfessionId>,
-    /// People. Fractional, because births and migration move parts of a person per tick.
-    pub size: IdVec<PopId, f64>,
-    /// Pounds.
-    pub wealth: IdVec<PopId, f64>,
-    /// Pounds per worker and week, before tax.
-    pub wage: IdVec<PopId, f64>,
-    pub previous_wage: IdVec<PopId, f64>,
-    /// Shortage (up to 1) or surplus (down to -1) of workers at the last wage adjustment.
-    pub labor_scarcity: IdVec<PopId, f64>,
-    /// Workers that buildings wanted last week.
-    pub jobs: IdVec<PopId, f64>,
-    /// Workers hired last week.
-    pub employed: IdVec<PopId, f64>,
-    /// What the others lived on last week.
-    pub livings: IdVec<PopId, Livings>,
-    /// Share of each basic need met last week, in the order of the profession's needs.
-    pub basic: IdVec<PopId, Vec<f64>>,
-    /// Multiple of each luxury need bought last week, in the order of the profession's needs.
-    pub luxury: IdVec<PopId, Vec<f64>>,
-    /// What changed `wealth` since the last weekly settlement began.
-    pub savings: IdVec<PopId, Savings>,
-    /// What changed `size` in the last monthly count.
-    pub census: IdVec<PopId, Census>,
 }

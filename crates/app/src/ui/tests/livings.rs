@@ -3,7 +3,7 @@
 use super::{Drawn, Window, CAMPAIGN, CHANNEL_1836};
 use crate::shell::{DockSide, Screen, ShellState};
 use crate::ui::tests::watched;
-use defs::{CountryId, Defs, Livelihood, Measure};
+use defs::{CountryId, Defs, Livelihood, Measure, WorldCommand};
 use sim::World;
 use std::sync::Arc;
 
@@ -22,13 +22,19 @@ fn the_population_ledger_says_what_everyone_lives_on() {
     let drawn = window.settled();
     for label in [
         "Jobs",
-        "Officials",
+        "Transport",
+        "Building",
+        "Officials, teachers, clergy",
         "Soldiers",
         "Service",
-        "Own plot",
+        "Rented plot",
         "Property",
     ] {
         assert!(drawn.shows(label), "{label}");
+    }
+    // Nobody in Britain lives on such terms.
+    for label in ["Own plot", "Serfs", "Enslaved"] {
+        assert!(!drawn.shows(label), "{label}");
     }
     let player = window.facts().player().expect("Britain is played");
     let of = |measure| window.facts().figure(measure).expect("shown").value;
@@ -36,6 +42,47 @@ fn the_population_ledger_says_what_everyone_lives_on() {
     let without = of(Measure::NationalUnemployment(player));
     let all = livings.iter().sum::<f64>() + without;
     assert!((all - 1.0).abs() < 1e-6, "{livings:?} and {without}");
+}
+
+#[test]
+fn serfs_and_enslaved_people_are_named_as_what_they_are_until_they_are_free() {
+    let mut defs = Defs::clone(&CHANNEL_1836);
+    let laws = &defs.governance.laws;
+    let law = |key: &str| laws.ids().find(|id| laws[*id].key == key).expect(key);
+    let (serfdom, slavery, free_labor) = (law("serfdom"), law("slavery"), law("free_labor"));
+    let country = defs.scenario.player.expect("Britain is played");
+    defs.scenario.countries[country].laws = vec![serfdom, slavery];
+    let mut start = defs.scenario.pops.iter();
+    let laborers = start.find(|pop| defs.professions[pop.profession].key == "laborers");
+    let mut enslaved = laborers.expect("London has some").clone();
+    (enslaved.size, enslaved.enslaved) = (3000, true);
+    // First, because the table scrolls.
+    defs.scenario.pops.insert(0, enslaved);
+    let defs = Arc::new(defs);
+    let mut world = World::new(Arc::clone(&defs), 42);
+    let show = |world: &World| Window {
+        defs: Arc::clone(&defs),
+        ..Window::new(watched(world.clone(), 7), docked(Screen::Population))
+    };
+    let mut window = show(&world);
+    let drawn = window.settled();
+    for label in ["Serfs", "Enslaved", "Enslaved laborers"] {
+        assert!(drawn.shows(label), "{label}");
+    }
+    let mut unpaid = window.snapshot.figures.iter();
+    let unpaid = unpaid.find(|(measure, _)| matches!(measure, Measure::UnpaidWork(_)));
+    let (_, figure) = unpaid.expect("the enslaved laborers have the figure");
+    let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();
+    assert!(figure.value > 0.0 && (sum - figure.value).abs() < 1e-9);
+
+    let law = free_labor;
+    let abolish = WorldCommand::EnactLaw { country, law };
+    world.submit(abolish).expect("Britain can end it");
+    let drawn = show(&world).settled();
+    assert!(drawn.shows("Serfs"));
+    for label in ["Enslaved", "Enslaved laborers"] {
+        assert!(!drawn.shows(label), "{label}");
+    }
 }
 
 #[test]

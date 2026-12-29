@@ -1,6 +1,7 @@
 //! Treaties, wars, and what they do to trade, observed through a running world.
 
 mod access;
+mod enslaved;
 mod fronts;
 mod gate;
 mod navy;
@@ -59,6 +60,7 @@ pub fn theater(change: impl FnOnce(&mut Defs)) -> World {
             capital: CAPE,
             treasury: 1e6,
             techs: Vec::new(),
+            laws: Vec::new(),
         });
         defs.scenario.nodes[WIGAN].control = Control::Country(FRANCE);
         defs.scenario.nodes[CAPE].control = Control::Country(PRUSSIA);
@@ -80,6 +82,7 @@ pub fn theater(change: impl FnOnce(&mut Defs)) -> World {
                 node,
                 profession,
                 size: 20_000,
+                enslaved: false,
             });
         }
         for component in defs.components.iter_mut() {

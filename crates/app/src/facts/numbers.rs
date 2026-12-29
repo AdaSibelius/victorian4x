@@ -33,7 +33,8 @@ fn unit(measure: Measure) -> Unit {
         | Measure::YearPosted(..)
         | Measure::Debt(_)
         | Measure::CreditLimit(_)
-        | Measure::CreditLeft(_) => Unit::Pounds,
+        | Measure::CreditLeft(_)
+        | Measure::UnpaidWork(_) => Unit::Pounds,
         Measure::Price(..)
         | Measure::FreightCost(_)
         | Measure::CongestionSurcharge(_)

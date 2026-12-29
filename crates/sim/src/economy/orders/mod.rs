@@ -4,8 +4,9 @@ mod funds;
 
 use defs::{BuildingId, Cause, CountryId, Defs, FormationId, GoodId, NodeId, PopId};
 
+use super::bondage::cost_of;
 use super::labor::{funding, Payroll};
-use super::livings::own_harvest;
+use super::land::own_harvest;
 use super::roster::Roster;
 use super::{basket_cost, construction, equipment, production, running_cost};
 use crate::state::State;
@@ -270,10 +271,9 @@ pub(super) fn weekly_cost(
 ) -> f64 {
     let node = state.buildings.node[building];
     let wage = |profession| {
-        roster
-            .pop_of
-            .get(&(node, profession))
-            .map_or(0.0, |pop| state.pops.wage[*pop])
+        let [free, enslaved] = roster.of_trade((node, profession));
+        free.or(enslaved)
+            .map_or(0.0, |pop| cost_of(state, defs, pop))
     };
     let price = &state.nodes.market[node].price;
     let level = f64::from(state.buildings.level[building]);

@@ -45,6 +45,9 @@ pub(super) fn law(state: &State, defs: &Defs, country: CountryId, law: LawId) ->
     if state.countries.laws[country].each().contains(&law) {
         return Err(CommandRejection::LawInForce);
     }
+    if def.effect.is_bondage() {
+        return Err(CommandRejection::BringsBackBondage);
+    }
     knows(state, country, def.unlocked_by)
 }
 

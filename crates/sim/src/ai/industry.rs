@@ -172,15 +172,13 @@ fn widen_full_link(state: &State, defs: &Defs, country: CountryId) -> Option<Pla
         (load(link) >= defs.ai.industry.link_load && !started(link)).then_some((link, node))
     });
     let (link, node) = full.max_by(|(a, _), (b, _)| load(*a).total_cmp(&load(*b)))?;
-    let price = &state.nodes.market[node].price;
-    let materials = &defs.link_modes[defs.scenario.links[link].mode].upgrade_cost;
     Some(Plan {
         command: WorldCommand::UpgradeLink {
             country,
             node,
             link,
         },
-        cost: economy::basket_cost(materials, price),
+        cost: economy::upgrade_outlay(state, defs, node, link),
         gain: 0.0,
     })
 }

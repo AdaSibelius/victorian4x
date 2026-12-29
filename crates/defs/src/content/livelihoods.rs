@@ -16,19 +16,43 @@ pub(super) type RawLivelihoods = LivelihoodDef<String>;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LivelihoodDef<P = ProfessionId> {
-    pub land: LandRules,
+    pub land: LandRules<P>,
+    pub transport: TransportRules<P>,
+    pub building: BuildingRules<P>,
     pub service: ServiceRules,
     pub officials: OfficialRules<P>,
     pub soldiers: SoldierRules<P>,
     pub retraining: RetrainingRules,
+    pub emigration: EmigrationRules,
+    pub slavery: SlaveryRules,
     pub owners: OwnerRules,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct LandRules {
-    /// Share of its basic needs that a family on its own plot provides for itself.
+pub struct LandRules<P = ProfessionId> {
+    /// Share of its basic needs that a family on a plot provides for itself.
     pub share_of_needs: f64,
+    /// Who takes a plot before any other work.
+    pub professions: Vec<P>,
+    /// Who receives the rent.
+    pub landlords: Vec<P>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransportRules<P = ProfessionId> {
+    /// Those asked first in front. Whatever a link earns beyond their wages is theirs too.
+    pub professions: Vec<P>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuildingRules<P = ProfessionId> {
+    /// Workers at a site. Without any, projects build themselves.
+    pub crew: u32,
+    /// Those asked first in front.
+    pub professions: Vec<P>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -67,6 +91,20 @@ pub struct RetrainingRules {
     pub spare: f64,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EmigrationRules {
+    /// Share of those without a living who leave each month for a free plot abroad.
+    pub share_per_month: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SlaveryRules {
+    /// Share of its basic needs that an enslaved family is given to live on.
+    pub keep: f64,
+}
+
 /// What the owners of a country do with their savings.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -96,8 +134,16 @@ impl LivelihoodDef {
         let valid = "definitions and the built-in livelihoods are valid";
         let professions = Keys::collect("professions.ron", professions).expect(valid);
         let mut raw: RawLivelihoods = ron::from_str(STANDARD).expect(valid);
-        raw.officials.professions.retain(|key| professions.has(key));
-        raw.soldiers.professions.retain(|key| professions.has(key));
+        for named in [
+            &mut raw.land.professions,
+            &mut raw.land.landlords,
+            &mut raw.transport.professions,
+            &mut raw.building.professions,
+            &mut raw.officials.professions,
+            &mut raw.soldiers.professions,
+        ] {
+            named.retain(|key| professions.has(key));
+        }
         link(raw, &professions).expect(valid)
     }
 }
@@ -107,7 +153,8 @@ pub(super) fn link(
     professions: &Keys<ProfessionId>,
 ) -> Result<LivelihoodDef, DefsError> {
     let at = |entry| Entry { file: FILE, entry };
-    at("land").below_one("share_of_needs", raw.land.share_of_needs)?;
+    let (land, transport, building) = (at("land"), at("transport"), at("building"));
+    land.below_one("share_of_needs", raw.land.share_of_needs)?;
     at("service").below_one("spending", raw.service.spending)?;
     let (officials, soldiers) = (at("officials"), at("soldiers"));
     officials.not_negative("per_thousand", raw.officials.per_thousand)?;
@@ -117,6 +164,8 @@ pub(super) fn link(
     let (retraining, rules) = (at("retraining"), &raw.retraining);
     retraining.below_one("share_per_month", rules.share_per_month)?;
     retraining.not_negative("spare", rules.spare)?;
+    at("emigration").below_one("share_per_month", raw.emigration.share_per_month)?;
+    at("slavery").below_one("keep", raw.slavery.keep)?;
     let (owners, rules) = (at("owners"), &raw.owners);
     owners.not_negative("rescue_below_weeks", rules.rescue_below_weeks)?;
     owners.not_below(
@@ -138,7 +187,20 @@ pub(super) fn link(
             pay: raw.soldiers.pay,
             professions: soldiers.ids("professions", professions, &raw.soldiers.professions)?,
         },
-        land: raw.land,
+        land: LandRules {
+            share_of_needs: raw.land.share_of_needs,
+            professions: land.ids("professions", professions, &raw.land.professions)?,
+            landlords: land.ids("landlords", professions, &raw.land.landlords)?,
+        },
+        transport: TransportRules {
+            professions: transport.ids("professions", professions, &raw.transport.professions)?,
+        },
+        building: BuildingRules {
+            crew: raw.building.crew,
+            professions: building.ids("professions", professions, &raw.building.professions)?,
+        },
+        emigration: raw.emigration,
+        slavery: raw.slavery,
         service: raw.service,
         retraining: raw.retraining,
         owners: raw.owners,

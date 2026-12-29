@@ -523,3 +523,51 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#41`)
 - **Decision:** Version 9 adds livelihoods, plots, the tax rule, and the player to the embedded definitions, and to the state what everyone lives on, the money set aside for private projects, and the new entries of ledgers and savings. A save of versions 1 to 8 gets the built-in rules, plots for half of the workers that each node started with, and its first country as the player. People find their new livings in the first week after loading.
 - **Consequences:** `save_v9.bin` joins the fixtures that must never be regenerated.
+
+## ADR-058: Who Earns Freight and Building Money, and Where People Live
+- **Status:** Accepted (`#45`; the operator approved the list and the targets); amends ADR-055 items 1, 6, and 8, and ends "migration abroad waits" of ADR-020 item 3
+- **Context:** Freight money went to everyone at both ends of a link, projects built themselves, and extra farmers ended up as servants and soldiers instead of on the land.
+- **Decision:**
+  1. No new professions. The eight there are cover the work of 1836 to 1914, and a ninth everywhere would add 1.7% to the figures of a full-size world. What is new are ways to earn a living.
+  2. **Transport:** crews hired at both ends of a link earn what the link earns, at their usual wage, and share what is left over. If nobody there is free to work, everyone free who lives there shares the money, as before.
+  3. **Building:** a site needs a crew of 150 (`building.crew`). Every week it is hired for the days that the goods on site last, and paid in advance by the owners' purse or the state. Without a crew, work waits. Builders are less than 0.2% of all workers, because few sites are open at once; building homes is not part of the game.
+  4. **Teachers and clergy** count among the officials.
+  5. **Farmers first take the plots** of their node, before the state and neighbors ask for workers.
+  6. **Emigration:** each month 2 in 1,000 people without a living move over a link that is open to a foreign or frontier place with free plots, and take their savings along.
+  7. Order of the living: jobs, plots for farmers, transport, building, state offices, the army, service, the plots that are left.
+  8. The start is more rural: 10,000 farmers more in Britain, 32,500 in France, and 33,500 in Prussia, each with a plot for every worker. More people need more governing, which would have left France without officials for its first colony. So governing 1,000 people ties up 0.3 points of bureaucracy instead of 0.4, about as much per country as before.
+- **Targets, for each of 20 seeds until 1914 with Britain idle.** Those of ADR-055 stay as they are. "On the land" are plots, farms, plantations, and logging camps:
+
+  | | Britain | France | Prussia |
+  |---|---|---|---|
+  | On the land 1836–45 | ≥ 18%: 23% (22–24) | ≥ 28%: 31% (30–31) | ≥ 40%: 44% (43–45) |
+  | On the land 1906–14 | ≤ 33%: 28% (25–31) | ≤ 45%: 37% (34–41) | ≤ 48%: 41% (32–45) |
+  | Transport 1836–45 | 4–9%: 7.1% (6.5–7.6) | 3–7%: 5.6% (5.2–6.1) | 5–11%: 7.8% (7.1–9.3) |
+  | Transport 1906–14 | 2.5–7%: 4.2% (3.8–5.0) | 2–9%: 4.6% (2.3–7.8) | 2.5–9%: 5.0% (3.4–7.2) |
+  | Emigrants a year | ≤ 0.3%: up to 0.25% | ≤ 0.3%: up to 0.1% | ≤ 0.3%: 0% |
+
+- The upper limit for French transport from 1906 was 7% when the operator approved the targets, and is 9% since they saw that 2 of 20 seeds miss it. In some campaigns France widens the canal from Lille to Le Havre, and its freight booms. No change to crews, emigration, the order of trades, or the canal at the start prevented that.
+- **Consequences:**
+  - `crates/sim/tests/stability/occupations.rs` holds these targets, next to those of ADR-055 in `prosperity.rs`, one test for each seed.
+  - Of the targets of ADR-055, no living from 1906 is now at 13% (8–20) in Britain, 3% (0–4) in France, and 2% (0–5) in Prussia; needs met at 77% (71–86), 88% (81–95), and 85% (76–95); people in 1914 at 159% (148–170), 240% (229–257), and 218% (204–232) of those at the start.
+  - Britain and France keep more people on the land by 1914 than they start with, while in history fewer stayed there: industry grows too slowly to take them in, and treasuries hoard the money for it (`#46`). The balance pass after `#19` sets targets anew.
+  - The French share of the trade of Le Havre is smaller before a war than it was. The test of its conquest now asks that it shrinks for every seed, and by a tenth on average over all of them.
+
+## ADR-059: Terms of Work Are Laws
+- **Status:** Accepted (`#45`; the operator approved the terms, their names, and how they are shown)
+- **Decision:**
+  1. A **land law** says who gets what a plot yields: *Smallholding* (no rent, France), *Tenancy* (a third, Britain and Prussia), or *Serfdom* (half, and whoever lives on a plot cannot leave it or change trade). Landowners receive it. Nobody owes more than they have.
+  2. A **labor law** says whether people can be held in slavery. Enslaved people are a pop of their own next to the free people of their trade. Whoever they work for pays for their keep and no wage; those that no building uses are kept by the owners of the place. They cannot move, change trade, or hold an office or serve in the army.
+  3. Where the law of whoever governs a place forbids slavery, everyone enslaved there is free within a week, and stays with what little they have.
+  4. **Names:** "Serfs", and "Enslaved laborers" and so on, with no softer words. They count as people in every total. They never appear as goods, prices, or property, and no command trades in them.
+  5. **What is taken is a figure:** the unpaid work of enslaved people is the wages due less their keep.
+  6. They have no say in interest groups. The share of a country's people in bondage adds to its unrest.
+  7. A reform costs approval: the groups that gain from bondage like the law that allows it, and lose that when it ends. Nobody is compensated.
+  8. No law can bring bondage back, or into a country that starts without it.
+  9. Every New Year, a country that nobody plays ends serfdom or slavery once the clout of the groups against it, times how much they mind, outweighs that of the groups for it.
+  10. Nobody on the shipped map is a serf or enslaved. A small test world shows that the rules work; `#17` writes the people.
+
+## ADR-060: Save Version 10
+- **Status:** Accepted (`#45`)
+- **Decision:** Version 10 adds the rules of land, transport, building, emigration, and slavery, the two kinds of law, and the laws and enslaved people of a start to the embedded definitions. The state gains who is enslaved and what they were not paid, transport and building among the livings, the days that a crew is paid for, and the new entries of ledgers, savings, and censuses. A save of versions 1 to 9 gets the built-in rules; every country starts with land of one's own and free labor, whatever `scenario.ron` says today, and nobody is enslaved. Projects under way hire a crew in the first week after loading.
+- **Consequences:** `save_v10.bin` joins the fixtures that must never be regenerated.

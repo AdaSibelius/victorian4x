@@ -1,5 +1,6 @@
 //! Diplomatic plays: who may demand what, who joins, and how they end.
 
+use defs::LawId;
 use sim::CommandRejection;
 
 use super::*;
@@ -94,6 +95,35 @@ fn giving_in_before_the_war_grants_the_demands_or_drops_them() {
     assert_eq!(world.submit(concede(BRITAIN)), too_late);
     order(&mut world, concede(FRANCE));
     assert_eq!(world.state().nodes.owner[WIGAN], Some(BRITAIN));
+}
+
+#[test]
+fn people_enslaved_under_one_government_are_free_under_another_that_forbids_it() {
+    let mut world = theater(|defs| {
+        defs.scenario.countries[FRANCE].laws = vec![LawId(10)];
+        for node in [WIGAN, PARIS] {
+            defs.scenario.pops.push(StartPop {
+                node,
+                profession: LABORERS,
+                size: 1000,
+                enslaved: true,
+            });
+        }
+    });
+    let held = |world: &World, node| {
+        let pops = &world.state().pops;
+        let held = pops.node.ids().filter(|pop| pops.enslaved[*pop]);
+        let held = held.filter(|pop| pops.node[*pop] == node);
+        held.map(|pop| pops.size[pop]).sum::<f64>()
+    };
+    assert!(held(&world, WIGAN) > 0.0);
+    order(&mut world, play(BRITAIN, FRANCE, &[CEDE_WIGAN]));
+    let country = FRANCE;
+    order(&mut world, WorldCommand::Concede { country, war: WAR });
+    assert_eq!(world.state().nodes.owner[WIGAN], Some(BRITAIN));
+    weeks(&mut world, 1);
+    assert_eq!(held(&world, WIGAN), 0.0);
+    assert!(held(&world, PARIS) > 0.0);
 }
 
 /// The members of both sides when Britain starts a play against France after Prussia signed

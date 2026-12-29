@@ -57,6 +57,7 @@ fn arming_defs() -> Arc<Defs> {
         node: WIGAN,
         profession: defs::ProfessionId(1),
         size: 1000,
+        enslaved: false,
     });
     scenario.links.push(LinkDef {
         from: WIGAN,

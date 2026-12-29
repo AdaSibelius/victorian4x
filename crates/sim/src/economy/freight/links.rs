@@ -166,12 +166,13 @@ pub(crate) fn connects(defs: &Defs, state: &State, country: CountryId, node: Nod
     })
 }
 
-/// People living at the ends of a link. They work it, so without any it carries nothing.
+/// Free people living at the ends of a link. They work it, so without any it carries nothing.
 pub(super) fn carriers(state: &State, defs: &Defs, roster: &Roster, link: LinkId) -> f64 {
     let def = &defs.scenario.links[link];
     let pops = [def.from, def.to].map(|node| &roster.pops[node]);
-    let sizes = pops.into_iter().flatten().map(|pop| state.pops.size[*pop]);
-    sizes.sum()
+    let free = pops.into_iter().flatten();
+    let free = free.filter(|pop| !state.pops.enslaved[**pop]);
+    free.map(|pop| state.pops.size[*pop]).sum()
 }
 
 #[cfg(test)]

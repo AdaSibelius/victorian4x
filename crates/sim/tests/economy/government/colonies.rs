@@ -171,6 +171,7 @@ fn supplies_reach_a_colony_by_sea() {
             node: LONDON,
             profession: LABORERS,
             size: 5000,
+            enslaved: false,
         });
         // 2.2 pounds for the 2 tons of a unit over 11,000 km.
         defs.link_modes[defs::LinkModeId(1)].cost_per_ton_km = 0.0001;

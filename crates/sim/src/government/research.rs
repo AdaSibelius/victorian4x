@@ -1,6 +1,6 @@
 //! Research points: who earns them, which branch gets them, and what they add up to.
 
-use defs::{Cause, CountryId, Defs, TechBranch, TechId, Term};
+use defs::{Cause, CountryId, Defs, PopId, TechBranch, TechId, Term};
 
 use crate::economy;
 use crate::explain::Sum;
@@ -55,7 +55,8 @@ pub(crate) fn explain_points(
         }
     }
     let pops = &state.pops;
-    for pop in pops.node.ids().filter(|pop| owns(pops.node[*pop])) {
+    let free = |pop: &PopId| !pops.enslaved[*pop] && owns(pops.node[*pop]);
+    for pop in pops.node.ids().filter(free) {
         let mut scholars = rules.scholars.iter();
         if let Some(rate) = scholars.find(|s| s.profession == pops.profession[pop]) {
             sum.add(Cause::Pop(pop), pops.size[pop] / 1000.0 * rate.amount);

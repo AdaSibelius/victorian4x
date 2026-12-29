@@ -4,19 +4,22 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use defs::{Defs, IdVec, NodeId, PopId, ProfessionId};
 
+use super::labor::workers;
+use super::land::serfs;
 use super::roster::Roster;
 use super::welfare::{basic_needs_met, explain_standard_of_living, MOST_POINTS};
-use crate::state::State;
+use crate::state::{Census, State};
 
-struct Move {
-    from: PopId,
-    to: NodeId,
+pub(super) struct Move {
+    pub(super) from: PopId,
+    pub(super) to: NodeId,
     /// Share of the pop's people and wealth.
-    share: f64,
+    pub(super) share: f64,
 }
 
 /// Part of every pop moves along a link to the best place for its profession in the same
-/// country. All pops decide on the same day, before anyone moves.
+/// country. All pops decide on the same day, before anyone moves. Neither serfs nor enslaved people
+/// can.
 pub(super) fn migrate(state: &mut State, defs: &Defs) {
     let roster = Roster::new(state);
     let life: IdVec<PopId, f64> = state
@@ -28,7 +31,8 @@ pub(super) fn migrate(state: &mut State, defs: &Defs) {
     let average = averages(state, &roster, &life);
     let neighbors = neighbors(state, defs);
     let mut moves = Vec::new();
-    for from in state.pops.node.ids() {
+    let free = |pop: &PopId| !state.pops.enslaved[*pop];
+    for from in state.pops.node.ids().filter(free) {
         let profession = state.pops.profession[from];
         let mut best = (life[from], None);
         for to in &neighbors[state.pops.node[from]] {
@@ -43,18 +47,33 @@ pub(super) fn migrate(state: &mut State, defs: &Defs) {
         }
         if let (there, Some(to)) = best {
             let pull = (there - life[from]) / MOST_POINTS;
-            let share = defs.economy.population.migration_per_month * pull;
+            let rate = defs.economy.population.migration_per_month * pull;
+            let share = rate * share_at_liberty(state, defs, from);
             moves.push(Move { from, to, share });
         }
     }
-    settle(state, defs, roster.pop_of, &moves);
+    settle(state, defs, roster.pop_of, &moves, |census| {
+        &mut census.moved
+    });
 }
 
-fn settle(
+fn share_at_liberty(state: &State, defs: &Defs, pop: PopId) -> f64 {
+    let serfs = serfs(state, defs, pop);
+    if serfs > 0.0 {
+        1.0 - serfs / workers(state, defs, pop)
+    } else {
+        1.0
+    }
+}
+
+/// Everyone who moves takes their share of the savings along. `entry` is where the census writes
+/// them down.
+pub(super) fn settle(
     state: &mut State,
     defs: &Defs,
     mut pop_of: BTreeMap<(NodeId, ProfessionId), PopId>,
     moves: &[Move],
+    entry: impl Fn(&mut Census) -> &mut f64,
 ) {
     // Measured before anyone moves, so newcomers do not move on in the same month.
     let parties: Vec<_> = moves
@@ -76,7 +95,7 @@ fn settle(
         state.pops.size[to] += people;
         state.pops.wealth[to] += pounds;
         for (pop, sign) in [(*from, -1.0), (to, 1.0)] {
-            state.pops.census[pop].moved += sign * people;
+            *entry(&mut state.pops.census[pop]) += sign * people;
             state.pops.savings[pop].moved += sign * pounds;
         }
     }

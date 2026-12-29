@@ -12,7 +12,11 @@ const STANDARD: &str = include_str!("../../src/content/livelihoods.ron");
 /// Load the fixture with a `livelihoods.ron` that names professions which the fixture has.
 fn load_file(name: &str, text: &str) -> Result<LivelihoodDef, DefsError> {
     let dir = copy_of_valid(name);
-    let text = text.replace("\"officers\", \"laborers\", \"farmers\"", "\"laborers\"");
+    let text = text
+        .replace("\"officers\", \"laborers\", \"farmers\"", "\"laborers\"")
+        .replace("\"machinists\", \"artisans\", \"farmers\"", "")
+        .replace("[\"farmers\"]", "[]")
+        .replace("[\"landowners\"]", "[]");
     fs::write(dir.join(FILE), text).expect("the copy is writable");
     load_defs(&dir).map(|defs| defs.livelihoods)
 }
@@ -23,6 +27,7 @@ fn livelihoods_name_professions_and_old_saves_leave_out_those_they_do_not_have()
     let (laborers, clerks) = (ProfessionId(0), ProfessionId(1));
     assert_eq!(own.officials.professions, [clerks]);
     assert_eq!(own.soldiers.professions, [laborers]);
+    assert_eq!(own.building.professions, [laborers]);
     let fixture = load_defs(&valid_dir()).expect("the fixture is valid");
     // What saves from before there were any get. The fixture has no officers and no farmers.
     assert_eq!(LivelihoodDef::standard(&fixture.professions), own);
@@ -38,6 +43,7 @@ fn numbers_outside_their_range_are_rejected() {
         ("pay", "-0.8"),
         ("share_per_month", "2.0"),
         ("spare", "-0.05"),
+        ("keep", "1.5"),
         ("rescue_below_weeks", "-1.0"),
         // Less than what a business has before anyone helps it.
         ("rescue_to_weeks", "0.4"),

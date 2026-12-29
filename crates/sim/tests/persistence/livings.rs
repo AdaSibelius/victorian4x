@@ -27,6 +27,7 @@ pub fn living_campaign() -> World {
         node: NodeId(0),
         profession: ProfessionId(0),
         size: 20_000,
+        enslaved: false,
     });
     // Nobody makes the iron that a mine takes.
     defs.buildings[BuildingTypeId(0)].construction_cost.clear();

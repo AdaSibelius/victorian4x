@@ -84,7 +84,9 @@ fn a_law_needs_its_tech_and_can_be_enacted_once() {
             CommandRejection::MissingTech(super::HOT_BLAST),
         ),
         (BRITAIN, OPEN_PORTS, CommandRejection::LawInForce),
-        (BRITAIN, LawId(6), CommandRejection::UnknownLaw),
+        (BRITAIN, SERFDOM, CommandRejection::BringsBackBondage),
+        (BRITAIN, SLAVERY, CommandRejection::BringsBackBondage),
+        (BRITAIN, LawId(11), CommandRejection::UnknownLaw),
         (CountryId(2), CLOSED_PORTS, CommandRejection::UnknownCountry),
     ];
     for (country, law, rejection) in cases {

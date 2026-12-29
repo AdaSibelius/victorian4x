@@ -57,6 +57,8 @@ fn law(at: Entry, raw: &LawDef<String, String>, refs: &Refs) -> Result<LawDef, D
             at.not_negative("growth", growth)?;
             at.positive("bureaucracy", bureaucracy)?;
         }
+        LawEffect::Land { rent, .. } => at.below_one("rent", rent)?,
+        LawEffect::Labor { .. } => {}
     }
     let stances = raw.stances.iter().map(|stance| {
         at.finite("stances", stance.approval)?;
@@ -100,6 +102,8 @@ fn starting_laws(
         trade: find("trade", LawKind::Trade, &raw.trade)?,
         taxation: find("taxation", LawKind::Taxation, &raw.taxation)?,
         colonial: find("colonial", LawKind::Colonial, &raw.colonial)?,
+        land: find("land", LawKind::Land, &raw.land)?,
+        labor: find("labor", LawKind::Labor, &raw.labor)?,
     })
 }
 
@@ -111,6 +115,7 @@ fn politics(raw: PoliticsRules<String, String>, refs: &Refs) -> Result<PoliticsR
     at.not_negative("wage_weight", raw.wage_weight)?;
     at.not_negative("tax_weight", raw.tax_weight)?;
     at.positive("unrest_at", raw.unrest_at)?;
+    at.not_negative("bondage_unrest", raw.bondage_unrest)?;
     let interests = raw.tariff_interests.iter().map(|interest| {
         at.finite("tariff_interests", interest.approval)?;
         Ok(TariffInterest {
@@ -130,6 +135,7 @@ fn politics(raw: PoliticsRules<String, String>, refs: &Refs) -> Result<PoliticsR
         wage_weight: raw.wage_weight,
         tax_weight: raw.tax_weight,
         unrest_at: raw.unrest_at,
+        bondage_unrest: raw.bondage_unrest,
     })
 }
 

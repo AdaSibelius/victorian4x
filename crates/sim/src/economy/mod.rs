@@ -1,16 +1,21 @@
 //! The nodal economy: who makes, sells, buys, earns, and moves what, and in which order.
 
 mod backing;
+mod bondage;
 mod census;
 mod construction;
+mod crews;
+mod emigration;
 mod equipment;
 mod finance;
 mod freight;
 mod harvest;
 mod labor;
+mod land;
 mod livings;
 mod market;
 pub(crate) mod materials;
+mod occupations;
 mod offers;
 mod orders;
 mod population;
@@ -27,10 +32,10 @@ use defs::{Amount, Defs, MethodId, NodeId, PopId, ProfessionId};
 use crate::state::{Goods, State};
 
 pub(crate) use backing::{build_privately, investable};
+pub(crate) use bondage::{explain_unpaid_work, in_bondage};
 pub(crate) use census::{
-    explain_average_standard_of_living, explain_living, explain_national_unemployment,
-    explain_node_standard_of_living, explain_pop_size, explain_population, explain_price_index,
-    explain_support, explain_unemployment, explain_wealth, explain_workers,
+    explain_average_standard_of_living, explain_node_standard_of_living, explain_pop_size,
+    explain_population, explain_price_index, explain_support, explain_wealth,
 };
 pub(crate) use construction::{
     cancel as cancel_project, explain_materials, explain_progress, queue as queue_construction,
@@ -44,9 +49,12 @@ pub(crate) use freight::{
 };
 pub(crate) use labor::{explain_wage, reference_wage};
 pub(crate) use market::{explain_price, explain_price_over_base, scarcity};
+pub(crate) use occupations::{
+    explain_living, explain_national_unemployment, explain_unemployment, explain_workers,
+};
 pub(crate) use offers::{explain_demand, explain_stock, explain_supply, top_supplier};
 pub(crate) use production::{activity, explain_output, scale_by_run, throughput};
-pub(crate) use prospects::{has_room, outlay, profit};
+pub(crate) use prospects::{has_room, outlay, profit, upgrade_outlay};
 pub(crate) use roster::Roster;
 pub(crate) use treasury::{
     explain_credit_left, explain_debt, explain_posting, explain_treasury, explain_week_net,
@@ -60,10 +68,12 @@ pub(crate) fn daily(state: &mut State, defs: &Defs) {
 
 /// Physical production, then clearing at new prices, then cash settlement at those prices.
 /// What local buyers left goes on its way before owners take out their profit. Whoever earned nothing
-/// so far then looks for another living, and owners look after businesses without money.
+/// so far then looks for another living, some of them with the links and building sites, and owners
+/// look after businesses without money.
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     state.countries.open_ledgers();
     state.pops.open_savings();
+    bondage::abolish(state, defs);
     let roster = Roster::new(state);
     let payroll = labor::hire(state, defs, &roster);
     production::produce(state, defs, &payroll);
@@ -71,9 +81,9 @@ pub(crate) fn weekly(state: &mut State, defs: &Defs) {
         market::clear(state, defs, &roster, &payroll, node);
     }
     finance::pay_wages(state, defs, &payroll);
-    freight::dispatch(state, defs, &roster);
+    let earned = freight::dispatch(state, defs, &roster);
     finance::pay_dividends(state, defs, &roster);
-    livings::find(state, defs, &roster);
+    livings::find(state, defs, &roster, &earned);
     backing::rescue(state, defs, &roster);
     equipment::install(state, defs);
 }
@@ -82,6 +92,7 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     labor::adjust_wages(state, defs);
     state.pops.open_census();
     population::migrate(state, defs);
+    emigration::emigrate(state, defs);
     population::grow(state, defs);
     retraining::retrain(state, defs);
     equipment::wear(state, defs);
@@ -115,10 +126,24 @@ pub(crate) fn running_cost(
     wages + basket_cost(&def.inputs, price)
 }
 
-fn local_pop(state: &State, node: NodeId, profession: ProfessionId) -> Option<PopId> {
+/// Free and enslaved people of a trade at a node.
+fn local_pops(
+    state: &State,
+    node: NodeId,
+    profession: ProfessionId,
+) -> impl Iterator<Item = PopId> + '_ {
     let pops = &state.pops;
-    let mut ids = pops.node.ids();
-    ids.find(|pop| pops.node[*pop] == node && pops.profession[*pop] == profession)
+    let ids = pops.node.ids();
+    ids.filter(move |pop| pops.node[*pop] == node && pops.profession[*pop] == profession)
+}
+
+/// Pounds a week that a worker costs whoever employs them: the wage of the free, or the keep of
+/// enslaved people where nobody else has the trade.
+fn local_wage(state: &State, defs: &Defs, node: NodeId, profession: ProfessionId) -> Option<f64> {
+    let pops = || local_pops(state, node, profession);
+    let free = pops().find(|pop| !state.pops.enslaved[*pop]);
+    let pop = free.or_else(|| pops().next())?;
+    Some(bondage::cost_of(state, defs, pop))
 }
 
 /// Buildings that sell nothing (ports, shipyards, universities) are run by the state.

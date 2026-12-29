@@ -68,6 +68,7 @@ impl Facts<'_> {
             Measure::AverageTariff(_, good) => {
                 return format!("Average tariff on {}", self.good(good));
             }
+            Measure::UnpaidWork(_) => "Unpaid work last week",
             Measure::RealWage(_) | Measure::GroupRealWage(..) => "Real wage",
             Measure::Clout(..) => "Clout",
             Measure::Approval(..) => "Approval",

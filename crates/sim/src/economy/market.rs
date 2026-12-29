@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use defs::{BuildingId, Cause, Defs, GoodId, NodeId, Term};
 
 use super::labor::Payroll;
-use super::livings::own_harvest;
+use super::land::own_harvest;
 use super::orders::{self, Order, Priority};
 use super::roster::Roster;
 use super::settlement::{deliver, pay, pay_producers};

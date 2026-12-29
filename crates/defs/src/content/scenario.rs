@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingTypeId, CountryId, Date, IdVec, LinkId, LinkModeId, MethodId, NodeId, ProfessionId,
-    TechId,
+    BuildingTypeId, CountryId, Date, IdVec, LawId, LinkId, LinkModeId, MethodId, NodeId,
+    ProfessionId, TechId,
 };
 
 /// The scenario as written: every reference is a key.
@@ -14,7 +14,7 @@ pub(crate) struct RawScenario {
     pub(crate) start: Date,
     #[serde(default)]
     pub(crate) player: Option<String>,
-    pub(crate) countries: Vec<CountryDef<String, String>>,
+    pub(crate) countries: Vec<CountryDef<String, String, String>>,
     pub(crate) nodes: Vec<NodeDef<String>>,
     pub(crate) links: Vec<LinkDef<String, String>>,
     pub(crate) buildings: Vec<StartBuilding<String, String, String>>,
@@ -65,7 +65,7 @@ impl Scenario {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct CountryDef<N = NodeId, T = TechId> {
+pub struct CountryDef<N = NodeId, T = TechId, L = LawId> {
     pub key: String,
     pub name: String,
     /// A node this country controls.
@@ -74,6 +74,9 @@ pub struct CountryDef<N = NodeId, T = TechId> {
     pub treasury: f64,
     /// Techs known at the start, including everything they require.
     pub techs: Vec<T>,
+    /// In force here at the start instead of the usual ones of their kinds.
+    #[serde(default = "Vec::new")]
+    pub laws: Vec<L>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -124,4 +127,7 @@ pub struct StartPop<N = NodeId, P = ProfessionId> {
     pub profession: P,
     /// People.
     pub size: u32,
+    /// Held in slavery, which the laws of the place have to allow.
+    #[serde(default)]
+    pub enslaved: bool,
 }

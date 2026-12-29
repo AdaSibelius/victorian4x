@@ -2,11 +2,15 @@
 
 use super::check::{Entry, Keys};
 use super::error::DefsError;
+use super::governance::GovernanceDef;
 use super::scenario::{
     Control, CountryDef, LinkDef, NodeDef, RawScenario, Scenario, StartBuilding, StartPop,
 };
 use super::schema::{BuildingDef, TechDef};
-use crate::{BuildingTypeId, CountryId, IdVec, LinkModeId, MethodId, NodeId, ProfessionId, TechId};
+use crate::{
+    BuildingTypeId, CountryId, IdVec, LawEffect, LawId, LinkModeId, MethodId, NodeId, ProfessionId,
+    TechId,
+};
 
 /// What the scenario refers to.
 pub(super) struct Refs<'a> {
@@ -17,6 +21,8 @@ pub(super) struct Refs<'a> {
     pub(super) professions: &'a Keys<ProfessionId>,
     pub(super) building_defs: &'a IdVec<BuildingTypeId, BuildingDef>,
     pub(super) tech_defs: &'a IdVec<TechId, TechDef>,
+    pub(super) laws: &'a Keys<LawId>,
+    pub(super) governance: &'a GovernanceDef,
 }
 
 pub(super) fn scenario(
@@ -73,8 +79,15 @@ pub(super) fn scenario(
     no_repeats(
         file,
         "pop",
-        scenario.pops.iter().map(|p| (p.node, p.profession)),
+        scenario
+            .pops
+            .iter()
+            .map(|p| (p.node, p.profession, p.enslaved)),
     )?;
+    for (index, pop) in scenario.pops.iter().enumerate() {
+        let entry = &position("pop", index);
+        lawful(Entry { file, entry }, pop, &scenario, refs)?;
+    }
     Ok(scenario)
 }
 
@@ -136,9 +149,22 @@ fn node(
     })
 }
 
+/// Nobody is enslaved where a country forbids it. Without a country, there is no law.
+fn lawful(at: Entry, pop: &StartPop, scenario: &Scenario, refs: &Refs) -> Result<(), DefsError> {
+    let Control::Country(country) = scenario.nodes[pop.node].control else {
+        return Ok(());
+    };
+    let laws = refs.governance.laws_of(&scenario.countries[country]);
+    let slavery = LawEffect::Labor { slavery: true };
+    if pop.enslaved && refs.governance.laws[laws.labor].effect != slavery {
+        return Err(DefsError::EnslavedAgainstTheLaw { site: at.site() });
+    }
+    Ok(())
+}
+
 fn country(
     file: &'static str,
-    raw: CountryDef<String, String>,
+    raw: CountryDef<String, String, String>,
     countries: &Keys<CountryId>,
     nodes: &Keys<NodeId>,
     node_defs: &IdVec<NodeId, NodeDef>,
@@ -167,7 +193,22 @@ fn country(
             });
         }
     }
+    let laws = at.ids("laws", refs.laws, &raw.laws)?;
+    for (law, key) in laws.iter().zip(&raw.laws) {
+        if refs.governance.laws[*law].unlocked_by.is_some() {
+            return Err(DefsError::NotAStartingLaw {
+                site: at.site(),
+                field: "laws",
+                law: key.clone(),
+            });
+        }
+    }
+    let kinds = laws
+        .iter()
+        .map(|law| refs.governance.laws[*law].effect.kind());
+    at.distinct("laws", kinds)?;
     Ok(CountryDef {
+        laws,
         capital,
         treasury: raw.treasury,
         techs,
@@ -232,5 +273,6 @@ fn pop(
         node: at.id("node", nodes, &raw.node)?,
         profession: at.id("profession", refs.professions, &raw.profession)?,
         size: raw.size,
+        enslaved: raw.enslaved,
     })
 }

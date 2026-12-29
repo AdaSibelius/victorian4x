@@ -4,6 +4,7 @@ mod colonies;
 mod explain;
 mod laws;
 mod politics;
+mod reforms;
 mod research;
 
 use defs::{CountryId, Defs, IgId, LawId, NodeId, TechId, WorldCommand};
@@ -23,6 +24,10 @@ const OPEN_PORTS: LawId = LawId(0);
 const CLOSED_PORTS: LawId = LawId(1);
 const LOW_TAX: LawId = LawId(3);
 const HOME_RULE: LawId = LawId(5);
+const OWN_LAND: LawId = LawId(6);
+const SERFDOM: LawId = LawId(8);
+const FREE_LABOR: LawId = LawId(9);
+const SLAVERY: LawId = LawId(10);
 
 fn order(world: &mut World, command: WorldCommand) {
     assert_eq!(world.submit(command), Ok(()), "{command:?}");

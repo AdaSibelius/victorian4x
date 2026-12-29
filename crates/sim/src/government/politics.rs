@@ -1,10 +1,12 @@
 //! Who has a say in a country, what they think of its government, and how much unrest that makes.
 
-use defs::{Cause, CountryId, Defs, IdVec, IgId, PopId, Term};
+use defs::{Cause, CountryId, Defs, IdVec, IgId, Livelihood, PopId, Term};
 
 use super::laws::explain_average_tariff;
 use crate::diplomacy::explain_tariff_rate;
-use crate::economy::{explain_real_wage, explain_standard_of_living, explain_support, scarcity};
+use crate::economy::{
+    explain_real_wage, explain_standard_of_living, explain_support, in_bondage, scarcity,
+};
 use crate::explain::Sum;
 use crate::state::{Mood, Standing, State};
 
@@ -145,7 +147,8 @@ pub(crate) fn explain_approval(
     sum.total()
 }
 
-/// Share of a country's clout that is turned against its government, from 0 to 1, by group.
+/// Share of a country's clout that is turned against its government, by group, and what its serfs and
+/// enslaved people add, who have no clout. From 0 to 1.
 pub(crate) fn explain_unrest(
     state: &State,
     defs: &Defs,
@@ -158,6 +161,31 @@ pub(crate) fn explain_unrest(
         let anger = (-approval / defs.governance.politics.unrest_at).clamp(0.0, 1.0);
         let clout = explain_clout(state, country, group, None);
         sum.add(Cause::LeaningTo(group), clout * anger);
+    }
+    let laws = state.countries.laws[country].each();
+    if laws
+        .iter()
+        .any(|law| defs.governance.laws[*law].effect.is_bondage())
+    {
+        let people: f64 = state
+            .citizens(country)
+            .map(|pop| state.pops.size[pop])
+            .sum();
+        for (living, enslaved) in [(Livelihood::Serfdom, false), (Livelihood::Slavery, true)] {
+            let bound = state.citizens(country);
+            let bound = bound.filter(|pop| state.pops.enslaved[*pop] == enslaved);
+            let bound: f64 = bound.map(|pop| in_bondage(state, defs, pop)).sum();
+            if bound > 0.0 {
+                let share = bound / people;
+                sum.add(
+                    Cause::Living(living),
+                    defs.governance.politics.bondage_unrest * share,
+                );
+            }
+        }
+    }
+    if sum.total() > 1.0 {
+        sum.add(Cause::Limit, 1.0 - sum.total());
     }
     sum.total()
 }

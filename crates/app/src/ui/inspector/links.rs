@@ -172,7 +172,7 @@ fn node(facts: Facts<'_>, id: NodeId) -> Vec<(&'static str, Vec<Row>)> {
         let level = Measure::BuildingLevel(building);
         (Subject::Building(building), Some(level))
     });
-    let pops = snapshot.pops.ids();
+    let pops = facts.inhabited_pops();
     let pops = pops.filter(|pop| snapshot.pops[*pop].node == id);
     let pops = pops.map(|pop| (Subject::Pop(pop), Some(Measure::PopSize(pop))));
     let links = snapshot.links.ids().filter(|link| {
@@ -212,7 +212,7 @@ fn buyers(facts: Facts<'_>, good: GoodId, at: Option<NodeId>) -> Vec<(&'static s
         let inputs = &facts.defs.methods[row.method].inputs;
         here(row.node) && inputs.iter().any(|used| used.good == good)
     });
-    let people = snapshot.pops.ids().filter(|id| {
+    let people = facts.inhabited_pops().filter(|id| {
         let row = snapshot.pops[*id];
         let needs = &facts.defs.professions[row.profession].basic_needs;
         here(row.node) && needs.iter().any(|need| need.good == good)

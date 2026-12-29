@@ -89,7 +89,7 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
     for id in facts.snapshot.links.ids() {
         items.push(entity("Link", facts.link(id), Subject::Link(id)));
     }
-    for id in facts.snapshot.pops.ids() {
+    for id in facts.inhabited_pops() {
         items.push(entity("Pop", facts.pop(id), Subject::Pop(id)));
     }
     for id in facts.defs.interest_groups.ids() {
