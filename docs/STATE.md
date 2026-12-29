@@ -6,7 +6,7 @@ phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is 
 active_locks: none
 next_issue: "#45 — Job Types and Terms of Work"
 next_step: "#45, then #46 (Claude; rules and targets of each need the operator's approval first), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`)"
-awaiting_operator: merging #41 and its macOS checks below; the order of #45, #46, and #47 in the roadmap; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
+awaiting_operator: merging #41; the order of #45, #46, and #47 in the roadmap; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
 - #41: people live on a job, a state office, the army, service, a plot, or property; owners rescue and build with their own money; people learn trades; unplayed countries set their taxes; `--play <country|nobody>` (ADR-055 to ADR-057). Save version 9. The approved targets hold for each country on 20 seeds with Britain idle; ADR-055 has the numbers.
@@ -17,11 +17,9 @@ awaiting_operator: merging #41 and its macOS checks below; the order of #45, #46
 - 50-year / 20-seed idle balance: population `141%` avg (`138%`–`145%`), no treasury below zero, `4.7`/`46.7` private buildings without staff.
 - 10-year CLI hash (seed 42): `5bb216b304a4cf2237706fc560feb6950b33557161c9a884b39a842c23548c94` (`data hash: 710169e18aa33acf599fb1163047bc4711ba709262a45e6e3cd0fcb41e2a2c5f`, `0.16 s` on Linux).
 
-## macOS GUI Checks for #41 (built, not yet seen running)
-1. `cargo run -p app`, then `F6`: a line above the table splits our workers into jobs, officials, soldiers, service, own plot, property, and no living; they add up to 100%, and each opens its terms.
-2. Speed 4 for a year, then `F4`: some projects say "by owners"; the treasury (`F8`) shows nothing paid for them, but pay for officials and soldiers.
-3. `cargo run -p app -- --play france`: the top bar, map, and ledgers are France's, and Britain is a rival on `F10`.
-4. `cargo run -p app -- --play nobody`: the campaign runs by itself, and every screen opens.
+## macOS GUI Checks for #41 (done by the operator)
+- `F6` livings, `F4` and `F8` after a year, `--play france`, and `--play nobody`: pass. The treasury of 12 Jan 1837 is the same as in a Linux container, to the pound.
+- Not caught on screen: a project marked "by owners", because none was under way that day. A test covers the label, and the works of 1836 that owners built are in the list.
 
 ## macOS GUI Checks before #41 (done by the operator, 29 Dec 2026, Apple M5 Pro)
 - `F9` designer and both shipyards: pass. All map lenses: pass; `F12` p95 CPU `0.52 ms`, GPU `4.03 ms`.
@@ -39,6 +37,7 @@ awaiting_operator: merging #41 and its macOS checks below; the order of #45, #46
 | Carriers, builders, and tenants have no real jobs | Freight money goes to everyone nearby, projects build themselves, and plots have no landlord | #45 |
 | An idle France or Prussia misses the targets of #41 | They are for an idle Britain. An idle France loses provinces with half of its people, and 21–40% of its workers have no living by 1914; an idle Prussia grows to 139% | ADR-055; 20 seeds each |
 | Most prices rest near 63% of base, with spikes | Traders stock two weeks of demand (`stock_weeks`), but the price formula weighs that against one week, so a full market sits at 62.5%. Goods arrive in lumps, so a missed week makes a spike. Makers earn less for it | Sales-weighted price to 1914 is 0.78 of base since #41 (20 seeds), 0.64 before. With 1 week it was 0.82, with 3 weeks 0.59 |
+| Before the first market day, almost everyone shows as without a living | A campaign opens with 95.7% in Britain, because nobody was hired yet; after a week it is 15% | Operator's screenshot of 1 Jan 1836; could show no value until then (`crates/app`) |
 | A good that nobody makes or wants at a node shows its base price | Machinery at London reads £120.00 forever, as if it were traded | Screens could say "no trade" (`crates/app`) |
 | Rivals act deterministically across seeds | France always issues first demand on `1 Sep 1840` across seeds 0–19 (ADR-043 #2) | 20-seed telemetry |
 | No bonds, save/load, country picker, or seed picker UI | Seed 42 always, and another country only by `--play`; `F8` states bonds are absent. A start screen needs the operator's approval | `crates/app/src/app.rs`, `treasury.rs` |
