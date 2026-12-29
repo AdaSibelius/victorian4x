@@ -6,10 +6,10 @@ phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is 
 active_locks: none
 next_issue: "#41 — Jobs and Hunger: Stop the Slow Decline of the Economy"
 next_step: "#41 (Claude; locks `crates/sim`, `crates/defs`, `data/`; rules and targets need the operator's approval). Then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`)"
-awaiting_operator: rules and targets for #41; the time limits of ADR-054, and `cargo test --profile qa -p runner --test full_size -- --nocapture` on the Mac; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
+awaiting_operator: rules and targets for #41; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
-- #17, first step: all figures of a full-size world come from one look at it (ADR-054). A snapshot takes 0.20–0.35 s in a Linux container instead of 227 s, the weekly history 0.20–0.30 s. The gate allows 1 s for each. Figures, hashes, and saves of the shipped map did not change.
+- #17, first step: all figures of a full-size world come from one look at it (ADR-054). A snapshot takes 0.20–0.35 s in a Linux container instead of 227 s, the weekly history 0.20–0.30 s; on the operator's Mac 0.075 s and 0.069 s. The gate allows 1 s for each. Figures, hashes, and saves of the shipped map did not change.
 - #16: markets call for their cheapest suppliers, found by one search per good that is repaired only where something changed (ADR-053). No limit on the links of a route. Save version still 8.
 - Full size (2,500 nodes, 6,000 links, 50 goods; made up in `crates/sim/tests/common/world_scale.rs`), one core: a week takes 0.41 s on the operator's Mac (Apple M5 Pro), which keeps up with speed 3 but not 4, and 0.5–1.6 s in a Linux container. A quiet day takes about 1 ms in the container.
 - Rivals widen their own fullest link even if a foreign one is fuller.
@@ -25,7 +25,7 @@ awaiting_operator: rules and targets for #41; the time limits of ADR-054, and `c
 |---|---|---|
 | A full-size week takes 0.41 s on an M5 Pro | Speeds 4 and 5 run slower than labeled once #17 ships the full map | ADR-053; `cargo bench -p sim --bench tick -- full_size` |
 | History of a full-size world fills the memory | Ten years hold 522 values of 1.18 million figures: 4.9 GB, at 9.4 MB a week. Has to be solved before the full map is played for long | Calculated from `crates/defs/src/history.rs` (8 bytes a value); outside the locks of the first step |
-| A full-size snapshot still holds 1.18 million figures | Speed 3 cannot keep to 0.7 s a week with seven of them. A frame that lets go of the last copy of one has to clear it away, about 50 ms in a container | ADR-054; needs figures on demand, which changes the snapshot contract |
+| A full-size snapshot still holds 1.18 million figures | Speed 3 cannot keep to 0.7 s a week with seven of them: on the Mac a week takes about 1.0 s. A frame that lets go of the last copy of one has to clear it away, about 50 ms in a container | ADR-054; needs figures on demand, which changes the snapshot contract |
 | Transit pacts double the time of a full-size market day | 150 of them (600 pacts in all) take it from 1.4 to 2.5 s in a container, above the 2.3 s of ADR-053, whose test has no pacts | Both worlds side by side, weeks 5 and 6; goods that may go on keep a place for each origin |
 | A slow market day is not made up for | The pacer drops the delay, so the six quiet days after it still take their full time | `Pacer::ticked` in `crates/runner/src/pacing.rs` |
 | 65–80% of workers have no job, so they cannot pay for food | With nobody playing, Britain shrinks to 72% of its people by 1914 and owes £481k; averages over the countries hide it | #41; 10 seeds, 1836–1914 |

@@ -474,7 +474,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   5. Limits: on the operator's Mac, a snapshot should take at most 0.1 s, which is a day at speed 3, and so should the weekly history. The `stability` stage of the gate allows 1 s for each, a day at speed 1, because timings in a container vary by a factor of two and more. The test takes medians, has 600 pacts in force, and counts the time to clear the snapshot away.
 - **Alternatives:** Figures only for what is on screen would cost far less, but change the snapshot contract in `crates/defs` and every screen, so that is for the operator to decide. Keeping figures from one day to the next would need word of everything that changes them.
 - **Consequences:**
-  - In the container, a snapshot takes 0.20 to 0.35 s and the weekly history 0.20 to 0.30 s. On the Mac, neither is measured yet.
+  - In the container, a snapshot takes 0.20 to 0.35 s and the weekly history 0.20 to 0.30 s. On the operator's Mac (Apple M5 Pro), they take 0.075 and 0.069 s, within the limits.
   - No figure of the shipped map changed: all 9.5 million of three campaigns of ten years are the same, bit by bit, as before. A test keeps comparing the index with a search, in peace and war, and at full size for a sample. The state hash and saves did not change.
-  - Even within the limits, a full-size week at speed 3 takes longer than its 0.7 s: 0.41 s for the simulation, and up to 0.8 s for seven snapshots and the history. At speed 2 it fits into its 2.3 s. For more, snapshots have to hold fewer figures.
+  - Even within the limits, a full-size week at speed 3 takes longer than its 0.7 s: 0.41 s for the simulation, and 0.59 s for seven snapshots and the history, 1.0 s in all on the Mac. At speed 2 it fits into its 2.3 s. For more, snapshots have to hold fewer figures.
   - Ten years of history would hold 522 values of each figure, 4.9 GB at full size. `docs/STATE.md` lists that as an open problem.
