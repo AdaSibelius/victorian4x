@@ -1,12 +1,12 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#41 is built and tested; its pull request waits for the operator to merge it. The map data of #17 has not started."
+focus: "#45 is being investigated: job types, terms of work, and targets wait for the operator's approval before any rule changes. #41 is merged (pull request #48). The map data of #17 has not started."
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged and its macOS checks are done)
-active_locks: none
+active_locks: "`crates/sim`, `crates/defs`, `data/`, `crates/app` (Claude, #45)"
 next_issue: "#45 — Job Types and Terms of Work"
 next_step: "#45, then #46 (Claude; rules and targets of each need the operator's approval first), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`)"
-awaiting_operator: merging #41; the order of #45, #46, and #47 in the roadmap; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
+awaiting_operator: the list and targets of #45; the order of #45, #46, and #47 in the roadmap; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
 - #41: people live on a job, a state office, the army, service, a plot, or property; owners rescue and build with their own money; people learn trades; unplayed countries set their taxes; `--play <country|nobody>` (ADR-055 to ADR-057). Save version 9. The approved targets hold for each country on 20 seeds with Britain idle; ADR-055 has the numbers.
