@@ -63,21 +63,21 @@ fn staff_at_work<'a>(
     })
 }
 
-/// Share of a pop's workforce that no building hired last week.
+/// Share of a pop's workforce that no building hired last week. `local` are all buildings at its
+/// node.
 pub(crate) fn explain_unemployment(
     state: &State,
     defs: &Defs,
     pop: PopId,
+    local: impl Iterator<Item = BuildingId>,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    let (node, profession) = (state.pops.node[pop], state.pops.profession[pop]);
+    let profession = state.pops.profession[pop];
     let mut hired = Vec::new();
-    for building in state.buildings.node.ids() {
-        if state.buildings.node[building] == node {
-            let staff = staff_at_work(state, defs, building);
-            let ours = staff.filter(|(p, people)| *p == profession && *people > 0.0);
-            hired.extend(ours.map(|(_, people)| (building, people)));
-        }
+    for building in local {
+        let staff = staff_at_work(state, defs, building);
+        let ours = staff.filter(|(p, people)| *p == profession && *people > 0.0);
+        hired.extend(ours.map(|(_, people)| (building, people)));
     }
     // A pop may have shrunk since it was hired.
     let at_work = hired.iter().map(|(_, people)| people).sum();
@@ -125,7 +125,8 @@ pub(crate) fn explain_population(
     country: CountryId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    sum_by_node(state, country, out, 1.0, |pop| state.pops.size[pop])
+    let people = |pop| state.pops.size[pop];
+    sum_by_node(state, state.citizens(country), out, 1.0, people)
 }
 
 /// The standard of living of the average person in a country.
@@ -136,38 +137,38 @@ pub(crate) fn explain_average_standard_of_living(
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
     let people = explain_population(state, country, None);
-    sum_by_node(state, country, out, people, |pop| {
+    sum_by_node(state, state.citizens(country), out, people, |pop| {
         state.pops.size[pop] * explain_standard_of_living(defs, &state.pops, pop, None)
     })
 }
 
-/// Share of a country's workforce that found no job last week.
+/// Share of a country's workforce that found no job last week, from the `unemployment` of each of
+/// its citizens.
 pub(crate) fn explain_national_unemployment(
     state: &State,
     defs: &Defs,
-    country: CountryId,
+    citizens: &[PopId],
+    unemployment: impl Fn(PopId) -> f64,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    let workforce = sum_by_node(state, country, None, 1.0, |pop| workers(state, defs, pop));
-    sum_by_node(state, country, out, workforce, |pop| {
-        workers(state, defs, pop) * explain_unemployment(state, defs, pop, None)
+    let workers = |pop| workers(state, defs, pop);
+    let workforce = sum_by_node(state, citizens.iter().copied(), None, 1.0, workers);
+    sum_by_node(state, citizens.iter().copied(), out, workforce, |pop| {
+        workers(pop) * unemployment(pop)
     })
 }
 
-/// `amount` of every pop in a country, divided by `whole`, with one term per node.
+/// `amount` of all these pops, divided by `whole`, with one term per node.
 fn sum_by_node(
     state: &State,
-    country: CountryId,
+    pops: impl Iterator<Item = PopId>,
     out: Option<&mut Vec<Term>>,
     whole: f64,
     amount: impl Fn(PopId) -> f64,
 ) -> f64 {
     let mut by_node: BTreeMap<NodeId, f64> = BTreeMap::new();
-    for pop in state.pops.node.ids() {
-        let node = state.pops.node[pop];
-        if state.nodes.owner[node] == Some(country) {
-            *by_node.entry(node).or_default() += amount(pop);
-        }
+    for pop in pops {
+        *by_node.entry(state.pops.node[pop]).or_default() += amount(pop);
     }
     let mut sum = Sum::new(out);
     for (node, amount) in by_node {
@@ -178,23 +179,17 @@ fn sum_by_node(
     sum.total()
 }
 
-/// Population-weighted standard of living at a single node, by pop.
+/// Population-weighted standard of living of the pops at a single node, by pop.
 pub(crate) fn explain_node_standard_of_living(
     state: &State,
     defs: &Defs,
-    node: NodeId,
+    pops: &[PopId],
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    let pops: Vec<PopId> = state
-        .pops
-        .node
-        .ids()
-        .filter(|pop| state.pops.node[*pop] == node)
-        .collect();
     let people: f64 = pops.iter().map(|pop| state.pops.size[*pop]).sum();
     let mut sum = Sum::new(out);
     if people > 0.0 {
-        for pop in pops {
+        for &pop in pops {
             let size = state.pops.size[pop];
             if size > 0.0 {
                 let life = explain_standard_of_living(defs, &state.pops, pop, None);

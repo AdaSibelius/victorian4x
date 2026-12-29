@@ -1,6 +1,6 @@
 //! What links and ports can carry, and at what price.
 
-use defs::{Cause, CountryId, Defs, FreightRules, LinkId, NodeId, Term};
+use defs::{Cause, CountryId, Defs, FreightRules, IdVec, LinkId, NodeId, Term};
 
 use super::super::roster::Roster;
 use crate::explain::Sum;
@@ -130,6 +130,14 @@ pub(super) fn has_ports(defs: &Defs, state: &State, roster: &Roster, link: LinkI
     let def = &defs.scenario.links[link];
     let port = |node| berth_capacity(defs, state, roster, node) > 0.0;
     !defs.link_modes[def.mode].sea || (port(def.from) && port(def.to))
+}
+
+/// Whether ships can call at each node.
+pub(crate) fn ports(defs: &Defs, state: &State, roster: &Roster) -> IdVec<NodeId, bool> {
+    let nodes = state.nodes.owner.ids();
+    nodes
+        .map(|node| berth_capacity(defs, state, roster, node) > 0.0)
+        .collect()
 }
 
 /// Whether ships can call at a node.

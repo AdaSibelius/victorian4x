@@ -462,3 +462,19 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   - Fifty idle years over 20 seeds: population 96.4% of the start (95.6% to 98.0%), 9.9 of 62 buildings stalled, no treasury below zero. Before, 96.6%, 9.3, and none. Prussia's average treasury falls from £353k to £245k.
   - A quiet day used to look at all 88,000 known shipments for those that arrive, which took 3.7 to 4.9 ms on a busy host and made the test of the budget fail at random. `Shipments` now keeps a calendar of arrivals next to its list: 0.9 to 1.3 ms on the same host. The calendar follows from the list and is not saved.
   - Shipments that arrived over a week ago leave the state on market days, not daily. No saved type changed, so saves stay at version 8. The hash of a campaign changes.
+
+## ADR-054: One Look at the World for All Figures
+- **Status:** Accepted (`#17`, first step); amends ADR-024 item 2. The time limits are proposed to the operator with the pull request
+- **Context:** A snapshot of the made-up full-size world (ADR-053) has 1.18 million figures, and working them out took 227 s in a Linux container. About 200 s of that went into listing them: for every node that a country could demand of another, `demandable` looked up all buildings and people anew to see whether it has a port. Net flows took 34 to 44 s, link loads 8 to 13 s, stocks 4 to 10 s, and the costs of demands 2.5 s, because each figure searched all shipments, buildings, or people.
+- **Decision:**
+  1. `sim::Overview` looks once at everything and remembers what is where, whose it is, what moved this week, and how any two countries stand to each other. Its `explain_*` hand that to the same derivations that `World` feeds by a search, and all other derivations are those of the world. It lives as long as one set of figures.
+  2. The figures are listed kind by kind, in the order of the map that a snapshot keeps them in. Sorting them afterwards took longer than working them out.
+  3. The history gets values without terms, since it keeps none.
+  4. `crates/runner` shares the figures among all cores but one, which is left to the UI. Each figure follows from the world alone, so threads cannot change it. Maps with fewer than 5,000 figures, such as the shipped one, use one thread. `crates/sim` still has none.
+  5. Limits: on the operator's Mac, a snapshot should take at most 0.1 s, which is a day at speed 3, and so should the weekly history. The `stability` stage of the gate allows 1 s for each, a day at speed 1, because timings in a container vary by a factor of two and more. The test takes medians, has 600 pacts in force, and counts the time to clear the snapshot away.
+- **Alternatives:** Figures only for what is on screen would cost far less, but change the snapshot contract in `crates/defs` and every screen, so that is for the operator to decide. Keeping figures from one day to the next would need word of everything that changes them.
+- **Consequences:**
+  - In the container, a snapshot takes 0.20 to 0.35 s and the weekly history 0.20 to 0.30 s. On the Mac, neither is measured yet.
+  - No figure of the shipped map changed: all 9.5 million of three campaigns of ten years are the same, bit by bit, as before. A test keeps comparing the index with a search, in peace and war, and at full size for a sample. The state hash and saves did not change.
+  - Even within the limits, a full-size week at speed 3 takes longer than its 0.7 s: 0.41 s for the simulation, and up to 0.8 s for seven snapshots and the history. At speed 2 it fits into its 2.3 s. For more, snapshots have to hold fewer figures.
+  - Ten years of history would hold 522 values of each figure, 4.9 GB at full size. `docs/STATE.md` lists that as an open problem.

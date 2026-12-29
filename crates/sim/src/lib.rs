@@ -9,6 +9,7 @@ mod explain;
 mod forces;
 mod government;
 mod graph;
+mod overview;
 mod replay;
 mod save;
 mod state;
@@ -24,6 +25,7 @@ pub use blake3::Hash;
 pub use command::CommandRejection;
 pub use envelope::FormatError;
 pub use forces::{explain_design, DesignFlaw};
+pub use overview::Overview;
 pub use replay::{CommandLog, ReplayError};
 pub use state::{
     Buildings, Census, Colony, ColonyMonth, Countries, Depot, Designs, Diplomacy, Duty, Forces,

@@ -1,6 +1,8 @@
 //! Diplomatic plays: demands, the allies who take sides, and the day they turn into war.
 
-use defs::{CountryId, Defs, Demand, Demands, Interrupt, Pact, WarId};
+use std::collections::BTreeSet;
+
+use defs::{CountryId, Defs, Demand, Demands, Interrupt, NodeId, Pact, WarId};
 
 use crate::diplomacy::remember;
 use crate::economy;
@@ -43,26 +45,38 @@ pub(super) fn can_demand(
             return Err(CommandRejection::DemandedTwice);
         }
         seen.push(demand);
-        let Some(node) = demand.node() else { continue };
-        let owner = state.nodes.owner.get(node);
-        let owner = owner.ok_or(CommandRejection::UnknownNode)?;
-        let Some(owner) = owner.filter(|owner| from.contains(owner)) else {
-            return Err(CommandRejection::NotTheirs);
-        };
-        match demand {
-            Demand::Cession(_) if defs.scenario.countries[owner].capital == node => {
-                return Err(CommandRejection::Capital);
-            }
-            Demand::TreatyPort(_) if !economy::is_port(defs, state, node) => {
-                return Err(CommandRejection::NoPort);
-            }
-            _ => {}
-        }
+        let is_port = |node| economy::is_port(defs, state, node);
+        can_grant(state, defs, from, demand, is_port)?;
     }
     Ok(())
 }
 
-fn names(demands: &[Demand], node: defs::NodeId) -> bool {
+/// Whether the countries `from` have what is demanded, and can part with it.
+pub(super) fn can_grant(
+    state: &State,
+    defs: &Defs,
+    from: &[CountryId],
+    demand: Demand,
+    is_port: impl Fn(NodeId) -> bool,
+) -> Result<(), CommandRejection> {
+    let Some(node) = demand.node() else {
+        return Ok(());
+    };
+    let owner = state.nodes.owner.get(node);
+    let owner = owner.ok_or(CommandRejection::UnknownNode)?;
+    let Some(owner) = owner.filter(|owner| from.contains(owner)) else {
+        return Err(CommandRejection::NotTheirs);
+    };
+    match demand {
+        Demand::Cession(_) if defs.scenario.countries[owner].capital == node => {
+            Err(CommandRejection::Capital)
+        }
+        Demand::TreatyPort(_) if !is_port(node) => Err(CommandRejection::NoPort),
+        _ => Ok(()),
+    }
+}
+
+fn names(demands: &[Demand], node: NodeId) -> bool {
     demands.iter().any(|demand| demand.node() == Some(node))
 }
 
@@ -90,12 +104,19 @@ fn coalition(
     } else {
         &[Pact::Alliance, Pact::Defense]
     };
-    let others = state.countries.laws.ids().filter(|other| {
-        let promised = |pact: &Pact| state.diplomacy.pact(leader, *other, *pact).is_some();
-        *other != enemy
-            && pacts.iter().any(promised)
-            && !bound(state, *other, enemy)
-            && state.diplomacy.role_of(*other).is_none()
+    // Few countries have such pacts, so ask the treaties for the allies, not each country.
+    let promised = state.diplomacy.in_force().filter_map(|(_, treaty)| {
+        let ours = matches!(treaty.terms, TreatyTerms::Pact(pact) if pacts.contains(&pact));
+        let [a, b] = treaty.countries;
+        match (ours, a == leader, b == leader) {
+            (true, true, false) => Some(b),
+            (true, false, true) => Some(a),
+            _ => None,
+        }
+    });
+    let allies: BTreeSet<CountryId> = promised.collect();
+    let others = allies.into_iter().filter(|other| {
+        *other != enemy && !bound(state, *other, enemy) && state.diplomacy.role_of(*other).is_none()
     });
     std::iter::once(leader).chain(others).collect()
 }

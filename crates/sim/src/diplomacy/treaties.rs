@@ -165,10 +165,11 @@ pub(crate) fn explain_tariff_rate(
 ) -> f64 {
     let rate = state.countries.tariffs[importer][partner][good];
     let treaty = state.diplomacy.pact(importer, partner, Pact::Trade);
-    after_pact(defs, rate, treaty, out)
+    explain_after_pact(defs, rate, treaty, out)
 }
 
-fn after_pact(
+/// What is left of a tariff `rate` under a trade pact, if there is one.
+pub(crate) fn explain_after_pact(
     defs: &Defs,
     rate: f64,
     treaty: Option<TreatyId>,
@@ -191,7 +192,7 @@ pub(super) fn tariff_rates(
     let treaty = state.diplomacy.pact(importer, partner, Pact::Trade);
     let tariffs = state.countries.tariffs[importer][partner].iter();
     tariffs
-        .map(|rate| after_pact(defs, *rate, treaty, None))
+        .map(|rate| explain_after_pact(defs, *rate, treaty, None))
         .collect()
 }
 

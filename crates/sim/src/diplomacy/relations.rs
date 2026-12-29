@@ -2,7 +2,7 @@
 
 use defs::{Cause, CountryId, Defs, Pact, Term};
 
-use super::treaties::explain_tariff_rate;
+use super::treaties::tariff_rates;
 use crate::explain::Sum;
 use crate::forces;
 use crate::state::{State, TreatyTerms};
@@ -38,8 +38,8 @@ pub(crate) fn explain_relations(
 
 /// The mean over all goods of what the first country charges the second.
 fn average_rate(state: &State, defs: &Defs, countries: [CountryId; 2]) -> f64 {
-    let rate = |good| explain_tariff_rate(state, defs, countries, good, None);
-    defs.goods.ids().map(rate).sum::<f64>() / defs.goods.len() as f64
+    let rates = tariff_rates(state, defs, countries);
+    rates.iter().sum::<f64>() / rates.len() as f64
 }
 
 /// How much `partner` wants a pact that `country` offers. From 0 on, it is worth signing.
@@ -50,9 +50,23 @@ pub(crate) fn explain_acceptance(
     pact: Pact,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
+    let relations = explain_relations(state, defs, country, partner, None);
+    let power = |country| forces::national_power(state, defs, country);
+    explain_acceptance_from(state, defs, [country, partner], pact, relations, power, out)
+}
+
+/// The same, once the relations between the two and the `power` of each country are known.
+pub(crate) fn explain_acceptance_from(
+    state: &State,
+    defs: &Defs,
+    [country, partner]: [CountryId; 2],
+    pact: Pact,
+    relations: f64,
+    power: impl Fn(CountryId) -> f64,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
     let rules = &defs.diplomacy.pacts;
     let mut sum = Sum::new(out);
-    let relations = explain_relations(state, defs, country, partner, None);
     sum.add(Cause::Relations, rules.relations_weight * relations);
     sum.add(Cause::PactItself, rules.terms(pact).appeal);
     match pact {
@@ -66,8 +80,7 @@ pub(crate) fn explain_acceptance(
         }
         Pact::Transit => {}
         Pact::Defense | Pact::Alliance => {
-            let [theirs, ours] =
-                [country, partner].map(|country| forces::national_power(state, defs, country));
+            let [theirs, ours] = [country, partner].map(power);
             if theirs > 0.0 {
                 let share = theirs / (theirs + ours);
                 sum.add(Cause::MilitaryStrength, rules.strength_weight * share);

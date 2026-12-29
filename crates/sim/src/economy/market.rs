@@ -64,19 +64,24 @@ pub(crate) fn explain_price(
     good: GoodId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
+    let mut sum = Sum::new(out);
+    sum.add(Cause::BasePrice, defs.goods[good].base_price);
+    for (cause, pounds) in above_base(defs, market, good) {
+        sum.add(cause, pounds);
+    }
+    sum.total()
+}
+
+/// What takes the price away from its base, in pounds.
+fn above_base(defs: &Defs, market: &Market, good: GoodId) -> [(Cause, f64); 2] {
     let (rules, base) = (&defs.economy.market, defs.goods[good].base_price);
     let ratio = scarcity(market.demand[good], market.supply[good]);
-    let mut sum = Sum::new(out);
-    sum.add(Cause::BasePrice, base);
-    sum.add(
-        Cause::CarriedOver,
-        (1.0 - rules.price_speed) * (market.previous_price[good] - base),
-    );
-    sum.add(
-        Cause::Scarcity,
-        rules.price_speed * rules.price_swing * ratio * base,
-    );
-    sum.total()
+    let carried_over = (1.0 - rules.price_speed) * (market.previous_price[good] - base);
+    let scarcity = rules.price_speed * rules.price_swing * ratio * base;
+    [
+        (Cause::CarriedOver, carried_over),
+        (Cause::Scarcity, scarcity),
+    ]
 }
 
 /// How far the price is above its base, as a share of it.
@@ -87,11 +92,9 @@ pub(crate) fn explain_price_over_base(
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
     let base = defs.goods[good].base_price;
-    let mut price = Vec::new();
-    explain_price(defs, market, good, Some(&mut price));
     let mut sum = Sum::new(out);
-    for term in price.iter().filter(|term| term.cause != Cause::BasePrice) {
-        sum.add(term.cause, term.amount / base);
+    for (cause, pounds) in above_base(defs, market, good) {
+        sum.add(cause, pounds / base);
     }
     sum.total()
 }

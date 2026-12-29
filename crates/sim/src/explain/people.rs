@@ -31,12 +31,14 @@ impl World {
         node: NodeId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        economy::explain_node_standard_of_living(&self.state, &self.defs, node, out)
+        let pops: Vec<_> = self.state.pops_at(node).collect();
+        economy::explain_node_standard_of_living(&self.state, &self.defs, &pops, out)
     }
 
     /// Share of a pop's workforce that no building hired last week.
     pub fn explain_unemployment(&self, pop: PopId, out: Option<&mut Vec<Term>>) -> f64 {
-        economy::explain_unemployment(&self.state, &self.defs, pop, out)
+        let local = self.state.buildings_at(self.state.pops.node[pop]);
+        economy::explain_unemployment(&self.state, &self.defs, pop, local, out)
     }
 
     /// Share of a pop that leans to an interest group.
@@ -64,7 +66,15 @@ impl World {
         country: CountryId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        economy::explain_national_unemployment(&self.state, &self.defs, country, out)
+        let citizens: Vec<_> = self.state.citizens(country).collect();
+        let unemployment = |pop| self.explain_unemployment(pop, None);
+        economy::explain_national_unemployment(
+            &self.state,
+            &self.defs,
+            &citizens,
+            unemployment,
+            out,
+        )
     }
 
     /// Mean price distance from base across all markets owned by a country.

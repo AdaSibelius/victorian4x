@@ -2,7 +2,6 @@
 
 use defs::{Cause, CountryId, Defs, GoodId, LawEffect, LawId, LawSet, Term};
 
-use crate::diplomacy::explain_tariff_rate;
 use crate::explain::Sum;
 use crate::state::State;
 
@@ -69,12 +68,12 @@ pub(crate) fn enact(state: &mut State, defs: &Defs, country: CountryId, law: Law
     *rate = tax.nearest(*rate);
 }
 
-/// The mean of what a country charges on a good from each other country.
+/// The mean of what a country charges on a good from each other country: the `rate` for each.
 pub(crate) fn explain_average_tariff(
     state: &State,
-    defs: &Defs,
     country: CountryId,
     good: GoodId,
+    rate: impl Fn(CountryId) -> f64,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
     let countries = &state.countries.laws;
@@ -82,8 +81,7 @@ pub(crate) fn explain_average_tariff(
     let count = partners().count() as f64;
     let mut sum = Sum::new(out);
     for partner in partners() {
-        let rate = explain_tariff_rate(state, defs, [country, partner], good, None);
-        sum.add(Cause::TariffOn { partner, good }, rate / count);
+        sum.add(Cause::TariffOn { partner, good }, rate(partner) / count);
     }
     sum.total()
 }

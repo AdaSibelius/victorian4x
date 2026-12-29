@@ -2,148 +2,42 @@
 
 use std::collections::BTreeMap;
 
-use defs::{Cause, CountryId, Figure, History, Measure, Posting, TechBranch, Term};
-use sim::World;
+use defs::{Cause, CountryId, Figure, History, Measure, Posting, Term};
+use sim::{Overview, World};
 
 use crate::projector::week_of;
+use crate::{measures, parallel};
 
 const WEEKS_PER_YEAR: usize = 52;
 const WEEKS_PER_QUARTER: usize = 13;
 
-pub(crate) fn all(world: &World, history: &History) -> BTreeMap<Measure, Figure> {
-    let measures = measures(world).into_iter();
-    measures
-        .map(|measure| (measure, figure(world, history, measure)))
-        .collect()
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Detail {
+    Terms,
+    ValueOnly,
 }
 
-/// What there is to measure in this world.
-fn measures(world: &World) -> Vec<Measure> {
-    let (state, defs) = (world.state(), world.defs());
-    let mut all = Vec::new();
-    for node in state.nodes.owner.ids() {
-        all.push(Measure::NodeStandardOfLiving(node));
-        for good in defs.goods.ids() {
-            all.extend([
-                Measure::Price(node, good),
-                Measure::PriceOverBase(node, good),
-                Measure::Supply(node, good),
-                Measure::Demand(node, good),
-                Measure::Stock(node, good),
-                Measure::NetFlow(node, good),
-            ]);
-        }
-        for project in &state.nodes.projects[node] {
-            all.extend([
-                Measure::Progress(project.id),
-                Measure::Materials(project.id),
-            ]);
-        }
-    }
-    for building in state.buildings.node.ids() {
-        all.extend([
-            Measure::BuildingLevel(building),
-            Measure::Workers(building),
-            Measure::EquipmentCondition(building),
-        ]);
-        let method = &defs.methods[state.buildings.method[building]];
-        let made = method.outputs.iter();
-        all.extend(made.map(|output| Measure::Output(building, output.good)));
-    }
-    for link in state.links.level.ids() {
-        all.extend([
-            Measure::LinkLevel(link),
-            Measure::LinkCapacity(link),
-            Measure::LinkLoad(link),
-            Measure::FreightCost(link),
-            Measure::CongestionSurcharge(link),
-            Measure::TransitDays(link),
-        ]);
-    }
-    for pop in state.pops.node.ids() {
-        all.extend([
-            Measure::PopSize(pop),
-            Measure::Wealth(pop),
-            Measure::StandardOfLiving(pop),
-            Measure::Wage(pop),
-            Measure::Unemployment(pop),
-            Measure::RealWage(pop),
-        ]);
-        let profession = state.pops.profession[pop];
-        let groups = defs.interest_groups.ids().filter(|group| {
-            let mut support = defs.interest_groups[*group].support.iter();
-            support.any(|support| support.profession == profession)
-        });
-        all.extend(groups.map(|group| Measure::Support(pop, group)));
-    }
-    for country in state.countries.treasury.ids() {
-        national(world, country, &mut all);
-    }
-    crate::figures_forces::measures(world, &mut all);
-    crate::figures_diplomacy::measures(world, &mut all);
-    all
+/// Every figure, with its terms or without. Each follows from the world alone, so it does not
+/// matter which thread works it out.
+pub(crate) fn all(world: &World, history: &History, detail: Detail) -> BTreeMap<Measure, Figure> {
+    let world = &Overview::new(world);
+    // Sorted before there is anything to carry along; the map then only has to line them up.
+    let mut measures = measures::all(world);
+    measures.sort();
+    let figures = parallel::map(&measures, |measure| {
+        (*measure, figure(world, history, *measure, detail))
+    });
+    figures.into_iter().collect()
 }
 
-fn national(world: &World, country: CountryId, all: &mut Vec<Measure>) {
-    all.extend([
-        Measure::Population(country),
-        Measure::AverageStandardOfLiving(country),
-        Measure::NationalUnemployment(country),
-        Measure::PriceIndex(country),
-        Measure::NationalFreightLoad(country),
-        Measure::Treasury(country),
-        Measure::WeekNet(country),
-        Measure::YearNet(country),
-        Measure::Debt(country),
-        Measure::CreditLimit(country),
-        Measure::CreditLeft(country),
-        Measure::IncomeTax(country),
-        Measure::Unrest(country),
-        Measure::ResearchPoints(country),
-        Measure::Bureaucracy(country),
-    ]);
-    for branch in TechBranch::ALL {
-        all.push(Measure::BranchPoints(country, branch));
-    }
-    for tech in world.defs().techs.ids() {
-        all.push(Measure::TechProgress(country, tech));
-    }
-    for group in world.defs().interest_groups.ids() {
-        all.extend([
-            Measure::Clout(country, group),
-            Measure::Approval(country, group),
-            Measure::GroupRealWage(country, group),
-            Measure::GroupLiving(country, group),
-        ]);
-    }
-    for good in world.defs().goods.ids() {
-        all.push(Measure::AverageTariff(country, good));
-    }
-    for posting in Posting::ALL {
-        all.extend([
-            Measure::WeekPosted(country, posting),
-            Measure::YearPosted(country, posting),
-        ]);
-    }
-    let partners = world.state().countries.treasury.ids();
-    for partner in partners.filter(|partner| *partner != country) {
-        let goods = world.defs().goods.ids();
-        all.extend(goods.map(|good| Measure::TariffRate {
-            importer: country,
-            partner,
-            good,
-        }));
-    }
-}
-
-fn figure(world: &World, history: &History, measure: Measure) -> Figure {
-    let elsewhere = crate::figures_forces::figure(world, measure);
-    let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::figure(world, measure));
+fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail) -> Figure {
+    let elsewhere = crate::figures_forces::figure(world, measure, detail);
+    let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::figure(world, measure, detail));
     if let Some(figure) = elsewhere {
         return figure;
     }
     let mut terms = Vec::new();
-    let out = Some(&mut terms);
+    let out = (detail == Detail::Terms).then_some(&mut terms);
     let value = match measure {
         Measure::Price(node, good) => world.explain_price(node, good, out),
         Measure::PriceOverBase(node, good) => world.explain_price_over_base(node, good, out),
@@ -244,7 +138,7 @@ fn figure(world: &World, history: &History, measure: Measure) -> Figure {
     Figure { value, terms }
 }
 
-fn net_of_year(world: &World, history: &History, country: CountryId) -> Vec<Term> {
+fn net_of_year(world: &Overview, history: &History, country: CountryId) -> Vec<Term> {
     let postings = Posting::ALL.into_iter();
     postings
         .map(|posting| {
@@ -255,7 +149,12 @@ fn net_of_year(world: &World, history: &History, country: CountryId) -> Vec<Term
 }
 
 /// The last 52 weeks of one line of the treasury, this one included, oldest quarter first.
-fn quarters(world: &World, history: &History, country: CountryId, posting: Posting) -> Vec<Term> {
+fn quarters(
+    world: &Overview,
+    history: &History,
+    country: CountryId,
+    posting: Posting,
+) -> Vec<Term> {
     let this_week = world.explain_posting(country, posting, None);
     let (today, now) = (world.state().date, week_of(world));
     let posted = Measure::WeekPosted(country, posting);
