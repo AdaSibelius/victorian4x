@@ -5,7 +5,7 @@ focus: Between issues. World-scale freight routing (#16) is merged; #17 has not 
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged, its macOS checks are open)
 active_locks: none
 next_issue: "#17 — Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods)"
-next_step: As the first step of #17, make the figures of a full-size world cheap (Claude; locks `crates/runner`, `crates/sim`); only then the map itself (Gemini; locks `data/`, `crates/defs`, `crates/app`)
+next_step: As the first step of #17, make the figures of a full-size world cheap (Claude; locks `crates/runner`, `crates/sim`). Then #41, jobs and hunger (Claude; locks `crates/sim`, `crates/defs`, `data/`; rules and targets need the operator's approval). Only then the map itself (Gemini; locks `data/`, `crates/defs`, `crates/app`)
 awaiting_operator: macOS visual checks below
 
 ## Last Completed
@@ -25,6 +25,7 @@ awaiting_operator: macOS visual checks below
 |---|---|---|
 | A full-size week takes 0.5–0.9 s | Speeds 4 and 5, and at times 3, run slower than labeled once #17 ships the full map | ADR-053; `cargo bench -p sim --bench tick -- full_size` |
 | The runner works out every figure for each snapshot, and many of them look at every shipment | One set of figures of a full-size world takes 227 s, so the full map cannot be played until this is fixed. The shipped map is not affected | Measured once on the made-up world, day 62, 88,000 shipments, Linux container. Net flows take about 34 s of it, link loads 8 s, stocks 4 s (extrapolated from samples); the rest is not traced. `figures::all` in `crates/runner/src/figures.rs` (outside the `#16` lock) |
+| 65–80% of workers have no job, so they cannot pay for food | With nobody playing, Britain shrinks to 72% of its people by 1914 and owes £481k; averages over the countries hide it | #41; 10 seeds, 1836–1914 |
 | Private buildings without cash never reopen | A handful of buildings stall permanently when cash hits 0 (ADR-018 #4); needs credit/bankruptcy mechanic | ~9.9/61.8 avg at 50y |
 | Owners count as unemployed | `capitalists`/`landowners` inflate reported unemployment rates | ADR-018/ADR-020 (`crates/sim`) |
 | Rivals act deterministically across seeds | France always issues first demand on `1 Sep 1840` across seeds 0–19 (ADR-043 #2) | 20-seed telemetry |
