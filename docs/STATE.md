@@ -1,25 +1,19 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#45 is built: crews, tenants, serfs, slavery and its end, emigration, and a more rural start. #41 is merged (pull request #48). The map data of #17 has not started."
+focus: "#45 is done: crews, tenants, serfs, slavery and its end, emigration, and a more rural start (pull request #49). The map data of #17 has not started."
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged and its macOS checks are done)
-active_locks: "`crates/sim`, `crates/defs`, `data/`, `crates/app` (Claude, #45)"
+active_locks: none
 next_issue: "#46 — Government Budget: Taxes, Spending, Bonds, and the Supply of Money"
 next_step: "#46 (Claude; its rules and targets need the operator's approval first), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). A balance pass follows #19 at the operator's request (ROADMAP)"
-awaiting_operator: the go-ahead to merge #45, and its macOS checks below; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
+awaiting_operator: the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
-- #45: who carries, builds, rents a plot, or emigrates; land and labor laws, with serfdom and slavery, their unpaid work, and their end (ADR-058 to ADR-060). Save version 10. Nobody on the shipped map is a serf or enslaved: tests on a small world show the rules.
+- #45: who carries, builds, rents a plot, or emigrates; land and labor laws, with serfdom and slavery, their unpaid work, and their end (ADR-058 to ADR-060). Save version 10. Nobody on the shipped map is a serf or enslaved: tests on a small world show the rules. The operator saw F6, F7, and F8 on macOS.
 - #41: people live on a job, a state office, the army, service, a plot, or property; owners rescue and build with their own money; people learn trades; unplayed countries set their taxes; `--play <country|nobody>` (ADR-055 to ADR-057).
 - #17, first step: all figures of a full-size world come from one look at it (ADR-054). A snapshot takes 0.20–0.35 s in a Linux container instead of 227 s, the weekly history 0.20–0.30 s; on the operator's Mac 0.075 s and 0.069 s. The gate allows 1 s for each. Figures, hashes, and saves of the shipped map did not change.
 - Full size (2,500 nodes, 6,000 links, 50 goods; made up in `crates/sim/tests/common/world_scale.rs`), one core: a week takes 0.41 s on the operator's Mac (Apple M5 Pro), which keeps up with speed 3 but not 4, and 0.5–1.6 s in a Linux container. A quiet day takes about 1 ms in the container.
 - 10-year CLI hash (seed 42): `c6d6a2e965d83898c7e86f0de8dc49eb2d32f9ffcca0cd678af0d4fbcc04f624` (`data hash: e5910c0379b54fc1c32f2e92afadf7e4773698ab70cbf44f4fb81a1bdf487623`, `0.28 s` on Linux).
-
-## macOS GUI Checks for #45 (built, not yet seen running)
-1. `cargo run -p app`, run to February, `F6`: the row on top shows Transport, Building, Officials, teachers, clergy, and Rented plot; no Serfs or Enslaved.
-2. `F6`, click the savings of the farmers of London: a term Rent below 0. The landowners there have one above 0.
-3. `F7`: under National Laws, Land and Labor follow Colonial Policy. Serfdom and Slavery can be read, but their Enact is grey and says why.
-4. `F8` in a week when the state builds: Pay of builders.
 
 ## Open problems
 | problem | impact | evidence |
