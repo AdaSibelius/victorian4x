@@ -62,6 +62,20 @@ fn tenants_owe_a_share_of_the_harvest_to_the_landlords_of_the_country() {
 }
 
 #[test]
+fn landlords_on_the_spot_receive_all_of_its_rent() {
+    // Clerks live at Wigan, too.
+    let mut world = plots(TENANCY, staff_the_ironworks);
+    a_week(&mut world);
+    let savings = &world.state().pops.savings;
+    let wigan_clerks = PopId(4);
+    let tenants = [WIGAN_LABORERS, wigan_clerks].map(|pop| savings[pop].rent);
+    assert!(tenants[0] < 0.0);
+    // What clerks pay on plots of their own comes back to them.
+    assert_close(tenants[0] + tenants[1], 0.0);
+    assert_close(savings[LONDON_CLERKS].rent, 0.0);
+}
+
+#[test]
 fn nobody_pays_rent_beyond_their_savings_or_without_a_landlord() {
     let mut poor = plots(TENANCY, |defs| {
         defs.scenario.buildings.clear();

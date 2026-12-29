@@ -150,14 +150,17 @@ fn enslaved_people_learn_no_trade_and_hold_no_office() {
     assert!(pops.census[WIGAN_LABORERS].retrained < 0.0);
     assert_close(pops.census[ENSLAVED].retrained, 0.0);
     assert_close(pops.size[ENSLAVED], 20_000.0);
-    // Clerks run the administration, but not these.
-    let mut terms = Vec::new();
-    world.explain_bureaucracy(BRITAIN, Some(&mut terms));
-    let provides = |pop| terms.iter().any(|term| term.cause == Cause::Pop(pop));
+    // Clerks run the administration and do research, but not these.
     let enslaved_clerks = pops.enslaved.ids().last().expect("they are the last pop");
     assert!(pops.enslaved[enslaved_clerks] && enslaved_clerks != ENSLAVED);
-    assert!(provides(LONDON_CLERKS));
-    assert!(!provides(enslaved_clerks));
+    let [mut administration, mut research] = [Vec::new(), Vec::new()];
+    world.explain_bureaucracy(BRITAIN, Some(&mut administration));
+    world.explain_research_points(BRITAIN, Some(&mut research));
+    for terms in [administration, research] {
+        let provides = |pop| terms.iter().any(|term| term.cause == Cause::Pop(pop));
+        assert!(provides(LONDON_CLERKS));
+        assert!(!provides(enslaved_clerks));
+    }
 }
 
 #[test]

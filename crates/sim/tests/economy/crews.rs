@@ -2,7 +2,7 @@
 //!
 //! 5,000 of the 25,000 laborers at Wigan work, and its mine hires 2,000 of them.
 
-use defs::{Cause, Defs, Livelihood, PopId, Posting};
+use defs::{Cause, Defs, LawId, Livelihood, PopId, Posting, StartPop};
 use sim::World;
 
 use crate::common::{run, BRITAIN};
@@ -11,6 +11,8 @@ use crate::explain::assert_explained;
 use crate::setup::*;
 
 const LONDON_CLERKS: PopId = PopId(0);
+// Position in governance.ron.
+const SLAVERY: LawId = LawId(10);
 const DAYS: u32 = 21;
 
 fn a_week(world: &mut World) {
@@ -69,6 +71,30 @@ fn without_anyone_free_everyone_at_both_ends_shares_the_money() {
     assert!(wigan > 0.0);
     // 10,000 people at Wigan, and 40,000 in London.
     assert_close(london, 4.0 * wigan);
+}
+
+#[test]
+fn enslaved_people_get_no_share_of_the_money_that_no_crew_earned() {
+    // They live at the end of the road where the mine hires every free laborer.
+    let mut world = coal_for_london(1.0, |defs| {
+        defs.livelihoods.transport.professions = vec![LABORERS];
+        defs.scenario.countries[BRITAIN].laws = vec![SLAVERY];
+        defs.scenario.pops[1].size = 5000;
+        defs.scenario.pops.push(StartPop {
+            node: WIGAN,
+            profession: LABORERS,
+            size: 5000,
+            enslaved: true,
+        });
+    });
+    a_week(&mut world);
+    let pops = &world.state().pops;
+    let enslaved = PopId(4);
+    assert!(pops.enslaved[enslaved]);
+    let [wigan, london] = [WIGAN_LABORERS, LONDON_CLERKS].map(|pop| pops.savings[pop].freight);
+    assert!(wigan > 0.0);
+    assert_close(london, 8.0 * wigan);
+    assert_close(pops.savings[enslaved].freight, 0.0);
 }
 
 /// Britain builds a mine at Wigan that takes three weeks and no materials.
