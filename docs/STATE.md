@@ -1,11 +1,11 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: World-scale freight routing (#16) done on `claude/intelligent-meitner-hp1zx4`, in PR.
+focus: Between issues. World-scale freight routing (#16) is merged; #17 has not started.
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged, its macOS checks are open)
-active_locks: crates/sim, crates/cli until the #16 PR is merged
+active_locks: none
 next_issue: "#17 — Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods)"
-next_step: Merge the #16 PR. Then, as the first step of #17, make the figures of a full-size world cheap (Claude; locks `crates/runner`, `crates/sim`); only then the map itself (Gemini; locks `data/`, `crates/defs`, `crates/app`)
+next_step: As the first step of #17, make the figures of a full-size world cheap (Claude; locks `crates/runner`, `crates/sim`); only then the map itself (Gemini; locks `data/`, `crates/defs`, `crates/app`)
 awaiting_operator: macOS visual checks below
 
 ## Last Completed
