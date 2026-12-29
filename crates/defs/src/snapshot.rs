@@ -175,7 +175,7 @@ impl WarRow {
 }
 
 /// Something that happened, for the event log. One that the player has to know about ends
-/// [`TickSpeed::RunToInterrupt`]. Saves store the variant's position: add new variants at the end.
+/// [`TickSpeed::RunToInterrupt`], and an urgent one pauses at every speed. Saves store the variant's position: add new variants at the end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Interrupt {
     NewYear,
@@ -207,6 +207,26 @@ pub enum Interrupt {
         node: NodeId,
         by: CountryId,
     },
+}
+
+impl Interrupt {
+    /// Whether a player that it concerns should decide something before another day passes.
+    pub fn is_urgent(self) -> bool {
+        match self {
+            Self::DemandsMade(_)
+            | Self::WarDeclared(_)
+            | Self::PeaceOffered { .. }
+            | Self::NodeTaken { .. } => true,
+            Self::NewYear
+            | Self::PactProposed(_)
+            | Self::PactSigned(_)
+            | Self::PactRefused(_)
+            | Self::TreatyEnded(_)
+            | Self::PeaceSigned(_)
+            | Self::FrontierClaimed { .. }
+            | Self::ColonyEstablished { .. } => false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -74,7 +74,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** `cargo tree -d` must never list `egui` twice. Moving past egui 0.33 waits for a matching `puffin_egui`, or for dropping it. Identical version numbers would mean egui 0.28, whose wgpu cannot report when a frame's GPU work completed (needed by ADR-013).
 
 ## ADR-012: Pacing Belongs to the Runner, Not the Simulation
-- **Status:** Accepted (`#1`); amended by ADR-024 (one channel also carries world commands)
+- **Status:** Accepted (`#1`); amended by ADR-024 (one channel also carries world commands) and ADR-048 (urgent events pause at every speed)
 - **Context:** The brief names speeds 1–5 and run-to-interrupt but gives no rates and no list of interrupts.
 - **Decision:**
   1. `SetSpeed`, `TogglePause`, and `StepDay` choose *when* a day is ticked, never what it does. `crates/runner` consumes them; `sim::World` does not know its speed. They stay out of the command-log replay, which only needs commands that change the world.
@@ -379,7 +379,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Decision:**
   1. `Snapshot` carries rows for treaties, conflicts, fronts, occupied nodes, and colonies. Every number about them is a `Measure` with its terms. The war score of the second side has the terms of the first with the opposite sign.
   2. The answer to demands that are still being ticked is `Submission` or `PeaceAcceptance`, less one `DemandCost` for each. The shell adds them up, and tests hold the sum against the simulation's own answer.
-  3. Everything that happens between countries is in the event log. The clock stops and the audio cue sounds only for what concerns the player and was not their own doing.
+  3. Everything that happens between countries is in the event log. Run-to-interrupt stops and the audio cue sounds only for what concerns the player and was not their own doing.
   4. The tariff control edits the rate that was ordered. Prices and tables show the rate that is charged, which a trade pact halves.
 - **Consequences:** `Mission`, `Power`, and `Strength` are columns of F9, which closes what ADR-037 deferred.
 
@@ -393,5 +393,10 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Decision:**
   1. A rival claims the free frontier that is the cheapest to supply, as soon as it has money above its reserve and officials to spare for the whole colony.
   2. The first claim shuts out everyone else, so rivals leave all frontiers to the player for the first 24 months. `head_start_months` in `ai.ron` sets how long.
-  3. A claim and an established colony are events in the log. The clock stops for the colonies of rivals, and when one of the player's own is done.
+  3. A claim and an established colony are events in the log. Run-to-interrupt stops for the colonies of rivals, and when one of the player's own is done.
 - **Consequences:** An idle Britain loses the West African Coast to France on 1 January 1838, and the Cape Outpost about three years later, because France has a way there only from the coast. Whoever holds the coast keeps France out of both. Prussia has no lane to either, so it founds none.
+
+## ADR-048: Urgent Events Pause Every Speed
+- **Status:** Accepted (`#13`; the operator missed an ultimatum at a numbered speed)
+- **Decision:** Demands made of the player, a war they are in, a peace offered to them, and a node taken by or from them pause the game at every speed. `Interrupt::is_urgent` lists them. Everything else, such as an offered pact or a colony, still ends only run-to-interrupt. An urgent event is told before others of the same day. `Space` goes on at the same speed.
+- **Consequences:** Pausing stays in the runner, so replays and hashes do not change.

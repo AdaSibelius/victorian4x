@@ -104,7 +104,8 @@ impl<F: Fn()> SimThread<F> {
     fn tick(&mut self) {
         let interrupt = self.advance();
         let now = Instant::now();
-        if interrupt.is_some() && self.pacer.speed() == TickSpeed::RunToInterrupt {
+        let to_interrupt = self.pacer.speed() == TickSpeed::RunToInterrupt;
+        if interrupt.is_some_and(|event| to_interrupt || event.is_urgent()) {
             self.pacer.set_speed(TickSpeed::Pause, now);
         } else {
             self.pacer.ticked(now);

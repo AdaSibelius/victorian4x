@@ -79,13 +79,16 @@ fn apply_commands(state: &mut State, defs: &Defs) {
     }
 }
 
-/// The first news among what happened today, which is everything after `logged` entries.
+/// The first urgent news among what happened today, which is everything after `logged` entries, or
+/// else the first news.
 fn check_interrupts(state: &mut State, defs: &Defs, logged: usize) -> Option<Interrupt> {
     if state.date.is_new_year() {
         state.report(Interrupt::NewYear);
     }
-    let mut today = state.log[logged..].iter().map(|entry| entry.interrupt);
-    today.find(|interrupt| ai::is_news(state, defs, *interrupt))
+    let today = state.log[logged..].iter().map(|entry| entry.interrupt);
+    let news = today.filter(|interrupt| ai::is_news(state, defs, *interrupt));
+    let mut urgent = news.clone().filter(|interrupt| interrupt.is_urgent());
+    urgent.next().or_else(|| news.clone().next())
 }
 
 #[cfg(test)]

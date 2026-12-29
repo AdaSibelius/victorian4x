@@ -1,23 +1,22 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: M8b (#13) built on `claude/m8b-ai-diplomacy`: rivals that act, F10, the live Military lens, diplomatic alerts, and F9 missions. Proven headless; not yet seen running on macOS.
-phase: Phase 1 — Vertical Slice (M0 to M8a merged, M8b in review)
+focus: M8b (#13) is merged. Follow-up on `claude/m8b-ai-diplomacy`: demands, war, peace offers, and taken nodes pause the game at every speed (ADR-048).
+phase: Phase 1 — Vertical Slice (M0 to M8b merged)
 active_locks: none
 next_issue: "#14 — [M9a] Criterion Benchmarks, 500-Row Stress Harness & 50-Year/20-Seed QA"
-next_step: Merge the pull request of #13, then start #14 (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/cli`, `crates/app`)
-awaiting_operator: M5 (#7), M6b (#9), M7b (#11), and M8b (#13) macOS GUI checks (the last two below); send back F12 p95 ms and any visual/UX notes
+next_step: Land the follow-up, then start #14 (Recommended: Claude, high-reasoning; locks `crates/sim`, `crates/cli`, `crates/app`)
+awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS GUI checks, and the pause of ADR-048 (the last two below)
 
 ## Last Completed
 - M8b (#13): ADR-043 to ADR-047. Ten-year hash with rivals `1b7056b938bd67ce649f3b4ccc60804e915985ee6cdceeb901ab81262fe30359` (Linux, seed 42).
-- Critic loop (deep) for #13: all criteria pass after three rounds, but the verifier rejected the paperwork (an artifact verdict carried over from round 2), so it counts as halted; the operator decides whether to land. Colonies of rivals (ADR-047) came after it and were not reviewed.
+- Critic loop (deep) for #13: all criteria pass after three rounds, but the verifier rejected the paperwork (an artifact verdict carried over from round 2), so it counts as halted; the operator played it and landed it. Colonies of rivals (ADR-047) and everything after them were not reviewed.
 - M8a (#12): ADR-038 to ADR-042; Gate #6 parts 1 and 3 in `crates/sim/tests/economy/diplomacy/gate.rs`.
 
 ## M8b GUI Check (awaiting_operator)
-Operator screenshots of 26e09cb show steps 1 and 5 done, step 2 but for `Ordered`, F12 p95 at 0.91 ms CPU and 4.02 ms GPU, a red front, a closed sea lane, and France with both frontiers. Still open:
-1. Run `cargo run --release -p app`, refuse all pacts, and raise no forces. By 1841 a rival makes demands: `Ultimatum` leads the alerts.
-2. Let the war come, open `F10`, and pick the enemy: `Give in` stands below `Offer peace`, next to what they went to war for. After `Offer peace`, a line says that they decide on the first of the month.
-3. On the lens `Military Supply / Fronts`, taken nodes read `Held by …`, and foreign forces read `3 forces of France`. Move the pointer from a node to a lane: the tooltip is not squeezed. In the second month after the last war, no foreign forces are left in Britain.
+The operator confirmed M8b on macOS (F12 p95: 0.91 ms CPU, 4.02 ms GPU). New since then:
+1. Run `cargo run --release -p app` at speed 5, refuse all pacts, and raise no forces. On the day a rival makes demands, by 1841, the game pauses and `Ultimatum` leads the alerts. `Space` goes on at speed 5.
+2. It pauses again when the war begins, when a node falls, and when the enemy offers peace, but not for an offered pact.
 
 ## M7b GUI Check (awaiting_operator)
 Operator screenshots show the empty draft message, the Timber breakdown, and both queued orders. Still open: the other two messages of step 1, `Cancel`/reorder of step 3, and steps 4 and 5.
