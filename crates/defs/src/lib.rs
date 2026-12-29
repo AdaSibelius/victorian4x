@@ -13,19 +13,20 @@ mod snapshot;
 
 pub use command::{Command, LinkPriority, TickSpeed, Work, WorldCommand};
 pub use content::{
-    load_defs, AdministrationRules, Amount, ArmyRules, Berths, BuildingDef, ColonizationRules,
-    ComponentDef, ComponentKind, Control, CountryDef, Defs, DefsError, DiplomacyDef, EconomyDef,
-    FreightRules, FrontRules, GoodDef, GovernanceDef, HarvestRules, IndustryRules,
-    InterestGroupDef, LaborRules, LawDef, LawEffect, LawKind, LawSet, LinkDef, LinkModeDef,
-    MarketRules, MethodDef, MilitaryDef, NodeDef, PactRules, PactTerms, PeaceRules, PerThousand,
-    PlayRules, PoliticsRules, PopulationRules, ProfessionDef, RecoveryRules, RelationRules,
-    ResearchRules, ResearchShares, Scenario, School, SeaRules, ShipRules, Site, Staff, Stance,
-    StartBuilding, StartPop, StateRules, SupplyRules, Support, TariffInterest, TechBonus,
-    TechBranch, TechDef, Yard,
+    load_defs, AdministrationRules, AiDef, Amount, ArmamentRules, ArmyRules, Berths, BuildingDef,
+    CampaignRules, ColonialPlans, ColonizationRules, ComponentDef, ComponentKind, Control,
+    CountryDef, Defs, DefsError, DiplomacyDef, EconomyDef, FreightRules, FrontRules, GoodDef,
+    GovernanceDef, HarvestRules, IndustryPlans, IndustryRules, InterestGroupDef, LaborRules,
+    LawDef, LawEffect, LawKind, LawSet, LinkDef, LinkModeDef, MarketRules, MethodDef, MilitaryDef,
+    NodeDef, PactRules, PactTerms, PeaceRules, PerThousand, PlayRules, PoliticsRules,
+    PopulationRules, ProfessionDef, RecoveryRules, RelationRules, ResearchRules, ResearchShares,
+    Scenario, School, SeaRules, ShipRules, Site, Staff, Stance, StartBuilding, StartPop,
+    StateRules, StatecraftRules, SupplyRules, Support, TariffInterest, TechBonus, TechBranch,
+    TechDef, Yard,
 };
 pub use date::{Date, NoSuchDate};
 pub use design::{Arm, DesignStat, Part, Parts};
-pub use diplomacy::{Demand, Demands, Mission, Pact};
+pub use diplomacy::{Demand, Demands, Mission, Pact, TreatyPhase, TreatyTerms, WarPhase};
 pub use explain::{Cause, Term};
 pub use history::{History, Week};
 pub use id::{
@@ -35,6 +36,6 @@ pub use id::{
 };
 pub use measure::{Figure, Measure, Posting};
 pub use snapshot::{
-    BuildingRow, DesignRow, FormationRow, Interrupt, LogEntry, MarketRow, PopRow, ProjectRow,
-    ResearchRow, Snapshot, VoyageRow, YardOrderRow,
+    BuildingRow, DesignRow, FormationRow, FrontRow, Interrupt, LogEntry, MarketRow, PopRow,
+    ProjectRow, ResearchRow, SideRow, Snapshot, TreatyRow, VoyageRow, WarRow, YardOrderRow,
 };

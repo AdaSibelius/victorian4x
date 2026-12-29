@@ -1,11 +1,14 @@
 //! Persistent schematic network map canvas with pan/zoom, 6 lenses, legends, and cross-highlighting.
 
+mod annotate;
 mod colors;
 mod draw;
 pub mod geometry;
+mod labels;
 pub mod legend;
 pub mod lenses;
 mod link_lenses;
+pub mod military;
 
 use egui::{Align2, Frame, Id, Rect, Sense};
 
@@ -13,6 +16,7 @@ use crate::facts::numbers::rounded;
 use crate::facts::Facts;
 use crate::shell::{MapCamera, MapLens};
 use crate::ui::view::View;
+use annotate::{DrawnLink, DrawnNode};
 use geometry::Hit;
 
 pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
@@ -75,13 +79,14 @@ fn render_network(
     let price_good = view.shell.price_good;
     let selected = view.shell.selection.map(|s| s.subject);
 
-    draw::draw_territories(painter, facts, camera, rect, lens);
+    let countries = draw::draw_territories(painter, facts, camera, rect, lens);
 
     let slots = geometry::parallel_slots(facts);
     let hit = response
         .hover_pos()
         .and_then(|pos| geometry::hit_test(pos, facts, camera, rect, &slots));
 
+    let mut links = Vec::new();
     for link in facts.defs.scenario.links.ids() {
         let def = &facts.defs.scenario.links[link];
         let p0 =
@@ -93,22 +98,26 @@ fn render_network(
         let highlighted = selected.is_some_and(|sub| sub.highlights_link(facts, link));
         let hovered = matches!(hit, Some(Hit::Link(id)) if id == link);
         draw::draw_link(painter, p0, ctrl, p1, &visual, highlighted, hovered);
+        links.push(DrawnLink {
+            curve: [p0, ctrl, p1],
+            visual,
+        });
     }
 
+    let mut nodes = Vec::new();
     for node in facts.defs.scenario.nodes.ids() {
         let pos = geometry::world_to_screen(facts.defs.scenario.nodes[node].position, camera, rect);
         let visual = lenses::node_visual(facts, lens, price_good, node);
         let highlighted = selected.is_some_and(|sub| sub.highlights_node(facts, node));
         let hovered = matches!(hit, Some(Hit::Node(id)) if id == node);
-        draw::draw_node(
-            painter,
-            pos,
-            facts.node(node),
-            &visual,
-            highlighted,
-            hovered,
-        );
+        draw::draw_node(painter, pos, &visual, highlighted, hovered);
+        nodes.push(DrawnNode {
+            name: facts.node(node),
+            at: pos,
+            visual,
+        });
     }
+    annotate::annotate(painter, facts, &nodes, &links, countries);
 
     if let Some(hit) = hit {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -136,7 +145,8 @@ fn show_hover_tooltip(
     lens: MapLens,
     price_good: Option<defs::GoodId>,
 ) {
-    let tip_id = Id::new("map_tip");
+    // One for each place, because egui wraps a tooltip to the width it had before.
+    let tip_id = Id::new(("map_tip", hit));
     egui::Tooltip::always_open(
         ctx.clone(),
         egui::LayerId::new(egui::Order::Tooltip, tip_id),

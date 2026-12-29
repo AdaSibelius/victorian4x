@@ -1,5 +1,6 @@
 //! Pure deterministic simulation core for Iron Ledger.
 
+mod ai;
 mod command;
 mod diplomacy;
 mod economy;

@@ -1,10 +1,12 @@
 //! Runs the real shell headlessly with synthetic input.
 
 mod alerts;
+mod diplomacy;
 mod forces;
 mod inspector;
 mod ledgers;
 mod map;
+mod map_labels;
 mod movement;
 mod orders;
 mod politics;
@@ -26,6 +28,13 @@ use crate::shell::ShellState;
 static CHANNEL_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     Arc::new(defs::load_defs(&data).expect("the shipped data is valid"))
+});
+
+/// The shipped scenario with rivals who do nothing, for what is about the player alone.
+static QUIET_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
+    let mut defs = Defs::clone(&CHANNEL_1836);
+    defs.ai.enabled = false;
+    Arc::new(defs)
 });
 
 /// Twenty weeks into the shipped scenario.
@@ -74,6 +83,7 @@ struct Text {
     text: String,
     center: Pos2,
     color: Color32,
+    lines: usize,
 }
 
 impl Drawn {
@@ -236,6 +246,7 @@ fn collect_shapes(
                 text: text.galley.text().to_owned(),
                 center: text.pos + text.galley.rect.center().to_vec2(),
                 color: color.unwrap_or(text.fallback_color),
+                lines: text.galley.rows.len(),
             });
         }
         egui::Shape::Circle(circle) => {

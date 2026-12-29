@@ -1,5 +1,6 @@
 //! Loading a data directory through `load_defs`.
 
+mod ai;
 mod diplomacy;
 mod files;
 mod fixture;

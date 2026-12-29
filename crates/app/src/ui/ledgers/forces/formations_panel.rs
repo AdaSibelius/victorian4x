@@ -1,6 +1,4 @@
-//! Fleets & Armies table in F9: readiness, live supply bars, range, status, and MoveFormation.
-//!
-//! No Mission column: the simulation has no missions yet (operator decision, M8).
+//! Fleets & Armies table in F9: readiness, live supply bars, range, status, missions, and moves.
 
 use defs::{Arm, FormationId, GoodId, Measure, NodeId, WorldCommand};
 use egui::{Color32, ComboBox, ProgressBar, RichText};
@@ -10,7 +8,7 @@ use crate::selection::Subject;
 use crate::ui::ledgers::table::{self, Cell, Column};
 use crate::ui::view::View;
 
-const FORMATIONS: [Column<FormationId>; 8] = [
+const FORMATIONS: [Column<FormationId>; 11] = [
     Column::new(
         "Force",
         90.0,
@@ -34,6 +32,19 @@ const FORMATIONS: [Column<FormationId>; 8] = [
         }),
     ),
     Column::new("Status", 150.0, Cell::Text(status_text)),
+    // What can be ordered stays in sight in a dock of the usual width.
+    Column::new("Mission", 175.0, Cell::Control(super::mission::show)),
+    Column::new("Move", 125.0, Cell::Control(move_control)),
+    Column::new(
+        "Power",
+        60.0,
+        Cell::Number(|_, id| Some(Measure::Power(*id))),
+    ),
+    Column::new(
+        "Strength",
+        65.0,
+        Cell::Number(|_, id| Some(Measure::Strength(*id))),
+    ),
     Column::new("Readiness", 105.0, Cell::Control(readiness_cell)),
     Column::new("Stores", 185.0, Cell::Control(stores_cell)),
     Column::new(
@@ -44,7 +55,6 @@ const FORMATIONS: [Column<FormationId>; 8] = [
             (facts.design_arm(row.design) == Some(Arm::Ships)).then_some(Measure::Range(*id))
         }),
     ),
-    Column::new("Move", 125.0, Cell::Control(move_control)),
 ];
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
@@ -79,6 +89,7 @@ fn status_text(facts: Facts<'_>, id: &FormationId) -> String {
         return format!("→ Ordered to {}", facts.node(dest));
     }
     match facts.design_arm(row.design) {
+        Some(_) if row.mission.is_some() => "On a mission".to_owned(),
         Some(Arm::Ships) => "At anchor".to_owned(),
         _ => "In garrison".to_owned(),
     }

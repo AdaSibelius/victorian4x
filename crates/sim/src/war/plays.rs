@@ -1,6 +1,6 @@
 //! Diplomatic plays: demands, the allies who take sides, and the day they turn into war.
 
-use defs::{CountryId, Defs, Demand, Demands, Pact, WarId};
+use defs::{CountryId, Defs, Demand, Demands, Interrupt, Pact, WarId};
 
 use crate::diplomacy::remember;
 use crate::economy;
@@ -77,8 +77,47 @@ fn bound(state: &State, a: CountryId, b: CountryId) -> bool {
     })
 }
 
-/// Allies of both sides join, unless they are bound to the other side too or have a part in
-/// another war.
+/// A country and the allies who would join it against another: those who are not bound to the
+/// other side too, and have no part in another war. Only an alliance also backs demands.
+fn coalition(
+    state: &State,
+    leader: CountryId,
+    enemy: CountryId,
+    makes_demands: bool,
+) -> Vec<CountryId> {
+    let pacts: &[Pact] = if makes_demands {
+        &[Pact::Alliance]
+    } else {
+        &[Pact::Alliance, Pact::Defense]
+    };
+    let others = state.countries.laws.ids().filter(|other| {
+        let promised = |pact: &Pact| state.diplomacy.pact(leader, *other, *pact).is_some();
+        *other != enemy
+            && pacts.iter().any(promised)
+            && !bound(state, *other, enemy)
+            && state.diplomacy.role_of(*other).is_none()
+    });
+    std::iter::once(leader).chain(others).collect()
+}
+
+/// Both sides of the play or war between two countries, or else of the one that would follow if
+/// the first made demands of the second.
+pub(super) fn sides_between(state: &State, countries: [CountryId; 2]) -> [Vec<CountryId>; 2] {
+    let [country, target] = countries;
+    let conflict = state.diplomacy.role_of(country).and_then(|role| {
+        let war = &state.diplomacy.wars[role.war];
+        let other = war.side_of(target).filter(|side| *side != role.side)?;
+        Some([role.side, other].map(|side| war.sides[side].members.clone()))
+    });
+    conflict.unwrap_or_else(|| {
+        [
+            coalition(state, country, target, true),
+            coalition(state, target, country, false),
+        ]
+    })
+}
+
+/// Allies of both sides join.
 pub(crate) fn start(
     state: &mut State,
     defs: &Defs,
@@ -86,34 +125,21 @@ pub(crate) fn start(
     target: CountryId,
     demands: Demands,
 ) {
-    let friends = |leader: CountryId, enemy: CountryId, pacts: &[Pact]| {
-        let others = state.countries.laws.ids().filter(|other| {
-            let promised = |pact: &Pact| state.diplomacy.pact(leader, *other, *pact).is_some();
-            *other != enemy
-                && pacts.iter().any(promised)
-                && !bound(state, *other, enemy)
-                && state.diplomacy.role_of(*other).is_none()
-        });
-        let members = std::iter::once(leader).chain(others).collect();
-        Side {
-            members,
-            losses: 0.0,
-            trade_stopped: 0.0,
-            offer: None,
-        }
-    };
-    let sides = [
-        friends(country, target, &[Pact::Alliance]),
-        friends(target, country, &[Pact::Alliance, Pact::Defense]),
-    ];
+    let sides = sides_between(state, [country, target]).map(|members| Side {
+        members,
+        losses: 0.0,
+        trade_stopped: 0.0,
+        offer: None,
+    });
     let war_on = state.days_elapsed + u64::from(defs.diplomacy.plays.days);
-    state.diplomacy.wars.push(War {
+    let war = state.diplomacy.wars.push(War {
         sides,
         demands,
         phase: WarPhase::Play { war_on },
     });
     let points = defs.diplomacy.relations.demands_made;
     remember(state, [country, target], points);
+    state.report(Interrupt::DemandsMade(war));
 }
 
 /// The leader of either side may end a play with a declaration of war.
@@ -140,6 +166,7 @@ pub(crate) fn declare(state: &mut State, defs: &Defs, war: WarId) {
         }
         remember(state, pair, defs.diplomacy.relations.war_fought);
     }
+    state.report(Interrupt::WarDeclared(war));
 }
 
 /// Every pair of countries on opposite sides.

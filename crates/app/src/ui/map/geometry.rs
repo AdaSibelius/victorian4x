@@ -15,7 +15,7 @@ const PARALLEL_SPREAD: f32 = 22.0;
 const NODE_HIT_RADIUS: f32 = 16.0;
 const LINK_HIT_DISTANCE: f32 = 9.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Hit {
     Node(NodeId),
     Link(LinkId),

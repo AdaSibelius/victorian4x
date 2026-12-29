@@ -1,10 +1,12 @@
 //! Dedicated simulation thread runner and atomic snapshot channel.
 
 mod figures;
+mod figures_diplomacy;
 mod figures_forces;
 mod pacing;
 mod projector;
 mod sim_thread;
+mod standing;
 
 use std::io;
 use std::sync::Arc;

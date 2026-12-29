@@ -6,7 +6,7 @@ use std::sync::Arc;
 use defs::{BuildingTypeId, CountryId, Measure, NodeId, Snapshot, WorldCommand};
 use sim::World;
 
-use super::{campaign, watched, CHANNEL_1836};
+use super::{watched, CHANNEL_1836, QUIET_1836};
 use crate::alerts::alerts;
 use crate::facts::Facts;
 
@@ -17,6 +17,7 @@ fn healthy(measure: Measure) -> Option<f64> {
         Measure::StandardOfLiving(_) => Some(5.0),
         Measure::Workers(_) | Measure::Materials(_) => Some(1.0),
         Measure::PriceOverBase(..) => Some(0.49),
+        Measure::Threat { .. } => Some(-0.1),
         _ => None,
     }
 }
@@ -30,6 +31,7 @@ fn ill(measure: Measure) -> Option<(f64, &'static str)> {
         Measure::Workers(_) => Some((0.0, "Idle")),
         Measure::Materials(_) => Some((0.9, "Waits for goods")),
         Measure::PriceOverBase(..) => Some((0.5, "Shortage")),
+        Measure::Threat { .. } => Some((0.0, "Threat")),
         _ => None,
     }
 }
@@ -46,6 +48,7 @@ fn is_ours(facts: Facts<'_>, measure: Measure) -> bool {
         Measure::Workers(building) => facts.is_ours(snapshot.buildings[building].node),
         Measure::Materials(project) => facts.is_ours(facts.project(project).expect("queued").node),
         Measure::PriceOverBase(node, _) => facts.is_ours(node),
+        Measure::Threat { target, .. } => target == CountryId(0),
         _ => false,
     }
 }
@@ -72,7 +75,12 @@ fn each_problem_at_home_is_reported_and_none_abroad() {
         .into_iter()
         .flat_map(|country| vec![build(country, capital(country)); 6])
         .collect();
-    let mut snapshot = campaign(&orders);
+    // Rivals who act would send offers of their own.
+    let mut world = World::new(Arc::clone(&QUIET_1836), 42);
+    for order in orders {
+        world.submit(order).expect("the order is valid");
+    }
+    let mut snapshot = watched(world, 140);
     for (measure, figure) in &mut snapshot.figures {
         figure.value = healthy(*measure).unwrap_or(figure.value);
     }
@@ -107,8 +115,8 @@ fn each_problem_at_home_is_reported_and_none_abroad() {
             .expect("listed above")
             .value = before;
     }
-    // Six kinds, at home and abroad, and projects further back at home and abroad.
-    assert_eq!(seen.len(), 14, "{seen:?}");
+    // Seven kinds, at home and abroad, and projects further back at home and abroad.
+    assert_eq!(seen.len(), 16, "{seen:?}");
 }
 
 #[test]

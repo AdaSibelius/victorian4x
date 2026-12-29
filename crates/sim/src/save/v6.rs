@@ -1,5 +1,6 @@
-//! Version 6 (M7): fleets and armies that nobody fights, and countries without treaties. Types whose shape has not changed since
-//! are used as they are; whoever changes one must copy the old shape here first.
+//! Version 6 (M7): fleets and armies that nobody fights, and countries without treaties.
+//! Types whose shape has not changed since are used as they are; whoever changes one must copy the
+//! old shape here first.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -13,6 +14,7 @@ use defs::{
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use super::v7::DefsV7;
 use crate::state::{
     no_goods, Buildings, Countries, Designs, Diplomacy, Forces, Formations, Goods, Links,
     LoggedCommand, Nodes, Pops, Shipment, State, SupplyDay, UnitOrder, Voyage,
@@ -133,7 +135,7 @@ impl ForcesV6 {
 impl DefsV6 {
     /// The campaign goes on with the built-in rules of diplomacy.
     pub(super) fn migrate(self) -> Defs {
-        Defs {
+        let defs = DefsV7 {
             diplomacy: DiplomacyDef::standard(),
             goods: self.goods,
             buildings: self.buildings,
@@ -147,6 +149,7 @@ impl DefsV6 {
             economy: self.economy,
             governance: self.governance,
             military: self.military,
-        }
+        };
+        defs.migrate()
     }
 }

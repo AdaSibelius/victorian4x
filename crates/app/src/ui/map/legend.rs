@@ -9,6 +9,7 @@ use super::colors::{
 };
 use super::geometry::{fit_camera, zoom_at};
 use super::lenses::{active_price_good, worst_shortage};
+use super::military;
 use crate::facts::Facts;
 use crate::shell::MapLens;
 use crate::ui::view::View;
@@ -138,19 +139,28 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
         },
         MapLens::Military => LensReport {
             title: lens.label().to_owned(),
-            status: Some("No active fronts or fleets yet (M7/M8)".to_owned()),
-            legend: vec![
-                entry(Color32::from_rgb(92, 152, 186), "Arsenal / Shipyard / Port"),
-                entry(Color32::from_rgb(92, 162, 220), "Sea Lane corridor"),
-                entry(Color32::from_rgb(56, 64, 76), "Inland node"),
-            ],
+            status: Some(military::status(facts)),
+            legend: military::LEGEND
+                .into_iter()
+                .map(|(color, label)| entry(color, label))
+                .collect(),
         },
     }
 }
 
+const CONTROLS: &str = "map_controls";
+const LEGEND: &str = "map_legend";
+
+/// Where the overlays were in the last frame, so that nothing worth reading is drawn under them.
+pub fn overlays(ctx: &egui::Context) -> Vec<Rect> {
+    let areas = [CONTROLS, LEGEND].into_iter();
+    let rects = areas.map(|area| ctx.memory(|memory| memory.area_rect(Id::new(area))));
+    rects.flatten().collect()
+}
+
 pub fn show_controls_overlay(ctx: &egui::Context, rect: Rect, view: &mut View<'_>) {
     let origin = rect.min + vec2(10.0, 10.0);
-    egui::Area::new(Id::new("map_controls"))
+    egui::Area::new(Id::new(CONTROLS))
         .fixed_pos(origin)
         .constrain_to(rect)
         .show(ctx, |ui| {
@@ -182,7 +192,7 @@ pub fn show_controls_overlay(ctx: &egui::Context, rect: Rect, view: &mut View<'_
 pub fn show_legend_overlay(ctx: &egui::Context, rect: Rect, view: &View<'_>) {
     let report = lens_report(view.facts, view.shell.lens, view.shell.price_good);
     let bottom_margin = (ctx.content_rect().height() - rect.max.y) + 10.0;
-    egui::Area::new(Id::new("map_legend"))
+    egui::Area::new(Id::new(LEGEND))
         .anchor(Align2::LEFT_BOTTOM, vec2(rect.min.x + 10.0, -bottom_margin))
         .constrain_to(rect)
         .show(ctx, |ui| {

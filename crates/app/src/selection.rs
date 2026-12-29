@@ -1,16 +1,14 @@
 //! The one thing the player is looking at, whichever screen they picked it on.
 
 use defs::{
-    BuildingId, CountryId, DesignId, DesignStat, FormationId, GoodId, IgId, LinkId, Measure,
-    NodeId, Parts, PopId, ProjectId, TechId, Work,
+    BuildingId, CountryId, DesignId, DesignStat, FormationId, FrontId, GoodId, IgId, LinkId,
+    Measure, NodeId, Parts, PopId, ProjectId, TechId, TreatyId, TreatyTerms, WarId, Work,
 };
 
+use crate::facts::diplomacy::DraftDemands;
 use crate::facts::Facts;
 
-/// Maximum selection snapshots kept in navigation history (`⌘[` / `⌘]`).
-const MAX_HISTORY: usize = 64;
-
-/// Anything that can be selected. Treaties and fronts join when the simulation has them.
+/// Anything that can be selected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Subject {
     Country(CountryId),
@@ -26,6 +24,12 @@ pub enum Subject {
     Tech(TechId),
     Design(DesignId),
     Formation(FormationId),
+    Treaty(TreatyId),
+    /// A diplomatic play, or the war that came of it.
+    War(WarId),
+    Front(FrontId),
+    /// What the other side would answer to demands that are not made yet.
+    DraftDemands(DraftDemands),
     /// One derived stat of an unsaved draft in the F9 designer.
     DraftStat(Parts, DesignStat),
 }
@@ -65,7 +69,9 @@ impl Subject {
             | Measure::Demand(node, good)
             | Measure::Stock(node, good)
             | Measure::NetFlow(node, good) => Self::Market(node, good),
-            Measure::NodeStandardOfLiving(node) => Self::Node(node),
+            Measure::NodeStandardOfLiving(node)
+            | Measure::ColonyProgress(node)
+            | Measure::ColonyGrowth(node) => Self::Node(node),
             Measure::BuildingLevel(building)
             | Measure::Output(building, _)
             | Measure::Workers(building)
@@ -77,7 +83,8 @@ impl Subject {
             | Measure::LinkLoad(link)
             | Measure::FreightCost(link)
             | Measure::CongestionSurcharge(link)
-            | Measure::TransitDays(link) => Self::Link(link),
+            | Measure::TransitDays(link)
+            | Measure::Blockade(link) => Self::Link(link),
             Measure::PopSize(pop)
             | Measure::Wealth(pop)
             | Measure::StandardOfLiving(pop)
@@ -94,8 +101,32 @@ impl Subject {
             Measure::Readiness(formation)
             | Measure::Upkeep(formation, _)
             | Measure::Stores(formation, _)
-            | Measure::Range(formation) => Self::Formation(formation),
-            Measure::Population(country)
+            | Measure::Range(formation)
+            | Measure::Power(formation)
+            | Measure::Strength(formation) => Self::Formation(formation),
+            Measure::TreatyDays(treaty) => Self::Treaty(treaty),
+            Measure::PlayDays(war)
+            | Measure::WarScore { war, .. }
+            | Measure::PeaceAcceptance { war, .. }
+            | Measure::OfferAcceptance { war, .. } => Self::War(war),
+            Measure::FrontPosition(front)
+            | Measure::FrontAdvance(front)
+            | Measure::FrontAttack { front, .. }
+            | Measure::FrontDefense { front, .. } => Self::Front(front),
+            // What a country makes of another belongs to the one that makes up its mind.
+            Measure::Relations(country, _)
+            | Measure::NationalPower(country)
+            | Measure::PactAcceptance {
+                partner: country, ..
+            }
+            | Measure::Threat { country, .. }
+            | Measure::Submission {
+                target: country, ..
+            }
+            | Measure::DemandCost {
+                target: country, ..
+            }
+            | Measure::Population(country)
             | Measure::AverageStandardOfLiving(country)
             | Measure::NationalUnemployment(country)
             | Measure::PriceIndex(country)
@@ -154,6 +185,17 @@ impl Subject {
                 .formations
                 .get(id)
                 .is_some_and(|row| row.node == node || row.voyage.is_some_and(|v| v.to == node)),
+            Self::Treaty(id) => facts.snapshot.treaties[id].terms == TreatyTerms::TreatyPort(node),
+            Self::War(id) => {
+                let fronts = facts.snapshot.fronts.iter();
+                let mut fronts = fronts.filter(|front| front.war == id && front.open);
+                fronts.any(|front| front.ends.contains(&node))
+            }
+            Self::Front(id) => facts.snapshot.fronts[id].ends.contains(&node),
+            Self::DraftDemands(draft) => {
+                let mut demands = draft.demands.iter();
+                demands.any(|demand| demand.node() == Some(node))
+            }
             Self::Design(_) | Self::DraftStat(..) => false,
         }
     }
@@ -162,6 +204,11 @@ impl Subject {
     pub fn highlights_link(self, facts: Facts<'_>, link: LinkId) -> bool {
         match self {
             Self::Link(id) => id == link,
+            Self::Front(id) => facts.snapshot.fronts[id].link == link,
+            Self::War(id) => {
+                let mut fronts = facts.snapshot.fronts.iter();
+                fronts.any(|front| front.war == id && front.open && front.link == link)
+            }
             Self::Project(id) => facts
                 .project(id)
                 .is_some_and(|row| matches!(row.work, Work::Link(work_link) if work_link == link)),
@@ -210,50 +257,5 @@ impl Subject {
             },
             _ => false,
         }
-    }
-}
-
-/// Linear selection navigation history supporting `⌘[` (back) and `⌘]` (forward).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct NavHistory {
-    entries: Vec<Selection>,
-    cursor: Option<usize>,
-}
-
-impl NavHistory {
-    pub fn push(&mut self, selection: Selection) {
-        if let Some(pos) = self.cursor {
-            if self.entries.get(pos) == Some(&selection) {
-                return;
-            }
-            self.entries.truncate(pos + 1);
-        }
-        self.entries.push(selection);
-        if self.entries.len() > MAX_HISTORY {
-            let overflow = self.entries.len() - MAX_HISTORY;
-            self.entries.drain(0..overflow);
-        }
-        self.cursor = Some(self.entries.len() - 1);
-    }
-
-    pub fn can_back(&self) -> bool {
-        self.cursor.is_some_and(|pos| pos > 0)
-    }
-
-    pub fn can_forward(&self) -> bool {
-        self.cursor.is_some_and(|pos| pos + 1 < self.entries.len())
-    }
-
-    pub fn back(&mut self) -> Option<Selection> {
-        let pos = self.cursor?.checked_sub(1)?;
-        self.cursor = Some(pos);
-        self.entries.get(pos).copied()
-    }
-
-    pub fn forward(&mut self) -> Option<Selection> {
-        let pos = self.cursor? + 1;
-        let entry = *self.entries.get(pos)?;
-        self.cursor = Some(pos);
-        Some(entry)
     }
 }

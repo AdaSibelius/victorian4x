@@ -9,6 +9,7 @@ use crate::arming::arming_campaign;
 use crate::campaign::{campaign, DRILL};
 use crate::common::{fixture_defs, run, BRITAIN};
 use crate::reforms::reforming_campaign;
+use crate::rivals::rival_campaign;
 use crate::trading::{governed_campaign, trading_campaign};
 use crate::warring::warring_campaign;
 
@@ -126,6 +127,7 @@ fn campaigns_with_work_under_way_survive_saving_and_replay() {
         reforming_campaign(),
         arming_campaign(),
         warring_campaign(),
+        rival_campaign(),
     ];
     for mut original in campaigns {
         let mut loaded = World::load(&original.save()).expect("a fresh save loads");

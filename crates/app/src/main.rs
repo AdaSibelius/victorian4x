@@ -5,6 +5,8 @@ mod app;
 mod audio;
 mod designer;
 mod facts;
+mod history;
+mod negotiation;
 mod perf;
 mod selection;
 mod shell;

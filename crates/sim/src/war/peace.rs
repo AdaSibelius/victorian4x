@@ -1,6 +1,6 @@
 //! How wars end, and what changes hands.
 
-use defs::{CountryId, Defs, Demand, Demands, NodeId, WarId};
+use defs::{CountryId, Defs, Demand, Demands, Interrupt, NodeId, WarId};
 
 use super::plays::{can_demand, sign_truce};
 use super::score::explain_acceptance;
@@ -25,7 +25,10 @@ pub(crate) fn can_offer(
 }
 
 pub(crate) fn offer(state: &mut State, side: usize, war: WarId, demands: Demands) {
-    state.diplomacy.wars[war].sides[side].offer = Some(demands);
+    let side = &mut state.diplomacy.wars[war].sides[side];
+    side.offer = Some(demands);
+    let by = side.leader();
+    state.report(Interrupt::PeaceOffered { war, by });
 }
 
 /// The other side must have made an offer.
@@ -75,7 +78,7 @@ pub(super) fn dictate(state: &mut State, defs: &Defs, war: WarId) {
         let Some(demands) = state.diplomacy.wars[war].sides[side].offer else {
             continue;
         };
-        let score = score::for_side(side, score::explain(state, defs, war, None));
+        let score = score::score_for(state, defs, war, side);
         let accepted = explain_acceptance(state, defs, war, 1 - side, &demands, None) >= 0.0;
         if score >= defs.diplomacy.peace.dictated_at && accepted {
             settle(state, defs, war, side, demands);
@@ -122,6 +125,7 @@ fn settle(state: &mut State, defs: &Defs, war: WarId, winner: usize, demands: De
     if ceded {
         government::count_politics(state, defs);
     }
+    state.report(Interrupt::PeaceSigned(war));
 }
 
 fn grant(state: &mut State, terms: TreatyTerms, countries: [CountryId; 2], until: Option<u64>) {

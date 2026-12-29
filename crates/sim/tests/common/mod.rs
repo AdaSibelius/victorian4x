@@ -8,9 +8,12 @@ use sim::World;
 
 pub const BRITAIN: CountryId = CountryId(0);
 
+/// Nobody acts on their own in it: the tests give every country its commands.
 pub fn fixture_defs() -> Arc<Defs> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../defs/tests/fixtures/valid");
-    Arc::new(load_defs(&dir).expect("the fixture is valid"))
+    let mut defs = load_defs(&dir).expect("the fixture is valid");
+    defs.ai.enabled = false;
+    Arc::new(defs)
 }
 
 pub fn run(world: &mut World, days: u32) {

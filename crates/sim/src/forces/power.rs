@@ -1,6 +1,6 @@
 //! What fleets and armies can do in battle, and what battles cost them.
 
-use defs::{Arm, Cause, CountryId, Defs, DesignStat, FormationId, Term};
+use defs::{Arm, Cause, CountryId, Defs, DesignStat, FormationId, Parts, Term};
 
 use super::arm_of;
 use super::design::explain_design;
@@ -31,9 +31,7 @@ pub(crate) fn explain_power(
         }
         Arm::Ships => {
             sum.add(Cause::Units, count);
-            sum.scale(Cause::Firepower, stat(DesignStat::Firepower));
-            let armor = defs.diplomacy.seas.armor_weight * stat(DesignStat::Armor);
-            sum.scale(Cause::Armor, 1.0 + armor);
+            scale_by_ship(&mut sum, defs, parts);
         }
     }
     sum.scale(Cause::Strength, formations.strength[formation]);
@@ -41,6 +39,22 @@ pub(crate) fn explain_power(
     let without = defs.diplomacy.fronts.power_without_supplies;
     let supplied = supplied(state, defs, formation);
     sum.scale(Cause::SuppliesAtHand, without + (1.0 - without) * supplied);
+    sum.total()
+}
+
+/// From a number of ships to their power, when nothing is missing on them.
+fn scale_by_ship(sum: &mut Sum<'_>, defs: &Defs, parts: &Parts) {
+    let stat = |stat| explain_design(defs, parts, stat, None);
+    sum.scale(Cause::Firepower, stat(DesignStat::Firepower));
+    let armor = defs.diplomacy.seas.armor_weight * stat(DesignStat::Armor);
+    sum.scale(Cause::Armor, 1.0 + armor);
+}
+
+/// Power of one ship of a class, when nothing is missing on it.
+pub(crate) fn ship_power(defs: &Defs, parts: &Parts) -> f64 {
+    let mut sum = Sum::new(None);
+    sum.add(Cause::Units, 1.0);
+    scale_by_ship(&mut sum, defs, parts);
     sum.total()
 }
 
@@ -54,12 +68,23 @@ fn supplied(state: &State, defs: &Defs, formation: FormationId) -> f64 {
 }
 
 /// Of all fleets and armies of a country.
-pub(crate) fn national_power(state: &State, defs: &Defs, country: CountryId) -> f64 {
+pub(crate) fn explain_national_power(
+    state: &State,
+    defs: &Defs,
+    country: CountryId,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
     let formations = &state.forces.formations;
+    let mut sum = Sum::new(out);
     let ours = formations.country.ids();
-    ours.filter(|id| formations.country[*id] == country)
-        .map(|id| explain_power(state, defs, id, None))
-        .sum()
+    for id in ours.filter(|id| formations.country[*id] == country) {
+        sum.add(Cause::Formation(id), explain_power(state, defs, id, None));
+    }
+    sum.total()
+}
+
+pub(crate) fn national_power(state: &State, defs: &Defs, country: CountryId) -> f64 {
+    explain_national_power(state, defs, country, None)
 }
 
 /// `share` of the strength it has is lost. Too weak a formation gives up its mission.

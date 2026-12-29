@@ -354,3 +354,44 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#12`)
 - **Decision:** Version 7 adds treaties, past deeds, wars, fronts, and occupied nodes to the state, strength, materials for repairs, and missions to formations, and the rules of diplomacy to the embedded definitions. Saves of versions 1 to 6 load without treaties or wars, with forces at full strength, and with the built-in rules.
 - **Consequences:** `save_v7.bin` joins the fixtures that must never be regenerated. As in ADR-036, `crates/app/src/facts/causes.rs` names the new terms, outside the crate lock but allowed by the operator.
+
+## ADR-043: Rivals Act Through the Player's Commands
+- **Status:** Accepted (`#13`)
+- **Decision:**
+  1. The first country of a scenario is the player's. Every other one acts once a month, at the end of the monthly stage, one after the other: it studies, builds, arms, negotiates, seeks peace, and gives missions. `enabled: false` in `ai.ron` stops them all.
+  2. Rivals give `WorldCommand`s that pass the same checks as a player's and take effect at once. They are not written to the command log. They follow from the state alone and draw no random numbers, so a replay of the player's commands brings them back.
+  3. All thresholds live in `ai.ron`, built into `crates/defs` until `data/` brings its own, as in ADR-017.
+  4. An army only aims at fronts it can reach, and attacks where it has 1.25 times the defense. Nobody queues the same building, method, or link twice.
+- **Consequences:** Saves of older versions get rivals that act from the day they are loaded.
+
+## ADR-044: When Rivals Threaten, Give In, and Make Peace
+- **Status:** Accepted (`#13`; the operator chose the temper "opportunistic")
+- **Decision:**
+  1. `threat = 40 * advantage - 1.5 * relations - 60 + 3 * years of peace (up to 5)`. From 0 on, a country makes demands. `advantage` runs from -1 to 1 and compares the fighting power of both sides with their allies, so a player without forces is a target sooner or later.
+  2. `submission = 40 * advantage - 20 - the cost of each demand`. From 0 on, a country gives in without a war. The costs are those of a peace treaty (ADR-041).
+  3. A country demands the most populous node across its land border, and a treaty port and reparations from a country overseas.
+  4. Pacts and peace offers are signed from an acceptance of 0 on. Every six months a country offers each other one the first pact that both want. In war it offers as many of its goals as the enemy would sign, and settles for less after six months.
+  5. On the first of a month in which it is not at war, a rival sends every force that is abroad to the nearest node of its own (the operator's choice). A treaty port still lets a player's forces stay.
+- **Consequences:** In ten years, a Britain that does nothing is attacked twice and loses nodes. One that signs the pacts it is offered has no war.
+
+## ADR-045: Diplomacy on Screen
+- **Status:** Accepted (`#13`; the operator chose the F10 layout "Powers + dossier")
+- **Decision:**
+  1. `Snapshot` carries rows for treaties, conflicts, fronts, occupied nodes, and colonies. Every number about them is a `Measure` with its terms. The war score of the second side has the terms of the first with the opposite sign.
+  2. The answer to demands that are still being ticked is `Submission` or `PeaceAcceptance`, less one `DemandCost` for each. The shell adds them up, and tests hold the sum against the simulation's own answer.
+  3. Everything that happens between countries is in the event log. The clock stops and the audio cue sounds only for what concerns the player and was not their own doing.
+  4. The tariff control edits the rate that was ordered. Prices and tables show the rate that is charged, which a trade pact halves.
+- **Consequences:** `Mission`, `Power`, and `Strength` are columns of F9, which closes what ADR-037 deferred.
+
+## ADR-046: Save Version 8
+- **Status:** Accepted (`#13`)
+- **Decision:** Version 8 adds the rules of the rivals to the embedded definitions, and events of diplomacy and colonies to the log. Saves of versions 1 to 7 load with the built-in rules.
+- **Consequences:** `save_v8.bin` joins the fixtures that must never be regenerated.
+
+## ADR-047: Rivals Found Colonies
+- **Status:** Accepted (`#13`; asked for by the operator)
+- **Decision:**
+  1. A rival claims the free frontier that is the cheapest to supply, as soon as it has money above its reserve and officials to spare for the whole colony.
+  2. The first claim shuts out everyone else, so rivals leave all frontiers to the player for the first 24 months. `head_start_months` in `ai.ron` sets how long.
+  3. A claim and an established colony are events in the log. The clock stops for the colonies of rivals, and when one of the player's own is done.
+- **Consequences:** An idle Britain loses the West African Coast to France on 1 January 1838, and the Cape Outpost about three years later, because France has a way there only from the coast. Whoever holds the coast keeps France out of both. Prussia has no lane to either, so it founds none.

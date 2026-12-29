@@ -1,8 +1,8 @@
-//! Names of everything that can be selected, and of its numbers.
+//! Names of everything that can be selected.
 
 use defs::{
     Arm, BuildingId, ComponentKind, CountryId, DesignId, DesignStat, FormationId, GoodId, LinkId,
-    LinkPriority, Measure, NodeId, PopId, Posting, ProjectId, TechBranch, Work,
+    LinkPriority, NodeId, PopId, Posting, ProjectId, TechBranch, Work,
 };
 
 use super::Facts;
@@ -138,86 +138,14 @@ impl<'a> Facts<'a> {
             Subject::Tech(id) => self.defs.techs[id].name.clone(),
             Subject::Design(id) => self.design(id),
             Subject::Formation(id) => self.formation(id),
+            Subject::Treaty(id) => self.treaty(id),
+            Subject::War(id) => self.war(id),
+            Subject::Front(id) => self.front(id),
+            Subject::DraftDemands(draft) => {
+                format!("Draft — Demands on {}", self.country(draft.target))
+            }
             Subject::DraftStat(_, stat) => format!("Draft — {}", self.design_stat_name(stat)),
         }
-    }
-
-    /// Without the subject it belongs to.
-    pub fn measure(self, measure: Measure) -> String {
-        let name = match measure {
-            Measure::Price(..) => "Price",
-            Measure::PriceOverBase(..) => "Price against base",
-            Measure::Supply(..) => "Supply last week",
-            Measure::Demand(..) => "Demand last week",
-            Measure::Stock(..) => "Stock for sale",
-            Measure::NetFlow(..) => "Net flow, 7 days",
-            Measure::BuildingLevel(_) | Measure::LinkLevel(_) => "Level",
-            Measure::Output(_, good) => {
-                return format!("Output of {} last week", self.good(good));
-            }
-            Measure::Workers(_) => "Workers last week",
-            Measure::EquipmentCondition(_) => "Equipment condition",
-            Measure::Progress(_) => "Work done",
-            Measure::Materials(_) => "Goods on site",
-            Measure::LinkCapacity(_) => "Capacity, tons a week",
-            Measure::LinkLoad(_) => "Load",
-            Measure::FreightCost(_) => "Freight cost per ton",
-            Measure::CongestionSurcharge(_) => "Congestion surcharge per ton",
-            Measure::TransitDays(_) => "Transit days",
-            Measure::PopSize(_) => "People",
-            Measure::Wealth(_) => "Savings",
-            Measure::StandardOfLiving(_) | Measure::NodeStandardOfLiving(_) => {
-                "Standard of living, 0 to 20"
-            }
-            Measure::Wage(_) => "Wage per worker and week",
-            Measure::Unemployment(_) | Measure::NationalUnemployment(_) => "Unemployment",
-            Measure::Support(_, group) => {
-                return format!("Leaning to {}", self.defs.interest_groups[group].name);
-            }
-            Measure::Population(_) => "Population",
-            Measure::AverageStandardOfLiving(_) => "Average standard of living, 0 to 20",
-            Measure::PriceIndex(_) => "Price index against base",
-            Measure::NationalFreightLoad(_) => "Freight load",
-            Measure::Treasury(_) => "Treasury",
-            Measure::WeekNet(_) => "Net, this week",
-            Measure::WeekPosted(_, posting) => {
-                return format!("{}, this week", posting_name(posting));
-            }
-            Measure::YearNet(_) => "Net, 52 weeks",
-            Measure::YearPosted(_, posting) => {
-                return format!("{}, 52 weeks", posting_name(posting));
-            }
-            Measure::Debt(_) => "Debt",
-            Measure::CreditLimit(_) => "Credit limit",
-            Measure::CreditLeft(_) => "Credit left",
-            Measure::IncomeTax(_) => "Income tax",
-            Measure::TariffRate { partner, good, .. } => {
-                let (good, partner) = (self.good(good), self.country(partner));
-                return format!("Tariff on {good} from {partner}");
-            }
-            Measure::AverageTariff(_, good) => {
-                return format!("Average tariff on {}", self.good(good));
-            }
-            Measure::RealWage(_) | Measure::GroupRealWage(..) => "Real wage",
-            Measure::Clout(..) => "Clout",
-            Measure::Approval(..) => "Approval",
-            Measure::GroupLiving(..) => "Standard of living, 0 to 20",
-            Measure::Unrest(_) => "Unrest",
-            Measure::ResearchPoints(_) => "Research points per week",
-            Measure::BranchPoints(_, branch) => {
-                return format!("{} points per week", branch_name(branch));
-            }
-            Measure::TechProgress(..) => "Research progress",
-            Measure::Bureaucracy(_) => "Bureaucracy to spare",
-            Measure::YardWork(_) => "Yard output per day",
-            Measure::DesignStat(_, stat) => return self.design_stat_name(stat),
-            Measure::Readiness(_) => "Readiness",
-            Measure::NationalReadiness(_) => "Average military readiness",
-            Measure::Upkeep(_, good) => return format!("Weekly {} upkeep", self.good(good)),
-            Measure::Stores(_, good) => return format!("{} stores filled", self.good(good)),
-            Measure::Range(_) => "Range on board, km",
-        };
-        name.to_owned()
     }
 }
 

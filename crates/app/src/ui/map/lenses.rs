@@ -7,6 +7,7 @@ use egui::Color32;
 
 use super::colors::{country_color, price_color, shortage_color, sol_color, TIGHT_THRESHOLD};
 pub use super::link_lenses::{link_visual, LinkVisual, StrokeKind};
+use super::military;
 use crate::facts::numbers::rounded;
 use crate::facts::Facts;
 use crate::selection::{Selection, Subject};
@@ -25,15 +26,15 @@ pub struct NodeVisual {
 }
 
 #[derive(Clone, Copy)]
-struct NodeMeta {
-    node: NodeId,
-    owner_color: Color32,
+pub(super) struct NodeMeta {
+    pub node: NodeId,
+    pub owner_color: Color32,
     is_frontier: bool,
     is_capital: bool,
 }
 
 impl NodeMeta {
-    fn visual(
+    pub fn visual(
         self,
         fill: Color32,
         ring: Color32,
@@ -130,7 +131,7 @@ pub fn node_visual(
             )
         }
         MapLens::StandardOfLiving => sol_node(facts, meta),
-        MapLens::Military => military_node(facts, meta),
+        MapLens::Military => military::node(facts, meta),
     }
 }
 
@@ -197,60 +198,7 @@ fn sol_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
     )
 }
 
-fn military_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
-    let mut tags: Vec<String> = [
-        ("arsenal", "Arsenal"),
-        ("shipyard", "Shipyard"),
-        ("port", "Port"),
-    ]
-    .into_iter()
-    .filter(|&(key, _)| node_has_building(facts, meta.node, key))
-    .map(|(_, label)| label.to_owned())
-    .collect();
-    let forces_here: Vec<_> = facts
-        .snapshot
-        .formations
-        .ids()
-        .filter(|id| {
-            let row = facts.snapshot.formations[*id];
-            row.node == meta.node && row.voyage.is_none()
-        })
-        .collect();
-    if !forces_here.is_empty() {
-        tags.push(format!("{} force(s)", forces_here.len()));
-    }
-    let arms = facts
-        .defs
-        .goods
-        .ids()
-        .find(|id| facts.defs.goods[*id].key == "arms_munitions");
-    let fill = if !forces_here.is_empty() {
-        Color32::from_rgb(110, 178, 140)
-    } else if tags.is_empty() {
-        Color32::from_rgb(56, 64, 76)
-    } else {
-        Color32::from_rgb(92, 152, 186)
-    };
-    let note = if forces_here.is_empty() {
-        "No active fronts or fleets here".to_owned()
-    } else {
-        forces_here
-            .iter()
-            .map(|id| facts.formation(*id))
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
-    meta.visual(
-        fill,
-        meta.owner_color,
-        (!tags.is_empty()).then(|| tags.join(" · ")),
-        Subject::Node(meta.node),
-        arms.map(|good| Measure::Stock(meta.node, good)),
-        Some(note),
-    )
-}
-
-fn node_has_building(facts: Facts<'_>, node: NodeId, key: &str) -> bool {
+pub(super) fn node_has_building(facts: Facts<'_>, node: NodeId, key: &str) -> bool {
     facts.snapshot.buildings.ids().any(|id| {
         let row = facts.snapshot.buildings[id];
         row.node == node && facts.defs.buildings[row.building_type].key == key

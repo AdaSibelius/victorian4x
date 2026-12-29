@@ -1,7 +1,7 @@
 //! Derivations of what yards do and how fleets and armies are supplied. Numbers of a design need
 //! no world: see [`crate::explain_design`].
 
-use defs::{BuildingId, FormationId, GoodId, Term};
+use defs::{BuildingId, CountryId, FormationId, GoodId, Term};
 
 use crate::{forces, World};
 
@@ -10,6 +10,11 @@ impl World {
     /// of work. 0 for other buildings.
     pub fn explain_yard_work(&self, yard: BuildingId, out: Option<&mut Vec<Term>>) -> f64 {
         forces::explain_work(&self.state, &self.defs, yard, out)
+    }
+
+    /// Fighting power of all fleets and armies of a country.
+    pub fn explain_national_power(&self, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
+        forces::explain_national_power(&self.state, &self.defs, country, out)
     }
 
     /// How fit for service a fleet or army is, from 0 to 1.

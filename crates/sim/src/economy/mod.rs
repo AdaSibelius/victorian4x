@@ -13,12 +13,13 @@ mod offers;
 mod orders;
 mod population;
 mod production;
+mod prospects;
 mod roster;
 mod settlement;
 mod treasury;
 mod welfare;
 
-use defs::{Amount, Defs, MethodId, ProfessionId};
+use defs::{Amount, Defs, MethodId, NodeId, PopId, ProfessionId};
 
 use crate::state::{Goods, State};
 use roster::Roster;
@@ -42,6 +43,7 @@ pub(crate) use labor::{explain_wage, reference_wage};
 pub(crate) use market::{explain_price, explain_price_over_base, scarcity};
 pub(crate) use offers::{explain_demand, explain_stock, explain_supply, top_supplier};
 pub(crate) use production::{activity, explain_output, scale_by_run, throughput};
+pub(crate) use prospects::{has_room, outlay, profit};
 pub(crate) use treasury::{
     explain_credit_left, explain_debt, explain_posting, explain_treasury, explain_week_net,
 };
@@ -103,6 +105,12 @@ pub(crate) fn running_cost(
         .map(|staff| f64::from(staff.workers) * wage(staff.profession))
         .sum();
     wages + basket_cost(&def.inputs, price)
+}
+
+fn local_pop(state: &State, node: NodeId, profession: ProfessionId) -> Option<PopId> {
+    let pops = &state.pops;
+    let mut ids = pops.node.ids();
+    ids.find(|pop| pops.node[*pop] == node && pops.profession[*pop] == profession)
 }
 
 /// Buildings that sell nothing (ports, shipyards, universities) are run by the state.

@@ -1,8 +1,9 @@
 //! How a number came about: every term, then the total.
 
-use defs::{DesignStat, Measure, Parts, Term};
+use defs::{DesignStat, Figure, Measure, Parts, Term};
 use egui::{RichText, Sides};
 
+use crate::facts::diplomacy::DraftDemands;
 use crate::facts::numbers::{change, exact, stat_change, stat_exact};
 use crate::ui::view::View;
 
@@ -12,6 +13,22 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure) {
         ui.weak("There is no such number any more.");
         return;
     };
+    terms(ui, view, measure, figure);
+}
+
+/// What the other side would answer to demands that the player has not made yet.
+pub fn show_demands(ui: &mut egui::Ui, view: &mut View<'_>, draft: DraftDemands) {
+    let answer = view.facts.answer_to(draft);
+    let Some((before, answer)) = view.facts.answer_before(draft).zip(answer) else {
+        ui.weak("They can no longer be made.");
+        return;
+    };
+    ui.label("Its answer: it agrees from 0 on");
+    terms(ui, view, before, &answer);
+}
+
+/// `figure` is in the unit of `measure`, and what its terms lead to belongs to that.
+fn terms(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure, figure: &Figure) {
     ui.heading(exact(measure, figure.value));
     for term in &figure.terms {
         line(ui, view, measure, term);

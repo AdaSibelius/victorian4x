@@ -1,6 +1,6 @@
 //! How treaties come about, end, and change what countries charge each other.
 
-use defs::{Cause, CountryId, Defs, GoodId, NodeId, Pact, Posting, Term, TreatyId};
+use defs::{Cause, CountryId, Defs, GoodId, Interrupt, NodeId, Pact, Posting, Term, TreatyId};
 
 use super::access::has_treaty_port;
 use super::relations::remember;
@@ -101,19 +101,32 @@ pub(crate) fn propose(
     pact: Pact,
 ) {
     let until = state.days_elapsed + u64::from(defs.diplomacy.pacts.proposal_days);
-    state.diplomacy.treaties.push(Treaty {
+    let treaty = state.diplomacy.treaties.push(Treaty {
         terms: TreatyTerms::Pact(pact),
         countries: [country, partner],
         phase: TreatyPhase::Proposed { until },
     });
+    state.report(Interrupt::PactProposed(treaty));
 }
 
 pub(crate) fn answer(state: &mut State, treaty: TreatyId, accept: bool) {
-    state.diplomacy.treaties[treaty].phase = if accept {
-        TreatyPhase::InForce { until: None }
+    if accept {
+        state.diplomacy.treaties[treaty].phase = TreatyPhase::InForce { until: None };
+        state.report(Interrupt::PactSigned(treaty));
     } else {
-        TreatyPhase::Over
+        close(state, treaty);
+    }
+}
+
+/// A proposal comes to nothing, or a treaty is no longer in force.
+fn close(state: &mut State, treaty: TreatyId) {
+    let phase = &mut state.diplomacy.treaties[treaty].phase;
+    let event = match std::mem::replace(phase, TreatyPhase::Over) {
+        TreatyPhase::Proposed { .. } => Interrupt::PactRefused(treaty),
+        TreatyPhase::InForce { .. } => Interrupt::TreatyEnded(treaty),
+        TreatyPhase::Over => return,
     };
+    state.report(event);
 }
 
 pub(crate) fn end(state: &mut State, defs: &Defs, treaty: TreatyId) {
@@ -124,20 +137,20 @@ pub(crate) fn end(state: &mut State, defs: &Defs, treaty: TreatyId) {
     if let (true, TreatyTerms::Pact(_)) = (broken, terms) {
         remember(state, countries, defs.diplomacy.relations.pact_broken);
     }
-    state.diplomacy.treaties[treaty].phase = TreatyPhase::Over;
+    close(state, treaty);
 }
 
 /// Proposals that nobody answered, and treaties whose time is up.
 pub(super) fn expire(state: &mut State) {
     let today = state.days_elapsed;
-    for treaty in state.diplomacy.treaties.iter_mut() {
-        let until = match treaty.phase {
+    for treaty in state.diplomacy.treaties.ids() {
+        let until = match state.diplomacy.treaties[treaty].phase {
             TreatyPhase::Proposed { until } => Some(until),
             TreatyPhase::InForce { until } => until,
             TreatyPhase::Over => None,
         };
         if until.is_some_and(|until| until <= today) {
-            treaty.phase = TreatyPhase::Over;
+            close(state, treaty);
         }
     }
 }

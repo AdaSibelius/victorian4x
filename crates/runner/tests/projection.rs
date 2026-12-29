@@ -4,7 +4,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use defs::{
-    load_defs, Cause, CountryId, Defs, Measure, NodeId, Posting, Snapshot, TickSpeed, WorldCommand,
+    load_defs, Cause, CountryId, Defs, Measure, NodeId, Pact, Posting, Snapshot, TickSpeed,
+    WorldCommand,
 };
 use runner::Projector;
 use sim::World;
@@ -78,7 +79,13 @@ fn stored(world: &World, measure: Measure) -> Option<f64> {
             importer,
             partner,
             good,
-        } => state.countries.tariffs[importer][partner][good],
+        } => {
+            // A trade pact cuts what they have set.
+            let pact = state.diplomacy.pact(importer, partner, Pact::Trade);
+            return pact
+                .is_none()
+                .then(|| state.countries.tariffs[importer][partner][good]);
+        }
         _ => return None,
     };
     Some(value)
@@ -169,7 +176,8 @@ fn a_published_snapshot_does_not_change_when_the_world_moves_on() {
     let published = projector.snapshot(&world, TickSpeed::Pause, None);
     // Past New Year, which adds to the shared log, and many weeks of history.
     let later = run(&mut world, &mut projector, 366);
-    assert_eq!(later.log.len(), 1);
+    let new_year = defs::Interrupt::NewYear;
+    assert!(later.log.iter().any(|entry| entry.interrupt == new_year));
     assert_eq!(later.history.weeks().count(), 52);
     assert_eq!(published.date, scenario().scenario.start);
     assert!(published.log.is_empty());

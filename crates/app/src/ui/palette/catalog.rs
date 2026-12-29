@@ -1,5 +1,7 @@
 //! Searchable catalog of screens, map lenses, entities, and actions for the `⌘K` palette.
 
+use defs::{TreatyPhase, WarPhase};
+
 use crate::facts::Facts;
 use crate::selection::{Selection, Subject};
 use crate::shell::{MapLens, Screen};
@@ -109,6 +111,21 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
     }
     for id in facts.snapshot.formations.ids() {
         items.push(entity("Force", facts.formation(id), Subject::Formation(id)));
+    }
+    for id in facts.snapshot.treaties.ids() {
+        if facts.snapshot.treaties[id].phase != TreatyPhase::Over {
+            items.push(entity("Treaty", facts.treaty(id), Subject::Treaty(id)));
+        }
+    }
+    for id in facts.snapshot.wars.ids() {
+        if facts.snapshot.wars[id].phase != WarPhase::Over {
+            items.push(entity("Conflict", facts.war(id), Subject::War(id)));
+        }
+    }
+    for id in facts.snapshot.fronts.ids() {
+        if facts.snapshot.fronts[id].open {
+            items.push(entity("Front", facts.front(id), Subject::Front(id)));
+        }
     }
     items.extend([
         action(

@@ -11,15 +11,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, IgId, LawSet, LogEntry, MethodId,
-    NodeId, PopId, ProfessionId, ProjectId, TechId, Work, WorldCommand,
+    BuildingId, BuildingTypeId, CountryId, Date, GoodId, IdVec, IgId, Interrupt, LawSet, LogEntry,
+    MethodId, NodeId, PopId, ProfessionId, ProjectId, TechId, Work, WorldCommand,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
-pub use diplomacy::{
-    Diplomacy, Front, Role, Side, Treaty, TreatyPhase, TreatyTerms, War, WarPhase,
-};
+pub use defs::{TreatyPhase, TreatyTerms, WarPhase};
+pub use diplomacy::{Diplomacy, Front, Role, Side, Treaty, War};
 pub use forces::{Designs, Forces, Formations, SupplyDay, UnitOrder, Voyage};
 pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
 pub use government::{Colony, ColonyMonth, Mood, Research, Standing};
@@ -128,6 +127,12 @@ pub struct Project {
 }
 
 impl State {
+    /// Write down what happens today.
+    pub(crate) fn report(&mut self, interrupt: Interrupt) {
+        let date = self.date;
+        Arc::make_mut(&mut self.log).push(LogEntry { date, interrupt });
+    }
+
     /// The node whose queue holds a project, and its place in it.
     pub fn find_project(&self, project: ProjectId) -> Option<(NodeId, usize)> {
         self.nodes.projects.ids().find_map(|node| {

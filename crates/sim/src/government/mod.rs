@@ -12,7 +12,7 @@ use crate::state::State;
 
 pub(crate) use administration::explain_bureaucracy;
 pub(crate) use colonies::{
-    abandon, claim, explain_growth as explain_colony_growth,
+    abandon, bureaucracy_needed, claim, explain_growth as explain_colony_growth,
     explain_progress as explain_colony_progress, missing_supplies,
 };
 pub(crate) use laws::{

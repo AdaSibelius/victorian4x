@@ -62,6 +62,11 @@ impl Date {
         })
     }
 
+    /// Months since the year 0, for whatever happens every few months.
+    pub fn months(self) -> i32 {
+        self.year * 12 + i32::from(self.month) - 1
+    }
+
     pub fn is_first_of_month(self) -> bool {
         self.day == 1
     }

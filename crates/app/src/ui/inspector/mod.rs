@@ -2,6 +2,7 @@
 
 mod derivation;
 mod details;
+mod diplomatic_links;
 pub mod links;
 pub mod sparkline;
 
@@ -69,6 +70,9 @@ fn contents(ui: &mut egui::Ui, view: &mut View<'_>, selection: Selection) {
         ui.separator();
     } else if let crate::selection::Subject::DraftStat(parts, stat) = subject {
         derivation::show_draft(ui, view, parts, stat);
+        ui.separator();
+    } else if let crate::selection::Subject::DraftDemands(draft) = subject {
+        derivation::show_demands(ui, view, draft);
         ui.separator();
     }
     details::show(ui, view, subject);
