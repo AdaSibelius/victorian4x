@@ -523,3 +523,39 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Status:** Accepted (`#41`)
 - **Decision:** Version 9 adds livelihoods, plots, the tax rule, and the player to the embedded definitions, and to the state what everyone lives on, the money set aside for private projects, and the new entries of ledgers and savings. A save of versions 1 to 8 gets the built-in rules, plots for half of the workers that each node started with, and its first country as the player. People find their new livings in the first week after loading.
 - **Consequences:** `save_v9.bin` joins the fixtures that must never be regenerated.
+
+## ADR-058: Who Earns Freight and Building Money, and Where People Live
+- **Status:** Accepted (`#45`; the operator approved the list and the targets); amends ADR-055 items 1, 6, and 8, and ends "migration abroad waits" of ADR-020 item 3
+- **Context:** Freight money went to everyone at both ends of a link, projects built themselves, and extra farmers ended up as servants and soldiers instead of on the land.
+- **Decision:**
+  1. No new professions. The eight there are cover the work of 1836 to 1914, and a ninth everywhere would add 1.7% to the figures of a full-size world. What is new are ways to earn a living.
+  2. **Transport:** crews hired at both ends of a link earn what the link earns, at their usual wage, and share what is left over. If nobody there is free to work, everyone free who lives there shares the money, as before.
+  3. **Building:** a site needs a crew of 150 (`building.crew`). Every week it is hired for the days that the goods on site last, and paid in advance by the owners' purse or the state. Without a crew, work waits. Builders are less than 0.2% of all workers, because few sites are open at once; building homes is not part of the game.
+  4. **Teachers and clergy** count among the officials.
+  5. **Farmers first take the plots** of their node, before the state and neighbors ask for workers.
+  6. **Emigration:** each month 2 in 1,000 people without a living move over a link that is open to a foreign or frontier place with free plots, and take their savings along.
+  7. Order of the living: jobs, plots for farmers, transport, building, state offices, the army, service, the plots that are left.
+  8. The start is more rural: 10,000 farmers more in Britain, 32,500 in France, and 33,500 in Prussia, each with a plot for every worker.
+- **Targets, for each of 20 seeds until 1914 with Britain idle.** Those of ADR-055 stay as they are. "On the land" are plots, farms, plantations, and logging camps:
+
+  | | Britain | France | Prussia |
+  |---|---|---|---|
+  | On the land 1836–45 | ≥ 18% | ≥ 28% | ≥ 40% |
+  | On the land 1906–14 | ≤ 33% | ≤ 45% | ≤ 48% |
+  | Transport 1836–45 | 4–9% | 3–7% | 5–11% |
+  | Transport 1906–14 | 2.5–7% | 2–7% | 2.5–9% |
+  | Emigrants a year | ≤ 0.3% | ≤ 0.3% | ≤ 0.3% |
+
+## ADR-059: Terms of Work Are Laws
+- **Status:** Accepted (`#45`; the operator approved the terms, their names, and how they are shown)
+- **Decision:**
+  1. A **land law** says who gets what a plot yields: *Smallholding* (no rent, France), *Tenancy* (a third, Britain and Prussia), or *Serfdom* (half, and whoever lives on a plot cannot leave it or change trade). Landowners receive it. Nobody owes more than they have.
+  2. A **labor law** says whether people can be held in slavery. Enslaved people are a pop of their own next to the free people of their trade. Whoever they work for pays for their keep and no wage; those that no building uses are kept by the owners of the place. They cannot move, change trade, or serve the state.
+  3. Where the law of whoever governs a place forbids slavery, everyone enslaved there is free within a week, and stays with what little they have.
+  4. **Names:** "Serfs", and "Enslaved laborers" and so on, with no softer words. They count as people in every total. They never appear as goods, prices, or property, and no command trades in them.
+  5. **What is taken is a figure:** the unpaid work of enslaved people is the wages due less their keep.
+  6. They have no say in interest groups. The share of a country's people in bondage adds to its unrest.
+  7. A reform costs approval: the groups that gain from bondage like the law that allows it, and lose that when it ends. Nobody is compensated.
+  8. No law can bring bondage back, or into a country that starts without it.
+  9. Every New Year, a country that nobody plays ends serfdom or slavery once the clout of the groups against it, times how much they mind, outweighs that of the groups for it.
+  10. Nobody on the shipped map is a serf or enslaved. A small test world shows that the rules work; `#17` writes the people.
