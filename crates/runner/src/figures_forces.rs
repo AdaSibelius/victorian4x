@@ -1,7 +1,9 @@
 //! Military figures: yards, saved designs, formations, and national readiness.
 
 use defs::{Cause, CountryId, DesignStat, Figure, Measure, Term};
-use sim::{explain_design, World};
+use sim::{explain_design, Overview};
+
+use crate::figures::Detail;
 
 const CORE_STATS: [DesignStat; 9] = [
     DesignStat::Load,
@@ -15,7 +17,7 @@ const CORE_STATS: [DesignStat; 9] = [
     DesignStat::Soldiers,
 ];
 
-pub(crate) fn measures(world: &World, all: &mut Vec<Measure>) {
+pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     let (state, defs) = (world.state(), world.defs());
     for building in state.buildings.node.ids() {
         let kind = state.buildings.building_type[building];
@@ -62,9 +64,9 @@ pub(crate) fn measures(world: &World, all: &mut Vec<Measure>) {
     }
 }
 
-pub(crate) fn figure(world: &World, measure: Measure) -> Option<Figure> {
+pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Option<Figure> {
     let mut terms = Vec::new();
-    let out = Some(&mut terms);
+    let out = (detail == Detail::Terms).then_some(&mut terms);
     let value = match measure {
         Measure::YardWork(building) => world.explain_yard_work(building, out),
         Measure::DesignStat(design, stat) => {
@@ -81,7 +83,7 @@ pub(crate) fn figure(world: &World, measure: Measure) -> Option<Figure> {
     Some(Figure { value, terms })
 }
 
-fn national_readiness(world: &World, country: CountryId, terms: &mut Vec<Term>) -> f64 {
+fn national_readiness(world: &Overview, country: CountryId, terms: &mut Vec<Term>) -> f64 {
     let formations = &world.state().forces.formations;
     let ours: Vec<_> = formations
         .country

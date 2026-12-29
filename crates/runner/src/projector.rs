@@ -8,7 +8,8 @@ use defs::{
 };
 use sim::World;
 
-use crate::{figures, standing};
+use crate::figures::{self, Detail};
+use crate::standing;
 
 /// Remembers the weeks it has seen. History is not saved with a campaign.
 #[derive(Default)]
@@ -24,7 +25,7 @@ impl Projector {
         if state.days_elapsed % 7 != 6 {
             return;
         }
-        let figures = figures::all(world, &self.history);
+        let figures = figures::all(world, &self.history, Detail::ValueOnly);
         let history = self.history.with_week(week_of(world), state.date, &figures);
         self.history = Arc::new(history);
     }
@@ -117,7 +118,7 @@ impl Projector {
             log: Arc::clone(&state.log),
             waiting,
             refusal,
-            figures: figures::all(world, &self.history),
+            figures: figures::all(world, &self.history, Detail::Terms),
             history: Arc::clone(&self.history),
             owners: state.nodes.owner.clone(),
             techs: state.countries.techs.clone(),

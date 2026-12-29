@@ -3,11 +3,13 @@
 use defs::{
     Cause, CountryId, Demands, Figure, FrontId, Measure, Pact, Term, TreatyPhase, WarPhase,
 };
-use sim::World;
+use sim::Overview;
+
+use crate::figures::Detail;
 
 const SIDES: [usize; 2] = [0, 1];
 
-pub(crate) fn measures(world: &World, all: &mut Vec<Measure>) {
+pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     let (state, defs) = (world.state(), world.defs());
     for formation in state.forces.formations.node.ids() {
         all.extend([Measure::Power(formation), Measure::Strength(formation)]);
@@ -16,7 +18,18 @@ pub(crate) fn measures(world: &World, all: &mut Vec<Measure>) {
         all.push(Measure::NationalPower(country));
         let others = state.countries.treasury.ids();
         for other in others.filter(|other| *other != country) {
-            between(world, country, other, all);
+            between(country, other, all);
+        }
+    }
+    for country in state.countries.treasury.ids() {
+        let others = state.countries.treasury.ids();
+        for target in others.filter(|other| *other != country) {
+            let demands = world.demandable(country, target).into_iter();
+            all.extend(demands.map(|demand| Measure::DemandCost {
+                country,
+                target,
+                demand,
+            }));
         }
     }
     for treaty in state.diplomacy.treaties.ids() {
@@ -62,7 +75,7 @@ pub(crate) fn measures(world: &World, all: &mut Vec<Measure>) {
     }
 }
 
-fn between(world: &World, country: CountryId, other: CountryId, all: &mut Vec<Measure>) {
+fn between(country: CountryId, other: CountryId, all: &mut Vec<Measure>) {
     all.push(Measure::Relations(country, other));
     let pacts = Pact::ALL.into_iter();
     all.extend(pacts.map(|pact| Measure::PactAcceptance {
@@ -75,12 +88,6 @@ fn between(world: &World, country: CountryId, other: CountryId, all: &mut Vec<Me
         Measure::Threat { country, target },
         Measure::Submission { country, target },
     ]);
-    let demands = world.demandable(country, target).into_iter();
-    all.extend(demands.map(|demand| Measure::DemandCost {
-        country,
-        target,
-        demand,
-    }));
 }
 
 /// The day on which a proposal lapses or a treaty runs out.
@@ -92,12 +99,12 @@ fn days_left(phase: TreatyPhase) -> Option<u64> {
     }
 }
 
-pub(crate) fn figure(world: &World, measure: Measure) -> Option<Figure> {
+pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Option<Figure> {
     let state = world.state();
     let (treaties, wars) = (&state.diplomacy.treaties, &state.diplomacy.wars);
     let none = Demands::default();
     let mut terms = Vec::new();
-    let out = Some(&mut terms);
+    let out = (detail == Detail::Terms).then_some(&mut terms);
     let value = match measure {
         Measure::Power(formation) => world.explain_power(formation, out),
         Measure::Strength(formation) => {
@@ -175,12 +182,12 @@ fn for_side(side: usize, first: Figure) -> Figure {
     }
 }
 
-fn position(world: &World, front: FrontId) -> Figure {
+fn position(world: &Overview, front: FrontId) -> Figure {
     let position = world.state().diplomacy.fronts[front].position;
     single(Cause::AsSet, position)
 }
 
-fn days_until(world: &World, day: u64) -> Figure {
+fn days_until(world: &Overview, day: u64) -> Figure {
     let days = day.saturating_sub(world.state().days_elapsed);
     single(Cause::DaysLeft, days as f64)
 }

@@ -82,7 +82,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 | `#19` | Expanded Great-Power Diplomacy, Concert of Europe & Crisis Escalation | `crates/defs`, `crates/sim`, `crates/app` | `#16`, `#17` | **Claude** (high-reasoning) |
 
 - **`#16`:** One search per good from all its sellers, repaired only where something changed, replaces Floyd-Warshall (ADR-053). Tested and benchmarked on a made-up world of 2,500 nodes, 6,000 links, and 50 goods.
-- **`#17`, first step:** Preparing the figures of a snapshot must keep up with the simulation at full size. It took 227 s on the made-up world of `#16` (`docs/STATE.md`), because `crates/runner` works out every figure and many of them look at every shipment. Needs locks on `crates/runner` and `crates/sim`, and a full-size test with a time limit.
+- **`#17`, first step (done):** Preparing the figures of a full-size snapshot took 227 s and now takes 0.20 to 0.35 s in a container (ADR-054). `crates/runner` holds it to 1 s with a full-size test in the `stability` stage.
 - **`#41`, before the map data of `#17`:** Most people have no job and cannot pay for food, so Britain shrinks to 72% by 1914. Rules and targets need the operator's approval first.
 - **`#17`:** Expand to ~2,500 Earth nodes, ~6,000 links, ~50 historical goods, Suez/Panama canals, global powers, and worldwide frontiers, plus spatial indexing / zoom-level LOD / frustum culling in `crates/app` preserving `<= 8.3 ms` p95 frame work time.
 - **`#18`:** Complete 1836–1914 Industry, Society, and Military/Naval tech trees, era production methods, and Aurora-style components with zero dead-end prerequisites or deflation spirals across 78-year / 20-seed campaigns.

@@ -5,6 +5,7 @@ mod forces;
 mod freight;
 mod government;
 mod ledger;
+mod places;
 mod shipments;
 mod start;
 

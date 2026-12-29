@@ -45,17 +45,18 @@ pub(crate) fn explain_demand(market: &Market, good: GoodId, out: Option<&mut Vec
     sum.total()
 }
 
-/// Units for sale at a node now, by the building that made them.
+/// Units for sale at a node now, by the building that made them. `local` are all buildings there.
 pub(crate) fn explain_stock(
     state: &State,
     node: NodeId,
+    local: impl Iterator<Item = BuildingId>,
     good: GoodId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
     let mut sum = Sum::new(out);
-    for building in state.buildings.node.ids() {
+    for building in local {
         let stored = state.buildings.outputs[building][good];
-        if state.buildings.node[building] == node && stored > 0.0 {
+        if stored > 0.0 {
             sum.add(Cause::Building(building), stored);
         }
     }

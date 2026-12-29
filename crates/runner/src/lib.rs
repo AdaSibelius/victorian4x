@@ -3,7 +3,9 @@
 mod figures;
 mod figures_diplomacy;
 mod figures_forces;
+mod measures;
 mod pacing;
+mod parallel;
 mod projector;
 mod sim_thread;
 mod standing;

@@ -87,7 +87,8 @@ impl World {
 
     /// Units of `good` for sale at a node now.
     pub fn explain_stock(&self, node: NodeId, good: GoodId, out: Option<&mut Vec<Term>>) -> f64 {
-        economy::explain_stock(&self.state, node, good, out)
+        let local = self.state.buildings_at(node);
+        economy::explain_stock(&self.state, node, local, good, out)
     }
 
     /// Units of `good` that arrived at a node in the last seven days, less those sent away.

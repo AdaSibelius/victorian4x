@@ -44,7 +44,8 @@ impl World {
         group: IgId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        government::explain_group_real_wage(&self.state, &self.defs, country, group, out)
+        let citizens = self.state.citizens(country);
+        government::explain_group_real_wage(&self.state, &self.defs, citizens, group, out)
     }
 
     /// The standard of living of the average follower of an interest group.
@@ -54,7 +55,8 @@ impl World {
         group: IgId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        government::explain_group_living(&self.state, &self.defs, country, group, out)
+        let citizens = self.state.citizens(country);
+        government::explain_group_living(&self.state, &self.defs, citizens, group, out)
     }
 
     /// The mean of a country's tariffs on a good, by where it comes from.
@@ -64,7 +66,8 @@ impl World {
         good: GoodId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        government::explain_average_tariff(&self.state, &self.defs, country, good, out)
+        let rate = |partner| self.explain_tariff_rate(country, partner, good, None);
+        government::explain_average_tariff(&self.state, country, good, rate, out)
     }
 
     /// Research points a country earns a week.

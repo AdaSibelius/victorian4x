@@ -6,14 +6,14 @@ use defs::{BuildingId, IdVec, NodeId, PopId, ProfessionId};
 
 use crate::state::State;
 
-pub(super) struct Roster {
-    pub(super) buildings: IdVec<NodeId, Vec<BuildingId>>,
-    pub(super) pops: IdVec<NodeId, Vec<PopId>>,
-    pub(super) pop_of: BTreeMap<(NodeId, ProfessionId), PopId>,
+pub(crate) struct Roster {
+    pub(crate) buildings: IdVec<NodeId, Vec<BuildingId>>,
+    pub(crate) pops: IdVec<NodeId, Vec<PopId>>,
+    pub(crate) pop_of: BTreeMap<(NodeId, ProfessionId), PopId>,
 }
 
 impl Roster {
-    pub(super) fn new(state: &State) -> Self {
+    pub(crate) fn new(state: &State) -> Self {
         let mut roster = Self {
             buildings: state.nodes.owner.iter().map(|_| Vec::new()).collect(),
             pops: state.nodes.owner.iter().map(|_| Vec::new()).collect(),

@@ -1,6 +1,6 @@
 //! Who is winning, and what peace is worth to each side.
 
-use defs::{Cause, CountryId, Defs, Demand, Demands, NodeId, Term, WarId};
+use defs::{Cause, CountryId, Defs, Demand, Demands, NodeId, PopId, Term, WarId};
 
 use crate::explain::Sum;
 use crate::state::{Side, State, WarPhase};
@@ -55,19 +55,31 @@ pub(crate) fn score_for(state: &State, defs: &Defs, war: WarId, side: usize) -> 
 }
 
 /// Share of all people under these countries' laws who live at a node.
-fn share_of_people(state: &State, node: NodeId, countries: &[CountryId]) -> f64 {
-    let (mut here, mut all) = (0.0, 0.0);
-    for pop in state.pops.node.ids() {
-        let at = state.pops.node[pop];
-        if state.nodes.owner[at].is_some_and(|owner| countries.contains(&owner)) {
-            all += state.pops.size[pop];
-            if at == node {
-                here += state.pops.size[pop];
-            }
-        }
-    }
-    if all > 0.0 {
-        here / all
+pub(super) fn share_of_people(state: &State, node: NodeId, countries: &[CountryId]) -> f64 {
+    let all = people_under(state, countries);
+    share_at(state, node, state.pops_at(node), countries, all)
+}
+
+/// All people at the nodes that these countries own.
+fn people_under(state: &State, countries: &[CountryId]) -> f64 {
+    let owner = |pop: &PopId| state.nodes.owner[state.pops.node[*pop]];
+    let ours = |pop: &PopId| owner(pop).is_some_and(|owner| countries.contains(&owner));
+    let pops = state.pops.node.ids().filter(ours);
+    pops.fold(0.0, |sum, pop| sum + state.pops.size[pop])
+}
+
+/// Share of `all` people under these countries' laws who live at a node, where the `local` pops
+/// are.
+pub(crate) fn share_at(
+    state: &State,
+    node: NodeId,
+    local: impl Iterator<Item = PopId>,
+    countries: &[CountryId],
+    all: f64,
+) -> f64 {
+    let owner = state.nodes.owner[node];
+    if all > 0.0 && owner.is_some_and(|owner| countries.contains(&owner)) {
+        local.fold(0.0, |sum, pop| sum + state.pops.size[pop]) / all
     } else {
         0.0
     }
@@ -105,17 +117,17 @@ pub(super) fn subtract_costs(
     demands: &Demands,
 ) {
     for demand in demands.iter() {
-        let cost = explain_cost(state, defs, members, demand, None);
+        let share = |node| share_of_people(state, node, members);
+        let cost = explain_cost(defs, demand, share, None);
         sum.add(Cause::Demanded(demand), -cost);
     }
 }
 
-/// Points that granting a demand costs a side with these members.
-pub(super) fn explain_cost(
-    state: &State,
+/// Points that granting a demand costs a side, with the `share` of its people at a node.
+pub(crate) fn explain_cost(
     defs: &Defs,
-    members: &[CountryId],
     demand: Demand,
+    share: impl Fn(NodeId) -> f64,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
     let rules = &defs.diplomacy.peace;
@@ -123,7 +135,7 @@ pub(super) fn explain_cost(
     match demand {
         Demand::Cession(node) => {
             sum.add(Cause::Whole, rules.cession);
-            sum.scale(Cause::Node(node), share_of_people(state, node, members));
+            sum.scale(Cause::Node(node), share(node));
         }
         Demand::TreatyPort(_) => sum.add(Cause::AsSet, rules.treaty_port),
         Demand::Reparations => sum.add(Cause::AsSet, rules.reparations),

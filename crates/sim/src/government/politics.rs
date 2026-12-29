@@ -3,6 +3,7 @@
 use defs::{Cause, CountryId, Defs, IdVec, IgId, PopId, Term};
 
 use super::laws::explain_average_tariff;
+use crate::diplomacy::explain_tariff_rate;
 use crate::economy::{explain_real_wage, explain_standard_of_living, explain_support, scarcity};
 use crate::explain::Sum;
 use crate::state::{Mood, Standing, State};
@@ -19,14 +20,14 @@ pub(crate) fn count(state: &mut State, defs: &Defs) {
     state.countries.standing = standing.collect();
 }
 
-fn pops_of(state: &State, country: CountryId) -> impl Iterator<Item = PopId> + '_ {
-    let pops = state.pops.node.ids();
-    pops.filter(move |pop| state.nodes.owner[state.pops.node[*pop]] == Some(country))
-}
-
 /// People who lean to a group, by pop.
-fn followers(state: &State, defs: &Defs, country: CountryId, group: IgId) -> Vec<(PopId, f64)> {
-    pops_of(state, country)
+fn followers(
+    state: &State,
+    defs: &Defs,
+    citizens: impl Iterator<Item = PopId>,
+    group: IgId,
+) -> Vec<(PopId, f64)> {
+    citizens
         .map(|pop| {
             let share = explain_support(state, defs, pop, group, None);
             (pop, state.pops.size[pop] * share)
@@ -43,13 +44,12 @@ fn clout(state: &State, defs: &Defs, country: CountryId) -> IdVec<IgId, Standing
         .interest_groups
         .ids()
         .map(|group| {
-            let strength =
-                followers(state, defs, country, group)
-                    .into_iter()
-                    .map(|(pop, people)| {
-                        let savings = state.pops.wealth[pop] / state.pops.size[pop];
-                        (pop, people * (1.0 + savings / unit).sqrt())
-                    });
+            let strength = followers(state, defs, state.citizens(country), group)
+                .into_iter()
+                .map(|(pop, people)| {
+                    let savings = state.pops.wealth[pop] / state.pops.size[pop];
+                    (pop, people * (1.0 + savings / unit).sqrt())
+                });
             Standing {
                 backing: strength.collect(),
                 ..Standing::default()
@@ -90,10 +90,11 @@ fn mood(state: &State, defs: &Defs, country: CountryId, group: IgId) -> Mood {
         income_tax: -rules.tax_weight * state.countries.income_tax[country],
         ..Mood::default()
     };
-    if !followers(state, defs, country, group).is_empty() {
-        let living = explain_group_living(state, defs, country, group, None);
+    let citizens = || state.citizens(country);
+    if !followers(state, defs, citizens(), group).is_empty() {
+        let living = explain_group_living(state, defs, citizens(), group, None);
         mood.living = rules.living_weight * (living - rules.expected_living);
-        let wage = explain_group_real_wage(state, defs, country, group, None);
+        let wage = explain_group_real_wage(state, defs, citizens(), group, None);
         // From -1 for wages that buy nothing toward 1, with 0 where they buy all needs once.
         mood.real_wage = rules.wage_weight * scarcity(wage, 1.0);
     }
@@ -105,7 +106,9 @@ fn mood(state: &State, defs: &Defs, country: CountryId, group: IgId) -> Mood {
     }
     let interests = rules.tariff_interests.iter();
     for interest in interests.filter(|interest| interest.group == group) {
-        let rate = explain_average_tariff(state, defs, country, interest.good, None);
+        let of =
+            |partner| explain_tariff_rate(state, defs, [country, partner], interest.good, None);
+        let rate = explain_average_tariff(state, country, interest.good, of, None);
         mood.tariffs.insert(interest.good, interest.approval * rate);
     }
     mood
@@ -159,28 +162,28 @@ pub(crate) fn explain_unrest(
     sum.total()
 }
 
-/// The standard of living of a group's average follower, by pop.
+/// The standard of living of a group's average follower among these citizens, by pop.
 pub(crate) fn explain_group_living(
     state: &State,
     defs: &Defs,
-    country: CountryId,
+    citizens: impl Iterator<Item = PopId>,
     group: IgId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    average(&followers(state, defs, country, group), out, |pop| {
+    average(&followers(state, defs, citizens, group), out, |pop| {
         explain_standard_of_living(defs, &state.pops, pop, None)
     })
 }
 
-/// What the wage of a group's average follower buys, by pop.
+/// What the wage of a group's average follower among these citizens buys, by pop.
 pub(crate) fn explain_group_real_wage(
     state: &State,
     defs: &Defs,
-    country: CountryId,
+    citizens: impl Iterator<Item = PopId>,
     group: IgId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    average(&followers(state, defs, country, group), out, |pop| {
+    average(&followers(state, defs, citizens, group), out, |pop| {
         explain_real_wage(state, defs, pop, None)
     })
 }
