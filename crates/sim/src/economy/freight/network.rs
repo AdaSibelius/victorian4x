@@ -1,6 +1,6 @@
 //! What sending a ton over each link costs now, and which links have room for more.
 
-use defs::{Defs, IdVec, LinkId};
+use defs::{Defs, IdVec, LinkId, NodeId};
 
 use super::super::roster::Roster;
 use super::links;
@@ -10,13 +10,16 @@ use crate::state::State;
 
 pub(super) struct Network {
     pub(super) graph: Graph,
-    /// Pounds per ton, or nothing for a link that is of no use this week, however empty: nobody
-    /// works it, it lacks a port, or it joins enemies.
-    normal: IdVec<LinkId, Option<f64>>,
+    /// Whether a link is of any use this week: somebody works it, it has the ports it needs, and
+    /// it does not join enemies.
+    serves: IdVec<LinkId, bool>,
+    /// Pounds per ton at the load of the last update. Infinite for a link that is full.
+    now: IdVec<LinkId, f64>,
+    ends: IdVec<LinkId, [NodeId; 2]>,
+    /// Days from one end to the other.
+    days: IdVec<LinkId, u32>,
     /// Tons per week.
     capacity: IdVec<LinkId, f64>,
-    /// Pounds per ton at the load of the last update. `None` for a link that is full.
-    now: IdVec<LinkId, Option<f64>>,
 }
 
 impl Network {
@@ -27,45 +30,68 @@ impl Network {
             let def = &defs.scenario.links[link];
             links::carriers(state, defs, roster, link) > 0.0
                 && links::has_ports(defs, state, roster, link)
-                && borders.may_trade(def.from, def.to)
+                && !borders.at_war(borders.holder(def.from), borders.holder(def.to))
         };
         Self {
             graph: Graph::new(defs),
-            normal: links()
-                .map(|link| serves(link).then(|| links::normal_cost(defs, link)))
+            serves: links().map(serves).collect(),
+            now: links().map(|_| f64::INFINITY).collect(),
+            ends: defs
+                .scenario
+                .links
+                .iter()
+                .map(|def| [def.from, def.to])
+                .collect(),
+            days: links()
+                .map(|link| links::transit_days(defs, link))
                 .collect(),
             capacity: links()
                 .map(|link| links::explain_link_capacity(defs, state, link, None))
                 .collect(),
-            now: links().map(|_| None).collect(),
         }
     }
 
-    /// Take note of the traffic on some links. Those as full as `ceiling` count as closed.
+    /// Take note of the traffic on some links. Those as full as `ceiling` count as closed. Returns
+    /// those that are not any more.
     pub(super) fn update(
         &mut self,
         state: &State,
         defs: &Defs,
         ceiling: f64,
         changed: impl IntoIterator<Item = LinkId>,
-    ) {
+    ) -> Vec<LinkId> {
+        let mut reopened = Vec::new();
         for link in changed {
+            if !self.serves[link] {
+                continue;
+            }
             let capacity = self.capacity[link];
             let tons = state.links.traffic[link].this_week();
-            let room = capacity * ceiling - tons;
-            let open =
-                self.normal[link].filter(|_| room >= defs.economy.freight.smallest_shipment);
-            let load = links::load(tons, capacity);
-            self.now[link] = open.map(|_| links::cost_at(defs, link, load, None));
+            let open = capacity * ceiling - tons >= defs.economy.freight.smallest_shipment;
+            if open && self.now[link].is_infinite() {
+                reopened.push(link);
+            }
+            self.now[link] = if open {
+                links::cost_at(defs, link, links::load(tons, capacity), None)
+            } else {
+                f64::INFINITY
+            };
         }
+        reopened
     }
 
-    /// The least that a ton ever costs on a link. `None` when it is of no use.
-    pub(super) fn normal(&self, link: LinkId) -> Option<f64> {
-        self.normal[link]
-    }
-
-    pub(super) fn now(&self, link: LinkId) -> Option<f64> {
+    /// Pounds per ton. Infinite for a link that cannot be used.
+    pub(super) fn now(&self, link: LinkId) -> f64 {
         self.now[link]
+    }
+
+    /// In both directions.
+    pub(super) fn ends(&self, link: LinkId) -> [(NodeId, NodeId); 2] {
+        let [a, b] = self.ends[link];
+        [(a, b), (b, a)]
+    }
+
+    pub(super) fn days(&self, link: LinkId) -> u32 {
+        self.days[link]
     }
 }

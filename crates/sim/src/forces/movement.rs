@@ -91,9 +91,10 @@ fn shortest_ways(
     from: NodeId,
     length: impl Fn(LinkId, bool) -> Option<f64>,
 ) -> IdVec<NodeId, f64> {
-    let mut lengths: IdVec<LinkId, Option<f64>> = state.links.level.iter().map(|_| None).collect();
+    let links = state.links.level.iter();
+    let mut lengths: IdVec<LinkId, f64> = links.map(|_| f64::INFINITY).collect();
     for (link, sea) in economy::joined(defs, state) {
-        lengths[link] = length(link, sea);
+        lengths[link] = length(link, sea).unwrap_or(f64::INFINITY);
     }
     Graph::new(defs).nearest([(from, 0.0)], |link| lengths[link])
 }

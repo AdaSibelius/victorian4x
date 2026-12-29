@@ -1,11 +1,10 @@
 //! How treaties come about, end, and change what countries charge each other.
 
-use defs::{Cause, CountryId, Defs, GoodId, Interrupt, NodeId, Pact, Posting, Term, TreatyId};
+use defs::{Cause, CountryId, Defs, GoodId, Interrupt, Pact, Posting, Term, TreatyId};
 
-use super::access::has_treaty_port;
 use super::relations::remember;
 use crate::explain::Sum;
-use crate::state::{Source, State, Treaty, TreatyPhase, TreatyTerms};
+use crate::state::{Goods, Source, State, Treaty, TreatyPhase, TreatyTerms};
 use crate::CommandRejection;
 
 /// Whether two countries could sign a pact today.
@@ -164,26 +163,36 @@ pub(crate) fn explain_tariff_rate(
     good: GoodId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    let mut sum = Sum::new(out);
     let rate = state.countries.tariffs[importer][partner][good];
+    let treaty = state.diplomacy.pact(importer, partner, Pact::Trade);
+    after_pact(defs, rate, treaty, out)
+}
+
+fn after_pact(
+    defs: &Defs,
+    rate: f64,
+    treaty: Option<TreatyId>,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let mut sum = Sum::new(out);
     sum.add(Cause::AsSet, rate);
-    if let Some(treaty) = state.diplomacy.pact(importer, partner, Pact::Trade) {
+    if let Some(treaty) = treaty {
         sum.scale(Cause::Treaty(treaty), 1.0 - defs.diplomacy.pacts.tariff_cut);
     }
     sum.total()
 }
 
-/// Countries charge tariffs on each other's goods, except at a treaty port of the seller.
-/// Frontiers and occupied nodes neither charge nor pay any.
-pub(crate) fn duty_rate(state: &State, defs: &Defs, good: GoodId, from: NodeId, to: NodeId) -> f64 {
-    match (state.governor(from), state.governor(to)) {
-        (Some(partner), Some(importer))
-            if partner != importer && !has_treaty_port(state, to, partner) =>
-        {
-            explain_tariff_rate(state, defs, [importer, partner], good, None)
-        }
-        _ => 0.0,
-    }
+/// [`explain_tariff_rate`] of every good.
+pub(super) fn tariff_rates(
+    state: &State,
+    defs: &Defs,
+    [importer, partner]: [CountryId; 2],
+) -> Goods {
+    let treaty = state.diplomacy.pact(importer, partner, Pact::Trade);
+    let tariffs = state.countries.tariffs[importer][partner].iter();
+    tariffs
+        .map(|rate| after_pact(defs, *rate, treaty, None))
+        .collect()
 }
 
 /// Part of the income tax of the last weekly settlement goes to those who won a war.

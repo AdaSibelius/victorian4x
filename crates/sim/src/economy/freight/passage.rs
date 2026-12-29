@@ -5,7 +5,7 @@ use defs::{Defs, IdVec, LinkId, NodeId};
 
 use super::super::roster::Roster;
 use super::links;
-use super::search::Hop;
+use super::suppliers::Hop;
 use crate::state::{Leg, State};
 
 pub(super) struct Passage {
@@ -28,6 +28,7 @@ struct Stage {
 /// Ships loading or landing the cargo.
 struct PortCall {
     node: NodeId,
+    link: LinkId,
     day: usize,
     /// Tons that still fit in the busiest week that includes that day.
     free: f64,
@@ -51,7 +52,12 @@ impl Passage {
                 for (node, day) in [(hop.from, enters), (hop.to, day)] {
                     let capacity = links::berth_capacity(defs, state, roster, node);
                     let free = capacity - state.nodes.berths[node].busiest_week(day);
-                    calls.push(PortCall { node, day, free });
+                    calls.push(PortCall {
+                        node,
+                        link,
+                        day,
+                        free,
+                    });
                 }
             }
         }
@@ -62,18 +68,20 @@ impl Passage {
         }
     }
 
-    /// Tons that every link, up to `ceiling`, and every port on the way can still take.
-    pub(super) fn room(&self, ceiling: f64) -> f64 {
-        let on_links = self
-            .stages
-            .iter()
-            .map(|stage| stage.capacity * ceiling - stage.booked);
+    /// Tons that every link, up to `ceiling`, and every port on the way can still take, and the
+    /// link that is or leads to the narrowest of them.
+    pub(super) fn room(&self, ceiling: f64) -> Option<(f64, LinkId)> {
+        let on_links = self.stages.iter().map(|stage| {
+            let room = stage.capacity * ceiling - stage.booked;
+            (room, stage.link)
+        });
         let in_ports = self.calls.iter().map(|call| {
             // Changing ships lands the cargo and loads it again.
             let uses = self.calls.iter().filter(|other| other.node == call.node);
-            call.free / uses.count() as f64
+            (call.free / uses.count() as f64, call.link)
         });
-        on_links.chain(in_ports).fold(f64::INFINITY, f64::min)
+        let narrowest = |a: &(f64, LinkId), b: &(f64, LinkId)| a.0.total_cmp(&b.0);
+        on_links.chain(in_ports).min_by(narrowest)
     }
 
     /// Pounds per ton for the whole way once `tons` more are on it.

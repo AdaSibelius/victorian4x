@@ -2,9 +2,10 @@
 
 use std::collections::BTreeSet;
 
-use defs::{CountryId, IdVec, NodeId, Pact};
+use defs::{CountryId, Defs, GoodId, IdVec, NodeId, Pact};
 
-use crate::state::{State, TreatyTerms};
+use super::treaties::tariff_rates;
+use crate::state::{Goods, State, TreatyTerms};
 
 /// Whether the fleets and armies of a country may stay at a node and buy supplies there: its own,
 /// one held by its side in a war, one of a country that grants passage, or its treaty port.
@@ -24,57 +25,94 @@ pub(crate) fn admits(state: &State, node: NodeId, country: CountryId) -> bool {
 }
 
 /// Whether a country won the right to trade freely at a node of another one.
-pub(super) fn has_treaty_port(state: &State, node: NodeId, country: CountryId) -> bool {
+fn has_treaty_port(state: &State, node: NodeId, country: CountryId) -> bool {
     let mut treaties = state.diplomacy.in_force();
     treaties.any(|(_, t)| t.terms == TreatyTerms::TreatyPort(node) && t.countries[0] == country)
 }
 
-/// Between which nodes goods may travel on one day, looked up once instead of for every route.
+/// What the borders do to trade on one day: who lets whose goods through, and for how much.
+/// Looked up once, because a search asks for it at every node.
 pub(crate) struct Borders {
     holders: IdVec<NodeId, Option<CountryId>>,
-    /// Pairs of countries at war with each other, both ways around.
-    enemies: BTreeSet<(CountryId, CountryId)>,
-    /// Pairs that grant each other passage, both ways around.
-    transit: BTreeSet<(CountryId, CountryId)>,
+    governors: IdVec<NodeId, Option<CountryId>>,
+    /// By country of origin and the country that the goods are in or bound for.
+    relations: IdVec<CountryId, IdVec<CountryId, Relation>>,
+    /// Nodes where one country sells freely, though another one governs them.
+    treaty_ports: BTreeSet<(NodeId, CountryId)>,
+}
+
+struct Relation {
+    at_war: bool,
+    transit: bool,
+    /// Share of the price at the origin, by good.
+    duty: Goods,
 }
 
 impl Borders {
-    pub(crate) fn new(state: &State) -> Self {
+    pub(crate) fn new(state: &State, defs: &Defs) -> Self {
         let diplomacy = &state.diplomacy;
         let countries = || state.countries.treasury.ids();
-        let pairs = countries().flat_map(|a| countries().map(move |b| (a, b)));
-        let (mut enemies, mut transit) = (BTreeSet::new(), BTreeSet::new());
-        for (a, b) in pairs {
-            if diplomacy.war_between(a, b).is_some() {
-                enemies.insert((a, b));
-            }
-            if diplomacy.pact(a, b, Pact::Transit).is_some() {
-                transit.insert((a, b));
-            }
-        }
-        let nodes = state.nodes.owner.ids();
+        let relation = |origin, host| Relation {
+            at_war: diplomacy.war_between(origin, host).is_some(),
+            transit: diplomacy.pact(origin, host, Pact::Transit).is_some(),
+            duty: tariff_rates(state, defs, [host, origin]),
+        };
+        let nodes = || state.nodes.owner.ids();
+        let treaty_ports = diplomacy.in_force().filter_map(|(_, treaty)| {
+            let TreatyTerms::TreatyPort(node) = treaty.terms else {
+                return None;
+            };
+            Some((node, treaty.countries[0]))
+        });
         Self {
-            holders: nodes.map(|node| state.holder(node)).collect(),
-            enemies,
-            transit,
+            holders: nodes().map(|node| state.holder(node)).collect(),
+            governors: nodes().map(|node| state.governor(node)).collect(),
+            relations: countries()
+                .map(|origin| countries().map(|host| relation(origin, host)).collect())
+                .collect(),
+            treaty_ports: treaty_ports.collect(),
         }
     }
 
-    /// Whether goods may go from one node to another at all. Enemies do not trade.
-    pub(crate) fn may_trade(&self, from: NodeId, to: NodeId) -> bool {
-        match (self.holders[from], self.holders[to]) {
-            (Some(a), Some(b)) => a == b || !self.enemies.contains(&(a, b)),
-            _ => true,
-        }
+    pub(crate) fn countries(&self) -> impl Iterator<Item = CountryId> {
+        self.relations.ids()
     }
 
-    /// Whether goods from `origin` that reached `via` may go on to `next`: inside the country they
-    /// have entered, from a frontier, or through a country that grants theirs passage.
-    pub(crate) fn may_pass(&self, origin: NodeId, via: NodeId, next: NodeId) -> bool {
-        let [origin, via, next] = [origin, via, next].map(|node| self.holders[node]);
-        let (Some(origin), Some(host)) = (origin, via) else {
+    pub(crate) fn nodes(&self) -> impl Iterator<Item = NodeId> {
+        self.holders.ids()
+    }
+
+    /// See [`State::holder`].
+    pub(crate) fn holder(&self, node: NodeId) -> Option<CountryId> {
+        self.holders[node]
+    }
+
+    /// Enemies do not trade with each other.
+    pub(crate) fn at_war(&self, a: Option<CountryId>, b: Option<CountryId>) -> bool {
+        matches!((a, b), (Some(a), Some(b)) if self.relations[a][b].at_war)
+    }
+
+    /// Whether goods from `origin` that are in the country of `host` may go on to another one: from
+    /// or in a frontier, at home, and where theirs are granted passage. All others may only go on
+    /// inside the country they have entered.
+    pub(crate) fn lets_through(&self, origin: Option<CountryId>, host: Option<CountryId>) -> bool {
+        let (Some(origin), Some(host)) = (origin, host) else {
             return true;
         };
-        host == origin || via == next || self.transit.contains(&(origin, host))
+        host == origin || self.relations[origin][host].transit
+    }
+
+    /// Share of the price at `from` that is charged at `to`. Countries charge tariffs on each
+    /// other's goods, except at a treaty port of the seller. Frontiers and occupied nodes neither
+    /// charge nor pay any.
+    pub(crate) fn duty_rate(&self, good: GoodId, from: NodeId, to: NodeId) -> f64 {
+        match (self.governors[from], self.governors[to]) {
+            (Some(partner), Some(importer))
+                if partner != importer && !self.treaty_ports.contains(&(to, partner)) =>
+            {
+                self.relations[partner][importer].duty[good]
+            }
+            _ => 0.0,
+        }
     }
 }

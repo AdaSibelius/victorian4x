@@ -52,11 +52,12 @@ impl Graph {
     }
 
     /// The least sum of a start's value and the lengths from there, for every node. No length is
-    /// negative; links without one cannot be used. Nodes that no way leads to are infinitely far.
+    /// negative; links of infinite length cannot be used. Nodes that no way leads to are infinitely
+    /// far.
     pub(crate) fn nearest(
         &self,
         starts: impl IntoIterator<Item = (NodeId, f64)>,
-        length: impl Fn(LinkId) -> Option<f64>,
+        length: impl Fn(LinkId) -> f64,
     ) -> IdVec<NodeId, f64> {
         let nodes = self.first.len() - 1;
         let mut best: IdVec<NodeId, f64> = (0..nodes).map(|_| f64::INFINITY).collect();
@@ -64,23 +65,23 @@ impl Graph {
         for (node, value) in starts {
             if value < best[node] {
                 best[node] = value;
-                frontier.push(Ranked { rank: -value, node });
+                frontier.push(Ranked {
+                    rank: -value,
+                    item: node,
+                });
             }
         }
-        while let Some(Ranked { rank, node }) = frontier.pop() {
+        while let Some(Ranked { rank, item: node }) = frontier.pop() {
             if -rank > best[node] {
                 continue;
             }
             for exit in self.exits(node) {
-                let Some(length) = length(exit.link) else {
-                    continue;
-                };
-                let there = best[node] + length;
+                let there = best[node] + length(exit.link);
                 if there < best[exit.to] {
                     best[exit.to] = there;
                     frontier.push(Ranked {
                         rank: -there,
-                        node: exit.to,
+                        item: exit.to,
                     });
                 }
             }
@@ -89,30 +90,30 @@ impl Graph {
     }
 }
 
-/// A node in a queue that serves the highest rank first, and of equal ones the first node.
+/// Something in a queue that serves the highest rank first, and of equal ones the first item.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Ranked {
+pub(crate) struct Ranked<T> {
     pub(crate) rank: f64,
-    pub(crate) node: NodeId,
+    pub(crate) item: T,
 }
 
-impl Ord for Ranked {
+impl<T: Ord> Ord for Ranked<T> {
     fn cmp(&self, other: &Self) -> Ordering {
         let rank = self.rank.total_cmp(&other.rank);
-        rank.then_with(|| other.node.cmp(&self.node))
+        rank.then_with(|| other.item.cmp(&self.item))
     }
 }
 
-impl PartialOrd for Ranked {
+impl<T: Ord> PartialOrd for Ranked<T> {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl PartialEq for Ranked {
+impl<T: Ord> PartialEq for Ranked<T> {
     fn eq(&self, other: &Self) -> bool {
         self.cmp(other) == Ordering::Equal
     }
 }
 
-impl Eq for Ranked {}
+impl<T: Ord> Eq for Ranked<T> {}

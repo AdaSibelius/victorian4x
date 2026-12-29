@@ -58,7 +58,7 @@ pub(crate) fn explain_congestion_surcharge(
     sum.total()
 }
 
-pub(super) fn normal_cost(defs: &Defs, link: LinkId) -> f64 {
+fn normal_cost(defs: &Defs, link: LinkId) -> f64 {
     let def = &defs.scenario.links[link];
     def.distance_km * defs.link_modes[def.mode].cost_per_ton_km
 }
