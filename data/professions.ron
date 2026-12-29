@@ -80,7 +80,8 @@
             (good: "coal", amount: 1.0),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 1.2),
+            (good: "fine_goods", amount: 2.0),
+            (good: "clothing", amount: 0.8),
         ],
     ),
     (
@@ -92,7 +93,8 @@
             (good: "coal", amount: 0.9),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 1.0),
+            (good: "fine_goods", amount: 1.6),
+            (good: "clothing", amount: 0.6),
         ],
     ),
 ]
