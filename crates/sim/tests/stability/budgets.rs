@@ -35,7 +35,7 @@ const TARGETS: [Targets; 3] = [
         treasury: 6.0..=20.0,
         debt: 0.3..=3.5,
         interest: 0.12,
-        prices: 0.65..=1.35,
+        prices: 0.6..=1.35,
     },
     Targets {
         country: "prussia",

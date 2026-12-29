@@ -615,17 +615,17 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 
   | | Britain | France | Prussia |
   |---|---|---|---|
-  | Treasury, weeks of regular spending | 6–20: 7.9–18.8 | 6–20: 8.1–18.3 | 6–20: 7.7–17.8 |
-  | Debt, years of revenue | 0.3–1.5: 0.6–1.2 | 0.3–3.5: 0.4–1.4 | 0.3–1.5: 0.4–1.4 |
-  | Interest, share of revenue | ≤ 6%: up to 3.7% | ≤ 12%: up to 4.8% | ≤ 6%: up to 4.6% |
-  | Prices, share of base | 0.6–1.0: 0.66–0.87 | 0.65–1.35: 0.69–1.22 | 0.6–1.0: 0.67–0.97 |
+  | Treasury, weeks of regular spending | 6–20: 8.6–18.8 | 6–20: 7.8–18.8 | 6–20: 7.7–16.2 |
+  | Debt, years of revenue | 0.3–1.5: 0.6–1.2 | 0.3–3.5: 0.4–1.6 | 0.3–1.5: 0.4–1.4 |
+  | Interest, share of revenue | ≤ 6%: up to 3.8% | ≤ 12%: up to 5.7% | ≤ 6%: up to 4.5% |
+  | Prices, share of base | 0.6–1.0: 0.70–0.86 | 0.6–1.35: 0.64–1.22 | 0.6–1.0: 0.67–0.97 |
 
-  No treasury holds more than 10% of all money (up to 8.3%), none goes below zero, and nobody goes bankrupt while treasuries set the rates.
+  No treasury holds more than 10% of all money (up to 9.6%), none goes below zero, and nobody goes bankrupt while treasuries set the rates.
 - **Consequences:**
-  - `crates/sim/tests/stability/budgets.rs` holds them. Those of ADR-055 and ADR-058 still hold with an idle Britain: needs met from 1906 at 79% (75–84), 85% (82–91), and 86% (78–91).
+  - `crates/sim/tests/stability/budgets.rs` holds them. Those of ADR-055 and ADR-058 still hold with an idle Britain: needs met from 1906 at 77% (70–85), 84% (80–91), and 85% (80–90).
   - The operator let relief fall below 25% after one of the 80 runs missed its debt. An idle France loses two of three provinces, and in 2 of 60 seeds a third of its workers then lose their living. Relief cost more than £700 a week with every tax at its ceiling, and the debt grew to 4.6 years of revenue. Now it is at most 1.6 in all 60. Relief is below 25% in 2% of the years of an idle France, and never in any other run.
-  - Beyond the 20 seeds, prices of an idle France end just under their target in 2 of 60 (0.64 and 0.65).
-  - Ten years take 0.22 s instead of 0.19 s in a container. The shipped map has 2,313 figures instead of about 2,190.
+  - The operator lowered the floor for French prices from 0.65 to the 0.6 of the others, since an idle France with one province left can end below it: at 0.64 and 0.65 in 2 of these 20 seeds, and at 0.61 in the worst of 60. Its notes are at their limit of half of all money by then, so its bank cannot stop prices from sinking. A limit of 60% did not help.
+  - Ten years take about as long as before, 0.19 s in a container. The shipped map has 2,313 figures instead of about 2,190.
 
 ## ADR-065: Save Version 11
 - **Status:** Accepted (`#46`)
