@@ -10,7 +10,7 @@ const WEEKS_PER_YEAR: f64 = 52.0;
 
 /// Once a month, one step of one tax toward a surplus that leads to the debt it aims for. The tax
 /// with the least load rises, and the one with the most falls. Once none can move any further, the
-/// poor get more, or less.
+/// poor get more, or less. If they get less than usual, that comes back before any tax falls.
 pub(super) fn set_rates(state: &mut State, defs: &Defs, country: CountryId) {
     if !state.countries.automated[country] {
         return;
@@ -41,7 +41,13 @@ pub(super) fn set_rates(state: &mut State, defs: &Defs, country: CountryId) {
             next(state, defs, country, &rules.relief, !raise)?,
         ))
     };
-    if let Some((steps, value)) = chosen.or_else(relief) {
+    let given = state.countries.rates[country][rules.relief.rate];
+    let next = if !raise && given < rules.usual_relief {
+        relief()
+    } else {
+        chosen.or_else(relief)
+    };
+    if let Some((steps, value)) = next {
         let rate = steps.rate;
         state.countries.rates[country][rate] = value;
     }

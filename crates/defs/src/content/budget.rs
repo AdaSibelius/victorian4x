@@ -47,6 +47,8 @@ pub struct AutomationRules {
     pub taxes: Vec<RateSteps>,
     /// Moved once every tax is at its end.
     pub relief: RateSteps,
+    /// Relief below this comes back before any tax falls.
+    pub usual_relief: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -164,6 +166,8 @@ impl BudgetDef {
             automation.not_below("most", steps.most, steps.least)?;
             automation.not_below("most", bounds.most, steps.most)?;
         }
+        automation.not_below("usual_relief", rules.usual_relief, rules.relief.least)?;
+        automation.not_below("most", rules.relief.most, rules.usual_relief)?;
 
         let (reserve, rules) = (at("reserve"), &self.reserve);
         reserve.not_negative("weeks", rules.weeks)?;

@@ -27,6 +27,7 @@ fn numbers_outside_their_range_are_rejected() {
         ("most: 0.6, step", "most: 5.5, step"),
         ("most: 0.25, step: 0.01", "most: 0.01, step: 0.01"),
         ("(rate: LandTax", "(rate: IncomeTax"),
+        ("usual_relief: 0.0", "usual_relief: 0.6"),
         ("weeks: 13.0", "weeks: -1.0"),
         ("average_weeks: 26.0", "average_weeks: 0.5"),
         ("borrow_below: 0.5", "borrow_below: 1.5"),

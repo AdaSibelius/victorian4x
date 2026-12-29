@@ -77,6 +77,35 @@ fn a_treasury_with_too_much_lowers_taxes_to_their_floor_and_then_helps_the_poor(
     assert_eq!(relief, expected);
 }
 
+/// Only the income tax, at its ceiling, and relief of 10% where 25% is usual.
+fn at_the_ceiling(defs: &mut Defs) {
+    let rules = &mut defs.budget.automation;
+    rules.at_start = true;
+    rules.taxes.truncate(1);
+    rules.usual_relief = 0.25;
+    defs.budget.rates.income_tax.start = 0.25;
+    defs.budget.rates.poor_relief.start = 0.1;
+}
+
+#[test]
+fn a_treasury_that_cannot_raise_any_tax_gives_less_to_the_poor_down_to_nothing() {
+    let mut world = short_of_money(at_the_ceiling);
+    let expected = [(PoorRelief, 0.05), (PoorRelief, 0.0)];
+    assert_eq!(steps(&mut world, 4), expected);
+}
+
+#[test]
+fn relief_is_back_at_its_usual_level_before_any_tax_falls() {
+    let mut world = world(at_the_ceiling);
+    let expected = [
+        (PoorRelief, 0.15),
+        (PoorRelief, 0.2),
+        (PoorRelief, 0.25),
+        (IncomeTax, 0.24),
+    ];
+    assert_eq!(steps(&mut world, 4), expected);
+}
+
 #[test]
 fn a_treasury_obeys_the_tax_law() {
     // The law allows 5%.
@@ -85,7 +114,6 @@ fn a_treasury_obeys_the_tax_law() {
         defs.scenario.countries[BRITAIN].laws = vec![LawId(3)];
         defs.budget.rates.income_tax.start = 0.04;
         defs.budget.automation.taxes.truncate(1);
-        defs.budget.automation.relief.least = 0.0;
     });
     assert_eq!(steps(&mut world, 4), [(IncomeTax, 0.05)]);
 }

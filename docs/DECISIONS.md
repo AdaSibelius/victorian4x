@@ -594,7 +594,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   2. **Lenders:** owners at home first, then those of every country the state is not at war with, each with at most 20% of their savings a week. This replaces the £500,000 that nobody lent, so a treasury never goes below zero.
   3. **Interest:** 3%, a quarter of a point more for each year of revenue owed, 2 points more for each of at most two bankruptcies, up to 12%. Nobody lends beyond 20 years of revenue. A twelfth is due every month, and owners pay income tax on it.
   4. **Bankruptcy:** after six months in a row without full interest, half of the debt is written off and nobody lends for five years. As long as that lasts, landed gentry and industrialists approve 5 points less. Relations with the countries of the lenders fall by 20.
-  5. **The Treasury sets the rates:** once a month, one tax moves by one step (a point, or £0.02 a ton) toward a surplus that leads to a debt of a year of revenue: a tenth of the distance each year, at most 15% of revenue, and nothing within 2%. The tax with the least load compared with its ceiling (25%, or £0.60) rises, and the one with the most falls. Income tax stays at 2% or more. With every tax at its floor, relief rises from 25% to at most 50%.
+  5. **The Treasury sets the rates:** once a month, one tax moves by one step (a point, or £0.02 a ton) toward a surplus that leads to a debt of a year of revenue: a tenth of the distance each year, at most 15% of revenue, and nothing within 2%. The tax with the least load compared with its ceiling (25%, or £0.60) rises, and the one with the most falls. Income tax stays at 2% or more. With every tax at its floor, relief rises from 25% to at most 50%. With every tax at its ceiling, relief falls to as little as nothing, and it is back at 25% before any tax falls.
   6. Every country does this, a player's too until they set a rate by hand or switch it off. Rivals build, arm, and colonize only with what they hold beyond six weeks of regular spending.
 - **Consequences:** Without a year of debt as the aim, treasuries would drain the economy again. If every country keeps the rates of 1836, Britain goes bankrupt in 19 of 20 seeds, and France and Prussia in all of them.
 
@@ -610,20 +610,21 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** All money less all notes is constant, which the conservation tests and the long runs check. The limit on notes ends what a goal can do: with 3% from the start, notes reach half of all money around 1850, and by 1906 people pay 1.1 to 1.3 times base prices instead of 0.8. Raising them further takes a higher `most_notes`: prices rose about sevenfold in a prototype with 90%. Screens compare a price with its normal price; the index in the top bar compares with base prices.
 
 ## ADR-064: Targets for Budgets
-- **Status:** Accepted (`#46`; the operator approved the targets). **Open:** France misses its debt and interest in one of 80 runs
+- **Status:** Accepted (`#46`; the operator approved the targets).
 - **Decision:** For each of 20 seeds, with Britain, France, or Prussia idle or nobody played, on average over 1836–65, 1866–1905, and 1906–13. Behind each target is the range of all of these:
 
   | | Britain | France | Prussia |
   |---|---|---|---|
-  | Treasury, weeks of regular spending | 6–20: 7.9–18.8 | 6–20: 8.1–18.3 | 6–20: 7.5–17.8 |
-  | Debt, years of revenue | 0.3–1.5: 0.6–1.2 | 0.3–3.5: 0.4–1.9, once 4.6 | 0.3–1.5: 0.4–1.4 |
-  | Interest, share of revenue | ≤ 6%: up to 3.7% | ≤ 12%: up to 6.9%, once 16.6% | ≤ 6%: up to 4.6% |
-  | Prices, share of base | 0.6–1.0: 0.66–0.87 | 0.65–1.35: 0.70–1.22 | 0.6–1.0: 0.67–0.97 |
+  | Treasury, weeks of regular spending | 6–20: 7.9–18.8 | 6–20: 8.1–18.3 | 6–20: 7.7–17.8 |
+  | Debt, years of revenue | 0.3–1.5: 0.6–1.2 | 0.3–3.5: 0.4–1.4 | 0.3–1.5: 0.4–1.4 |
+  | Interest, share of revenue | ≤ 6%: up to 3.7% | ≤ 12%: up to 4.8% | ≤ 6%: up to 4.6% |
+  | Prices, share of base | 0.6–1.0: 0.66–0.87 | 0.65–1.35: 0.69–1.22 | 0.6–1.0: 0.67–0.97 |
 
   No treasury holds more than 10% of all money (up to 8.3%), none goes below zero, and nobody goes bankrupt while treasuries set the rates.
 - **Consequences:**
   - `crates/sim/tests/stability/budgets.rs` holds them. Those of ADR-055 and ADR-058 still hold with an idle Britain: needs met from 1906 at 79% (75–84), 85% (82–91), and 86% (78–91).
-  - The run that misses is seed 3 with an idle France. It loses two of three provinces, and around 1889 a third of its workers lose their living. Poor relief then costs more than £700 a week, with every tax at its ceiling. Two more of 60 seeds end much the same way.
+  - The operator let relief fall below 25% after one of the 80 runs missed its debt. An idle France loses two of three provinces, and in 2 of 60 seeds a third of its workers then lose their living. Relief cost more than £700 a week with every tax at its ceiling, and the debt grew to 4.6 years of revenue. Now it is at most 1.6 in all 60. Relief is below 25% in 2% of the years of an idle France, and never in any other run.
+  - Beyond the 20 seeds, prices of an idle France end just under their target in 2 of 60 (0.64 and 0.65).
   - Ten years take 0.22 s instead of 0.19 s in a container. The shipped map has 2,313 figures instead of about 2,190.
 
 ## ADR-065: Save Version 11
