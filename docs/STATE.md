@@ -5,7 +5,7 @@ focus: "#45 is done: crews, tenants, serfs, slavery and its end, emigration, and
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged and its macOS checks are done)
 active_locks: none
 next_issue: "#46 — Government Budget: Taxes, Spending, Bonds, and the Supply of Money"
-next_step: "#46 (Claude; its rules and targets need the operator's approval first), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). A balance pass follows #19 at the operator's request (ROADMAP)"
+next_step: "#46 (Claude; its rules and targets need the operator's approval first), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). The balance pass #50 follows #19"
 awaiting_operator: the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
