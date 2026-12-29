@@ -1,29 +1,25 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#45 is being investigated: job types, terms of work, and targets wait for the operator's approval before any rule changes. #41 is merged (pull request #48). The map data of #17 has not started."
+focus: "#45 is built: crews, tenants, serfs, slavery and its end, emigration, and a more rural start. #41 is merged (pull request #48). The map data of #17 has not started."
 phase: Phase 2 — World Scale & Depth (operator approved the start; Phase 1 is merged and its macOS checks are done)
 active_locks: "`crates/sim`, `crates/defs`, `data/`, `crates/app` (Claude, #45)"
-next_issue: "#45 — Job Types and Terms of Work"
-next_step: "#45, then #46 (Claude; rules and targets of each need the operator's approval first), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`)"
-awaiting_operator: the list and targets of #45; the order of #45, #46, and #47 in the roadmap; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
+next_issue: "#46 — Government Budget: Taxes, Spending, Bonds, and the Supply of Money"
+next_step: "#46 (Claude; its rules and targets need the operator's approval first), then the map data of #17 (Gemini; locks `data/`, `crates/defs`, `crates/app`). A balance pass follows #19 at the operator's request (ROADMAP)"
+awaiting_operator: the go-ahead to merge #45, and its macOS checks below; the time limits of ADR-054; whether snapshots should hold only the figures on screen (changes `crates/defs` and `crates/app`)
 
 ## Last Completed
-- #41: people live on a job, a state office, the army, service, a plot, or property; owners rescue and build with their own money; people learn trades; unplayed countries set their taxes; `--play <country|nobody>` (ADR-055 to ADR-057). Save version 9. The approved targets hold for each country on 20 seeds with Britain idle; ADR-055 has the numbers.
+- #45: who carries, builds, rents a plot, or emigrates; land and labor laws, with serfdom and slavery, their unpaid work, and their end (ADR-058 to ADR-060). Save version 10. Nobody on the shipped map is a serf or enslaved: tests on a small world show the rules.
+- #41: people live on a job, a state office, the army, service, a plot, or property; owners rescue and build with their own money; people learn trades; unplayed countries set their taxes; `--play <country|nobody>` (ADR-055 to ADR-057).
 - #17, first step: all figures of a full-size world come from one look at it (ADR-054). A snapshot takes 0.20–0.35 s in a Linux container instead of 227 s, the weekly history 0.20–0.30 s; on the operator's Mac 0.075 s and 0.069 s. The gate allows 1 s for each. Figures, hashes, and saves of the shipped map did not change.
-- #16: markets call for their cheapest suppliers, found by one search per good that is repaired only where something changed (ADR-053). No limit on the links of a route. Save version still 8.
 - Full size (2,500 nodes, 6,000 links, 50 goods; made up in `crates/sim/tests/common/world_scale.rs`), one core: a week takes 0.41 s on the operator's Mac (Apple M5 Pro), which keeps up with speed 3 but not 4, and 0.5–1.6 s in a Linux container. A quiet day takes about 1 ms in the container.
-- Rivals widen their own fullest link even if a foreign one is fuller.
-- 50-year / 20-seed idle balance: population `141%` avg (`138%`–`145%`), no treasury below zero, `4.7`/`46.7` private buildings without staff.
-- 10-year CLI hash (seed 42): `5bb216b304a4cf2237706fc560feb6950b33557161c9a884b39a842c23548c94` (`data hash: 710169e18aa33acf599fb1163047bc4711ba709262a45e6e3cd0fcb41e2a2c5f`, `0.16 s` on Linux).
+- 10-year CLI hash (seed 42): `c6d6a2e965d83898c7e86f0de8dc49eb2d32f9ffcca0cd678af0d4fbcc04f624` (`data hash: e5910c0379b54fc1c32f2e92afadf7e4773698ab70cbf44f4fb81a1bdf487623`, `0.28 s` on Linux).
 
-## macOS GUI Checks for #41 (done by the operator)
-- `F6` livings, `F4` and `F8` after a year, `--play france`, and `--play nobody`: pass. The treasury of 12 Jan 1837 is the same as in a Linux container, to the pound.
-- Not caught on screen: a project marked "by owners", because none was under way that day. A test covers the label, and the works of 1836 that owners built are in the list.
-
-## macOS GUI Checks before #41 (done by the operator, 29 Dec 2026, Apple M5 Pro)
-- `F9` designer and both shipyards: pass. All map lenses: pass; `F12` p95 CPU `0.52 ms`, GPU `4.03 ms`.
-- Ten years at speed 5: prices at London looked odd (grain swings, coal spikes and then stays flat, machinery never moves). The two rows on prices below explain them.
+## macOS GUI Checks for #45 (built, not yet seen running)
+1. `cargo run -p app`, run to February, `F6`: the row on top shows Transport, Building, Officials, teachers, clergy, and Rented plot; no Serfs or Enslaved.
+2. `F6`, click the savings of the farmers of London: a term Rent below 0. The landowners there have one above 0.
+3. `F7`: under National Laws, Land and Labor follow Colonial Policy. Serfdom and Slavery can be read, but their Enact is grey and says why.
+4. `F8` in a week when the state builds: Pay of builders.
 
 ## Open problems
 | problem | impact | evidence |
@@ -34,8 +30,8 @@ awaiting_operator: the list and targets of #45; the order of #45, #46, and #47 i
 | Transit pacts double the time of a full-size market day | 150 of them (600 pacts in all) take it from 1.4 to 2.5 s in a container, above the 2.3 s of ADR-053, whose test has no pacts | Both worlds side by side, weeks 5 and 6; goods that may go on keep a place for each origin |
 | A slow market day is not made up for | The pacer drops the delay, so the six quiet days after it still take their full time | `Pacer::ticked` in `crates/runner/src/pacing.rs` |
 | Treasuries still end up with most of all the money | By 1914 they hold £2.5M of £3.3M, £1.6M of it an idle Britain's. Rivals keep about £0.4M each by lowering taxes, so a player who does nothing starves the economy | #46; idle player, 20 seeds |
-| Carriers, builders, and tenants have no real jobs | Freight money goes to everyone nearby, projects build themselves, and plots have no landlord | #45 |
-| An idle France or Prussia misses the targets of #41 | They are for an idle Britain. An idle France loses provinces with half of its people, and 21–40% of its workers have no living by 1914; an idle Prussia grows to 139% | ADR-055; 20 seeds each |
+| More people stay on the land by 1914 than in history | Industry grows too slowly to take them in. In Britain and France the share even rises from 1836 | ADR-058; #46 and the balance pass |
+| An idle France or Prussia misses the targets of #41 | They are for an idle Britain. An idle France loses provinces and ends with 88% (79–98) of its people, 20% (11–33) of its workers without a living; an idle Prussia ends with 108% (100–118) and 15% (7–21) | 20 seeds each, since #45 |
 | Most prices rest near 63% of base, with spikes | Traders stock two weeks of demand (`stock_weeks`), but the price formula weighs that against one week, so a full market sits at 62.5%. Goods arrive in lumps, so a missed week makes a spike. Makers earn less for it | Sales-weighted price to 1914 is 0.78 of base since #41 (20 seeds), 0.64 before. With 1 week it was 0.82, with 3 weeks 0.59 |
 | Before the first market day, almost everyone shows as without a living | A campaign opens with 95.7% in Britain, because nobody was hired yet; after a week it is 15% | Operator's screenshot of 1 Jan 1836; could show no value until then (`crates/app`) |
 | A good that nobody makes or wants at a node shows its base price | Machinery at London reads £120.00 forever, as if it were traded | Screens could say "no trade" (`crates/app`) |
