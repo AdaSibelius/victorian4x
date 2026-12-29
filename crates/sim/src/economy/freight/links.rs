@@ -69,6 +69,17 @@ fn surcharge(rules: &FreightRules, load: f64) -> f64 {
     rules.full_surcharge * above / (1.0 - rules.free_load)
 }
 
+/// The total of [`super::explain_link_load`], without a look at every shipment. A link without
+/// traffic is empty, even if it could not carry anything.
+pub(crate) fn link_load(defs: &Defs, state: &State, link: LinkId) -> f64 {
+    if state.links.traffic[link].this_week() > 0.0 {
+        load_now(defs, state, link)
+    } else {
+        0.0
+    }
+}
+
+/// What the next ton finds on a link.
 fn load_now(defs: &Defs, state: &State, link: LinkId) -> f64 {
     let capacity = explain_link_capacity(defs, state, link, None);
     load(state.links.traffic[link].this_week(), capacity)

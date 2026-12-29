@@ -31,11 +31,10 @@ use outlook::Outlook;
 
 pub(crate) use flows::{
     explain_link_load, explain_national_freight_load, explain_net_flow, explain_tariff_revenue,
-    link_load,
 };
 pub(crate) use links::{
     connects, explain_congestion_surcharge, explain_link_capacity, explain_link_cost,
-    explain_transit_days, is_port, joined, transit_days,
+    explain_transit_days, is_port, joined, link_load, transit_days,
 };
 
 /// Links are filled to `free_load` first, and then to these shares of what is above it. Between two

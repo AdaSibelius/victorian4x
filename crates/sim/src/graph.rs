@@ -51,26 +51,20 @@ impl Graph {
         &self.exits[self.first[node.index()]..self.first[node.index() + 1]]
     }
 
-    /// The least sum of a start's value and the lengths from there, for every node. No length is
-    /// negative; links of infinite length cannot be used. Nodes that no way leads to are infinitely
-    /// far.
+    /// The length of the shortest way from a node to every node. No length is negative; links of
+    /// infinite length cannot be used. Nodes that no way leads to are infinitely far.
     pub(crate) fn nearest(
         &self,
-        starts: impl IntoIterator<Item = (NodeId, f64)>,
+        from: NodeId,
         length: impl Fn(LinkId) -> f64,
     ) -> IdVec<NodeId, f64> {
         let nodes = self.first.len() - 1;
         let mut best: IdVec<NodeId, f64> = (0..nodes).map(|_| f64::INFINITY).collect();
-        let mut frontier = BinaryHeap::new();
-        for (node, value) in starts {
-            if value < best[node] {
-                best[node] = value;
-                frontier.push(Ranked {
-                    rank: -value,
-                    item: node,
-                });
-            }
-        }
+        best[from] = 0.0;
+        let mut frontier = BinaryHeap::from([Ranked {
+            rank: 0.0,
+            item: from,
+        }]);
         while let Some(Ranked { rank, item: node }) = frontier.pop() {
             if -rank > best[node] {
                 continue;

@@ -96,7 +96,7 @@ fn shortest_ways(
     for (link, sea) in economy::joined(defs, state) {
         lengths[link] = length(link, sea).unwrap_or(f64::INFINITY);
     }
-    Graph::new(defs).nearest([(from, 0.0)], |link| lengths[link])
+    Graph::new(defs).nearest(from, |link| lengths[link])
 }
 
 /// An earlier command of the same day may have sent the formation elsewhere. Then it stays with
