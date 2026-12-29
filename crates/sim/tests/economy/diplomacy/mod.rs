@@ -32,7 +32,7 @@ const WAR: WarId = WarId(0);
 
 /// The designs that both sides of [`theater`] save, in this order.
 const SHIP: usize = 0;
-const ARMY: usize = 1;
+pub const ARMY: usize = 1;
 
 fn submit(world: &mut World, command: WorldCommand) {
     assert_eq!(world.submit(command), Ok(()), "{command:?}");
@@ -47,7 +47,7 @@ fn order(world: &mut World, command: WorldCommand) {
 /// Britain in London, France in Paris and Wigan, and Prussia at the Cape. A road joins London and
 /// Wigan, and a sea lane joins London and Paris, 450 km away. All have ports. Yards need a day for
 /// any order and no materials, and forces need no supplies, unless `change` says otherwise.
-fn theater(change: impl FnOnce(&mut Defs)) -> World {
+pub fn theater(change: impl FnOnce(&mut Defs)) -> World {
     let mut world = world(|defs| {
         let hot_blast = TechId(0);
         for country in defs.scenario.countries.iter_mut() {
@@ -126,7 +126,7 @@ fn army() -> Parts {
 const IRONWORKS: defs::BuildingTypeId = defs::BuildingTypeId(1);
 
 /// Order `count` units at the capital of Britain or France, and wait until they are ready.
-fn raise(world: &mut World, country: CountryId, design: usize, count: u16) -> FormationId {
+pub fn raise(world: &mut World, country: CountryId, design: usize, count: u16) -> FormationId {
     let capital = world.defs().scenario.countries[country].capital;
     let kind = [IRONWORKS, COAL_MINE][design];
     let state = world.state();

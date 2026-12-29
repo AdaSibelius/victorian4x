@@ -504,6 +504,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:**
   - `crates/sim/tests/stability/prosperity.rs` holds the targets, one test for each seed.
   - The targets are for an idle Britain. An idle France is conquered down to about its old number of people, and 21 to 40% of its workers have no living by 1914; an idle Prussia grows to 139%, with 14 to 30%.
+  - Two thirds of Le Havre's trade and more are now with Britain even before a war, a third before. So the test of its conquest asks that the French part shrinks by a tenth, instead of the British one growing by five points.
   - Grain tariffs move the price of bread less, because families with a plot buy little. The test of the Corn Laws asks for 2% on prices and wages instead of 5% and 3%.
   - An idle Britain still piles up money: treasuries hold 75% of all money by 1914 (`#46`).
 

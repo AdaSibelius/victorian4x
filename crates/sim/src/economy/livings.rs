@@ -52,8 +52,8 @@ pub(super) fn own_harvest(state: &State, defs: &Defs, pop: PopId) -> f64 {
 }
 
 /// Officials for the people a state governs, and the men of its garrisons and armies, who come from
-/// everywhere in the country. A state pays them from what it has, never on credit, and dismisses those it cannot
-/// pay.
+/// everywhere in the country. A state pays them from what it has, never on credit, and dismisses
+/// those it cannot pay.
 fn serve_the_state(state: &mut State, defs: &Defs, roster: &Roster) {
     let (officials, soldiers) = (&defs.livelihoods.officials, &defs.livelihoods.soldiers);
     let people = |pops: &Vec<PopId>| pops.iter().map(|pop| state.pops.size[*pop]).sum();

@@ -258,9 +258,10 @@ fn a_version_5_save_loads_with_its_laws_research_and_colony() {
     assert_eq!(colony.country, BRITAIN);
     assert_eq!(colony.delivered[COAL], 4.0);
     assert!((world.explain_colony_progress(cape, None) - 0.1).abs() < 1e-9);
-    // Without help from a tech, the tenth count is on 1 November, 305 days after the start.
-    run(&mut world, 200);
+    // Under the rules of today, Britain learns to drill on 29 July, which speeds colonies up. So the
+    // last count is on 1 October, 274 days after the start, and not on 1 November.
+    run(&mut world, 228);
     assert_eq!(world.state().nodes.owner[cape], None);
-    run(&mut world, 60);
+    run(&mut world, 1);
     assert_eq!(world.state().nodes.owner[cape], Some(BRITAIN));
 }

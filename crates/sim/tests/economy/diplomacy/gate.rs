@@ -133,7 +133,6 @@ fn armed_britain(seed: u64) -> (World, FormationId, FormationId) {
 
 #[test]
 fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_border() {
-    let mut rises = Vec::new();
     for seed in SEEDS {
         let (mut world, fleet, army) = armed_britain(seed);
         let [london, le_havre, paris] =
@@ -219,10 +218,11 @@ fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_bord
         let [mut after, mut before] = [&world, &peaceful].map(World::clone);
         let british = [&mut before, &mut after].map(|w| tons_in(w, 26, with(BRITAIN)));
         let french = [&mut peaceful, &mut world].map(|w| tons_in(w, 26, with(FRANCE)));
-        let british_share = [0, 1].map(|at| british[at] / (british[at] + french[at]));
-        rises.push(british_share[1] - british_share[0]);
+        // Since ADR-055, two thirds of its trade and more are with Britain even before the war, so
+        // what counts is by how much the French part shrinks.
+        let french_share = [0, 1].map(|at| french[at] / (british[at] + french[at]));
         assert!(
-            british_share[1] > british_share[0],
+            french_share[1] < 0.9 * french_share[0],
             "seed {seed}: {british:?} tons to and from Britain, {french:?} to and from France"
         );
         let (mut duties, mut taxed) = (0.0, false);
@@ -258,6 +258,4 @@ fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_bord
         let change = money(world.state()) - pounds;
         assert!(change.abs() < 1e-3, "seed {seed}: {change} pounds");
     }
-    let average = rises.iter().sum::<f64>() / rises.len() as f64;
-    assert!(average > 0.05, "{rises:?}");
 }

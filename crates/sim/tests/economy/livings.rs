@@ -10,6 +10,7 @@ use sim::World;
 
 use crate::common::BRITAIN;
 use crate::conservation::money;
+use crate::diplomacy::{raise, theater, ARMY};
 use crate::explain::assert_explained;
 use crate::setup::*;
 
@@ -92,6 +93,38 @@ fn guards_and_garrisons_come_from_those_without_a_job() {
     assert_explained(-bill, |out| {
         world.explain_posting(BRITAIN, Posting::SoldierPay, out)
     });
+}
+
+#[test]
+fn an_army_larger_than_the_garrison_is_paid_for_every_man_it_has() {
+    let mut world = theater(|defs| {
+        defs.livelihoods.soldiers.garrison_per_thousand = 1.0;
+        defs.livelihoods.soldiers.professions = vec![LABORERS];
+        defs.livelihoods.soldiers.pay = 0.5;
+    });
+    let serving = |world: &World| {
+        let state = world.state();
+        let british = |pop: &PopId| state.nodes.owner[state.pops.node[*pop]] == Some(BRITAIN);
+        let pops = state.pops.node.ids().filter(british);
+        pops.map(|pop| state.pops.livings[pop].army).sum::<f64>()
+    };
+    let pay = |world: &World| world.explain_posting(BRITAIN, Posting::SoldierPay, None);
+    a_week(&mut world);
+    // Britain rules 40,000 clerks and 20,000 laborers in London.
+    assert_close(serving(&world), 60.0);
+    let garrison = pay(&world);
+    // Three armies of 1,000 men, for whom 4,000 laborers can be asked.
+    raise(&mut world, BRITAIN, ARMY, 3);
+    weeks(&mut world, 1);
+    assert_close(serving(&world), 3000.0);
+    let wage = |world: &World| {
+        let pops = &world.state().pops;
+        let mut ids = pops.node.ids();
+        let laborers = ids.find(|id| pops.node[*id] == LONDON && pops.profession[*id] == LABORERS);
+        pops.wage[laborers.expect("they live there")]
+    };
+    assert!(garrison < 0.0);
+    assert_close(pay(&world), -3000.0 * 0.5 * wage(&world));
 }
 
 #[test]

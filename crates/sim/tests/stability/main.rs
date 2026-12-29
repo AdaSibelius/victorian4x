@@ -1,5 +1,6 @@
 //! Fifty years for each of twenty seeds, checked every week: with a player who does nothing, and
-//! with one who never rests. And how well everyone lives until 1914. Each seed is a test of its own, so a failure names it.
+//! with one who never rests. And how well everyone lives until 1914. Each seed is a test of its
+//! own, so a failure names it.
 //!
 //! `cargo test --profile qa -p sim --test stability`
 

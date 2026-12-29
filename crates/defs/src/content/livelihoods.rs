@@ -86,6 +86,10 @@ pub struct OwnerRules {
 }
 
 impl LivelihoodDef {
+    /// Of the workers of a node on the first day, how many get a plot there, for scenarios from
+    /// before there were any.
+    pub const PLOTS_PER_WORKER: f64 = 0.5;
+
     /// The built-in numbers, for definitions that came without any. Professions that do not exist
     /// there are left out.
     pub fn standard(professions: &IdVec<ProfessionId, ProfessionDef>) -> Self {

@@ -20,9 +20,6 @@ use crate::World;
 
 pub(super) use state::{widen, CountriesV8, LedgerV8, NodesV8, PopsV8, ProjectV8, StateV8};
 
-/// Of the workers of a node on the first day, how many get a plot there. No older scenario says.
-const PLOTS_PER_WORKER: f64 = 0.5;
-
 #[derive(Deserialize)]
 pub(super) struct ContentsV8 {
     defs: DefsV8,
@@ -122,7 +119,7 @@ impl ScenarioV8 {
         for pop in &self.pops {
             people[pop.node] += f64::from(pop.size);
         }
-        let share = economy.labor.workforce_share * PLOTS_PER_WORKER;
+        let share = economy.labor.workforce_share * LivelihoodDef::PLOTS_PER_WORKER;
         let nodes = self.nodes.into_iter().zip(people);
         Scenario {
             start: self.start,
