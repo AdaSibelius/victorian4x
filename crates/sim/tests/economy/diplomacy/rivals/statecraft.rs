@@ -115,6 +115,35 @@ fn a_strong_rival_makes_demands_and_only_that_is_news_to_the_player() {
 }
 
 #[test]
+fn demands_are_told_before_a_colony_that_was_founded_on_the_same_day() {
+    let claims_after = |head_start_months| {
+        scenario(42, |defs| {
+            defs.ai.statecraft.risk_of_war = 10.0;
+            defs.ai.colonies.head_start_months = head_start_months;
+        })
+    };
+    let is_demand = |event| matches!(event, Interrupt::DemandsMade(_));
+    let mut world = claims_after(1000);
+    let start = world.state().date.months();
+    await_event(&mut world, 3 * 365, is_demand);
+    let (day, date) = (world.state().days_elapsed, world.state().date);
+
+    let months = u32::try_from(date.months() - start).expect("time goes on");
+    let mut world = claims_after(months);
+    for _ in 1..day {
+        world.tick_day();
+    }
+    let logged = world.state().log.len();
+    let news = world.tick_day();
+    let first = world.state().log[logged].interrupt;
+    assert!(
+        matches!(first, Interrupt::FrontierClaimed { .. }),
+        "{first:?}"
+    );
+    assert!(news.is_some_and(is_demand), "{news:?}");
+}
+
+#[test]
 fn a_rival_gives_in_when_the_demands_are_worth_less_than_the_danger() {
     // Without an army of its own, France is 40 - 20 = 20 points ready to give in. Reparations cost
     // it 15, and Wigan 100 for all its people, of whom more than a tenth live there.
