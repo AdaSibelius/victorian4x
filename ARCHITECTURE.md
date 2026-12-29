@@ -26,7 +26,7 @@ input -> app -> Command (crossbeam-channel) -> runner -> sim (daily/weekly/month
 |---|---|
 | source of truth | `sim::World` owned exclusively by the simulation thread (`crates/runner`) or headless driver (`crates/cli`) |
 | only way to change it | `WorldCommand` values, checked by `World::submit` and applied at the start of the next tick; the UI sends them as `Command::World`. Pacing `Command`s (speed, pause, step) stop at `crates/runner`, so they cannot reach the replay log |
-| what rivals do | `crates/sim/src/ai.rs` gives the same `WorldCommand`s through the same checks, inside the tick; they follow from the state, so the replay log leaves them out |
+| what rivals do | `crates/sim/src/ai.rs` gives the same `WorldCommand`s through the same checks, inside the tick, for every country but the one that `Scenario::player` names; they follow from the state, so the replay log leaves them out. So do the projects of private owners, which start in every country without a command |
 | derived state | recomputed, not stored; exceptions: immutable `Arc<Snapshot>` published via `arc-swap` per UI frame and weekly `Arc<History>`, which is not saved, and the calendar of arrivals that `Shipments` keeps in step with its list and rebuilds on load |
 | how a snapshot gets its figures | `crates/runner` takes one `sim::Overview` of the world, an index of who and what is where, lists every `Measure`, and shares the figures among the cores; the index is dropped with the last figure and never kept until the next day (ADR-054) |
 | persistence | versioned, checksummed `postcard` saves and command logs, encoded in `crates/sim` as bytes and written to disk by the driver; a save contains its definitions, a command log only their hash; loader migrates every shipped version |
