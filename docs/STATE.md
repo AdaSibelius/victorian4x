@@ -1,24 +1,18 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: M9a (#14) is done on `claude/m9a-benchmarks-qa`, with an open PR: `criterion` benchmarks, `--stress`, and 50 years for 20 seeds (ADR-049, ADR-050).
-phase: Phase 1 — Vertical Slice (M0 to M8b merged, M9a in review)
-active_locks: `crates/sim`, `crates/cli`, `crates/app` until the PR of #14 is merged
+focus: M9a (#14) is merged and confirmed by the operator on macOS. Next is M9b (#15), the last issue of the vertical slice.
+phase: Phase 1 — Vertical Slice (M0 to M9a merged)
+active_locks: none
 next_issue: "#15 — [M9b] Balance Tuning, UX Audit & README"
-next_step: Merge the PR of #14, then start #15 (Recommended: Gemini, balanced; locks `data/`, `README.md`, `docs/`)
-awaiting_operator: M5 (#7), M6b (#9), M7b (#11), and M9a (#14) macOS checks (the last two below)
+next_step: Start #15 (Recommended: Gemini, balanced; locks `data/`, `README.md`, `docs/`)
+awaiting_operator: M5 (#7), M6b (#9), and M7b (#11) macOS checks (the last one below)
 
 ## Last Completed
-- M9a (#14): the full gate also runs `stability` (68 s here) and `bench`. Save version still 8; same ten-year hash as after M8b, `1b7056b938bd67ce649f3b4ccc60804e915985ee6cdceeb901ab81262fe30359` (Linux, seed 42).
+- M9a (#14): the full gate also runs `stability` (68 s here) and `bench`. Save version still 8; same ten-year hash as after M8b, `1b7056b938bd67ce649f3b4ccc60804e915985ee6cdceeb901ab81262fe30359` (seed 42), on Linux and on macOS.
+- M9a on macOS: the operator reports the `--stress` checks good; the screenshot of `F6` at speed 5 shows p95 CPU 3.14 ms and GPU 3.49 ms (target 8.3). Ten years take 0.10 s.
 - Measured on Linux: ten years 0.19 s; a daily tick 13 µs, weekly 253 µs, monthly 201 µs; a year 22 ms.
 - M8b (#13): ADR-043 to ADR-048, confirmed by the operator on macOS. Its critic loop halted on paperwork; colonies of rivals (ADR-047) and everything after them were not reviewed.
-
-## M9a Check (awaiting_operator)
-Built, and seen running on Linux without a real GPU, where frame times say nothing about the target.
-1. Run `cargo run --release -p app -- --stress`. Markets opens for the world, with frame times on the map. Scroll to the end (`Cape Outpost 12`): CPU and GPU p95 stay `<= 8.3 ms`.
-2. Press `5`, open `F4` and then `F6`, scroll, and click a number: the Inspector explains it, both p95 stay within the target, and the game does not pause.
-3. Run `cargo run --release -p cli -- --years 10 --seed 42`: `simulated` is below 2 s, and the state hash is the one above. A different hash means that macOS and Linux diverge.
-4. Send back a screenshot of steps 1 and 2 and the output of step 3.
 
 ## M7b GUI Check (awaiting_operator)
 Operator screenshots show the empty draft message, the Timber breakdown, and both queued orders. Still open: the other two messages of step 1, `Cancel`/reorder of step 3, and steps 4 and 5.
