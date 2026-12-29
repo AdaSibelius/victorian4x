@@ -6,17 +6,17 @@ use std::sync::Arc;
 use defs::{
     AiDef, BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Defs, DiplomacyDef, EconomyDef,
     GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
-    MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, Scenario, TechDef, TechId,
+    LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use serde::Deserialize;
 
-use crate::state::State;
+use super::v8::{ScenarioV8, StateV8};
 use crate::World;
 
 #[derive(Deserialize)]
 pub(super) struct ContentsV7 {
     defs: DefsV7,
-    state: State,
+    state: StateV8,
 }
 
 #[derive(Deserialize)]
@@ -29,7 +29,7 @@ pub(super) struct DefsV7 {
     pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
-    pub(super) scenario: Scenario,
+    pub(super) scenario: ScenarioV8,
     pub(super) economy: EconomyDef,
     pub(super) governance: GovernanceDef,
     pub(super) military: MilitaryDef,
@@ -40,7 +40,7 @@ impl ContentsV7 {
     pub(super) fn migrate(self) -> World {
         World {
             defs: Arc::new(self.defs.migrate()),
-            state: self.state,
+            state: self.state.migrate(),
         }
     }
 }
@@ -50,6 +50,7 @@ impl DefsV7 {
     pub(super) fn migrate(self) -> Defs {
         Defs {
             ai: AiDef::standard(),
+            livelihoods: LivelihoodDef::standard(&self.professions),
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,
@@ -58,7 +59,7 @@ impl DefsV7 {
             link_modes: self.link_modes,
             professions: self.professions,
             interest_groups: self.interest_groups,
-            scenario: self.scenario,
+            scenario: self.scenario.migrate(&self.economy),
             economy: self.economy,
             governance: self.governance,
             military: self.military,

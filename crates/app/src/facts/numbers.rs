@@ -88,6 +88,7 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Unemployment(_)
         | Measure::Support(..)
         | Measure::NationalUnemployment(_)
+        | Measure::LivingBy(..)
         | Measure::IncomeTax(_)
         | Measure::TariffRate { .. }
         | Measure::AverageTariff(..)

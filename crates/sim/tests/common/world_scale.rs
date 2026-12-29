@@ -155,6 +155,8 @@ fn place_nodes(defs: &mut Defs) {
                 } else {
                     Control::Country(id(country))
                 },
+                // About half of the workers, as on the shipped map.
+                plots: 1_500,
             }
         })
         .collect();

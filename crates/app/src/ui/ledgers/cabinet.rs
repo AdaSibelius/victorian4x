@@ -51,7 +51,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
         ("Credit left", Measure::CreditLeft(country)),
         ("Population", Measure::Population(country)),
         ("Living std", Measure::AverageStandardOfLiving(country)),
-        ("Unemployed", Measure::NationalUnemployment(country)),
+        ("No living", Measure::NationalUnemployment(country)),
     ];
     super::numbers(ui, view, &summary);
     ui.separator();

@@ -1,5 +1,6 @@
 (
     start: (1836, 1, 1),
+    player: "britain",
     countries: [
         (key: "britain", name: "Britain", capital: "london", treasury: 1000000.0, techs: ["puddling"]),
         (key: "france", name: "France", capital: "paris", treasury: -50000.0, techs: []),

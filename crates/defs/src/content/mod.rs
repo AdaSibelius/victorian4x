@@ -7,6 +7,7 @@ mod diplomacy;
 mod economy;
 mod error;
 mod governance;
+mod livelihoods;
 mod military;
 mod scenario;
 mod schema;
@@ -20,7 +21,9 @@ use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-pub use ai::{AiDef, ArmamentRules, CampaignRules, ColonialPlans, IndustryPlans, StatecraftRules};
+pub use ai::{
+    AiDef, ArmamentRules, BudgetRules, CampaignRules, ColonialPlans, IndustryPlans, StatecraftRules,
+};
 pub use diplomacy::{
     DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules, RecoveryRules,
     RelationRules, SeaRules,
@@ -35,8 +38,14 @@ pub use governance::{
     PerThousand, PoliticsRules, ResearchRules, ResearchShares, School, Stance, TariffInterest,
     TechBonus,
 };
+pub use livelihoods::{
+    LandRules, LivelihoodDef, OfficialRules, OwnerRules, RetrainingRules, ServiceRules,
+    SoldierRules,
+};
 pub use military::{ArmyRules, MilitaryDef, ShipRules, SupplyRules, Yard};
-pub use scenario::{Control, CountryDef, LinkDef, NodeDef, Scenario, StartBuilding, StartPop};
+pub use scenario::{
+    Control, CountryDef, LinkDef, NoSuchCountry, NodeDef, Scenario, StartBuilding, StartPop,
+};
 pub use schema::{
     Amount, BuildingDef, ComponentDef, ComponentKind, GoodDef, InterestGroupDef, LinkModeDef,
     MethodDef, ProfessionDef, Staff, Support, TechBranch, TechDef,
@@ -52,6 +61,7 @@ use definitions::{
 };
 use economy::RawEconomy;
 use governance::RawGovernance;
+use livelihoods::RawLivelihoods;
 use military::RawMilitary;
 use scenario::RawScenario;
 
@@ -73,6 +83,7 @@ pub struct Defs {
     pub military: MilitaryDef,
     pub diplomacy: DiplomacyDef,
     pub ai: AiDef,
+    pub livelihoods: LivelihoodDef,
 }
 
 impl Defs {
@@ -87,6 +98,7 @@ impl Defs {
             military: MilitaryDef::standard(&goods, &buildings),
             diplomacy: DiplomacyDef::standard(),
             ai: AiDef::standard(),
+            livelihoods: LivelihoodDef::standard(&professions),
             goods,
             buildings,
             methods,
@@ -97,6 +109,7 @@ impl Defs {
             interest_groups: groups,
             scenario: Scenario {
                 start,
+                player: None,
                 countries: IdVec::default(),
                 nodes: IdVec::default(),
                 links: IdVec::default(),
@@ -135,6 +148,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     diplomacy.check()?;
     let ai: AiDef = read_or(dir, ai::FILE, ai::STANDARD)?;
     ai.check()?;
+    let livelihoods: RawLivelihoods = read_or(dir, livelihoods::FILE, livelihoods::STANDARD)?;
 
     let good_keys = Keys::collect(GOODS, &goods)?;
     let building_keys = Keys::collect(BUILDINGS, &buildings)?;
@@ -179,6 +193,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     };
     let governance = governance::link(governance, &refs)?;
     let military = military::link(military, &good_keys, &building_keys)?;
+    let livelihoods = livelihoods::link(livelihoods, &profession_keys)?;
 
     let refs = start::Refs {
         buildings: &building_keys,
@@ -205,6 +220,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         military,
         diplomacy,
         ai,
+        livelihoods,
     })
 }
 

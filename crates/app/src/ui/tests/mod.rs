@@ -5,6 +5,7 @@ mod diplomacy;
 mod forces;
 mod inspector;
 mod ledgers;
+mod livings;
 mod map;
 mod map_labels;
 mod movement;

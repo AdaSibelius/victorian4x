@@ -6,7 +6,7 @@ use std::sync::Arc;
 use defs::{
     BuildingDef, BuildingId, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs,
     EconomyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry,
-    MethodDef, MethodId, NodeId, PopId, ProfessionDef, ProfessionId, Scenario, TechDef, TechId,
+    MethodDef, MethodId, NodeId, PopId, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
@@ -14,6 +14,7 @@ use serde::Deserialize;
 use super::revive;
 use super::v2::LinksV2;
 use super::v4::DefsV4;
+use super::v8::ScenarioV8;
 use crate::state::{
     Buildings, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops, Shipments, State,
 };
@@ -35,7 +36,7 @@ struct DefsV1 {
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,
     interest_groups: IdVec<IgId, InterestGroupDef>,
-    scenario: Scenario,
+    scenario: ScenarioV8,
 }
 
 #[derive(Deserialize)]

@@ -90,3 +90,25 @@ fn problems_are_explained_without_printing_a_hash() {
         "{stderr}"
     );
 }
+
+#[test]
+fn another_country_can_be_played_and_its_log_replays_with_the_same_one() {
+    let log = temp_file("france.log");
+    let log = log.to_str().expect("the path is UTF-8");
+    let run = ["--years", "1", "--seed", "42", "--play"];
+    let with = |player, more: &[&'static str]| [&run[..], &[player], more].concat();
+    let mut recorded = with("france", &[]);
+    recorded.extend(["--record", log]);
+    let french = state_hash(&recorded);
+    assert_eq!(state_hash(&["--replay", log, "--play", "france"]), french);
+    // A log belongs to the definitions of its run, and who plays is part of them.
+    let error = failure(&["--replay", log]);
+    assert!(error.contains("definitions"), "{error}");
+    // On the fixture nobody notices who waits, but nobody at all is a choice too.
+    state_hash(&with("nobody", &[]));
+    let error = failure(&with("spain", &[]));
+    assert!(
+        error.contains("spain") && error.contains("britain, france"),
+        "{error}"
+    );
+}

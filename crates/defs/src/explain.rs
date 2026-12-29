@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     BuildingId, ComponentId, CountryId, Date, Demand, FormationId, GoodId, IgId, LawId, LinkId,
-    NodeId, PopId, ProfessionId, TechId, TreatyId,
+    Livelihood, NodeId, PopId, ProfessionId, TechId, TreatyId,
 };
 
 /// One line of a derivation. The amounts of all lines sum to the explained value.
@@ -71,6 +71,12 @@ pub enum Cause {
     HungerDeaths,
     /// Moved in from, less moved out to, other places.
     Migration,
+    /// Learned this trade, less those who left it for another.
+    Retraining,
+
+    // What people live on
+    /// In one of these ways instead of another.
+    Living(Livelihood),
 
     // Savings of a pop
     Wages,
@@ -78,6 +84,14 @@ pub enum Cause {
     FreightEarnings,
     TaxPaid,
     BasicPurchases,
+    /// Paid by the state to officials and soldiers.
+    StatePay,
+    /// Earned by working for the people of the place.
+    ServiceEarnings,
+    /// Paid to them.
+    ServicePurchases,
+    /// Put into businesses, less what came back.
+    Backing,
     LuxuryPurchases,
 
     // Treasury
@@ -90,6 +104,8 @@ pub enum Cause {
     /// Working capital granted to newly built levels.
     StartupCapital,
     Tariffs,
+    OfficialPay,
+    SoldierPay,
     /// The part of the tariffs charged on one good from one country.
     TariffOn {
         partner: CountryId,

@@ -15,6 +15,7 @@ pub fn searched(world: &World, measure: Measure) -> Option<Figure> {
         Measure::NodeStandardOfLiving(node) => world.explain_node_standard_of_living(node, out),
         Measure::Unemployment(pop) => world.explain_unemployment(pop, out),
         Measure::NationalUnemployment(country) => world.explain_national_unemployment(country, out),
+        Measure::LivingBy(country, living) => world.explain_living(country, living, out),
         Measure::GroupRealWage(country, group) => {
             world.explain_group_real_wage(country, group, out)
         }

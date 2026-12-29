@@ -9,15 +9,16 @@ use defs::{
     BuildingDef, BuildingId, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs,
     DesignId, DiplomacyDef, EconomyDef, FormationId, GoodDef, GoodId, GovernanceDef, IdVec, IgId,
     InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef, MethodId, MilitaryDef, NodeId,
-    ProfessionDef, ProfessionId, Scenario, TechDef, TechId,
+    ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::v7::DefsV7;
+use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
 use crate::state::{
-    no_goods, Buildings, Countries, Designs, Diplomacy, Forces, Formations, Goods, Links,
-    LoggedCommand, Nodes, Pops, Shipment, State, SupplyDay, UnitOrder, Voyage,
+    no_goods, Buildings, Designs, Diplomacy, Forces, Formations, Goods, Links, LoggedCommand,
+    Shipment, State, SupplyDay, UnitOrder, Voyage,
 };
 use crate::World;
 
@@ -37,7 +38,7 @@ pub(super) struct DefsV6 {
     pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
-    pub(super) scenario: Scenario,
+    pub(super) scenario: ScenarioV8,
     pub(super) economy: EconomyDef,
     pub(super) governance: GovernanceDef,
     pub(super) military: MilitaryDef,
@@ -51,12 +52,12 @@ struct StateV6 {
     rng: ChaCha8Rng,
     log: Arc<Vec<LogEntry>>,
     commands: Vec<LoggedCommand>,
-    countries: Countries,
-    nodes: Nodes,
+    countries: CountriesV8,
+    nodes: NodesV8,
     links: Links,
     shipments: Vec<Shipment>,
     buildings: Buildings,
-    pops: Pops,
+    pops: PopsV8,
     forces: ForcesV6,
 }
 
@@ -90,12 +91,12 @@ impl ContentsV6 {
             rng: old.rng,
             log: old.log,
             commands: old.commands,
-            countries: old.countries,
-            nodes: old.nodes,
+            countries: old.countries.migrate(),
+            nodes: old.nodes.migrate(),
             links: old.links,
             shipments: old.shipments.into(),
             buildings: old.buildings,
-            pops: old.pops,
+            pops: old.pops.migrate(),
             forces,
             diplomacy: Diplomacy::default(),
         };

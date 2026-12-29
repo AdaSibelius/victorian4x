@@ -92,12 +92,16 @@ fn expected(before: &World, after: &World) -> Goods {
     for pop in new.pops.node.ids() {
         let def = &defs.professions[new.pops.profession[pop]];
         let thousands = new.pops.size[pop] / 1000.0;
-        for (needs, bought) in [
-            (&def.basic_needs, &new.pops.basic[pop]),
-            (&def.luxury_needs, &new.pops.luxury[pop]),
+        // Whoever had a plot last week ate from it, and that never came to a market.
+        let workers = new.pops.size[pop] * defs.economy.labor.workforce_share;
+        let on_land = old.pops.livings[pop].land / workers;
+        let own = defs.livelihoods.land.share_of_needs * on_land.min(1.0);
+        for (needs, bought, own) in [
+            (&def.basic_needs, &new.pops.basic[pop], own),
+            (&def.luxury_needs, &new.pops.luxury[pop], 0.0),
         ] {
             for ((good, amount), bought) in listed(needs).zip(bought) {
-                total[good] -= amount * thousands * bought;
+                total[good] -= amount * thousands * (bought - own);
             }
         }
     }
@@ -203,7 +207,9 @@ pub fn money(state: &State) -> f64 {
     let treasuries: f64 = state.countries.treasury.iter().sum();
     let firms: f64 = state.buildings.cash.iter().sum();
     let pops: f64 = state.pops.wealth.iter().sum();
-    treasuries + firms + pops
+    let projects = state.nodes.projects.iter().flatten();
+    let owners: f64 = projects.filter_map(|project| project.purse).sum();
+    treasuries + firms + pops + owners
 }
 
 #[test]

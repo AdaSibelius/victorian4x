@@ -4,10 +4,12 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 pub const USAGE: &str = "\
-usage: cli --years <N> --seed <S> [--data <dir>] [--record <command_log>]
-       cli --replay <command_log> [--data <dir>]
+usage: cli --years <N> --seed <S> [--data <dir>] [--play <country>] [--record <command_log>]
+       cli --replay <command_log> [--data <dir>] [--play <country>]
 
   --data <dir>            definition files (default: data)
+  --play <country>        who waits for commands: a country of the scenario, or nobody. A replay
+                          needs the same as the run (default: as the scenario says)
   --years <N>             years to simulate from the scenario start
   --seed <S>              seed of every random event
   --record <command_log>  write the run's command log to this file
@@ -16,6 +18,7 @@ usage: cli --years <N> --seed <S> [--data <dir>] [--record <command_log>]
 #[derive(Debug, PartialEq, Eq)]
 pub struct Args {
     pub data: PathBuf,
+    pub player: Option<String>,
     pub mode: Mode,
 }
 
@@ -44,7 +47,9 @@ pub enum ArgsError {
 }
 
 pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Args, ArgsError> {
-    const NAMES: [&str; 5] = ["--data", "--years", "--seed", "--record", "--replay"];
+    const NAMES: [&str; 6] = [
+        "--data", "--play", "--years", "--seed", "--record", "--replay",
+    ];
     let mut values: [Option<OsString>; NAMES.len()] = Default::default();
     let mut args = args;
     while let Some(arg) = args.next() {
@@ -57,7 +62,7 @@ pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Args, ArgsError> {
             return Err(ArgsError::Repeated(NAMES[index]));
         }
     }
-    let [data, years, seed, record, replay] = values;
+    let [data, player, years, seed, record, replay] = values;
     let mode = match (years, seed, record, replay) {
         (Some(years), Some(seed), record, None) => Mode::Run {
             years: number("--years", &years)?,
@@ -69,6 +74,7 @@ pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Args, ArgsError> {
     };
     Ok(Args {
         data: data.map_or_else(|| "data".into(), PathBuf::from),
+        player: player.map(|key| key.to_string_lossy().into_owned()),
         mode,
     })
 }
@@ -93,6 +99,7 @@ mod tests {
             parse_line("--seed 42 --years 10"),
             Ok(Args {
                 data: "data".into(),
+                player: None,
                 mode: Mode::Run {
                     years: 10,
                     seed: 42,
@@ -101,9 +108,10 @@ mod tests {
             })
         );
         assert_eq!(
-            parse_line("--data test --replay run.log"),
+            parse_line("--data test --play france --replay run.log"),
             Ok(Args {
                 data: "test".into(),
+                player: Some("france".into()),
                 mode: Mode::Replay("run.log".into()),
             })
         );

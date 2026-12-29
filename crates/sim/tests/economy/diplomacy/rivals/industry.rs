@@ -27,7 +27,11 @@ fn a_rival_studies_the_cheapest_tech_of_each_branch_that_it_can() {
 
 #[test]
 fn a_rival_keeps_its_reserve() {
-    let mut world = scenario(42, |defs| defs.ai.industry.reserve = 1e9);
+    let mut world = scenario(42, |defs| {
+        defs.ai.industry.reserve = 1e9;
+        // What owners build is theirs to decide.
+        defs.livelihoods.owners.projects = 0;
+    });
     let before = RIVALS.map(|country| levels(&world, country));
     run(&mut world, 200);
     assert_eq!(RIVALS.map(|country| levels(&world, country)), before);
@@ -115,7 +119,10 @@ fn what_a_rival_builds_was_wanted_at_its_market_and_pays_for_itself() {
 
 #[test]
 fn a_world_without_rivals_that_act_leaves_every_country_as_it_is() {
-    let mut world = scenario(42, |defs| defs.ai.enabled = false);
+    let mut world = scenario(42, |defs| {
+        defs.ai.enabled = false;
+        defs.livelihoods.owners.projects = 0;
+    });
     run(&mut world, 200);
     let state = world.state();
     assert!(state.log.is_empty() && state.nodes.projects.iter().all(Vec::is_empty));

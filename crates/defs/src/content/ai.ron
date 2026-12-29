@@ -2,8 +2,17 @@
 // too: they pay the same prices and are bound by the same rules. A data directory can replace this
 // whole file with its own `ai.ron`.
 (
-    // Whether countries other than the first of the scenario act on their own.
+    // Whether countries that nobody plays act on their own.
     enabled: true,
+    budget: (
+        // Pounds in the treasury below which the income tax rises, and above which it falls.
+        scarce: 300000.0,
+        ample: 600000.0,
+        // Change of the rate in a month, and where it stops.
+        step: 0.01,
+        least_tax: 0.02,
+        most_tax: 0.25,
+    ),
     industry: (
         // Pounds that a state does not spend on industry, ships, or armies.
         reserve: 250000.0,

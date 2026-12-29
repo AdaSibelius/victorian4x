@@ -38,8 +38,13 @@ pub(super) fn scenario(
         .map(|raw| country(file, raw, &countries, &nodes, &node_defs, refs))
         .collect::<Result<_, _>>()?;
 
+    let at = Entry {
+        file,
+        entry: "player",
+    };
     let scenario = Scenario {
         start: raw.start,
+        player: at.optional_id("player", &countries, raw.player.as_ref())?,
         countries: country_defs,
         nodes: node_defs,
         links: each(file, "link", raw.links, |at, raw| {
@@ -125,6 +130,7 @@ fn node(
     Ok(NodeDef {
         position: raw.position,
         control,
+        plots: raw.plots,
         key: raw.key,
         name: raw.name,
     })

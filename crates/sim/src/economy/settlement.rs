@@ -24,6 +24,12 @@ pub(super) fn pay(state: &mut State, node: NodeId, order: &Order) {
             }
         }
         Payer::Building(building) => spend(&mut state.buildings.cash[building], pounds),
+        Payer::Site(node) => {
+            let project = state.nodes.projects[node].first_mut();
+            if let Some(purse) = project.and_then(|project| project.purse.as_mut()) {
+                spend(purse, pounds);
+            }
+        }
         Payer::State(country) => {
             let (posting, source) = match order.purpose {
                 Purpose::Input(building)
@@ -48,7 +54,8 @@ pub(super) fn deliver(state: &mut State, defs: &Defs, node: NodeId, order: &Orde
         Purpose::BasicNeed { pop, need } => {
             let def = &defs.professions[state.pops.profession[pop]];
             let full = def.basic_needs[need].amount * state.pops.size[pop] / 1000.0;
-            state.pops.basic[pop][need] = amount / full;
+            // On top of what its own plots yield.
+            state.pops.basic[pop][need] += amount / full;
         }
         Purpose::LuxuryNeed { pop, need } => {
             let def = &defs.professions[state.pops.profession[pop]];

@@ -1,7 +1,8 @@
 // North Atlantic & Channel 1836 — Vertical-slice scenario (12 nodes, 3 powers, 2 frontiers).
-// The first country listed (Britain) is the default player.
 (
     start: (1836, 1, 1),
+    // The country that waits for commands. Leave this out, and every country governs itself.
+    player: "britain",
     countries: [
         (
             key: "britain",
@@ -25,23 +26,25 @@
             techs: ["puddling", "percussion_caps", "joint_stock_companies", "central_statistics"],
         ),
     ],
+    // `plots` is how many workers can live off a piece of land of their own: a quarter of those there
+    // at the start in Britain, half in France, 55% in Prussia, and 70% at the frontiers.
     nodes: [
         // Britain (4 nodes)
-        (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain")),
-        (key: "manchester", name: "Manchester", position: (-14.0, -18.0), control: Country("britain")),
-        (key: "liverpool", name: "Liverpool", position: (-22.0, -16.0), control: Country("britain")),
-        (key: "wigan", name: "Wigan", position: (-18.0, -22.0), control: Country("britain")),
+        (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain"), plots: 1900),
+        (key: "manchester", name: "Manchester", position: (-14.0, -18.0), control: Country("britain"), plots: 1280),
+        (key: "liverpool", name: "Liverpool", position: (-22.0, -16.0), control: Country("britain"), plots: 1000),
+        (key: "wigan", name: "Wigan", position: (-18.0, -22.0), control: Country("britain"), plots: 1050),
         // France (3 nodes)
-        (key: "paris", name: "Paris", position: (18.0, 24.0), control: Country("france")),
-        (key: "le_havre", name: "Le Havre", position: (4.0, 18.0), control: Country("france")),
-        (key: "lille", name: "Lille", position: (20.0, 10.0), control: Country("france")),
+        (key: "paris", name: "Paris", position: (18.0, 24.0), control: Country("france"), plots: 3930),
+        (key: "le_havre", name: "Le Havre", position: (4.0, 18.0), control: Country("france"), plots: 1240),
+        (key: "lille", name: "Lille", position: (20.0, 10.0), control: Country("france"), plots: 2370),
         // Prussia (3 nodes)
-        (key: "berlin", name: "Berlin", position: (68.0, -8.0), control: Country("prussia")),
-        (key: "hamburg", name: "Hamburg", position: (48.0, -16.0), control: Country("prussia")),
-        (key: "ruhr", name: "Ruhr", position: (40.0, 2.0), control: Country("prussia")),
+        (key: "berlin", name: "Berlin", position: (68.0, -8.0), control: Country("prussia"), plots: 3640),
+        (key: "hamburg", name: "Hamburg", position: (48.0, -16.0), control: Country("prussia"), plots: 1430),
+        (key: "ruhr", name: "Ruhr", position: (40.0, 2.0), control: Country("prussia"), plots: 2050),
         // Uncolonized Frontiers (2 nodes)
-        (key: "west_african_coast", name: "West African Coast", position: (-18.0, 72.0), control: Frontier),
-        (key: "cape_outpost", name: "Cape Outpost", position: (28.0, 118.0), control: Frontier),
+        (key: "west_african_coast", name: "West African Coast", position: (-18.0, 72.0), control: Frontier, plots: 800),
+        (key: "cape_outpost", name: "Cape Outpost", position: (28.0, 118.0), control: Frontier, plots: 680),
     ],
     links: [
         // Britain domestic

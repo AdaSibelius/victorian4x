@@ -8,8 +8,8 @@
         inputs: [],
         outputs: [(good: "grain", amount: 60.0)],
         workforce: [
-            (profession: "farmers", workers: 260),
-            (profession: "laborers", workers: 100),
+            (profession: "farmers", workers: 520),
+            (profession: "laborers", workers: 200),
         ],
         equipment: [],
     ),
@@ -19,8 +19,8 @@
         inputs: [(good: "coal", amount: 4.0)],
         outputs: [(good: "grain", amount: 95.0)],
         workforce: [
-            (profession: "farmers", workers: 450),
-            (profession: "machinists", workers: 50),
+            (profession: "farmers", workers: 900),
+            (profession: "machinists", workers: 100),
         ],
         equipment: [(good: "machinery", amount: 4.0)],
         unlocked_by: "steam_engine",
@@ -32,7 +32,7 @@
         name: "Hand-Hewn Mining",
         inputs: [(good: "timber", amount: 4.0)],
         outputs: [(good: "coal", amount: 50.0)],
-        workforce: [(profession: "laborers", workers: 600)],
+        workforce: [(profession: "laborers", workers: 1200)],
         equipment: [],
     ),
     (
@@ -44,8 +44,8 @@
         ],
         outputs: [(good: "coal", amount: 85.0)],
         workforce: [
-            (profession: "laborers", workers: 500),
-            (profession: "machinists", workers: 60),
+            (profession: "laborers", workers: 1000),
+            (profession: "machinists", workers: 120),
         ],
         equipment: [
             (good: "machinery", amount: 6.0),
@@ -60,7 +60,7 @@
         name: "Hand Felling",
         inputs: [],
         outputs: [(good: "timber", amount: 45.0)],
-        workforce: [(profession: "laborers", workers: 260)],
+        workforce: [(profession: "laborers", workers: 520)],
         equipment: [],
     ),
     (
@@ -69,8 +69,8 @@
         inputs: [(good: "coal", amount: 4.0)],
         outputs: [(good: "timber", amount: 75.0)],
         workforce: [
-            (profession: "laborers", workers: 350),
-            (profession: "machinists", workers: 40),
+            (profession: "laborers", workers: 700),
+            (profession: "machinists", workers: 80),
         ],
         equipment: [(good: "machinery", amount: 5.0)],
         unlocked_by: "steam_engine",
@@ -82,7 +82,7 @@
         name: "Manual Harvest",
         inputs: [],
         outputs: [(good: "raw_cotton", amount: 115.0)],
-        workforce: [(profession: "laborers", workers: 320)],
+        workforce: [(profession: "laborers", workers: 640)],
         equipment: [],
     ),
 
@@ -93,8 +93,8 @@
         inputs: [(good: "raw_cotton", amount: 20.0)],
         outputs: [(good: "cloth", amount: 24.0)],
         workforce: [
-            (profession: "artisans", workers: 300),
-            (profession: "laborers", workers: 250),
+            (profession: "artisans", workers: 600),
+            (profession: "laborers", workers: 500),
         ],
         equipment: [(good: "timber", amount: 4.0)],
     ),
@@ -107,8 +107,8 @@
         ],
         outputs: [(good: "cloth", amount: 52.0)],
         workforce: [
-            (profession: "laborers", workers: 300),
-            (profession: "machinists", workers: 60),
+            (profession: "laborers", workers: 600),
+            (profession: "machinists", workers: 120),
         ],
         equipment: [
             (good: "machinery", amount: 8.0),
@@ -124,8 +124,8 @@
         inputs: [(good: "cloth", amount: 18.0)],
         outputs: [(good: "clothing", amount: 22.0)],
         workforce: [
-            (profession: "artisans", workers: 320),
-            (profession: "laborers", workers: 120),
+            (profession: "artisans", workers: 640),
+            (profession: "laborers", workers: 240),
         ],
         equipment: [(good: "timber", amount: 2.0)],
     ),
@@ -138,8 +138,8 @@
         ],
         outputs: [(good: "clothing", amount: 40.0)],
         workforce: [
-            (profession: "laborers", workers: 260),
-            (profession: "machinists", workers: 50),
+            (profession: "laborers", workers: 520),
+            (profession: "machinists", workers: 100),
         ],
         equipment: [(good: "machinery", amount: 6.0)],
         unlocked_by: "power_looms",
@@ -152,8 +152,8 @@
         inputs: [(good: "timber", amount: 16.0)],
         outputs: [(good: "iron", amount: 16.0)],
         workforce: [
-            (profession: "laborers", workers: 450),
-            (profession: "artisans", workers: 80),
+            (profession: "laborers", workers: 900),
+            (profession: "artisans", workers: 160),
         ],
         equipment: [(good: "timber", amount: 4.0)],
     ),
@@ -163,9 +163,9 @@
         inputs: [(good: "coal", amount: 20.0)],
         outputs: [(good: "iron", amount: 30.0)],
         workforce: [
-            (profession: "laborers", workers: 400),
-            (profession: "machinists", workers: 40),
-            (profession: "clerks", workers: 20),
+            (profession: "laborers", workers: 800),
+            (profession: "machinists", workers: 80),
+            (profession: "clerks", workers: 40),
         ],
         equipment: [
             (good: "iron", amount: 6.0),
@@ -179,9 +179,9 @@
         inputs: [(good: "coal", amount: 18.0)],
         outputs: [(good: "iron", amount: 45.0)],
         workforce: [
-            (profession: "laborers", workers: 350),
-            (profession: "machinists", workers: 70),
-            (profession: "clerks", workers: 25),
+            (profession: "laborers", workers: 700),
+            (profession: "machinists", workers: 140),
+            (profession: "clerks", workers: 50),
         ],
         equipment: [
             (good: "iron", amount: 10.0),
@@ -201,9 +201,9 @@
         ],
         outputs: [(good: "machinery", amount: 8.0)],
         workforce: [
-            (profession: "artisans", workers: 260),
-            (profession: "laborers", workers: 180),
-            (profession: "clerks", workers: 20),
+            (profession: "artisans", workers: 520),
+            (profession: "laborers", workers: 360),
+            (profession: "clerks", workers: 40),
         ],
         equipment: [(good: "iron", amount: 4.0)],
     ),
@@ -216,9 +216,9 @@
         ],
         outputs: [(good: "machinery", amount: 16.0)],
         workforce: [
-            (profession: "machinists", workers: 160),
-            (profession: "laborers", workers: 220),
-            (profession: "clerks", workers: 30),
+            (profession: "machinists", workers: 320),
+            (profession: "laborers", workers: 440),
+            (profession: "clerks", workers: 60),
         ],
         equipment: [
             (good: "machinery", amount: 6.0),
@@ -238,9 +238,9 @@
         ],
         outputs: [(good: "arms_munitions", amount: 18.0)],
         workforce: [
-            (profession: "artisans", workers: 240),
-            (profession: "laborers", workers: 160),
-            (profession: "officers", workers: 20),
+            (profession: "artisans", workers: 480),
+            (profession: "laborers", workers: 320),
+            (profession: "officers", workers: 40),
         ],
         equipment: [(good: "iron", amount: 4.0)],
     ),
@@ -254,9 +254,9 @@
         ],
         outputs: [(good: "arms_munitions", amount: 32.0)],
         workforce: [
-            (profession: "machinists", workers: 120),
-            (profession: "laborers", workers: 180),
-            (profession: "officers", workers: 25),
+            (profession: "machinists", workers: 240),
+            (profession: "laborers", workers: 360),
+            (profession: "officers", workers: 50),
         ],
         equipment: [(good: "machinery", amount: 8.0)],
         unlocked_by: "rifled_muskets",
@@ -272,8 +272,8 @@
         ],
         outputs: [(good: "fine_goods", amount: 14.0)],
         workforce: [
-            (profession: "artisans", workers: 300),
-            (profession: "clerks", workers: 30),
+            (profession: "artisans", workers: 600),
+            (profession: "clerks", workers: 60),
         ],
         equipment: [(good: "timber", amount: 2.0)],
     ),

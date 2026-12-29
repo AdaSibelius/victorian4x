@@ -3,7 +3,7 @@
 use defs::Measure;
 
 use super::diplomacy::pact_name;
-use super::names::{branch_name, posting_name};
+use super::names::{branch_name, living_name, posting_name};
 use super::Facts;
 
 impl Facts<'_> {
@@ -35,7 +35,12 @@ impl Facts<'_> {
                 "Standard of living, 0 to 20"
             }
             Measure::Wage(_) => "Wage per worker and week",
-            Measure::Unemployment(_) | Measure::NationalUnemployment(_) => "Unemployment",
+            Measure::Unemployment(_) | Measure::NationalUnemployment(_) => {
+                "Workers without a living"
+            }
+            Measure::LivingBy(_, living) => {
+                return format!("Workers living on {}", living_name(living));
+            }
             Measure::Support(_, group) => {
                 return format!("Leaning to {}", self.defs.interest_groups[group].name);
             }

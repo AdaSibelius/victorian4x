@@ -28,6 +28,12 @@ fn a_data_directory_may_change_how_rivals_decide_or_switch_them_off() {
 #[test]
 fn numbers_outside_their_range_are_rejected() {
     let cases = [
+        ("scarce", "NaN"),
+        // Below the scarce sum.
+        ("ample", "1000.0"),
+        ("step", "-0.01"),
+        ("least_tax", "-0.02"),
+        ("most_tax", "0.01"),
         ("reserve", "-1.0"),
         ("payback_weeks", "0.0"),
         ("link_load", "1.5"),

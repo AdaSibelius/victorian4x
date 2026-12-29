@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use defs::{BuildingId, Cause, Defs, GoodId, NodeId, Term};
 
 use super::labor::Payroll;
+use super::livings::own_harvest;
 use super::orders::{self, Order, Priority};
 use super::roster::Roster;
 use super::settlement::{deliver, pay, pay_producers};
@@ -46,7 +47,8 @@ pub(super) fn clear(
     state.nodes.market[node].sold = total(defs, &orders);
 
     for pop in &roster.pops[node] {
-        state.pops.basic[*pop].fill(0.0);
+        let own = own_harvest(state, defs, *pop);
+        state.pops.basic[*pop].fill(own);
         state.pops.luxury[*pop].fill(0.0);
     }
     for order in &orders {

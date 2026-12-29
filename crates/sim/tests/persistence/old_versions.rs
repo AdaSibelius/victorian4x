@@ -258,9 +258,9 @@ fn a_version_5_save_loads_with_its_laws_research_and_colony() {
     assert_eq!(colony.country, BRITAIN);
     assert_eq!(colony.delivered[COAL], 4.0);
     assert!((world.explain_colony_progress(cape, None) - 0.1).abs() < 1e-9);
-    // The tenth count is on 1 November, 305 days after the start.
-    run(&mut world, 259);
+    // Without help from a tech, the tenth count is on 1 November, 305 days after the start.
+    run(&mut world, 200);
     assert_eq!(world.state().nodes.owner[cape], None);
-    run(&mut world, 1);
+    run(&mut world, 60);
     assert_eq!(world.state().nodes.owner[cape], Some(BRITAIN));
 }

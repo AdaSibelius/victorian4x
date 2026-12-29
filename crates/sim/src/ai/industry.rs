@@ -45,7 +45,7 @@ fn study(state: &mut State, defs: &Defs, country: CountryId) {
 }
 
 /// Buildings, links, and changes of method that a country is working on.
-fn projects(state: &State, country: CountryId) -> usize {
+pub(super) fn projects(state: &State, country: CountryId) -> usize {
     let governed = |node: NodeId| state.governor(node) == Some(country);
     let sites = state.nodes.projects.ids().filter(|node| governed(*node));
     let queued: usize = sites.map(|node| state.nodes.projects[node].len()).sum();
@@ -63,16 +63,16 @@ fn is_under_way(state: &State, work: Work, node: Option<NodeId>) -> bool {
 }
 
 /// Something to spend money on.
-struct Plan {
-    command: WorldCommand,
+pub(super) struct Plan {
+    pub(super) command: WorldCommand,
     /// Pounds.
-    cost: f64,
+    pub(super) cost: f64,
     /// Pounds a week.
     gain: f64,
 }
 
 impl Plan {
-    fn weeks_to_pay_back(&self) -> f64 {
+    pub(super) fn weeks_to_pay_back(&self) -> f64 {
         if self.gain > 0.0 {
             self.cost / self.gain
         } else {
@@ -96,7 +96,7 @@ fn best_plan(state: &State, defs: &Defs, country: CountryId) -> Option<Plan> {
         .min_by(|a, b| weeks(a).total_cmp(&weeks(b)))
 }
 
-fn new_levels(state: &State, defs: &Defs, country: CountryId) -> Vec<Plan> {
+pub(super) fn new_levels(state: &State, defs: &Defs, country: CountryId) -> Vec<Plan> {
     let mut plans = Vec::new();
     let nodes = state.nodes.owner.ids();
     for node in nodes.filter(|node| state.governor(*node) == Some(country)) {

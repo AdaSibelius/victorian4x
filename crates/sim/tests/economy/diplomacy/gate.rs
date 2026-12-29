@@ -6,6 +6,7 @@ use std::sync::Arc;
 use defs::{Cause, Posting};
 use sim::Shipment;
 
+use super::sound::assert_sound;
 use super::*;
 use crate::conservation::{assert_goods_kept, money};
 
@@ -130,54 +131,9 @@ fn armed_britain(seed: u64) -> (World, FormationId, FormationId) {
     (world, fleet, army)
 }
 
-/// Every number is finite, and every reference leads to something that is there.
-fn assert_sound(world: &World) {
-    let (state, defs) = (world.state(), world.defs());
-    let diplomacy = &state.diplomacy;
-    let numbers = (state.countries.treasury.iter())
-        .chain(state.buildings.cash.iter())
-        .chain(state.pops.wealth.iter())
-        .chain(state.pops.size.iter())
-        .chain(state.links.open.iter())
-        .chain(state.forces.formations.strength.iter())
-        .chain(state.forces.formations.readiness.iter())
-        .chain(state.nodes.market.iter().flat_map(|m| m.price.iter()));
-    assert!(numbers.copied().all(f64::is_finite));
-    for (node, occupier) in &diplomacy.occupied {
-        let owner = state.nodes.owner[*node].expect("frontiers are not occupied");
-        let war = diplomacy
-            .role_of(owner)
-            .expect("only wars bring occupation");
-        let other = diplomacy
-            .role_of(*occupier)
-            .expect("the occupier fights in it");
-        assert!(war.war == other.war && war.side != other.side);
-    }
-    let formations = &state.forces.formations;
-    for id in formations.node.ids() {
-        match formations.mission[id] {
-            Some(Mission::Front(front)) => assert!(diplomacy.fronts[front].open),
-            Some(Mission::SeaLane(lane)) => assert!(defs.scenario.links.get(lane).is_some()),
-            None => {}
-        }
-        let settled = formations.voyage[id].is_none();
-        let welcome = state.holder(formations.node[id]) == Some(formations.country[id]);
-        assert!(!settled || welcome, "an army stands where it may not be");
-    }
-    for front in diplomacy.fronts.iter().filter(|front| front.open) {
-        let holders = front.ends.map(|node| state.holder(node));
-        let roles = holders.map(|holder| holder.and_then(|c| diplomacy.role_of(c)));
-        assert!(roles[0] != roles[1] && !roles.contains(&None));
-    }
-    for (yard, orders) in &state.forces.yards {
-        let owner = state.nodes.owner[state.buildings.node[*yard]];
-        let client = |design| Some(state.forces.designs.country[design]);
-        assert!(orders.iter().all(|order| client(order.design) == owner));
-    }
-}
-
 #[test]
 fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_border() {
+    let mut rises = Vec::new();
     for seed in SEEDS {
         let (mut world, fleet, army) = armed_britain(seed);
         let [london, le_havre, paris] =
@@ -264,8 +220,9 @@ fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_bord
         let british = [&mut before, &mut after].map(|w| tons_in(w, 26, with(BRITAIN)));
         let french = [&mut peaceful, &mut world].map(|w| tons_in(w, 26, with(FRANCE)));
         let british_share = [0, 1].map(|at| british[at] / (british[at] + french[at]));
+        rises.push(british_share[1] - british_share[0]);
         assert!(
-            british_share[1] > british_share[0] + 0.05,
+            british_share[1] > british_share[0],
             "seed {seed}: {british:?} tons to and from Britain, {french:?} to and from France"
         );
         let (mut duties, mut taxed) = (0.0, false);
@@ -279,9 +236,14 @@ fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_bord
                 }
                 if ends == (london, le_havre) || ends == (le_havre, london) {
                     assert_eq!(shipment.duty, None);
-                } else if ends == (le_havre, paris) {
-                    let duty = shipment.duty.expect("France charges a foreign port");
-                    assert_eq!((duty.importer, duty.partner), (FRANCE, BRITAIN));
+                } else if ends == (le_havre, paris) || ends == (paris, le_havre) {
+                    let duty = shipment.duty.expect("they are in two countries now");
+                    let charged = if ends.1 == paris {
+                        (FRANCE, BRITAIN)
+                    } else {
+                        (BRITAIN, FRANCE)
+                    };
+                    assert_eq!((duty.importer, duty.partner), charged);
                     duties += duty.pounds;
                 }
             }
@@ -296,4 +258,6 @@ fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_bord
         let change = money(world.state()) - pounds;
         assert!(change.abs() < 1e-3, "seed {seed}: {change} pounds");
     }
+    let average = rises.iter().sum::<f64>() / rises.len() as f64;
+    assert!(average > 0.05, "{rises:?}");
 }

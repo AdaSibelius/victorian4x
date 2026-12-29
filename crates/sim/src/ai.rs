@@ -1,11 +1,14 @@
 //! The countries that nobody plays. Once a month each of them looks at the world and gives commands
-//! that have to pass the same checks as a player's. Nothing here is random, so a replay of the
-//! player's commands brings back theirs.
+//! that have to pass the same checks as a player's. So do the owners in every country, who build
+//! with their own money. Nothing here is random, so a replay of the player's commands brings back
+//! theirs.
 
 mod armament;
+mod budget;
 mod campaigns;
 mod colonies;
 mod industry;
+mod owners;
 mod statecraft;
 
 use defs::{CountryId, Defs, Interrupt, WorldCommand};
@@ -16,7 +19,11 @@ use crate::state::State;
 /// One country after the other, each with what the ones before it did in mind.
 pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     let countries: Vec<CountryId> = defs.scenario.countries.ids().collect();
+    for country in &countries {
+        owners::invest(state, defs, *country);
+    }
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
+        budget::adjust_tax(state, defs, country);
         industry::invest(state, defs, country);
         colonies::claim(state, defs, country);
         armament::arm(state, defs, country);
@@ -26,9 +33,8 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     }
 }
 
-/// The first country of a scenario is the player's.
 fn is_played(defs: &Defs, country: CountryId) -> bool {
-    !defs.ai.enabled || country == CountryId(0)
+    !defs.ai.enabled || defs.scenario.player == Some(country)
 }
 
 /// Do what a player could do, if the rules allow it.

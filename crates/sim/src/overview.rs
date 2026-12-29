@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::ops::Deref;
 
 use defs::{
-    CountryId, Demand, Demands, GoodId, IdVec, IgId, LinkId, NodeId, Pact, PopId, Posting, Term,
-    TreatyId,
+    CountryId, Demand, Demands, GoodId, IdVec, IgId, LinkId, Livelihood, NodeId, Pact, PopId,
+    Posting, Term, TreatyId,
 };
 
 use crate::economy::{self, Flows, Roster};
@@ -141,6 +141,16 @@ impl<'w> Overview<'w> {
         let citizens = &self.citizens[country];
         let unemployment = |pop| self.explain_unemployment(pop, None);
         economy::explain_national_unemployment(&self.state, &self.defs, citizens, unemployment, out)
+    }
+
+    pub fn explain_living(
+        &self,
+        country: CountryId,
+        living: Livelihood,
+        out: Option<&mut Vec<Term>>,
+    ) -> f64 {
+        let citizens = &self.citizens[country];
+        economy::explain_living(&self.state, &self.defs, citizens, living, out)
     }
 
     pub fn explain_group_real_wage(

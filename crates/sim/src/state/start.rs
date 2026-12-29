@@ -11,8 +11,8 @@ use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 use super::{
-    Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Market, Nodes,
-    Pops, Research, Savings, Shipments, Standing, State, Traffic,
+    Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings, Market,
+    Nodes, Pops, Research, Savings, Shipments, Standing, State, Traffic,
 };
 use crate::{economy, government};
 
@@ -20,6 +20,7 @@ impl State {
     pub(crate) fn from_scenario(defs: &Defs, seed: u64) -> Self {
         let Scenario {
             start,
+            player: _,
             countries,
             nodes,
             links,
@@ -217,6 +218,7 @@ impl Pops {
         self.labor_scarcity.push(0.0);
         self.jobs.push(0.0);
         self.employed.push(0.0);
+        self.livings.push(Livings::default());
         self.savings.push(Savings::default());
         self.census.push(Census::default());
         self.basic.push(vec![0.0; def.basic_needs.len()]);

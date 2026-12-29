@@ -64,6 +64,7 @@ impl Facts<'_> {
                 Measure::Stock(self.snapshot.formations.get(id)?.node, good)
             }
             (Measure::Unemployment(_), Cause::Building(id)) => Measure::Workers(id),
+            (Measure::Wealth(id), Cause::StatePay | Cause::ServiceEarnings) => Measure::Wage(id),
             (Measure::StandardOfLiving(id), Cause::BasicNeed(good) | Cause::LuxuryNeed(good)) => {
                 Measure::Price(self.snapshot.pops[id].node, good)
             }

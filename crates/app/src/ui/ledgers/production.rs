@@ -81,8 +81,11 @@ const PROJECTS: [Column<ProjectRow>; 6] = [
         Cell::Text(|facts, row| match facts.project_order(row.id) {
             Some(Order::Cancel) => "Cancelled".to_owned(),
             Some(Order::MoveTo(place)) => format!("Moves to place {}", place + 1),
-            None if row.place == 0 => "Building".to_owned(),
-            None => "Queued".to_owned(),
+            None => {
+                let payer = if row.is_private { ", by owners" } else { "" };
+                let state = if row.place == 0 { "Building" } else { "Queued" };
+                format!("{state}{payer}")
+            }
         }),
     ),
     Column::new(

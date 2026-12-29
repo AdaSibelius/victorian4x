@@ -2,7 +2,7 @@
 
 use defs::{
     Arm, BuildingId, ComponentKind, CountryId, DesignId, DesignStat, FormationId, GoodId, LinkId,
-    LinkPriority, NodeId, PopId, Posting, ProjectId, TechBranch, Work,
+    LinkPriority, Livelihood, NodeId, PopId, Posting, ProjectId, TechBranch, Work,
 };
 
 use super::Facts;
@@ -165,6 +165,20 @@ pub fn posting_name(posting: Posting) -> &'static str {
         Posting::ConstructionMaterials => "Construction materials",
         Posting::StartupCapital => "Startup capital",
         Posting::Tariffs => "Tariffs",
+        Posting::OfficialPay => "Pay of officials",
+        Posting::SoldierPay => "Pay of soldiers",
+    }
+}
+
+/// Follows "living on".
+pub fn living_name(living: Livelihood) -> &'static str {
+    match living {
+        Livelihood::Job => "jobs in buildings",
+        Livelihood::Office => "public office",
+        Livelihood::Army => "army pay",
+        Livelihood::Service => "work for neighbors",
+        Livelihood::Land => "their own plots",
+        Livelihood::Property => "property",
     }
 }
 

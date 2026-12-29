@@ -93,9 +93,17 @@ pub struct Savings {
     pub wages: f64,
     pub dividends: f64,
     pub freight: f64,
+    /// From the state, for officials and soldiers.
+    pub state_pay: f64,
+    /// For work done for the people of the place.
+    pub service: f64,
     pub tax: f64,
     pub basic_needs: f64,
     pub luxuries: f64,
+    /// Paid to local people for their work.
+    pub services_bought: f64,
+    /// Put into businesses and projects, less what came back from those given up.
+    pub backing: f64,
     /// Brought along by newcomers, less taken along by leavers.
     pub moved: f64,
 }
@@ -106,6 +114,8 @@ pub struct Census {
     /// On the last day of the month before.
     pub before: f64,
     pub moved: f64,
+    /// Learned this trade, less those who left it for another.
+    pub retrained: f64,
     pub births: f64,
     pub deaths: f64,
     pub hunger_deaths: f64,

@@ -9,6 +9,7 @@ mod peace;
 mod plays;
 mod ports;
 mod rivals;
+mod sound;
 mod treaties;
 
 use defs::{

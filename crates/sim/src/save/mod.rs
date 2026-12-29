@@ -14,6 +14,7 @@ mod v4;
 mod v5;
 mod v6;
 mod v7;
+mod v8;
 
 use std::sync::Arc;
 
@@ -30,11 +31,12 @@ use v4::ContentsV4;
 use v5::ContentsV5;
 use v6::ContentsV6;
 use v7::ContentsV7;
+use v8::ContentsV8;
 
 const SAVE: Format = Format {
     kind: "save",
     magic: *b"ILSV",
-    version: 8,
+    version: 9,
 };
 
 /// Written from borrowed parts, read as owned ones.
@@ -72,6 +74,7 @@ impl World {
             5 => return SAVE.decode(payload).map(ContentsV5::migrate),
             6 => return SAVE.decode(payload).map(ContentsV6::migrate),
             7 => return SAVE.decode(payload).map(ContentsV7::migrate),
+            8 => return SAVE.decode(payload).map(ContentsV8::migrate),
             _ => {}
         }
         let contents: Contents<Defs, State> = SAVE.decode(payload)?;

@@ -22,7 +22,15 @@ fn every_number_about_people_is_explained_by_its_terms() {
                 assert_explained(state.pops.wealth[pop], |out| world.explain_wealth(pop, out));
                 let (workforce, employed) =
                     (state.pops.size[pop] * share, state.pops.employed[pop]);
-                let idle = 1.0 - employed / workforce.max(employed);
+                let livings = &state.pops.livings[pop];
+                let others = livings.office + livings.army + livings.service + livings.land;
+                let at_work = employed + others;
+                let owners = &defs.economy.population.owners;
+                let idle = if owners.contains(&state.pops.profession[pop]) {
+                    0.0
+                } else {
+                    1.0 - at_work / workforce.max(at_work)
+                };
                 assert_explained(idle, |out| world.explain_unemployment(pop, out));
                 let groups = defs.interest_groups.ids();
                 let split: f64 = groups.map(|ig| world.explain_support(pop, ig, None)).sum();

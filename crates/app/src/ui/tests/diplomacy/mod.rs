@@ -126,10 +126,15 @@ fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
     // of the top bar.
     for world in [&*THREATENED, &*INVADED] {
         let mut window = console_against(world);
-        window.shell.inspector_open = false;
         // The power stays picked, and its row is not highlighted.
-        window.settled();
-        window.shell.selection = None;
+        let pick_enemy = |window: &mut Window| {
+            window.shell.select(Subject::Country(enemy(world)));
+            window.shell.inspector_open = false;
+            window.settled();
+            window.shell.selection = None;
+            window.settled();
+        };
+        pick_enemy(&mut window);
         let link = window.ctx.style().visuals.hyperlink_color;
         let drawn = window.settled();
         let shown: Vec<_> = numbers(&drawn).cloned().collect();
@@ -140,7 +145,8 @@ fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
                 continue;
             }
             assert_eq!(number.color, link, "{number:?} is no link");
-            window.shell.selection = None;
+            // The number before may have been one of another power, which picked that one.
+            pick_enemy(&mut window);
             window.click_at(number.center);
             window.shell.inspector_open = false;
             let chosen = window.shell.selection.expect("it opens a derivation");
@@ -152,7 +158,6 @@ fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
             };
             let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();
             assert!((sum - figure.value).abs() < 0.01, "{chosen:?}: {figure:?}");
-            window.settled();
         }
     }
 }
