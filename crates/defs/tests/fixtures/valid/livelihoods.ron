@@ -1,10 +1,14 @@
 // Nobody here has any living but the jobs of buildings. Tests of the others turn them on.
 (
-    land: (share_of_needs: 0.0),
+    land: (share_of_needs: 0.0, professions: [], landlords: []),
+    transport: (professions: []),
+    building: (crew: 0, professions: []),
     service: (spending: 0.0),
     officials: (per_thousand: 0.0, professions: []),
     soldiers: (garrison_per_thousand: 0.0, pay: 0.0, professions: []),
     retraining: (share_per_month: 0.0, spare: 0.0),
+    emigration: (share_per_month: 0.0),
+    slavery: (keep: 0.5),
     owners: (
         rescue_below_weeks: 0.0,
         rescue_to_weeks: 0.0,

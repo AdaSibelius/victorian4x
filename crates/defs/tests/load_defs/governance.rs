@@ -15,7 +15,7 @@ fn laws_and_rules_refer_to_the_other_files() {
         .expect("the fixture is valid")
         .governance;
     let laws = governance.starting_laws;
-    assert_eq!(laws.each(), [LawId(0), LawId(2), LawId(4)]);
+    assert_eq!(laws.each(), [0, 2, 4, 6, 9].map(LawId));
     let closed_ports = &governance.laws[LawId(1)];
     let (least, most) = (0.5, 10.0);
     assert_eq!(closed_ports.effect, LawEffect::Trade { least, most });
@@ -70,6 +70,12 @@ fn numbers_outside_their_range_are_rejected() {
         ("least: 0.0, most: 10.0", "least: -0.1, most: 10.0", "least"),
         ("growth: 1.0", "growth: -1.0", "growth"),
         ("bureaucracy: 2.0", "bureaucracy: 0.0", "bureaucracy"),
+        ("rent: 0.25", "rent: 1.0", "rent"),
+        (
+            "bondage_unrest: 0.5",
+            "bondage_unrest: -0.5",
+            "bondage_unrest",
+        ),
         ("clout: 1.5", "clout: 0.0", "stances"),
         ("wealth_unit: 0.5", "wealth_unit: 0.0", "wealth_unit"),
         ("wage_weight: 8.0", "wage_weight: -8.0", "wage_weight"),
@@ -162,6 +168,11 @@ fn a_directory_without_governance_uses_the_built_in_one() {
             growth,
             bureaucracy,
         },
+        LawEffect::Land {
+            rent: 0.0,
+            bound: false,
+        },
+        LawEffect::Labor { slavery: false },
     ];
     assert_eq!(effects, expected);
     assert!(governance.laws.iter().any(|law| law.unlocked_by.is_some()));

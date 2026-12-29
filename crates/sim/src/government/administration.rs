@@ -1,6 +1,6 @@
 //! Bureaucracy: what officials can handle, and what keeps them busy.
 
-use defs::{Cause, CountryId, Defs, Term};
+use defs::{Cause, CountryId, Defs, PopId, Term};
 
 use super::colonies;
 use crate::economy::explain_population;
@@ -44,7 +44,8 @@ fn before_colonies(sum: &mut Sum, state: &State, defs: &Defs, country: CountryId
     let rules = &defs.governance.administration;
     let pops = &state.pops;
     let owns = |node| state.nodes.owner[node] == Some(country);
-    for pop in pops.node.ids().filter(|pop| owns(pops.node[*pop])) {
+    let free = |pop: &PopId| !pops.enslaved[*pop] && owns(pops.node[*pop]);
+    for pop in pops.node.ids().filter(free) {
         let mut officials = rules.officials.iter();
         if let Some(rate) = officials.find(|o| o.profession == pops.profession[pop]) {
             sum.add(Cause::Pop(pop), pops.size[pop] / 1000.0 * rate.amount);

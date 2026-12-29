@@ -76,11 +76,53 @@
             ],
             unlocked_by: "central_statistics",
         ),
+
+        // Who gets what a plot yields: the rent is a share of it. Whoever is bound to a plot cannot
+        // leave it for another place or trade. No country can bring back what binds people.
+        (key: "smallholding", name: "Smallholding", effect: Land(rent: 0.0, bound: false), stances: []),
+        (
+            key: "tenancy",
+            name: "Tenancy",
+            effect: Land(rent: 0.333, bound: false),
+            stances: [
+                (group: "landed_gentry", approval: 1.0, clout: 1.0),
+                (group: "rural_folk", approval: -1.0, clout: 1.0),
+            ],
+        ),
+        (
+            key: "serfdom",
+            name: "Serfdom",
+            effect: Land(rent: 0.5, bound: true),
+            stances: [
+                (group: "landed_gentry", approval: 5.0, clout: 1.2),
+                (group: "rural_folk", approval: -5.0, clout: 0.8),
+                (group: "intelligentsia", approval: -4.0, clout: 1.0),
+                (group: "workingmen", approval: -2.0, clout: 1.0),
+                (group: "industrialists", approval: -1.0, clout: 1.0),
+            ],
+        ),
+
+        // Whether people can be held in slavery.
+        (key: "free_labor", name: "Free Labor", effect: Labor(slavery: false), stances: []),
+        (
+            key: "slavery",
+            name: "Slavery",
+            effect: Labor(slavery: true),
+            stances: [
+                (group: "landed_gentry", approval: 5.0, clout: 1.2),
+                (group: "industrialists", approval: 2.0, clout: 1.0),
+                (group: "intelligentsia", approval: -5.0, clout: 1.0),
+                (group: "workingmen", approval: -3.0, clout: 1.0),
+                (group: "rural_folk", approval: -1.0, clout: 1.0),
+            ],
+        ),
     ],
     starting_laws: (
         trade: "discretionary_tariffs",
         taxation: "discretionary_taxation",
         colonial: "chartered_companies",
+        land: "smallholding",
+        labor: "free_labor",
     ),
     politics: (
         wealth_unit: 0.25,
@@ -89,6 +131,7 @@
         wage_weight: 10.0,
         tax_weight: 10.0,
         unrest_at: 10.0,
+        bondage_unrest: 0.5,
         tariff_interests: [
             (group: "landed_gentry", good: "grain", approval: 8.0),
             (group: "rural_folk", good: "grain", approval: 6.0),
@@ -101,7 +144,7 @@
     ),
     administration: (
         officials: [(profession: "clerks", amount: 4.0)],
-        per_thousand_governed: 0.4,
+        per_thousand_governed: 0.3,
         tech_bonuses: [(tech: "central_statistics", bonus: 0.2)],
     ),
     research: (

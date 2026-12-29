@@ -21,7 +21,6 @@ mod trials;
 
 use defs::{Defs, IdVec, LinkId};
 
-use super::finance::{receive, Income};
 use super::roster::Roster;
 use crate::state::State;
 
@@ -58,8 +57,9 @@ pub(super) fn travel(state: &mut State) {
     state.shipments = shipments;
 }
 
-/// Send what the markets left over to where it earns more. The best trades book first.
-pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) {
+/// Send what the markets left over to where it earns more. The best trades book first. Returns the
+/// pounds that each link earned.
+pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) -> IdVec<LinkId, f64> {
     // What arrived in the last seven days still counts as this week's trade. The rest is dropped
     // only once a week, because the list can be long.
     let today = state.days_elapsed;
@@ -81,22 +81,7 @@ pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) {
         exchange.raise(&desk, ceiling);
         exchange.trade(&mut desk, ceiling);
     }
-    let earned = desk.earned;
-    pay_carriers(state, defs, roster, &earned);
-}
-
-/// The people at both ends of a link work it and share what it earns.
-fn pay_carriers(state: &mut State, defs: &Defs, roster: &Roster, earned: &IdVec<LinkId, f64>) {
-    for link in earned.ids().filter(|link| earned[*link] > 0.0) {
-        let def = &defs.scenario.links[link];
-        let people = links::carriers(state, defs, roster, link);
-        for node in [def.from, def.to] {
-            for pop in &roster.pops[node] {
-                let part = earned[link] * state.pops.size[*pop] / people;
-                receive(state, node, *pop, part, Income::Freight);
-            }
-        }
-    }
+    desk.earned
 }
 
 #[cfg(test)]

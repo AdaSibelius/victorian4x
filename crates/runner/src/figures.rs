@@ -64,6 +64,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         Measure::Unemployment(pop) => world.explain_unemployment(pop, out),
         Measure::Support(pop, group) => world.explain_support(pop, group, out),
         Measure::RealWage(pop) => world.explain_real_wage(pop, out),
+        Measure::UnpaidWork(pop) => world.explain_unpaid_work(pop, out),
         Measure::NodeStandardOfLiving(node) => world.explain_node_standard_of_living(node, out),
         Measure::Population(country) => world.explain_population(country, out),
         Measure::AverageStandardOfLiving(country) => {

@@ -4,16 +4,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    CountryId, Date, IdVec, IgId, LawSet, LogEntry, NodeId, PopId, Posting, ProfessionId,
-    ProjectId, TechId, Work,
+    CountryId, Date, Defs, IdVec, IgId, LogEntry, NodeId, PopId, Posting, ProfessionId, ProjectId,
+    TechId, Work,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
+use crate::save::v9::LawSetV9;
 use crate::state::{
     Buildings, Census, Colony, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings,
     LoggedCommand, Market, Nodes, Pops, Project, Research, Savings, Shipments, Source, Standing,
-    State, Traffic,
+    State, Traffic, Unpaid,
 };
 
 /// Also the shape of version 7.
@@ -41,7 +42,7 @@ pub(in crate::save) struct CountriesV8 {
     treasury: IdVec<CountryId, f64>,
     techs: IdVec<CountryId, BTreeSet<TechId>>,
     research: IdVec<CountryId, Research>,
-    laws: IdVec<CountryId, LawSet>,
+    laws: IdVec<CountryId, LawSetV9>,
     standing: IdVec<CountryId, IdVec<IgId, Standing>>,
     tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
     income_tax: IdVec<CountryId, f64>,
@@ -125,7 +126,7 @@ pub(in crate::save) fn widen(posted: [f64; 6]) -> [f64; Posting::ALL.len()] {
 }
 
 impl StateV8 {
-    pub(in crate::save) fn migrate(self) -> State {
+    pub(in crate::save) fn migrate(self, defs: &Defs) -> State {
         State {
             date: self.date,
             days_elapsed: self.days_elapsed,
@@ -133,7 +134,7 @@ impl StateV8 {
             rng: self.rng,
             log: self.log,
             commands: self.commands,
-            countries: self.countries.migrate(),
+            countries: self.countries.migrate(defs),
             nodes: self.nodes.migrate(),
             links: self.links,
             shipments: self.shipments,
@@ -146,12 +147,12 @@ impl StateV8 {
 }
 
 impl CountriesV8 {
-    pub(in crate::save) fn migrate(self) -> Countries {
+    pub(in crate::save) fn migrate(self, defs: &Defs) -> Countries {
         Countries {
             treasury: self.treasury,
             techs: self.techs,
             research: self.research,
-            laws: self.laws,
+            laws: LawSetV9::migrate_all(self.laws, defs),
             standing: self.standing,
             tariffs: self.tariffs,
             income_tax: self.income_tax,
@@ -194,6 +195,7 @@ impl ProjectV8 {
             work: old.work,
             delivered: old.delivered,
             days_worked: old.days_worked,
+            days_paid: 0.0,
             purse: None,
         };
         let queues = queues.into_iter();
@@ -228,6 +230,8 @@ impl PopsV8 {
             savings: savings.collect(),
             census: census.collect(),
             livings: self.node.iter().map(|_| Livings::default()).collect(),
+            enslaved: self.node.iter().map(|_| false).collect(),
+            unpaid: self.node.iter().map(|_| Unpaid::default()).collect(),
             node: self.node,
             profession: self.profession,
             size: self.size,

@@ -97,6 +97,7 @@ pub struct ProjectRow {
 pub struct PopRow {
     pub node: NodeId,
     pub profession: ProfessionId,
+    pub enslaved: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -5,6 +5,7 @@ mod common;
 
 mod conservation;
 mod construction;
+mod crews;
 mod diplomacy;
 mod dividends;
 mod explain;
@@ -21,5 +22,7 @@ mod population;
 mod production;
 mod queues;
 mod setup;
+mod slavery;
 mod tariffs;
 mod taxes;
+mod terms_of_work;

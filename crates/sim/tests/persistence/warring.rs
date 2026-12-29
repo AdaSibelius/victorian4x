@@ -41,6 +41,7 @@ pub fn warring_defs() -> Arc<Defs> {
         capital: CAPE,
         treasury: 1e6,
         techs: Vec::new(),
+        laws: Vec::new(),
     });
     scenario.nodes[LONDON].control = Control::Country(FRANCE);
     scenario.nodes[CAPE].control = Control::Country(PRUSSIA);
@@ -48,6 +49,7 @@ pub fn warring_defs() -> Arc<Defs> {
         node: WIGAN,
         profession: defs::ProfessionId(1),
         size: 1000,
+        enslaved: false,
     });
     scenario.links.push(LinkDef {
         from: WIGAN,

@@ -42,6 +42,8 @@ impl Facts<'_> {
             Cause::HungerDeaths => "Deaths from hunger",
             Cause::Migration => "Moved in, less moved away",
             Cause::Retraining => "Learned this trade, less those who left it",
+            Cause::Emigration => "Came from abroad, less emigrated",
+            Cause::Abolition => "Freed from slavery",
             Cause::Living(living) => return format!("Living on {}", living_name(living)),
             Cause::Wages => "Wages",
             Cause::Dividends => "Dividends",
@@ -50,6 +52,10 @@ impl Facts<'_> {
             Cause::StatePay => "Pay from the state",
             Cause::ServiceEarnings => "Earned by working for neighbors",
             Cause::ServicePurchases => "Paid to neighbors for their work",
+            Cause::BuildingEarnings => "Earned by building",
+            Cause::Rent => "Rent",
+            Cause::Keep => "Keep",
+            Cause::WagesDue => "Wages of free workers for the same work",
             Cause::Backing => "Put into businesses",
             Cause::BasicPurchases => "Basic needs bought",
             Cause::LuxuryPurchases => "Luxuries bought",
@@ -62,6 +68,7 @@ impl Facts<'_> {
             Cause::Tariffs => posting_name(Posting::Tariffs),
             Cause::OfficialPay => posting_name(Posting::OfficialPay),
             Cause::SoldierPay => posting_name(Posting::SoldierPay),
+            Cause::BuilderPay => posting_name(Posting::BuilderPay),
             Cause::TariffOn { partner, good } => {
                 return format!("{} from {}", self.good(good), self.country(partner));
             }

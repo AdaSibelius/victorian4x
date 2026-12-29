@@ -9,6 +9,7 @@ mod livelihoods;
 mod military;
 mod references;
 mod repeats;
+mod terms_of_work;
 mod values;
 
 use defs::{

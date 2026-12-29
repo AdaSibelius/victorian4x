@@ -129,8 +129,10 @@ impl<'w> Overview<'w> {
     }
 
     pub fn explain_unemployment(&self, pop: PopId, out: Option<&mut Vec<Term>>) -> f64 {
-        let local = self.roster.buildings[self.state.pops.node[pop]].iter();
-        economy::explain_unemployment(&self.state, &self.defs, pop, local.copied(), out)
+        let node = self.state.pops.node[pop];
+        let local = self.roster.buildings[node].iter().copied();
+        let neighbors = self.roster.pops[node].iter().copied();
+        economy::explain_unemployment(&self.state, &self.defs, pop, local, neighbors, out)
     }
 
     pub fn explain_national_unemployment(

@@ -73,6 +73,10 @@ pub enum Cause {
     Migration,
     /// Learned this trade, less those who left it for another.
     Retraining,
+    /// Left for a plot abroad, or came for one.
+    Emigration,
+    /// Freed from slavery where they live.
+    Abolition,
 
     // What people live on
     /// In one of these ways instead of another.
@@ -93,6 +97,14 @@ pub enum Cause {
     /// Put into businesses, less what came back.
     Backing,
     LuxuryPurchases,
+    /// Earned on a building site.
+    BuildingEarnings,
+    /// Paid for a plot, or received for it.
+    Rent,
+    /// What enslaved people are given to live on, or what it cost their holders.
+    Keep,
+    /// Wages that the work of enslaved people would have earned.
+    WagesDue,
 
     // Treasury
     OpeningBalance,
@@ -106,6 +118,7 @@ pub enum Cause {
     Tariffs,
     OfficialPay,
     SoldierPay,
+    BuilderPay,
     /// The part of the tariffs charged on one good from one country.
     TariffOn {
         partner: CountryId,

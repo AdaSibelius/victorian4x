@@ -1,7 +1,7 @@
-//! The countries that nobody plays. Once a month each of them looks at the world and gives commands
-//! that have to pass the same checks as a player's. So do the owners in every country, who build
-//! with their own money. Nothing here is random, so a replay of the player's commands brings back
-//! theirs.
+//! The countries that nobody plays. Once a month, and for reforms once a year, each of them looks
+//! at the world and gives commands that have to pass the same checks as a player's. So do the
+//! owners in every country, who build with their own money. Nothing here is random, so a replay of
+//! the player's commands brings back theirs.
 
 mod armament;
 mod budget;
@@ -9,6 +9,7 @@ mod campaigns;
 mod colonies;
 mod industry;
 mod owners;
+mod reforms;
 mod statecraft;
 
 use defs::{CountryId, Defs, Interrupt, WorldCommand};
@@ -30,6 +31,15 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
         statecraft::negotiate(state, defs, country);
         statecraft::seek_peace(state, defs, country);
         campaigns::deploy(state, defs, country);
+    }
+}
+
+/// Every New Year, after the interest groups were asked.
+pub(crate) fn yearly(state: &mut State, defs: &Defs) {
+    for country in defs.scenario.countries.ids() {
+        if !is_played(defs, country) {
+            reforms::end_bondage(state, defs, country);
+        }
     }
 }
 

@@ -5,12 +5,13 @@ use std::sync::Arc;
 
 use defs::{
     AiDef, BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Defs, DiplomacyDef, EconomyDef,
-    GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
-    LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
+    GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LivelihoodDef,
+    MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use serde::Deserialize;
 
 use super::v8::{ScenarioV8, StateV8};
+use super::v9::GovernanceDefV9;
 use crate::World;
 
 #[derive(Deserialize)]
@@ -31,16 +32,17 @@ pub(super) struct DefsV7 {
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
     pub(super) scenario: ScenarioV8,
     pub(super) economy: EconomyDef,
-    pub(super) governance: GovernanceDef,
+    pub(super) governance: GovernanceDefV9,
     pub(super) military: MilitaryDef,
     pub(super) diplomacy: DiplomacyDef,
 }
 
 impl ContentsV7 {
     pub(super) fn migrate(self) -> World {
+        let defs = self.defs.migrate();
         World {
-            defs: Arc::new(self.defs.migrate()),
-            state: self.state.migrate(),
+            state: self.state.migrate(&defs),
+            defs: Arc::new(defs),
         }
     }
 }
@@ -48,7 +50,15 @@ impl ContentsV7 {
 impl DefsV7 {
     /// The other countries wake up and act by the built-in rules.
     pub(super) fn migrate(self) -> Defs {
+        let governance = self.governance.migrate(
+            &self.goods,
+            &self.professions,
+            &self.methods,
+            &self.techs,
+            &self.interest_groups,
+        );
         Defs {
+            governance,
             ai: AiDef::standard(),
             livelihoods: LivelihoodDef::standard(&self.professions),
             goods: self.goods,
@@ -61,7 +71,6 @@ impl DefsV7 {
             interest_groups: self.interest_groups,
             scenario: self.scenario.migrate(&self.economy),
             economy: self.economy,
-            governance: self.governance,
             military: self.military,
             diplomacy: self.diplomacy,
         }

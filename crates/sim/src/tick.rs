@@ -63,7 +63,10 @@ pub(crate) fn tick_day(state: &mut State, defs: &Defs) -> Option<Interrupt> {
                 government::monthly(state, defs);
                 ai::monthly(state, defs);
             }
-            Stage::Yearly => economy::yearly(state, defs),
+            Stage::Yearly => {
+                economy::yearly(state, defs);
+                ai::yearly(state, defs);
+            }
             Stage::Interrupts => interrupt = check_interrupts(state, defs, logged),
         }
     }

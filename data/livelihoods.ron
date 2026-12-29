@@ -2,9 +2,25 @@
 // the one built into `crates/defs`.
 (
     land: (
-        // Share of its basic needs that a family on its own plot grows and makes for itself. How
-        // many plots there are is written with each node of the scenario.
+        // Share of its basic needs that a family on a plot grows and makes for itself. How many
+        // plots there are is written with each node of the scenario, and what part of the yield is
+        // owed as rent with the land laws in `governance.ron`.
         share_of_needs: 0.8,
+        // Who takes the plots of a node before the state, neighbors, and others offer work. Whoever
+        // is left without a living gets what is left of the plots.
+        professions: ["farmers"],
+        // Who receives the rent: those of the node, or else those of the country.
+        landlords: ["landowners"],
+    ),
+    transport: (
+        // Who works on roads, rails, and ships, those asked first in front. They earn what the link
+        // does.
+        professions: ["laborers", "machinists", "artisans", "farmers"],
+    ),
+    building: (
+        // Workers that a building site needs. They are paid from the money of the project.
+        crew: 150,
+        professions: ["laborers", "machinists", "artisans", "farmers"],
     ),
     service: (
         // Share of what people have beyond their usual savings that they spend each week on
@@ -31,6 +47,15 @@
         share_per_month: 0.05,
         // Share of the jobs in a trade for which people are trained beyond those needed.
         spare: 0.05,
+    ),
+    emigration: (
+        // Share of those without a living who leave each month for a free plot in a foreign or
+        // frontier place one open link away.
+        share_per_month: 0.002,
+    ),
+    slavery: (
+        // Share of its basic needs that an enslaved family is given to live on, instead of a wage.
+        keep: 0.8,
     ),
     owners: (
         // Owners put money into a business with less than so many weeks of its costs, until it has

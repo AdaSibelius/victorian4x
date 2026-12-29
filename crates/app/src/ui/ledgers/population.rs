@@ -11,8 +11,8 @@ use crate::ui::view::View;
 const COLUMNS: [Column<PopId>; 9] = [
     Column::new(
         "Profession",
-        88.0,
-        Cell::Name(|facts, id| Some((facts.profession(*id).to_owned(), Subject::Pop(*id)))),
+        112.0,
+        Cell::Name(|facts, id| Some((facts.profession(*id).into_owned(), Subject::Pop(*id)))),
     ),
     Column::new(
         "Node",
@@ -77,15 +77,32 @@ fn livings(ui: &mut egui::Ui, view: &mut View<'_>) {
         return;
     };
     let by = |living| Measure::LivingBy(country, living);
-    let shares = [
-        ("Jobs", by(Livelihood::Job)),
-        ("Officials", by(Livelihood::Office)),
-        ("Soldiers", by(Livelihood::Army)),
-        ("Service", by(Livelihood::Service)),
-        ("Own plot", by(Livelihood::Land)),
-        ("Property", by(Livelihood::Property)),
-        ("No living", Measure::NationalUnemployment(country)),
+    let lives = |living: &Livelihood| {
+        view.facts
+            .value(by(*living))
+            .is_some_and(|share| share > 0.0)
+    };
+    // What the law of the land or of labor rules out would only take up space.
+    let on_terms = [
+        ("Own plot", Livelihood::Land),
+        ("Rented plot", Livelihood::Rented),
+        ("Serfs", Livelihood::Serfdom),
+        ("Enslaved", Livelihood::Slavery),
     ];
+    let on_terms = on_terms.into_iter().filter(|(_, living)| lives(living));
+    let always = [
+        ("Jobs", Livelihood::Job),
+        ("Transport", Livelihood::Transport),
+        ("Building", Livelihood::Building),
+        ("Officials, teachers, clergy", Livelihood::Office),
+        ("Soldiers", Livelihood::Army),
+        ("Service", Livelihood::Service),
+        ("Property", Livelihood::Property),
+    ];
+    let shares = always.into_iter().chain(on_terms);
+    let shares = shares.map(|(label, living)| (label, by(living)));
+    let without = ("No living", Measure::NationalUnemployment(country));
+    let shares: Vec<_> = shares.chain([without]).collect();
     super::numbers(ui, view, &shares);
     ui.separator();
 }
@@ -93,7 +110,7 @@ fn livings(ui: &mut egui::Ui, view: &mut View<'_>) {
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     livings(ui, view);
     let (facts, scope) = (view.facts, view.shell.scope);
-    let ids = facts.snapshot.pops.ids();
+    let ids = facts.inhabited_pops();
     let ids =
         ids.filter(|id| scope == Scope::World || facts.is_ours(facts.snapshot.pops[*id].node));
     let rows = ids.collect();

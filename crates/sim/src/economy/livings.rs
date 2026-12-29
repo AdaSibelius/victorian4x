@@ -1,54 +1,59 @@
-//! What people live on whom no building hired: the pay of the state, work for their neighbors, or a
-//! plot of their own.
+//! What people live on whom no building hired: a plot, work on links and building sites, the pay of
+//! the state, or work for their neighbors.
 
-use defs::{Defs, IdVec, NodeId, PopId, Posting, ProfessionId};
+use defs::{Defs, IdVec, LinkId, NodeId, PopId, Posting, ProfessionId};
 
 use super::finance::{receive, Income};
 use super::labor::workers;
 use super::orders::beyond_savings;
 use super::roster::Roster;
 use super::settlement::spend;
+use super::{bondage, crews, land};
 use crate::forces;
 use crate::state::{Livings, Source, State};
 
 impl Livings {
     pub(super) fn total(&self) -> f64 {
-        self.office + self.army + self.service + self.land
+        self.office + self.army + self.service + self.land + self.transport + self.building
     }
 }
 
-/// Once a week, after buildings paid their staff. States choose first, then neighbors, and whoever
-/// is left goes to the plots.
-pub(super) fn find(state: &mut State, defs: &Defs, roster: &Roster) {
-    state.pops.livings.fill(Livings::default());
+/// Once a week, after buildings paid their staff and links `earned` their freight. Serfs stay where
+/// they are and farmers go to the plots. Links, building sites, states, and neighbors then choose in
+/// this order, and whoever is left takes the plots that are.
+pub(super) fn find(state: &mut State, defs: &Defs, roster: &Roster, earned: &IdVec<LinkId, f64>) {
+    let stay = |pop| Livings {
+        land: land::serfs(state, defs, pop),
+        ..Livings::default()
+    };
+    state.pops.livings = state.pops.node.ids().map(stay).collect();
+    for node in state.nodes.owner.ids() {
+        land::settle_farmers(state, defs, roster, node);
+    }
+    crews::move_goods(state, defs, roster, earned);
+    crews::build(state, defs, roster);
     serve_the_state(state, defs, roster);
+    let landlords = land::Landlords::new(state, defs);
     for node in state.nodes.owner.ids() {
         work_for_neighbors(state, defs, roster, node);
-        settle_on_plots(state, defs, roster, node);
+        land::settle_the_rest(state, defs, roster, node);
+        land::pay_rent(state, defs, roster, &landlords, node);
     }
+    bondage::keep_the_others(state, defs, roster);
 }
 
 pub(super) fn is_owner(state: &State, defs: &Defs, pop: PopId) -> bool {
     let owners = &defs.economy.population.owners;
-    owners.contains(&state.pops.profession[pop])
+    owners.contains(&state.pops.profession[pop]) && !state.pops.enslaved[pop]
 }
 
-/// Workers of a pop without any living yet. Owners look for none.
+/// Workers of a pop without any living yet. Owners look for none, and enslaved people cannot.
 pub(super) fn idle(state: &State, defs: &Defs, pop: PopId) -> f64 {
-    if is_owner(state, defs, pop) {
+    if is_owner(state, defs, pop) || state.pops.enslaved[pop] {
         return 0.0;
     }
     let busy = state.pops.employed[pop] + state.pops.livings[pop].total();
     (workers(state, defs, pop) - busy).max(0.0)
-}
-
-/// Share of its basic needs that a pop provides for itself, by those who had a plot last week.
-pub(super) fn own_harvest(state: &State, defs: &Defs, pop: PopId) -> f64 {
-    let (land, workers) = (state.pops.livings[pop].land, workers(state, defs, pop));
-    if land <= 0.0 || workers <= 0.0 {
-        return 0.0;
-    }
-    defs.livelihoods.land.share_of_needs * (land / workers).min(1.0)
 }
 
 /// Officials for the people a state governs, and the men of its garrisons and armies, who come from
@@ -108,7 +113,7 @@ fn serve_the_state(state: &mut State, defs: &Defs, roster: &Roster) {
 }
 
 /// Up to so many workers at a node, from one profession after the other.
-fn appoint(
+pub(super) fn appoint(
     state: &State,
     defs: &Defs,
     roster: &Roster,
@@ -158,19 +163,5 @@ fn work_for_neighbors(state: &mut State, defs: &Defs, roster: &Roster, node: Nod
         state.pops.livings[pop].service += workers;
         let pounds = workers * state.pops.wage[pop];
         receive(state, node, pop, pounds, Income::Service);
-    }
-}
-
-/// There are only so many plots at a node. Everyone still idle has the same chance of one.
-fn settle_on_plots(state: &mut State, defs: &Defs, roster: &Roster, node: NodeId) {
-    let plots = f64::from(defs.scenario.nodes[node].plots);
-    let pops = roster.pops[node].iter();
-    let idle: Vec<_> = pops.map(|pop| (*pop, idle(state, defs, *pop))).collect();
-    let all: f64 = idle.iter().map(|(_, idle)| idle).sum();
-    if all > 0.0 {
-        let share = (plots / all).min(1.0);
-        for (pop, idle) in idle {
-            state.pops.livings[pop].land = idle * share;
-        }
     }
 }

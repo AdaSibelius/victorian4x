@@ -5,9 +5,13 @@ use defs::{
     NodeId, Posting, ProjectId, Term, Work,
 };
 
-use super::{backing, is_public, local_pop, materials, running_cost};
+use super::{backing, is_public, local_wage, materials, prospects, running_cost};
 use crate::explain::Sum;
 use crate::state::{no_goods, Goods, Project, Source, State};
+
+pub(super) const WEEK: f64 = 7.0;
+/// The part of a day that rounding in deliveries and wages may miss.
+const ROUNDING: f64 = 1e-6;
 
 /// The state pays for a project without a `purse`.
 pub(crate) fn queue(state: &mut State, defs: &Defs, node: NodeId, work: Work, purse: Option<f64>) {
@@ -18,6 +22,7 @@ pub(crate) fn queue(state: &mut State, defs: &Defs, node: NodeId, work: Work, pu
         work,
         delivered: no_goods(defs),
         days_worked: 0,
+        days_paid: 0.0,
         purse,
     });
 }
@@ -94,15 +99,25 @@ pub(super) fn missing(defs: &Defs, project: &Project) -> Vec<(GoodId, f64)> {
     materials::missing(&needed(defs, project), &project.delivered)
 }
 
-/// Pounds that the goods still missing at a project cost today.
+/// Days of work that the goods on site allow and for which nobody is paid yet, up to a week.
+pub(super) fn days_to_hire_for(defs: &Defs, project: &Project) -> f64 {
+    let days = f64::from(days(defs, project.work));
+    let supplied = materials::supplied(&needed(defs, project), &project.delivered);
+    let possible = (supplied * days + ROUNDING).floor() - f64::from(project.days_worked);
+    possible.min(WEEK) - project.days_paid
+}
+
+/// Pounds that the goods still missing at a project and the rest of its work cost today.
 pub(super) fn cost_to_finish(state: &State, defs: &Defs, node: NodeId, project: &Project) -> f64 {
     let price = &state.nodes.market[node].price;
     let missing = missing(defs, project).into_iter();
-    missing.map(|(good, amount)| amount * price[good]).sum()
+    let goods: f64 = missing.map(|(good, amount)| amount * price[good]).sum();
+    let left = f64::from(days(defs, project.work) - project.days_worked) - project.days_paid;
+    goods + prospects::builders(state, defs, node, left.max(0.0))
 }
 
 /// One day of work on the first project of every queue. A day uses up its part of every
-/// good, so work stands still until enough of all of them has arrived.
+/// good, so work stands still until enough of all of them has arrived and a crew is hired.
 pub(super) fn work(state: &mut State, defs: &Defs) {
     for node in state.nodes.owner.ids() {
         let Some(country) = state.governor(node) else {
@@ -113,9 +128,14 @@ pub(super) fn work(state: &mut State, defs: &Defs) {
         };
         let days = days(defs, project.work);
         let supplied = materials::supplied(&needed(defs, project), &project.delivered);
-        // The margin forgives rounding in deliveries.
-        if f64::from(project.days_worked + 1) > supplied * f64::from(days) + 1e-6 {
+        if f64::from(project.days_worked + 1) > supplied * f64::from(days) + ROUNDING {
             continue;
+        }
+        if defs.livelihoods.building.crew > 0 {
+            if project.days_paid < 1.0 - ROUNDING {
+                continue;
+            }
+            project.days_paid = (project.days_paid - 1.0).max(0.0);
         }
         project.days_worked += 1;
         if project.days_worked == days {
@@ -192,7 +212,7 @@ fn endow(
 pub(super) fn working_capital(state: &State, defs: &Defs, node: NodeId, method: MethodId) -> f64 {
     let price = &state.nodes.market[node].price;
     let weekly = running_cost(defs, method, price, |profession| {
-        local_pop(state, node, profession).map_or(0.0, |pop| state.pops.wage[pop])
+        local_wage(state, defs, node, profession).unwrap_or(0.0)
     });
     weekly * defs.economy.industry.working_capital_weeks
 }

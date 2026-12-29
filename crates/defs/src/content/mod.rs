@@ -39,8 +39,8 @@ pub use governance::{
     TechBonus,
 };
 pub use livelihoods::{
-    LandRules, LivelihoodDef, OfficialRules, OwnerRules, RetrainingRules, ServiceRules,
-    SoldierRules,
+    BuildingRules, EmigrationRules, LandRules, LivelihoodDef, OfficialRules, OwnerRules,
+    RetrainingRules, ServiceRules, SlaveryRules, SoldierRules, TransportRules,
 };
 pub use military::{ArmyRules, MilitaryDef, ShipRules, SupplyRules, Yard};
 pub use scenario::{
@@ -203,6 +203,8 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         professions: &profession_keys,
         building_defs: &buildings,
         tech_defs: &techs,
+        laws: &Keys::collect(governance::FILE, &governance.laws)?,
+        governance: &governance,
     };
     let scenario = start::scenario(SCENARIO, scenario, &refs)?;
     Ok(Defs {

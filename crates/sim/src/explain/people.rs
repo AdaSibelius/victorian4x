@@ -37,8 +37,14 @@ impl World {
 
     /// Share of a pop's workforce that had nothing to live on last week.
     pub fn explain_unemployment(&self, pop: PopId, out: Option<&mut Vec<Term>>) -> f64 {
-        let local = self.state.buildings_at(self.state.pops.node[pop]);
-        economy::explain_unemployment(&self.state, &self.defs, pop, local, out)
+        let node = self.state.pops.node[pop];
+        let (local, neighbors) = (self.state.buildings_at(node), self.state.pops_at(node));
+        economy::explain_unemployment(&self.state, &self.defs, pop, local, neighbors, out)
+    }
+
+    /// Pounds that enslaved people would have been paid for last week's work, less their keep.
+    pub fn explain_unpaid_work(&self, pop: PopId, out: Option<&mut Vec<Term>>) -> f64 {
+        economy::explain_unpaid_work(&self.state, pop, out)
     }
 
     /// Share of a pop that leans to an interest group.

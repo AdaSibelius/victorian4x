@@ -10,5 +10,6 @@ mod old_versions;
 mod reforms;
 mod rivals;
 mod round_trip;
+mod terms_of_work;
 mod trading;
 mod warring;

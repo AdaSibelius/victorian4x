@@ -16,6 +16,7 @@ use serde::Deserialize;
 use super::revive;
 use super::v5::DefsV5;
 use super::v8::{LedgerV8, PopsV8, ProjectV8, ScenarioV8};
+use super::v9::GovernanceDefV9;
 use crate::state::{
     Buildings, Countries, Depot, Diplomacy, Forces, Goods, Links, LoggedCommand, Market, Nodes,
     Shipment, State, Traffic,
@@ -128,13 +129,13 @@ impl DefsV4 {
     /// The campaign goes on under the built-in governance.
     pub(super) fn migrate(self) -> Defs {
         let defs = DefsV5 {
-            governance: GovernanceDef::standard(
+            governance: GovernanceDefV9::from(GovernanceDef::standard(
                 &self.goods,
                 &self.professions,
                 &self.methods,
                 &self.techs,
                 &self.interest_groups,
-            ),
+            )),
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,

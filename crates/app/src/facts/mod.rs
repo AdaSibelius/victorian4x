@@ -10,7 +10,8 @@ pub mod numbers;
 
 use defs::{
     Amount, Arm, BuildingId, ComponentId, CountryId, Defs, DesignId, Figure, FormationId, Measure,
-    MethodId, NodeId, ProjectId, ProjectRow, Snapshot, TechId, Work, WorldCommand, YardOrderRow,
+    MethodId, NodeId, PopId, ProjectId, ProjectRow, Snapshot, TechId, Work, WorldCommand,
+    YardOrderRow,
 };
 
 /// What the next day will bring to a project the player gave orders about.
@@ -39,6 +40,16 @@ impl<'a> Facts<'a> {
     pub fn our_nodes(self) -> impl Iterator<Item = NodeId> + 'a {
         let nodes = self.snapshot.owners.ids();
         nodes.filter(move |node| self.is_ours(*node))
+    }
+
+    /// Abolition leaves pops without anyone in them.
+    pub fn inhabited_pops(self) -> impl Iterator<Item = PopId> + 'a {
+        let pops = self.snapshot.pops.ids();
+        pops.filter(move |pop| {
+            let left = self.snapshot.pops[*pop].enslaved
+                && self.value(Measure::PopSize(*pop)) == Some(0.0);
+            !left
+        })
     }
 
     /// `None` for what is gone, such as a finished project.

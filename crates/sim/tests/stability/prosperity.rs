@@ -6,7 +6,7 @@ use std::sync::Arc;
 use defs::{CountryId, Date, Defs, PopId};
 use sim::{State, World};
 
-use crate::CHANNEL_1836;
+use crate::{occupations, CHANNEL_1836};
 
 /// The bounds for one country, for every seed. Shares are averages over the weeks of a decade.
 struct Targets {
@@ -45,7 +45,7 @@ const TARGETS: [Targets; 3] = [
     },
 ];
 
-/// Sums over the weeks of a decade.
+/// Sums over the weeks of some years.
 #[derive(Clone, Copy, Default)]
 struct Decade {
     workers: f64,
@@ -73,7 +73,9 @@ impl Decade {
                 + livings.office
                 + livings.army
                 + livings.service
-                + livings.land;
+                + livings.land
+                + livings.transport
+                + livings.building;
             self.workers += workers;
             self.without_living += (workers - living).max(0.0);
         }
@@ -113,28 +115,36 @@ pub fn check(seed: u64) {
     let start = countries.map(|country| subjects(world.state(), country));
     let [until_1846, from_1906, end] =
         [1846, 1906, 1914].map(|year| Date::new(year, 1, 1).expect("New Year's Day"));
-    let mut first = [Decade::default(); 3];
-    let mut last = [Decade::default(); 3];
+    // The first and the last decade of each country, with the years between them.
+    let mut lives = [[Decade::default(); 3]; 3];
+    let mut work = [[occupations::Decade::default(); 3]; 3];
     let mut poorest = [f64::INFINITY; 3];
     while world.state().date < end {
         world.tick_day();
         let state = world.state();
+        let decade = match state.date {
+            date if date < until_1846 => 0,
+            date if date >= from_1906 => 2,
+            _ => 1,
+        };
+        if state.date.is_first_of_month() {
+            for (country, work) in countries.iter().zip(&mut work) {
+                work[decade].add_month(state, *country);
+            }
+        }
         if !state.days_elapsed.is_multiple_of(7) {
             continue;
         }
         for (place, country) in countries.into_iter().enumerate() {
             poorest[place] = poorest[place].min(state.countries.treasury[country]);
-            if state.date < until_1846 {
-                first[place].add_week(state, &defs, country);
-            } else if state.date >= from_1906 {
-                last[place].add_week(state, &defs, country);
-            }
+            lives[place][decade].add_week(state, &defs, country);
+            work[place][decade].add_week(state, &defs, country);
         }
     }
 
     let mut missed = Vec::new();
     for (place, targets) in TARGETS.iter().enumerate() {
-        let (first, last) = (&first[place], &last[place]);
+        let [first, _, last] = &lives[place];
         let growth = subjects(world.state(), countries[place]) / start[place];
         let at_first = first.without_living / first.workers;
         let at_last = last.without_living / last.workers;
@@ -163,6 +173,10 @@ pub fn check(seed: u64) {
         missed.extend(
             failed.map(|(what, value, _)| format!("{}: {value:.3} {what}", targets.country)),
         );
+        let failed = occupations::missed(&occupations::TARGETS[place], &work[place]);
+        let failed = failed.into_iter();
+        missed
+            .extend(failed.map(|(what, value)| format!("{}: {value:.4} {what}", targets.country)));
     }
     assert!(missed.is_empty(), "seed {seed}: {}", missed.join("; "));
 }

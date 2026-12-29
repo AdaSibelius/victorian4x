@@ -91,7 +91,8 @@ impl Subject {
             | Measure::Wage(pop)
             | Measure::Unemployment(pop)
             | Measure::Support(pop, _)
-            | Measure::RealWage(pop) => Self::Pop(pop),
+            | Measure::RealWage(pop)
+            | Measure::UnpaidWork(pop) => Self::Pop(pop),
             Measure::Clout(_, group)
             | Measure::Approval(_, group)
             | Measure::GroupRealWage(_, group)

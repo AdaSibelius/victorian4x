@@ -64,4 +64,6 @@ pub enum DefsError {
     },
     #[error("{site}: the link starts and ends at the same node")]
     LinkToSelf { site: Site },
+    #[error("{site}: people are enslaved in a country whose laws forbid it")]
+    EnslavedAgainstTheLaw { site: Site },
 }

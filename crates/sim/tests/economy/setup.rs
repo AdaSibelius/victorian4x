@@ -43,6 +43,7 @@ pub fn staff_the_ironworks(defs: &mut Defs) {
         node: WIGAN,
         profession: CLERKS,
         size: 1000,
+        enslaved: false,
     });
 }
 
@@ -132,6 +133,7 @@ pub fn one_market_defs() -> Defs {
             node,
             profession,
             size,
+            enslaved: false,
         })
         .collect();
     defs

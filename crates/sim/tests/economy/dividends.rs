@@ -27,6 +27,7 @@ fn paris_after_a_good_week(owners_at: &[NodeId]) -> World {
                 node,
                 profession: CLERKS,
                 size: 1000,
+                enslaved: false,
             }));
     });
     weeks(&mut world, 1);

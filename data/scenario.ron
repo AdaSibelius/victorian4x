@@ -3,6 +3,7 @@
     start: (1836, 1, 1),
     // The country that waits for commands. Leave this out, and every country governs itself.
     player: "britain",
+    // `laws` are in force at the start instead of the usual ones of their kinds in `governance.ron`.
     countries: [
         (
             key: "britain",
@@ -10,6 +11,7 @@
             capital: "london",
             treasury: 1200000.0,
             techs: ["puddling", "steam_engine", "locomotives", "power_looms", "joint_stock_companies"],
+            laws: ["tenancy"],
         ),
         (
             key: "france",
@@ -24,24 +26,25 @@
             capital: "berlin",
             treasury: 600000.0,
             techs: ["puddling", "percussion_caps", "joint_stock_companies", "central_statistics"],
+            laws: ["tenancy"],
         ),
     ],
-    // `plots` is how many workers can live off a piece of land of their own: a quarter of those there
-    // at the start in Britain, half in France, 55% in Prussia, and 70% at the frontiers.
+    // `plots` is how many workers can live off a piece of land: 29% of those there at the start in
+    // Britain, 60% in France, 66% in Prussia, and 70% at the frontiers.
     nodes: [
         // Britain (4 nodes)
-        (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain"), plots: 1900),
-        (key: "manchester", name: "Manchester", position: (-14.0, -18.0), control: Country("britain"), plots: 1280),
-        (key: "liverpool", name: "Liverpool", position: (-22.0, -16.0), control: Country("britain"), plots: 1000),
-        (key: "wigan", name: "Wigan", position: (-18.0, -22.0), control: Country("britain"), plots: 1050),
+        (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain"), plots: 2260),
+        (key: "manchester", name: "Manchester", position: (-14.0, -18.0), control: Country("britain"), plots: 1520),
+        (key: "liverpool", name: "Liverpool", position: (-22.0, -16.0), control: Country("britain"), plots: 1300),
+        (key: "wigan", name: "Wigan", position: (-18.0, -22.0), control: Country("britain"), plots: 1350),
         // France (3 nodes)
-        (key: "paris", name: "Paris", position: (18.0, 24.0), control: Country("france"), plots: 3930),
-        (key: "le_havre", name: "Le Havre", position: (4.0, 18.0), control: Country("france"), plots: 1240),
-        (key: "lille", name: "Lille", position: (20.0, 10.0), control: Country("france"), plots: 2370),
+        (key: "paris", name: "Paris", position: (18.0, 24.0), control: Country("france"), plots: 5490),
+        (key: "le_havre", name: "Le Havre", position: (4.0, 18.0), control: Country("france"), plots: 1960),
+        (key: "lille", name: "Lille", position: (20.0, 10.0), control: Country("france"), plots: 3990),
         // Prussia (3 nodes)
-        (key: "berlin", name: "Berlin", position: (68.0, -8.0), control: Country("prussia"), plots: 3640),
-        (key: "hamburg", name: "Hamburg", position: (48.0, -16.0), control: Country("prussia"), plots: 1430),
-        (key: "ruhr", name: "Ruhr", position: (40.0, 2.0), control: Country("prussia"), plots: 2050),
+        (key: "berlin", name: "Berlin", position: (68.0, -8.0), control: Country("prussia"), plots: 5680),
+        (key: "hamburg", name: "Hamburg", position: (48.0, -16.0), control: Country("prussia"), plots: 2150),
+        (key: "ruhr", name: "Ruhr", position: (40.0, 2.0), control: Country("prussia"), plots: 3310),
         // Uncolonized Frontiers (2 nodes)
         (key: "west_african_coast", name: "West African Coast", position: (-18.0, 72.0), control: Frontier, plots: 800),
         (key: "cape_outpost", name: "Cape Outpost", position: (28.0, 118.0), control: Frontier, plots: 680),
@@ -129,6 +132,7 @@
     ],
     pops: [
         // London
+        (node: "london", profession: "farmers", size: 3000),
         (node: "london", profession: "laborers", size: 22000),
         (node: "london", profession: "artisans", size: 14000),
         (node: "london", profession: "clerks", size: 18000),
@@ -136,55 +140,59 @@
         (node: "london", profession: "capitalists", size: 3000),
         (node: "london", profession: "landowners", size: 2500),
         // Manchester
+        (node: "manchester", profession: "farmers", size: 2000),
         (node: "manchester", profession: "laborers", size: 28000),
         (node: "manchester", profession: "machinists", size: 8000),
         (node: "manchester", profession: "clerks", size: 4500),
         (node: "manchester", profession: "capitalists", size: 2000),
         // Liverpool
         (node: "liverpool", profession: "laborers", size: 16000),
-        (node: "liverpool", profession: "farmers", size: 7000),
+        (node: "liverpool", profession: "farmers", size: 9500),
         (node: "liverpool", profession: "artisans", size: 4000),
         (node: "liverpool", profession: "clerks", size: 5000),
         (node: "liverpool", profession: "officers", size: 1500),
         // Wigan
         (node: "wigan", profession: "laborers", size: 24000),
         (node: "wigan", profession: "machinists", size: 4500),
-        (node: "wigan", profession: "farmers", size: 5000),
+        (node: "wigan", profession: "farmers", size: 7500),
         (node: "wigan", profession: "clerks", size: 1500),
         // Paris
         (node: "paris", profession: "laborers", size: 18000),
-        (node: "paris", profession: "farmers", size: 9000),
+        (node: "paris", profession: "farmers", size: 22000),
         (node: "paris", profession: "artisans", size: 16000),
         (node: "paris", profession: "clerks", size: 14000),
         (node: "paris", profession: "officers", size: 3500),
         (node: "paris", profession: "capitalists", size: 2000),
         (node: "paris", profession: "landowners", size: 3000),
         // Le Havre
+        (node: "le_havre", profession: "farmers", size: 6000),
         (node: "le_havre", profession: "laborers", size: 12000),
         (node: "le_havre", profession: "artisans", size: 4500),
         (node: "le_havre", profession: "clerks", size: 3000),
         (node: "le_havre", profession: "officers", size: 1200),
         // Lille
         (node: "lille", profession: "laborers", size: 20000),
-        (node: "lille", profession: "farmers", size: 8000),
+        (node: "lille", profession: "farmers", size: 21500),
         (node: "lille", profession: "artisans", size: 7500),
         (node: "lille", profession: "machinists", size: 1800),
         (node: "lille", profession: "clerks", size: 2200),
         // Berlin
         (node: "berlin", profession: "laborers", size: 15000),
-        (node: "berlin", profession: "farmers", size: 12000),
+        (node: "berlin", profession: "farmers", size: 29000),
         (node: "berlin", profession: "artisans", size: 9000),
         (node: "berlin", profession: "machinists", size: 1600),
         (node: "berlin", profession: "clerks", size: 10000),
         (node: "berlin", profession: "officers", size: 4500),
         (node: "berlin", profession: "landowners", size: 3000),
         // Hamburg
+        (node: "hamburg", profession: "farmers", size: 6000),
         (node: "hamburg", profession: "laborers", size: 11000),
         (node: "hamburg", profession: "artisans", size: 4000),
         (node: "hamburg", profession: "clerks", size: 4500),
         (node: "hamburg", profession: "officers", size: 1000),
         (node: "hamburg", profession: "capitalists", size: 1200),
         // Ruhr
+        (node: "ruhr", profession: "farmers", size: 10500),
         (node: "ruhr", profession: "laborers", size: 21000),
         (node: "ruhr", profession: "artisans", size: 5500),
         (node: "ruhr", profession: "machinists", size: 2500),

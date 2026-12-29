@@ -102,6 +102,12 @@ pub struct Savings {
     pub luxuries: f64,
     /// Paid to local people for their work.
     pub services_bought: f64,
+    /// For work on building sites.
+    pub building: f64,
+    /// For plots: received by landlords, paid by those who live on them.
+    pub rent: f64,
+    /// Given to enslaved people to live on, by those who hold them.
+    pub keep: f64,
     /// Put into businesses and projects, less what came back from those given up.
     pub backing: f64,
     /// Brought along by newcomers, less taken along by leavers.
@@ -119,6 +125,10 @@ pub struct Census {
     pub births: f64,
     pub deaths: f64,
     pub hunger_deaths: f64,
+    /// Came from abroad for a plot, less those who left for one.
+    pub emigrated: f64,
+    /// Freed from slavery: they left one pop for the other.
+    pub freed: f64,
 }
 
 impl Savings {

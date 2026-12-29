@@ -1,5 +1,7 @@
 //! Names of everything that can be selected.
 
+use std::borrow::Cow;
+
 use defs::{
     Arm, BuildingId, ComponentKind, CountryId, DesignId, DesignStat, FormationId, GoodId, LinkId,
     LinkPriority, Livelihood, NodeId, PopId, Posting, ProjectId, TechBranch, Work,
@@ -32,8 +34,14 @@ impl<'a> Facts<'a> {
     }
 
     /// Without its node.
-    pub fn profession(self, id: PopId) -> &'a str {
-        &self.defs.professions[self.snapshot.pops[id].profession].name
+    pub fn profession(self, id: PopId) -> Cow<'a, str> {
+        let row = self.snapshot.pops[id];
+        let name = &self.defs.professions[row.profession].name;
+        if row.enslaved {
+            format!("Enslaved {}", name.to_lowercase()).into()
+        } else {
+            name.into()
+        }
     }
 
     pub fn pop(self, id: PopId) -> String {
@@ -167,6 +175,7 @@ pub fn posting_name(posting: Posting) -> &'static str {
         Posting::Tariffs => "Tariffs",
         Posting::OfficialPay => "Pay of officials",
         Posting::SoldierPay => "Pay of soldiers",
+        Posting::BuilderPay => "Pay of builders",
     }
 }
 
@@ -174,11 +183,16 @@ pub fn posting_name(posting: Posting) -> &'static str {
 pub fn living_name(living: Livelihood) -> &'static str {
     match living {
         Livelihood::Job => "jobs in buildings",
-        Livelihood::Office => "public office",
+        Livelihood::Office => "office, teaching, and church",
         Livelihood::Army => "army pay",
         Livelihood::Service => "work for neighbors",
         Livelihood::Land => "their own plots",
         Livelihood::Property => "property",
+        Livelihood::Transport => "transport",
+        Livelihood::Building => "building",
+        Livelihood::Rented => "rented plots",
+        Livelihood::Serfdom => "plots they are bound to",
+        Livelihood::Slavery => "their keep, enslaved",
     }
 }
 

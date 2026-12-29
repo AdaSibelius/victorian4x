@@ -7,7 +7,7 @@ use super::livings::is_owner;
 use super::orders::weekly_cost;
 use super::roster::Roster;
 use super::settlement::spend;
-use super::{equipment, is_public};
+use super::{bondage, equipment, is_public};
 use crate::state::{Savings, Source, State};
 
 #[derive(Clone, Copy)]
@@ -17,6 +17,8 @@ pub(super) enum Income {
     Freight,
     StatePay,
     Service,
+    Building,
+    Rent,
 }
 
 impl Income {
@@ -27,6 +29,8 @@ impl Income {
             Self::Freight => &mut savings.freight,
             Self::StatePay => &mut savings.state_pay,
             Self::Service => &mut savings.service,
+            Self::Building => &mut savings.building,
+            Self::Rent => &mut savings.rent,
         }
     }
 }
@@ -43,7 +47,11 @@ pub(super) fn pay_wages(state: &mut State, defs: &Defs, payroll: &Payroll) {
             _ => spend(&mut state.buildings.cash[wages.building], wages.pounds),
         }
         let node = state.buildings.node[wages.building];
-        receive(state, node, wages.pop, wages.pounds, Income::Wages);
+        if state.pops.enslaved[wages.pop] {
+            bondage::keep_at_work(state, wages.pop, wages.workers, wages.pounds);
+        } else {
+            receive(state, node, wages.pop, wages.pounds, Income::Wages);
+        }
     }
 }
 
@@ -64,10 +72,22 @@ pub(super) fn pay_dividends(state: &mut State, defs: &Defs, roster: &Roster) {
         }
         let paid = profit * defs.economy.industry.dividend_share;
         state.buildings.cash[building] -= paid;
-        for pop in owners {
-            let part = paid * state.pops.size[pop] / people;
-            receive(state, node, pop, part, Income::Dividends);
-        }
+        pay_by_size(state, node, &owners, paid, Income::Dividends);
+    }
+}
+
+/// Everyone in these pops, who are not empty, gets the same part of money earned at a node.
+pub(super) fn pay_by_size(
+    state: &mut State,
+    earned_at: NodeId,
+    pops: &[PopId],
+    pounds: f64,
+    income: Income,
+) {
+    let people: f64 = pops.iter().map(|pop| state.pops.size[*pop]).sum();
+    for pop in pops {
+        let part = pounds * state.pops.size[*pop] / people;
+        receive(state, earned_at, *pop, part, income);
     }
 }
 
@@ -82,8 +102,8 @@ fn reserve(state: &State, defs: &Defs, roster: &Roster, building: BuildingId) ->
     weekly_cost(state, defs, roster, building) * weeks + equipment
 }
 
-/// Local owners; without any, those elsewhere in the country; without any, all who live here.
-fn owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> Vec<PopId> {
+/// Local owners; without any, those elsewhere in the country; without any, all free people here.
+pub(super) fn owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> Vec<PopId> {
     let owns = |pop: &PopId| is_owner(state, defs, *pop);
     let local: Vec<_> = roster.pops[node].iter().copied().filter(owns).collect();
     if !local.is_empty() {
@@ -100,7 +120,8 @@ fn owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> Vec<PopI
     if !national.is_empty() {
         return national;
     }
-    roster.pops[node].clone()
+    let local = roster.pops[node].iter().copied();
+    local.filter(|pop| !state.pops.enslaved[*pop]).collect()
 }
 
 /// Income is taxed by the state it is earned in.

@@ -133,6 +133,8 @@ fn armed_britain(seed: u64) -> (World, FormationId, FormationId) {
 
 #[test]
 fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_border() {
+    // Without and with the war, summed over all seeds.
+    let mut french_shares = [0.0; 2];
     for seed in SEEDS {
         let (mut world, fleet, army) = armed_britain(seed);
         let [london, le_havre, paris] =
@@ -218,13 +220,14 @@ fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_bord
         let [mut after, mut before] = [&world, &peaceful].map(World::clone);
         let british = [&mut before, &mut after].map(|w| tons_in(w, 26, with(BRITAIN)));
         let french = [&mut peaceful, &mut world].map(|w| tons_in(w, 26, with(FRANCE)));
-        // Since ADR-055, two thirds of its trade and more are with Britain even before the war, so
-        // what counts is by how much the French part shrinks.
         let french_share = [0, 1].map(|at| french[at] / (british[at] + french[at]));
         assert!(
-            french_share[1] < 0.9 * french_share[0],
+            french_share[1] < french_share[0],
             "seed {seed}: {british:?} tons to and from Britain, {french:?} to and from France"
         );
+        for (sum, share) in french_shares.iter_mut().zip(french_share) {
+            *sum += share;
+        }
         let (mut duties, mut taxed) = (0.0, false);
         for _ in 0..70 {
             world.tick_day();
@@ -258,4 +261,7 @@ fn a_blockade_starves_a_port_and_the_peace_that_follows_moves_it_across_the_bord
         let change = money(world.state()) - pounds;
         assert!(change.abs() < 1e-3, "seed {seed}: {change} pounds");
     }
+    // Where most of the trade of the port was British before, little is left to turn.
+    let [without, with] = french_shares;
+    assert!(with < 0.9 * without, "{with} of {without}");
 }

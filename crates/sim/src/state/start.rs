@@ -12,7 +12,7 @@ use rand_chacha::ChaCha8Rng;
 
 use super::{
     Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings, Market,
-    Nodes, Pops, Research, Savings, Shipments, Standing, State, Traffic,
+    Nodes, Pops, Research, Savings, Shipments, Standing, State, Traffic, Unpaid,
 };
 use crate::{economy, government};
 
@@ -73,6 +73,9 @@ impl State {
             state
                 .pops
                 .add_settled(defs, start.node, start.profession, start.size.into());
+            if start.enslaved {
+                *state.pops.enslaved.iter_mut().last().expect("just added") = true;
+            }
         }
         government::count_politics(&mut state, defs);
         state
@@ -80,7 +83,7 @@ impl State {
 }
 
 impl Countries {
-    /// Every country starts with the same laws, the same tariff on everything, and the same
+    /// Every country starts with the laws of the scenario, the same tariff on everything, and the same
     /// income tax. `active` is the one tech it may be working on. Interest groups take their
     /// stand at the first count, which needs the people of the country.
     pub(crate) fn new(
@@ -91,6 +94,7 @@ impl Countries {
     ) -> Self {
         let ledger = treasury.iter().copied().map(Ledger::opening).collect();
         let governance = &defs.governance;
+        let countries = defs.scenario.countries.iter();
         let groups = defs.interest_groups.iter();
         let undecided: IdVec<IgId, _> = groups.map(|_| Standing::default()).collect();
         let income_tax = treasury.iter().map(|_| defs.economy.state.income_tax);
@@ -98,7 +102,7 @@ impl Countries {
             income_tax: income_tax.collect(),
             treasury,
             research: active.iter().map(|tech| research(defs, *tech)).collect(),
-            laws: techs.iter().map(|_| governance.starting_laws).collect(),
+            laws: countries.map(|def| governance.laws_of(def)).collect(),
             standing: techs.iter().map(|_| undecided.clone()).collect(),
             techs,
             ledger,
@@ -211,6 +215,8 @@ impl Pops {
         let wage = economy::reference_wage(defs, profession);
         self.node.push(node);
         self.profession.push(profession);
+        self.enslaved.push(false);
+        self.unpaid.push(Unpaid::default());
         self.size.push(0.0);
         self.wealth.push(0.0);
         self.wage.push(wage);

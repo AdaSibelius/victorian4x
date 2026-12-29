@@ -97,6 +97,8 @@ fn laws_panel(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
                 (LawKind::Trade, "Trade Policy", active.trade),
                 (LawKind::Taxation, "Taxation", active.taxation),
                 (LawKind::Colonial, "Colonial Policy", active.colonial),
+                (LawKind::Land, "Land", active.land),
+                (LawKind::Labor, "Labor", active.labor),
             ];
             for (kind, heading, current) in kinds {
                 law_group(ui, view, country, kind, heading, current);
@@ -152,7 +154,13 @@ fn law_group(
             } else if is_pending {
                 ui.label(RichText::new("→ Pending").color(ui.visuals().hyperlink_color));
             } else {
-                let mut response = ui.add_enabled(missing.is_none(), Button::new("Enact"));
+                let is_bondage = def.effect.is_bondage();
+                let is_allowed = missing.is_none() && !is_bondage;
+                let mut response = ui.add_enabled(is_allowed, Button::new("Enact"));
+                if is_bondage {
+                    response = response
+                        .on_disabled_hover_text("No country can bring back serfdom or slavery");
+                }
                 if let Some(tech) = missing {
                     let name = &view.facts.defs.techs[tech].name;
                     response = response.on_disabled_hover_text(format!("Requires {name}"));
@@ -189,6 +197,20 @@ fn effect_text(effect: LawEffect) -> String {
                 format!("Growth ×{growth:.1}, Bureaucracy ×{bureaucracy:.1}")
             }
         }
+        LawEffect::Land { rent, bound } => {
+            let rent = if rent > 0.0 {
+                format!("Rent {:.0}% of the harvest", rent * 100.0)
+            } else {
+                "No rent".to_owned()
+            };
+            if bound {
+                format!("{rent}, bound to the plot")
+            } else {
+                rent
+            }
+        }
+        LawEffect::Labor { slavery: true } => "Slavery allowed".to_owned(),
+        LawEffect::Labor { slavery: false } => "Slavery forbidden".to_owned(),
     }
 }
 

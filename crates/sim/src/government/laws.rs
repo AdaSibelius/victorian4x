@@ -52,6 +52,22 @@ pub(crate) fn allows_colonies(defs: &Defs, laws: LawSet) -> bool {
     colonial_factors(defs, laws.colonial).0 > 0.0
 }
 
+/// The share of what a plot yields that is owed as rent, and whether those who live on one are bound
+/// to it.
+pub(crate) fn land_terms(defs: &Defs, laws: LawSet) -> (f64, bool) {
+    match defs.governance.laws[laws.land].effect {
+        LawEffect::Land { rent, bound } => (rent, bound),
+        other => unreachable!("{other:?} is no land law"),
+    }
+}
+
+pub(crate) fn allows_slavery(defs: &Defs, laws: LawSet) -> bool {
+    match defs.governance.laws[laws.labor].effect {
+        LawEffect::Labor { slavery } => slavery,
+        other => unreachable!("{other:?} is no labor law"),
+    }
+}
+
 /// Rates that the new law forbids move to the nearest one it allows.
 pub(crate) fn enact(state: &mut State, defs: &Defs, country: CountryId, law: LawId) {
     let countries = &mut state.countries;

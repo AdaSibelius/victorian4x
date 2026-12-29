@@ -16,7 +16,8 @@ pub(crate) use colonies::{
     explain_progress as explain_colony_progress, missing_supplies,
 };
 pub(crate) use laws::{
-    allows_colonies, enact, explain_average_tariff, tariff_limits, tax_limits, Limits,
+    allows_colonies, allows_slavery, enact, explain_average_tariff, land_terms, tariff_limits,
+    tax_limits, Limits,
 };
 pub(crate) use politics::{
     count as count_politics, explain_approval, explain_clout, explain_group_living,
