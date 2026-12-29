@@ -12,13 +12,28 @@ pub(super) const STANDARD: &str = include_str!("ai.ron");
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AiDef {
-    /// Whether countries other than the first of the scenario act on their own.
+    /// Whether countries that nobody plays act on their own.
     pub enabled: bool,
+    pub budget: BudgetRules,
     pub industry: IndustryPlans,
     pub colonies: ColonialPlans,
     pub statecraft: StatecraftRules,
     pub armament: ArmamentRules,
     pub campaigns: CampaignRules,
+}
+
+/// How a country finds its income tax. Money that lies in a treasury buys and pays nothing.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BudgetRules {
+    /// Pounds in the treasury below which the tax rises.
+    pub scarce: f64,
+    /// Pounds above which it falls.
+    pub ample: f64,
+    /// Change of the rate in a month.
+    pub step: f64,
+    pub least_tax: f64,
+    pub most_tax: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -92,6 +107,14 @@ impl AiDef {
 
     pub(super) fn check(&self) -> Result<(), DefsError> {
         let at = |entry| Entry { file: FILE, entry };
+
+        let (budget, rules) = (at("budget"), &self.budget);
+        budget.finite("scarce", rules.scarce)?;
+        budget.not_below("ample", rules.ample, rules.scarce)?;
+        budget.below_one("step", rules.step)?;
+        budget.below_one("least_tax", rules.least_tax)?;
+        budget.below_one("most_tax", rules.most_tax)?;
+        budget.not_below("most_tax", rules.most_tax, rules.least_tax)?;
 
         let (industry, plans) = (at("industry"), &self.industry);
         industry.not_negative("reserve", plans.reserve)?;

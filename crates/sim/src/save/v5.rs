@@ -6,15 +6,14 @@ use std::sync::Arc;
 use defs::{
     BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Date, Defs, EconomyDef, GoodDef,
     GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry,
-    MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, Scenario, TechDef, TechId,
+    MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::v6::DefsV6;
-use crate::state::{
-    Buildings, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops, Shipment, State,
-};
+use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
+use crate::state::{Buildings, Diplomacy, Forces, Links, LoggedCommand, Shipment, State};
 use crate::World;
 
 #[derive(Deserialize)]
@@ -33,7 +32,7 @@ pub(super) struct DefsV5 {
     pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
-    pub(super) scenario: Scenario,
+    pub(super) scenario: ScenarioV8,
     pub(super) economy: EconomyDef,
     pub(super) governance: GovernanceDef,
 }
@@ -46,12 +45,12 @@ struct StateV5 {
     rng: ChaCha8Rng,
     log: Arc<Vec<LogEntry>>,
     commands: Vec<LoggedCommand>,
-    countries: Countries,
-    nodes: Nodes,
+    countries: CountriesV8,
+    nodes: NodesV8,
     links: Links,
     shipments: Vec<Shipment>,
     buildings: Buildings,
-    pops: Pops,
+    pops: PopsV8,
 }
 
 impl ContentsV5 {
@@ -64,12 +63,12 @@ impl ContentsV5 {
             rng: old.rng,
             log: old.log,
             commands: old.commands,
-            countries: old.countries,
-            nodes: old.nodes,
+            countries: old.countries.migrate(),
+            nodes: old.nodes.migrate(),
             links: old.links,
             shipments: old.shipments.into(),
             buildings: old.buildings,
-            pops: old.pops,
+            pops: old.pops.migrate(),
             forces: Forces::default(),
             diplomacy: Diplomacy::default(),
         };

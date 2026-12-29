@@ -1,9 +1,11 @@
 //! Fifty years for each of twenty seeds, checked every week: with a player who does nothing, and
-//! with one who never rests. Each seed is a test of its own, so a failure names it.
+//! with one who never rests. And how well everyone lives until 1914. Each seed is a test of its
+//! own, so a failure names it.
 //!
 //! `cargo test --profile qa -p sim --test stability`
 
 mod player;
+mod prosperity;
 mod watch;
 mod world_scale;
 
@@ -74,6 +76,9 @@ macro_rules! seeds {
     ($($name:ident = $seed:literal,)*) => {
         mod fifty_idle_years_stay_sound {
             $(#[test] fn $name() { super::idle($seed); })*
+        }
+        mod idle_countries_prosper_until_1914 {
+            $(#[test] fn $name() { crate::prosperity::check($seed); })*
         }
         mod fifty_restless_years_stay_sound_and_repeat_exactly {
             $(#[test] fn $name() { super::restless($seed); })*

@@ -1,6 +1,6 @@
 //! Derivations of how people live, one pop or a whole country.
 
-use defs::{CountryId, IgId, NodeId, PopId, Term};
+use defs::{CountryId, IgId, Livelihood, NodeId, PopId, Term};
 
 use crate::{economy, World};
 
@@ -35,7 +35,7 @@ impl World {
         economy::explain_node_standard_of_living(&self.state, &self.defs, &pops, out)
     }
 
-    /// Share of a pop's workforce that no building hired last week.
+    /// Share of a pop's workforce that had nothing to live on last week.
     pub fn explain_unemployment(&self, pop: PopId, out: Option<&mut Vec<Term>>) -> f64 {
         let local = self.state.buildings_at(self.state.pops.node[pop]);
         economy::explain_unemployment(&self.state, &self.defs, pop, local, out)
@@ -60,7 +60,7 @@ impl World {
         economy::explain_average_standard_of_living(&self.state, &self.defs, country, out)
     }
 
-    /// Share of a country's workforce that found no job last week.
+    /// Share of a country's workforce that had nothing to live on last week.
     pub fn explain_national_unemployment(
         &self,
         country: CountryId,
@@ -75,6 +75,17 @@ impl World {
             unemployment,
             out,
         )
+    }
+
+    /// Share of a country's workforce with one kind of living last week.
+    pub fn explain_living(
+        &self,
+        country: CountryId,
+        living: Livelihood,
+        out: Option<&mut Vec<Term>>,
+    ) -> f64 {
+        let citizens: Vec<_> = self.state.citizens(country).collect();
+        economy::explain_living(&self.state, &self.defs, &citizens, living, out)
     }
 
     /// Mean price distance from base across all markets owned by a country.

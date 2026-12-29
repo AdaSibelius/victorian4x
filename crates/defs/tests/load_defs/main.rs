@@ -5,6 +5,7 @@ mod diplomacy;
 mod files;
 mod fixture;
 mod governance;
+mod livelihoods;
 mod military;
 mod references;
 mod repeats;

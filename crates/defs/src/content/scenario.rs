@@ -12,6 +12,8 @@ use crate::{
 #[serde(deny_unknown_fields)]
 pub(crate) struct RawScenario {
     pub(crate) start: Date,
+    #[serde(default)]
+    pub(crate) player: Option<String>,
     pub(crate) countries: Vec<CountryDef<String, String>>,
     pub(crate) nodes: Vec<NodeDef<String>>,
     pub(crate) links: Vec<LinkDef<String, String>>,
@@ -22,12 +24,43 @@ pub(crate) struct RawScenario {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Scenario {
     pub start: Date,
-    /// The first country listed is the default player.
+    /// The country that waits for a player's commands. All others act on their own, and so does
+    /// every country when nobody plays. Whoever starts a campaign may choose another one.
+    pub player: Option<CountryId>,
     pub countries: IdVec<CountryId, CountryDef>,
     pub nodes: IdVec<NodeId, NodeDef>,
     pub links: IdVec<LinkId, LinkDef>,
     pub buildings: Vec<StartBuilding>,
     pub pops: Vec<StartPop>,
+}
+
+/// Played by nobody, so that every country governs itself.
+const NOBODY: &str = "nobody";
+
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("nobody can play `{chosen}`: choose {countries}, or {NOBODY}")]
+pub struct NoSuchCountry {
+    chosen: String,
+    /// Keys, separated by commas.
+    countries: String,
+}
+
+impl Scenario {
+    /// Hand the country with this key to the player, or no country to `nobody`. The definitions of a
+    /// campaign say who plays, so choose before it starts.
+    pub fn choose_player(&mut self, chosen: &str) -> Result<(), NoSuchCountry> {
+        let mut countries = self.countries.ids();
+        let country = countries.find(|id| self.countries[*id].key == chosen);
+        if country.is_none() && chosen != NOBODY {
+            let keys: Vec<_> = self.countries.iter().map(|def| def.key.as_str()).collect();
+            return Err(NoSuchCountry {
+                chosen: chosen.to_owned(),
+                countries: keys.join(", "),
+            });
+        }
+        self.player = country;
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -51,6 +84,9 @@ pub struct NodeDef<C = CountryId> {
     /// Schematic map coordinates: x grows east, y grows south.
     pub position: (f64, f64),
     pub control: Control<C>,
+    /// Workers who can live off a piece of land of their own here.
+    #[serde(default)]
+    pub plots: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -89,6 +89,8 @@ pub struct ProjectRow {
     pub work: Work,
     /// Position in the queue of its node. Only the first receives goods and work.
     pub place: u32,
+    /// Paid for by owners and not by the state.
+    pub is_private: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

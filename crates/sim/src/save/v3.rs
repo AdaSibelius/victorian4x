@@ -13,9 +13,10 @@ use serde::Deserialize;
 
 use super::revive;
 use super::v4::DefsV4;
+use super::v8::widen;
 use crate::state::{
-    Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, LoggedCommand,
-    Market, Nodes, Pops, Project, Savings, Shipment, State, Traffic,
+    Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, Livings,
+    LoggedCommand, Market, Nodes, Pops, Project, Savings, Shipment, State, Traffic,
 };
 use crate::World;
 
@@ -117,7 +118,7 @@ impl ContentsV3 {
             .iter()
             .map(|ledger| Ledger {
                 opening: ledger.opening,
-                posted: ledger.posted,
+                posted: widen(ledger.posted),
                 sources: BTreeMap::new(),
             })
             .collect();
@@ -181,6 +182,7 @@ impl PopsV3 {
             previous_wage: self.previous_wage,
             labor_scarcity: self.labor_scarcity,
             jobs: self.jobs,
+            livings: self.employed.iter().map(|_| Livings::default()).collect(),
             employed: self.employed,
             basic: self.basic,
             luxury: self.luxury,
@@ -198,6 +200,7 @@ impl Nodes {
                     work,
                     delivered,
                     days_worked,
+                    purse: None,
                 });
                 self.projects_queued += 1;
             }

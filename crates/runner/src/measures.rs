@@ -1,6 +1,6 @@
 //! The list of everything that there is to measure in a world.
 
-use defs::{CountryId, GoodId, LinkId, Measure, NodeId, PopId, Posting, TechBranch};
+use defs::{CountryId, GoodId, LinkId, Livelihood, Measure, NodeId, PopId, Posting, TechBranch};
 use sim::Overview;
 
 /// What there is to measure in this world. A full-size one has a million measures, so the common
@@ -92,6 +92,9 @@ fn national(world: &Overview, country: CountryId, all: &mut Vec<Measure>) {
         Measure::ResearchPoints(country),
         Measure::Bureaucracy(country),
     ]);
+    for living in Livelihood::ALL {
+        all.push(Measure::LivingBy(country, living));
+    }
     for branch in TechBranch::ALL {
         all.push(Measure::BranchPoints(country, branch));
     }

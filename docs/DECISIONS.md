@@ -152,7 +152,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** A project whose goods never arrive blocks the queue behind it. ADR-025 lets the player move or cancel it.
 
 ## ADR-020: Pops, Wages, Harvest, and Command Logs of Older Rules
-- **Status:** Accepted (`#4`)
+- **Status:** Accepted (`#4`); item 4 superseded by ADR-055
 - **Decision:**
   1. The reference wage buys all needs of a pop once at base prices when its whole workforce has a job. Wages move toward `reference * (1 + 0.5 * scarcity)`, where scarcity compares jobs with workers the way prices compare demand with supply.
   2. Standard of living runs from 0 to 20: ten points for basic needs met and ten for luxuries bought, each weighted by cost at base prices.
@@ -356,7 +356,7 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
 - **Consequences:** `save_v7.bin` joins the fixtures that must never be regenerated. As in ADR-036, `crates/app/src/facts/causes.rs` names the new terms, outside the crate lock but allowed by the operator.
 
 ## ADR-043: Rivals Act Through the Player's Commands
-- **Status:** Accepted (`#13`)
+- **Status:** Accepted (`#13`); who is played in item 1 superseded by ADR-056
 - **Decision:**
   1. The first country of a scenario is the player's. Every other one acts once a month, at the end of the monthly stage, one after the other: it studies, builds, arms, negotiates, seeks peace, and gives missions. `enabled: false` in `ai.ron` stops them all.
   2. Rivals give `WorldCommand`s that pass the same checks as a player's and take effect at once. They are not written to the command log. They follow from the state alone and draw no random numbers, so a replay of the player's commands brings them back.
@@ -478,3 +478,48 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   - No figure of the shipped map changed: all 9.5 million of three campaigns of ten years are the same, bit by bit, as before. A test keeps comparing the index with a search, in peace and war, and at full size for a sample. The state hash and saves did not change.
   - Even within the limits, a full-size week at speed 3 takes longer than its 0.7 s: 0.41 s for the simulation, and 0.59 s for seven snapshots and the history, 1.0 s in all on the Mac. At speed 2 it fits into its 2.3 s. For more, snapshots have to hold fewer figures.
   - Ten years of history would hold 522 values of each figure, 4.9 GB at full size. `docs/STATE.md` lists that as an open problem.
+
+## ADR-055: A Living for Everyone, Not Only a Job
+- **Status:** Accepted (`#41`; the operator approved the model and the targets); a business that ran out of cash no longer stays closed, as item 4 of ADR-018 had it; ends item 4 of ADR-020 (nobody changes profession)
+- **Context:** 65 to 80% of all workers had no job, and whoever had none had no income. Britain shrank to 72% of its people by 1914. Jobs alone cannot fix that: most people of 1836 lived on land, service, or the state.
+- **Decision:**
+  1. Workers are asked in this order: jobs of buildings, state offices, the army, service, a plot of their own. Owners live on their property. Only who is left has no living, and `explain_unemployment` lists all of these.
+  2. Officials: 3 for every 1,000 people governed. Soldiers: those of the real armies, but at least 5 for every 1,000 people as guards and garrisons, at 80% of their usual wage. The treasury pays both, and only from money it has: without any it dismisses them, so neither can cause a debt.
+  3. Service: people spend a tenth of what they have beyond their usual savings each week on the work of neighbors who have no job.
+  4. Plots: each node has a fixed number (`plots` in `scenario.ron`). A family on one provides 80% of its basic needs itself, and only the rest reaches the market. Plots do not grow with the people, so industry has to take in the rest.
+  5. Owners of a country fill up businesses that have less than half a week of costs, and private projects that lack money, for at most a quarter of their savings a week. Once a month they build what pays for itself the soonest, within two years, with money set aside for that project. A cancelled one pays back what is left. They do so in the player's country too.
+  6. Each month a twentieth of those on a plot or without a living may learn a trade that has more jobs than people at their node. Owners neither leave nor are joined.
+  7. Methods that make goods employ twice as many people as before. Rivals want 15 soldiers for every 1,000 people instead of 18, which France's growth needs.
+  8. The rates are in `data/livelihoods.ron`. No money is made or lost by any of this.
+- **Targets, for each of 20 seeds with Britain idle, and what was measured (average, range):**
+
+  | | Britain | France | Prussia |
+  |---|---|---|---|
+  | No living 1836–45, owners not counted | ≤ 10%: 3% (2–4) | ≤ 5%: 0% | ≤ 5%: 0% |
+  | No living 1906–14 | ≤ 25%: 11% (6–18) | ≤ 20%: 2% (1–6) | ≤ 25%: 1% (0–5) |
+  | Basic needs met 1906–14 | ≥ 60%: 78% (68–86) | ≥ 75%: 90% (84–94) | ≥ 70%: 91% (81–97) |
+  | People ruled in 1914, of those at the start | ≥ 120%: 139% (126–153) | ≥ 220%: 244% (235–252) | ≥ 175%: 199% (187–207) |
+  | Lowest treasury | ≥ £0: £1,075k | ≥ £0: £239k | ≥ £0: £235k |
+
+- **Consequences:**
+  - `crates/sim/tests/stability/prosperity.rs` holds the targets, one test for each seed.
+  - The targets are for an idle Britain. An idle France is conquered down to about its old number of people, and 21 to 40% of its workers have no living by 1914; an idle Prussia grows to 139%, with 14 to 30%.
+  - Two thirds of Le Havre's trade and more are now with Britain even before a war, a third before. So the test of its conquest asks that the French part shrinks by a tenth, instead of the British one growing by five points.
+  - Owners build in every country, so tests that need a fixed number of buildings (the harvest, a rival's reserve, what a rival builds) set `owners.projects` to 0.
+  - Capitalists and landowners no longer count as people without a living, and the money set aside for projects counts toward the sum of all money.
+  - Grain tariffs move the price of bread less, because families with a plot buy little. The test of the Corn Laws asks for 2% on prices and wages instead of 5% and 3%.
+  - An idle Britain still piles up money: treasuries hold 75% of all money by 1914 (`#46`).
+
+## ADR-056: Anyone Can Be Played, and Everyone Else Sets Their Taxes
+- **Status:** Accepted (`#41`, at the operator's request); amends ADR-043 item 1 and ADR-044
+- **Decision:**
+  1. `player` in `scenario.ron` names the country that waits for commands, or none. `--play <country>` or `--play nobody` of the app and the cli choose another before the campaign starts. It is part of the definitions, so a save keeps it, and a command log replays only with the same choice.
+  2. News go to the played country alone. With nobody playing, only New Year and new colonies are news.
+  3. Once a month, every other country raises its income tax by a point while its treasury holds less than £300k, and lowers it by one while it holds more than £600k, from 2% to 25% and never beyond its tax law. It is an ordinary `SetIncomeTax`. Tariffs and laws are left for `#46`.
+  4. A rival takes formations that are too weak to attack (`fit_to_fight`) off their missions, and sends armies to its capital. They used to stay at the front without supplies for years, because only those without a mission recover, so wars had no end.
+- **Consequences:** A screen for choosing a country is not part of this; it needs the operator's approval of its layout.
+
+## ADR-057: Save Version 9
+- **Status:** Accepted (`#41`)
+- **Decision:** Version 9 adds livelihoods, plots, the tax rule, and the player to the embedded definitions, and to the state what everyone lives on, the money set aside for private projects, and the new entries of ledgers and savings. A save of versions 1 to 8 gets the built-in rules, plots for half of the workers that each node started with, and its first country as the player. People find their new livings in the first week after loading.
+- **Consequences:** `save_v9.bin` joins the fixtures that must never be regenerated.

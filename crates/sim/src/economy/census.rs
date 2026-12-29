@@ -2,10 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use defs::{BuildingId, Cause, CountryId, Defs, IgId, NodeId, PopId, ProfessionId, Term};
+use defs::{
+    BuildingId, Cause, CountryId, Defs, IgId, Livelihood, NodeId, PopId, ProfessionId, Term,
+};
 
 use super::explain_standard_of_living;
 use super::labor::workers;
+use super::livings::is_owner;
 use crate::explain::Sum;
 use crate::state::State;
 
@@ -14,6 +17,7 @@ pub(crate) fn explain_pop_size(state: &State, pop: PopId, out: Option<&mut Vec<T
     let mut sum = Sum::new(out);
     sum.add(Cause::PeopleBefore, census.before);
     sum.add(Cause::Migration, census.moved);
+    sum.add(Cause::Retraining, census.retrained);
     sum.add(Cause::Births, census.births);
     sum.add(Cause::Deaths, census.deaths);
     sum.add(Cause::HungerDeaths, census.hunger_deaths);
@@ -27,9 +31,13 @@ pub(crate) fn explain_wealth(state: &State, pop: PopId, out: Option<&mut Vec<Ter
     sum.add(Cause::Wages, savings.wages);
     sum.add(Cause::Dividends, savings.dividends);
     sum.add(Cause::FreightEarnings, savings.freight);
+    sum.add(Cause::StatePay, savings.state_pay);
+    sum.add(Cause::ServiceEarnings, savings.service);
     sum.add(Cause::TaxPaid, savings.tax);
     sum.add(Cause::BasicPurchases, savings.basic_needs);
     sum.add(Cause::LuxuryPurchases, savings.luxuries);
+    sum.add(Cause::ServicePurchases, savings.services_bought);
+    sum.add(Cause::Backing, savings.backing);
     sum.add(Cause::Migration, savings.moved);
     sum.total()
 }
@@ -63,7 +71,7 @@ fn staff_at_work<'a>(
     })
 }
 
-/// Share of a pop's workforce that no building hired last week. `local` are all buildings at its
+/// Share of a pop's workforce that had nothing to live on last week. `local` are all buildings at its
 /// node.
 pub(crate) fn explain_unemployment(
     state: &State,
@@ -80,16 +88,62 @@ pub(crate) fn explain_unemployment(
         hired.extend(ours.map(|(_, people)| (building, people)));
     }
     // A pop may have shrunk since it was hired.
-    let at_work = hired.iter().map(|(_, people)| people).sum();
-    let workforce = workers(state, defs, pop).max(at_work);
+    let at_work: f64 = hired.iter().map(|(_, people)| people).sum();
+    let others = state.pops.livings[pop].total();
+    let workforce = workers(state, defs, pop).max(at_work + others);
     let mut sum = Sum::new(out);
     if workforce > 0.0 {
         sum.add(Cause::Whole, 1.0);
         for (building, people) in hired {
             sum.add(Cause::Building(building), -people / workforce);
         }
+        for living in Livelihood::ALL {
+            let people = match living {
+                // Named one by one above.
+                Livelihood::Job => 0.0,
+                Livelihood::Property if is_owner(state, defs, pop) => workforce - at_work,
+                other => living_by(state, defs, pop, other),
+            };
+            if people > 0.0 {
+                sum.add(Cause::Living(living), -people / workforce);
+            }
+        }
     }
     sum.total()
+}
+
+/// Workers of a pop with one kind of living last week. Owners need none but their property.
+fn living_by(state: &State, defs: &Defs, pop: PopId, living: Livelihood) -> f64 {
+    let livings = &state.pops.livings[pop];
+    let hired = state.pops.employed[pop];
+    match living {
+        Livelihood::Job => hired,
+        Livelihood::Office => livings.office,
+        Livelihood::Army => livings.army,
+        Livelihood::Service => livings.service,
+        Livelihood::Land => livings.land,
+        Livelihood::Property if is_owner(state, defs, pop) => {
+            (workers(state, defs, pop) - hired).max(0.0)
+        }
+        Livelihood::Property => 0.0,
+    }
+}
+
+/// Share of a country's workforce with one kind of living last week, by node.
+pub(crate) fn explain_living(
+    state: &State,
+    defs: &Defs,
+    citizens: &[PopId],
+    living: Livelihood,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let citizens = || citizens.iter().copied();
+    let workforce = sum_by_node(state, citizens(), None, 1.0, |pop| {
+        workers(state, defs, pop)
+    });
+    sum_by_node(state, citizens(), out, workforce, |pop| {
+        living_by(state, defs, pop, living)
+    })
 }
 
 /// Share of a pop that leans to an interest group: the group's weight for the profession, out of

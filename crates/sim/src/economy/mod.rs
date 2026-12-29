@@ -1,5 +1,6 @@
 //! The nodal economy: who makes, sells, buys, earns, and moves what, and in which order.
 
+mod backing;
 mod census;
 mod construction;
 mod equipment;
@@ -7,6 +8,7 @@ mod finance;
 mod freight;
 mod harvest;
 mod labor;
+mod livings;
 mod market;
 pub(crate) mod materials;
 mod offers;
@@ -14,6 +16,7 @@ mod orders;
 mod population;
 mod production;
 mod prospects;
+mod retraining;
 mod roster;
 mod settlement;
 mod treasury;
@@ -23,8 +26,9 @@ use defs::{Amount, Defs, MethodId, NodeId, PopId, ProfessionId};
 
 use crate::state::{Goods, State};
 
+pub(crate) use backing::{build_privately, investable};
 pub(crate) use census::{
-    explain_average_standard_of_living, explain_national_unemployment,
+    explain_average_standard_of_living, explain_living, explain_national_unemployment,
     explain_node_standard_of_living, explain_pop_size, explain_population, explain_price_index,
     explain_support, explain_unemployment, explain_wealth, explain_workers,
 };
@@ -55,7 +59,8 @@ pub(crate) fn daily(state: &mut State, defs: &Defs) {
 }
 
 /// Physical production, then clearing at new prices, then cash settlement at those prices.
-/// What local buyers left goes on its way before owners take out their profit.
+/// What local buyers left goes on its way before owners take out their profit. Whoever earned nothing
+/// so far then looks for another living, and owners look after businesses without money.
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     state.countries.open_ledgers();
     state.pops.open_savings();
@@ -68,6 +73,8 @@ pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     finance::pay_wages(state, defs, &payroll);
     freight::dispatch(state, defs, &roster);
     finance::pay_dividends(state, defs, &roster);
+    livings::find(state, defs, &roster);
+    backing::rescue(state, defs, &roster);
     equipment::install(state, defs);
 }
 
@@ -76,6 +83,7 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     state.pops.open_census();
     population::migrate(state, defs);
     population::grow(state, defs);
+    retraining::retrain(state, defs);
     equipment::wear(state, defs);
 }
 

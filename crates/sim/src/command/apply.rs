@@ -25,7 +25,7 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
                 building_type: building,
                 method,
             };
-            economy::queue_construction(state, defs, node, work);
+            economy::queue_construction(state, defs, node, work, None);
         }
         WorldCommand::SetMethod {
             building, method, ..
@@ -44,7 +44,7 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             state.countries.tariffs[country][partner][good] = limits.nearest(share(permille));
         }
         WorldCommand::UpgradeLink { node, link, .. } => {
-            economy::queue_construction(state, defs, node, Work::Link(link));
+            economy::queue_construction(state, defs, node, Work::Link(link), None);
         }
         WorldCommand::SetLinkPriority { link, priority, .. } => {
             state.links.priority[link] = priority;
@@ -52,7 +52,7 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         // An earlier command of the same day may have cancelled the project. Then nothing is left
         // to do.
         WorldCommand::CancelProject { project, .. } => {
-            economy::cancel_project(state, project);
+            economy::cancel_project(state, defs, project);
             forces::cancel(state, project);
         }
         WorldCommand::MoveProject { project, place, .. } => {

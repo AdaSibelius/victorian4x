@@ -1,0 +1,47 @@
+// What people live on besides the work that businesses and public buildings offer. This file replaces
+// the one built into `crates/defs`.
+(
+    land: (
+        // Share of its basic needs that a family on its own plot grows and makes for itself. How
+        // many plots there are is written with each node of the scenario.
+        share_of_needs: 0.8,
+    ),
+    service: (
+        // Share of what people have beyond their usual savings that they spend each week on
+        // servants, repairs, and other work of local people.
+        spending: 0.1,
+    ),
+    officials: (
+        // Workers that a state pays for every 1,000 people it governs, at their usual wage.
+        per_thousand: 3.0,
+        professions: ["clerks"],
+    ),
+    soldiers: (
+        // Men under arms for every 1,000 people even without an army in the field: guards, garrisons,
+        // and militia. A country with larger armies has as many as those need.
+        garrison_per_thousand: 5.0,
+        // Share of their usual wage.
+        pay: 0.8,
+        // Who serves, those asked first in front.
+        professions: ["officers", "laborers", "farmers"],
+    ),
+    retraining: (
+        // Share of those on a plot or without work who learn a trade each month, where their node
+        // has more jobs in it than people.
+        share_per_month: 0.05,
+        // Share of the jobs in a trade for which people are trained beyond those needed.
+        spare: 0.05,
+    ),
+    owners: (
+        // Owners put money into a business with less than so many weeks of its costs, until it has
+        // so many, and at most this share of their savings in a week.
+        rescue_below_weeks: 0.5,
+        rescue_to_weeks: 4.0,
+        rescue_share: 0.25,
+        // Once a month, the owners of a country together build what pays for itself the soonest, for
+        // at most this share of their savings, unless so many projects are under way there.
+        investment_share: 0.5,
+        projects: 3,
+        payback_weeks: 104.0,
+    ),
+)

@@ -1,6 +1,6 @@
 //! F6: who lives where, and how well.
 
-use defs::{IgId, Measure, PopId};
+use defs::{IgId, Livelihood, Measure, PopId};
 
 use super::table::{self, Cell, Column};
 use crate::facts::Facts;
@@ -39,7 +39,7 @@ const COLUMNS: [Column<PopId>; 9] = [
     ),
     Column::new("Wage", 54.0, Cell::Number(|_, id| Some(Measure::Wage(*id)))),
     Column::new(
-        "Unemployed",
+        "No living",
         84.0,
         Cell::Number(|_, id| Some(Measure::Unemployment(*id))),
     ),
@@ -71,7 +71,27 @@ fn favorite(facts: Facts<'_>, id: PopId) -> Option<IgId> {
     })
 }
 
+/// What the workers of our country live on. Everyone is in one of these.
+fn livings(ui: &mut egui::Ui, view: &mut View<'_>) {
+    let Some(country) = view.facts.player() else {
+        return;
+    };
+    let by = |living| Measure::LivingBy(country, living);
+    let shares = [
+        ("Jobs", by(Livelihood::Job)),
+        ("Officials", by(Livelihood::Office)),
+        ("Soldiers", by(Livelihood::Army)),
+        ("Service", by(Livelihood::Service)),
+        ("Own plot", by(Livelihood::Land)),
+        ("Property", by(Livelihood::Property)),
+        ("No living", Measure::NationalUnemployment(country)),
+    ];
+    super::numbers(ui, view, &shares);
+    ui.separator();
+}
+
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
+    livings(ui, view);
     let (facts, scope) = (view.facts, view.shell.scope);
     let ids = facts.snapshot.pops.ids();
     let ids =

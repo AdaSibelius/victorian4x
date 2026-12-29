@@ -129,6 +129,7 @@ impl Subject {
             | Measure::Population(country)
             | Measure::AverageStandardOfLiving(country)
             | Measure::NationalUnemployment(country)
+            | Measure::LivingBy(country, _)
             | Measure::PriceIndex(country)
             | Measure::NationalFreightLoad(country)
             | Measure::NationalReadiness(country)

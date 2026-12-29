@@ -169,9 +169,10 @@ fn a_grain_tariff_makes_bread_dear_wages_poor_and_landowners_content() {
         }
         let (free, taxed) = (half_a_year(&mut free), half_a_year(&mut taxed));
         let prices = [free.grain_price, taxed.grain_price];
-        assert!(prices[1] > 1.05 * prices[0], "seed {seed}: {prices:?}");
+        // Less than in the towns alone, since families with a plot buy little bread (ADR-055).
+        assert!(prices[1] > 1.02 * prices[0], "seed {seed}: {prices:?}");
         let wages = [free.real_wage, taxed.real_wage];
-        assert!(wages[1] < 0.97 * wages[0], "seed {seed}: {wages:?}");
+        assert!(wages[1] < 0.98 * wages[0], "seed {seed}: {wages:?}");
         // By more than the 0.01 that a derivation may be off.
         let workingmen = taxed.workingmen_on_wages - free.workingmen_on_wages;
         assert!(workingmen < -0.01, "seed {seed}: {workingmen}");

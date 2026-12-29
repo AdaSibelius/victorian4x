@@ -70,6 +70,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
             world.explain_average_standard_of_living(country, out)
         }
         Measure::NationalUnemployment(country) => world.explain_national_unemployment(country, out),
+        Measure::LivingBy(country, living) => world.explain_living(country, living, out),
         Measure::PriceIndex(country) => world.explain_price_index(country, out),
         Measure::NationalFreightLoad(country) => world.explain_national_freight_load(country, out),
         Measure::Treasury(country) => world.explain_treasury(country, out),

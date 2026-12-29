@@ -5,6 +5,7 @@ mod funds;
 use defs::{BuildingId, Cause, CountryId, Defs, FormationId, GoodId, NodeId, PopId};
 
 use super::labor::{funding, Payroll};
+use super::livings::own_harvest;
 use super::roster::Roster;
 use super::{basket_cost, construction, equipment, production, running_cost};
 use crate::state::State;
@@ -49,6 +50,8 @@ pub(super) enum Payer {
     Pop(PopId),
     Building(BuildingId),
     State(CountryId),
+    /// The purse of the first project at a node.
+    Site(NodeId),
 }
 
 /// `need` is a position in the list of the pop's profession.
@@ -117,7 +120,7 @@ pub(super) fn collect(
     orders
 }
 
-/// What states want for their building sites, colonies, yards, and forces.
+/// What building sites need, and what states want for their colonies, yards, and forces.
 fn public_orders(
     state: &State,
     defs: &Defs,
@@ -125,8 +128,7 @@ fn public_orders(
     node: NodeId,
     orders: &mut Vec<Order>,
 ) {
-    let mut order = |country, purpose, wanted: Vec<(GoodId, f64)>| {
-        let payer = Payer::State(country);
+    let mut order = |payer, purpose, wanted: Vec<(GoodId, f64)>| {
         orders.extend(wanted.into_iter().map(|(good, amount)| Order {
             payer,
             purpose,
@@ -136,29 +138,39 @@ fn public_orders(
     };
     let owner = state.governor(node);
     if let (Some(project), Some(country)) = (state.nodes.projects[node].first(), owner) {
-        order(
-            country,
-            Purpose::Project,
-            construction::missing(defs, project),
-        );
+        let payer = match project.purse {
+            Some(_) => Payer::Site(node),
+            None => Payer::State(country),
+        };
+        let missing = construction::missing(defs, project);
+        order(payer, Purpose::Project, missing);
     }
     if let Some(colony) = &state.nodes.colony[node] {
         let missing = government::missing_supplies(state, defs, colony);
-        order(colony.country, Purpose::Colony, missing);
+        order(Payer::State(colony.country), Purpose::Colony, missing);
     }
     if let Some(country) = owner {
         for yard in &roster.buildings[node] {
             let missing = forces::missing_materials(state, defs, *yard);
-            order(country, Purpose::Units(*yard), missing);
+            order(Payer::State(country), Purpose::Units(*yard), missing);
         }
     }
     for formation in forces::supplied_at(state, node) {
-        let country = state.forces.formations.country[formation];
+        let payer = Payer::State(state.forces.formations.country[formation]);
         let missing = forces::missing_stores(state, defs, formation);
-        order(country, Purpose::Supplies(formation), missing);
+        order(payer, Purpose::Supplies(formation), missing);
         let missing = forces::missing_refit(state, defs, formation);
-        order(country, Purpose::Refit(formation), missing);
+        order(payer, Purpose::Refit(formation), missing);
     }
+}
+
+/// Pounds that a pop has beyond its usual savings.
+pub(super) fn beyond_savings(state: &State, defs: &Defs, pop: PopId) -> f64 {
+    let needs = &defs.professions[state.pops.profession[pop]].basic_needs;
+    let price = &state.nodes.market[state.pops.node[pop]].price;
+    let weekly = basket_cost(needs, price) * state.pops.size[pop] / 1000.0;
+    let savings = weekly * defs.economy.population.savings_weeks;
+    (state.pops.wealth[pop] - savings).max(0.0)
 }
 
 fn pop_orders(state: &State, defs: &Defs, pop: PopId, orders: &mut Vec<Order>) {
@@ -167,16 +179,16 @@ fn pop_orders(state: &State, defs: &Defs, pop: PopId, orders: &mut Vec<Order>) {
     let price = &state.nodes.market[state.pops.node[pop]].price;
     let thousands = state.pops.size[pop] / 1000.0;
     let payer = Payer::Pop(pop);
+    let bought = 1.0 - own_harvest(state, defs, pop);
     for (need, item) in def.basic_needs.iter().enumerate() {
         orders.push(Order {
             payer,
             purpose: Purpose::BasicNeed { pop, need },
             good: item.good,
-            amount: item.amount * thousands,
+            amount: item.amount * thousands * bought,
         });
     }
-    let savings = basket_cost(&def.basic_needs, price) * thousands * rules.savings_weeks;
-    let budget = (state.pops.wealth[pop] - savings).max(0.0) * rules.luxury_spending;
+    let budget = beyond_savings(state, defs, pop) * rules.luxury_spending;
     let one_basket = basket_cost(&def.luxury_needs, price) * thousands;
     if one_basket <= 0.0 || budget <= 0.0 {
         return;

@@ -135,7 +135,9 @@ fn require(holds: bool, problem: impl FnOnce() -> String) -> Check {
 fn money(state: &State) -> f64 {
     let treasuries = state.countries.treasury.iter();
     let purses = state.buildings.cash.iter().chain(state.pops.wealth.iter());
-    treasuries.chain(purses).sum()
+    let projects = state.nodes.projects.iter().flatten();
+    let owners = projects.filter_map(|project| project.purse.as_ref());
+    treasuries.chain(purses).chain(owners).sum()
 }
 
 /// A change to the state, and words from the complaint about it.

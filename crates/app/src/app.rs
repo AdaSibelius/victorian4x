@@ -19,9 +19,10 @@ const DATA: &str = "data";
 /// Every campaign is the same until the player can start one with a seed of their own.
 const SEED: u64 = 42;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mode {
-    Campaign,
+    /// With this country for the player, instead of the one that the scenario suggests.
+    Campaign(Option<String>),
     /// See [`stress`].
     Stress,
 }
@@ -44,10 +45,15 @@ impl IronLedgerApp {
         let overlay =
             FrameTimeOverlay::new(gpu.device.clone()).context("starting the GPU timer thread")?;
         let ctx = cc.egui_ctx.clone();
-        let defs = defs::load_defs(Path::new(DATA))
+        let mut defs = defs::load_defs(Path::new(DATA))
             .context("loading the game data; start Iron Ledger from its project folder")?;
         let (defs, shell) = match mode {
-            Mode::Campaign => (defs, ShellState::default()),
+            Mode::Campaign(chosen) => {
+                if let Some(country) = chosen {
+                    defs.scenario.choose_player(&country)?;
+                }
+                (defs, ShellState::default())
+            }
             Mode::Stress => {
                 let shell = stress::shell(&defs);
                 (stress::enlarge(defs), shell)

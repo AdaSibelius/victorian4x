@@ -1,6 +1,6 @@
 //! What fleets and armies can do in battle, and what battles cost them.
 
-use defs::{Arm, Cause, CountryId, Defs, DesignStat, FormationId, Parts, Term};
+use defs::{Arm, Cause, CountryId, Defs, DesignStat, FormationId, IdVec, Parts, Term};
 
 use super::arm_of;
 use super::design::explain_design;
@@ -65,6 +65,19 @@ fn supplied(state: &State, defs: &Defs, formation: FormationId) -> f64 {
         Some(day) if day.needed.iter().all(|amount| *amount <= 0.0) => 1.0,
         Some(day) => materials::explain_delivered(defs, &day.needed, &day.used, None),
     }
+}
+
+/// Men in the armies of every country, without those lost.
+pub(crate) fn soldiers(state: &State, defs: &Defs) -> IdVec<CountryId, f64> {
+    let forces = &state.forces;
+    let mut men: IdVec<CountryId, f64> = state.countries.treasury.iter().map(|_| 0.0).collect();
+    for id in forces.formations.country.ids() {
+        let parts = &forces.designs.parts[forces.formations.design[id]];
+        let each = explain_design(defs, parts, DesignStat::Soldiers, None);
+        let count = f64::from(forces.formations.count[id]) * forces.formations.strength[id];
+        men[forces.formations.country[id]] += each * count;
+    }
+    men
 }
 
 /// Of all fleets and armies of a country.

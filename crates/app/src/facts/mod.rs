@@ -27,9 +27,9 @@ pub struct Facts<'a> {
 }
 
 impl<'a> Facts<'a> {
-    /// The country the player governs: the first one listed in the scenario.
+    /// The country the player governs.
     pub fn player(self) -> Option<CountryId> {
-        self.defs.scenario.countries.ids().next()
+        self.defs.scenario.player
     }
 
     pub fn is_ours(self, node: NodeId) -> bool {

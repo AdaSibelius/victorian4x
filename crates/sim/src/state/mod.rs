@@ -126,6 +126,8 @@ pub struct Project {
     /// Materials and equipment on site.
     pub delivered: Goods,
     pub days_worked: u32,
+    /// Pounds that owners set aside for it. The state pays for a project without any.
+    pub purse: Option<f64>,
 }
 
 impl State {
@@ -216,6 +218,18 @@ pub struct Run {
     pub equipment_factor: f64,
 }
 
+/// Workers of a pop that no building hired, by what they live on. The rest have nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Livings {
+    /// Paid by the state to govern.
+    pub office: f64,
+    pub army: f64,
+    /// Paid by the people of the place.
+    pub service: f64,
+    /// On a plot of their own.
+    pub land: f64,
+}
+
 /// At most one pop per node and profession.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Pops {
@@ -234,6 +248,8 @@ pub struct Pops {
     pub jobs: IdVec<PopId, f64>,
     /// Workers hired last week.
     pub employed: IdVec<PopId, f64>,
+    /// What the others lived on last week.
+    pub livings: IdVec<PopId, Livings>,
     /// Share of each basic need met last week, in the order of the profession's needs.
     pub basic: IdVec<PopId, Vec<f64>>,
     /// Multiple of each luxury need bought last week, in the order of the profession's needs.

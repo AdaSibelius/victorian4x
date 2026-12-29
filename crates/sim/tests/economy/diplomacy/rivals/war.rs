@@ -54,6 +54,41 @@ fn a_rival_lands_behind_its_fleet_takes_the_enemy_capital_and_is_paid_for_peace(
 }
 
 #[test]
+fn a_rival_takes_an_army_that_lost_half_its_men_off_the_front_to_recover() {
+    let mut world = awake(|defs| defs.diplomacy.fronts.losses_per_day = 0.08);
+    let army = raise(&mut world, FRANCE, ARMY, 30);
+    raise(&mut world, FRANCE, SHIP, 4);
+    raise(&mut world, BRITAIN, ARMY, 8);
+    war_for(&mut world, &[Demand::Reparations]);
+    let army = |world: &World| {
+        let formations = &world.state().forces.formations;
+        (formations.mission[army], formations.strength[army])
+    };
+    let spent = |world: &World| {
+        let (mission, strength) = army(world);
+        mission.is_some() && strength < 0.5
+    };
+    let mut days = 0;
+    while !spent(&world) {
+        run(&mut world, 1);
+        days += 1;
+        assert!(days < 100, "{:?}", army(&world));
+    }
+    // Until the first of a month, when rivals act.
+    while army(&world).0.is_some() {
+        run(&mut world, 1);
+        days += 1;
+        assert!(days < 131, "{:?}", army(&world));
+    }
+    let (_, spent) = army(&world);
+    // Long before the fifth of its strength at which any army gives up by itself.
+    assert!(spent > 0.25, "{spent}");
+    run(&mut world, 14);
+    let (_, rested) = army(&world);
+    assert!(rested > spent, "{spent} to {rested}");
+}
+
+#[test]
 fn a_rival_does_not_attack_what_it_cannot_beat() {
     // Landing halves the 30 of France.
     let (mut world, army, fleet) = war_with_france(20);

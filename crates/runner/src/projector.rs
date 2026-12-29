@@ -53,6 +53,7 @@ impl Projector {
                 node,
                 work: project.work,
                 place,
+                is_private: project.purse.is_some(),
             }));
         }
         let unlocked_components = state

@@ -8,16 +8,17 @@ use std::sync::Arc;
 use defs::{
     BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, EconomyDef,
     GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
-    LogEntry, MethodDef, MethodId, NodeId, ProfessionDef, ProfessionId, Scenario, TechDef, TechId,
+    LogEntry, MethodDef, MethodId, NodeId, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
 use super::v5::DefsV5;
+use super::v8::{LedgerV8, PopsV8, ProjectV8, ScenarioV8};
 use crate::state::{
-    Buildings, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, LoggedCommand, Market,
-    Nodes, Pops, Project, Shipment, State, Traffic,
+    Buildings, Countries, Depot, Diplomacy, Forces, Goods, Links, LoggedCommand, Market, Nodes,
+    Shipment, State, Traffic,
 };
 use crate::World;
 
@@ -38,7 +39,7 @@ pub(super) struct DefsV4 {
     pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
     pub(super) interest_groups: IdVec<IgId, InterestGroupDef>,
-    pub(super) scenario: Scenario,
+    pub(super) scenario: ScenarioV8,
     pub(super) economy: EconomyDef,
 }
 
@@ -55,7 +56,7 @@ struct StateV4 {
     links: Links,
     shipments: Vec<Shipment>,
     buildings: Buildings,
-    pops: Pops,
+    pops: PopsV8,
 }
 
 #[derive(Deserialize)]
@@ -65,7 +66,7 @@ struct CountriesV4 {
     research: IdVec<CountryId, Option<TechId>>,
     tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
     income_tax: IdVec<CountryId, f64>,
-    ledger: IdVec<CountryId, Ledger>,
+    ledger: IdVec<CountryId, LedgerV8>,
 }
 
 #[derive(Deserialize)]
@@ -73,7 +74,7 @@ struct NodesV4 {
     owner: IdVec<NodeId, Option<CountryId>>,
     market: IdVec<NodeId, Market>,
     harvest: IdVec<NodeId, f64>,
-    projects: IdVec<NodeId, Vec<Project>>,
+    projects: IdVec<NodeId, Vec<ProjectV8>>,
     projects_queued: u32,
     depot: IdVec<NodeId, Depot>,
     berths: IdVec<NodeId, Traffic>,
@@ -92,11 +93,12 @@ impl ContentsV4 {
         );
         countries.tariffs = old.countries.tariffs;
         countries.income_tax = old.countries.income_tax;
-        countries.ledger = old.countries.ledger;
+        let ledgers = old.countries.ledger.into_iter();
+        countries.ledger = ledgers.map(LedgerV8::migrate).collect();
         let nodes = Nodes {
             market: old.nodes.market,
             harvest: old.nodes.harvest,
-            projects: old.nodes.projects,
+            projects: ProjectV8::migrate_all(old.nodes.projects),
             projects_queued: old.nodes.projects_queued,
             depot: old.nodes.depot,
             berths: old.nodes.berths,
@@ -114,7 +116,7 @@ impl ContentsV4 {
             links: old.links,
             shipments: old.shipments.into(),
             buildings: old.buildings,
-            pops: old.pops,
+            pops: old.pops.migrate(),
             forces: Forces::default(),
             diplomacy: Diplomacy::default(),
         };

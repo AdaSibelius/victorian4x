@@ -54,7 +54,8 @@ pub enum Measure {
     StandardOfLiving(PopId),
     /// Pounds per worker and week, before tax.
     Wage(PopId),
-    /// Share of the workforce that found no job last week.
+    /// Share of the workforce that had nothing to live on last week: no job, no pay, no plot, and
+    /// no property.
     Unemployment(PopId),
     /// Share of a pop that leans to an interest group.
     Support(PopId, IgId),
@@ -67,6 +68,8 @@ pub enum Measure {
     Population(CountryId),
     AverageStandardOfLiving(CountryId),
     NationalUnemployment(CountryId),
+    /// Share of a country's workforce with this living last week.
+    LivingBy(CountryId, Livelihood),
     /// Mean price distance from base across a country's markets.
     PriceIndex(CountryId),
     /// Capacity-weighted load across links touching a country's nodes.
@@ -200,6 +203,33 @@ pub enum Measure {
     ColonyGrowth(NodeId),
 }
 
+/// What a worker's family lives on. Whoever has none of these has no living at all.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Livelihood {
+    /// Hired by a building, whether a business or the state runs it.
+    Job,
+    /// Paid by the state to govern.
+    Office,
+    Army,
+    /// Works for the people of the place: servants, repairs, small trades.
+    Service,
+    /// A plot of their own.
+    Land,
+    /// Dividends.
+    Property,
+}
+
+impl Livelihood {
+    pub const ALL: [Self; 6] = [
+        Self::Job,
+        Self::Office,
+        Self::Army,
+        Self::Service,
+        Self::Land,
+        Self::Property,
+    ];
+}
+
 /// Why a treasury changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Posting {
@@ -209,17 +239,21 @@ pub enum Posting {
     ConstructionMaterials,
     StartupCapital,
     Tariffs,
+    OfficialPay,
+    SoldierPay,
 }
 
 impl Posting {
     /// Saves store ledger amounts in this order.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::IncomeTax,
         Self::PublicWages,
         Self::PublicPurchases,
         Self::ConstructionMaterials,
         Self::StartupCapital,
         Self::Tariffs,
+        Self::OfficialPay,
+        Self::SoldierPay,
     ];
 
     pub fn cause(self) -> Cause {
@@ -230,6 +264,8 @@ impl Posting {
             Self::ConstructionMaterials => Cause::ConstructionMaterials,
             Self::StartupCapital => Cause::StartupCapital,
             Self::Tariffs => Cause::Tariffs,
+            Self::OfficialPay => Cause::OfficialPay,
+            Self::SoldierPay => Cause::SoldierPay,
         }
     }
 }

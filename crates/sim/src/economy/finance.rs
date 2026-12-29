@@ -3,6 +3,7 @@
 use defs::{BuildingId, Defs, NodeId, PopId, Posting};
 
 use super::labor::{funding, Payroll};
+use super::livings::is_owner;
 use super::orders::weekly_cost;
 use super::roster::Roster;
 use super::settlement::spend;
@@ -14,6 +15,8 @@ pub(super) enum Income {
     Wages,
     Dividends,
     Freight,
+    StatePay,
+    Service,
 }
 
 impl Income {
@@ -22,6 +25,8 @@ impl Income {
             Self::Wages => &mut savings.wages,
             Self::Dividends => &mut savings.dividends,
             Self::Freight => &mut savings.freight,
+            Self::StatePay => &mut savings.state_pay,
+            Self::Service => &mut savings.service,
         }
     }
 }
@@ -79,10 +84,7 @@ fn reserve(state: &State, defs: &Defs, roster: &Roster, building: BuildingId) ->
 
 /// Local owners; without any, those elsewhere in the country; without any, all who live here.
 fn owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> Vec<PopId> {
-    let owns = |pop: &PopId| {
-        let profession = state.pops.profession[*pop];
-        defs.economy.population.owners.contains(&profession)
-    };
+    let owns = |pop: &PopId| is_owner(state, defs, *pop);
     let local: Vec<_> = roster.pops[node].iter().copied().filter(owns).collect();
     if !local.is_empty() {
         return local;

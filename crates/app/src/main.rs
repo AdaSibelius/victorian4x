@@ -17,14 +17,21 @@ use std::process::ExitCode;
 
 use app::{IronLedgerApp, Mode};
 
+const USAGE: &str = "\
+usage: app [--play <country> | --stress]
+
+  --play <country>  a country of data/scenario.ron, such as france, or nobody
+  --stress          ledgers of 500 rows and more, with frame times";
+
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let mode = match args[..] {
-        [] => Mode::Campaign,
+        [] => Mode::Campaign(None),
+        ["--play", country] => Mode::Campaign(Some(country.to_owned())),
         ["--stress"] => Mode::Stress,
         _ => {
-            eprintln!("usage: app [--stress]\n\n  --stress  ledgers of 500 rows and more, with frame times");
+            eprintln!("{USAGE}");
             return ExitCode::from(2);
         }
     };

@@ -107,7 +107,10 @@ fn a_new_year_brings_each_node_another_harvest_within_the_spread() {
 
 #[test]
 fn the_harvest_scales_crops_and_nothing_else() {
-    let mut world = sim::World::new(std::sync::Arc::new(scenario_defs()), 42);
+    let mut defs = scenario_defs();
+    // Nobody adds a farm.
+    defs.livelihoods.owners.projects = 0;
+    let mut world = sim::World::new(std::sync::Arc::new(defs), 42);
     crate::common::run(&mut world, 366 + 7);
     let (state, defs) = (world.state(), world.defs());
     let mut crops = 0;

@@ -27,6 +27,7 @@ pub(super) fn deploy(state: &mut State, defs: &Defs, country: CountryId) {
         call_home(state, defs, country);
         return;
     };
+    rest(state, defs, country);
     let target = best_target(state, defs, country, role);
     let lane = target.as_ref().and_then(|target| target.lane);
     patrol(state, defs, country, role, lane);
@@ -62,6 +63,26 @@ fn call_home(state: &mut State, defs: &Defs, country: CountryId) {
                 node,
             };
             order(state, defs, command);
+        }
+    }
+}
+
+/// Whoever is too weak to fight gets no mission, since only those without one recover. Armies do so
+/// in the capital, where there is more to equip them with than behind most fronts.
+fn rest(state: &mut State, defs: &Defs, country: CountryId) {
+    for arm in [Arm::Ships, Arm::Armies] {
+        let fit = fit(state, defs, country, arm);
+        let formations = &state.forces.formations;
+        let ours = formations.country.ids();
+        let ours = ours.filter(|id| formations.country[*id] == country);
+        let weak = ours.filter(|id| forces::arm_of(state, defs, *id) == arm && !fit.contains(id));
+        let weak: Vec<_> = weak.collect();
+        for formation in &weak {
+            assign(state, defs, country, *formation, None);
+        }
+        if arm == Arm::Armies {
+            let capital = defs.scenario.countries[country].capital;
+            gather(state, defs, country, &weak, capital);
         }
     }
 }

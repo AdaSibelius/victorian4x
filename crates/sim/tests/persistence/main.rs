@@ -5,6 +5,7 @@ mod arming;
 mod campaign;
 #[path = "../common/mod.rs"]
 mod common;
+mod livings;
 mod old_versions;
 mod reforms;
 mod rivals;

@@ -31,7 +31,11 @@ fn main() -> ExitCode {
 }
 
 fn execute(args: &Args) -> anyhow::Result<()> {
-    let defs = Arc::new(defs::load_defs(&args.data)?);
+    let mut defs = defs::load_defs(&args.data)?;
+    if let Some(player) = &args.player {
+        defs.scenario.choose_player(player)?;
+    }
+    let defs = Arc::new(defs);
     let started = Instant::now();
     let world = match &args.mode {
         Mode::Run { years, seed, .. } => run(defs, *years, *seed),

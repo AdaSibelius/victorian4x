@@ -1,15 +1,16 @@
 //! Construction queues: each node builds its first project from delivered goods.
 
 use defs::{
-    Amount, BuildingTypeId, Cause, CountryId, Defs, GoodId, LinkModeDef, MethodId, NodeId, Posting,
-    ProjectId, Term, Work,
+    Amount, BuildingId, BuildingTypeId, Cause, CountryId, Defs, GoodId, LinkModeDef, MethodId,
+    NodeId, Posting, ProjectId, Term, Work,
 };
 
-use super::{is_public, local_pop, materials, running_cost};
+use super::{backing, is_public, local_pop, materials, running_cost};
 use crate::explain::Sum;
 use crate::state::{no_goods, Goods, Project, Source, State};
 
-pub(crate) fn queue(state: &mut State, defs: &Defs, node: NodeId, work: Work) {
+/// The state pays for a project without a `purse`.
+pub(crate) fn queue(state: &mut State, defs: &Defs, node: NodeId, work: Work, purse: Option<f64>) {
     let id = ProjectId(state.nodes.projects_queued);
     state.nodes.projects_queued += 1;
     state.nodes.projects[node].push(Project {
@@ -17,13 +18,18 @@ pub(crate) fn queue(state: &mut State, defs: &Defs, node: NodeId, work: Work) {
         work,
         delivered: no_goods(defs),
         days_worked: 0,
+        purse,
     });
 }
 
-/// The goods on its site are lost, like the equipment of a method given up.
-pub(crate) fn cancel(state: &mut State, project: ProjectId) {
+/// The goods on its site are lost, like the equipment of a method given up. Owners get back what they
+/// have not spent.
+pub(crate) fn cancel(state: &mut State, defs: &Defs, project: ProjectId) {
     if let Some((node, at)) = state.find_project(project) {
-        state.nodes.projects[node].remove(at);
+        let project = state.nodes.projects[node].remove(at);
+        if let Some(pounds) = project.purse {
+            backing::give_back(state, defs, node, pounds);
+        }
     }
 }
 
@@ -88,6 +94,13 @@ pub(super) fn missing(defs: &Defs, project: &Project) -> Vec<(GoodId, f64)> {
     materials::missing(&needed(defs, project), &project.delivered)
 }
 
+/// Pounds that the goods still missing at a project cost today.
+pub(super) fn cost_to_finish(state: &State, defs: &Defs, node: NodeId, project: &Project) -> f64 {
+    let price = &state.nodes.market[node].price;
+    let missing = missing(defs, project).into_iter();
+    missing.map(|(good, amount)| amount * price[good]).sum()
+}
+
 /// One day of work on the first project of every queue. A day uses up its part of every
 /// good, so work stands still until enough of all of them has arrived.
 pub(super) fn work(state: &mut State, defs: &Defs) {
@@ -106,26 +119,29 @@ pub(super) fn work(state: &mut State, defs: &Defs) {
         }
         project.days_worked += 1;
         if project.days_worked == days {
-            match state.nodes.projects[node].remove(0).work {
+            let done = state.nodes.projects[node].remove(0);
+            match done.work {
                 Work::Building {
                     building_type,
                     method,
-                } => open(state, defs, node, country, building_type, method),
+                } => {
+                    let building = open(state, defs, node, building_type, method);
+                    endow(state, defs, country, building, done.purse);
+                }
                 Work::Link(link) => state.links.level[link] += 1,
             }
         }
     }
 }
 
-/// Add the finished level, with its equipment and, if it is to earn money, starting cash.
+/// Add the finished level, with its equipment.
 fn open(
     state: &mut State,
     defs: &Defs,
     node: NodeId,
-    country: CountryId,
     building_type: BuildingTypeId,
     method: MethodId,
-) {
+) -> BuildingId {
     let standing = state.building_at(node, building_type);
     let building = match standing {
         Some(building) => {
@@ -145,9 +161,25 @@ fn open(
     for item in &defs.methods[method].equipment {
         place[building][item.good] += item.amount;
     }
+    building
+}
+
+/// Starting cash for a new level that is to earn money: what owners have left of theirs, or a grant.
+fn endow(
+    state: &mut State,
+    defs: &Defs,
+    country: CountryId,
+    building: BuildingId,
+    purse: Option<f64>,
+) {
+    if let Some(pounds) = purse {
+        state.buildings.cash[building] += pounds;
+        return;
+    }
     if is_public(defs, state.buildings.method[building]) {
         return;
     }
+    let node = state.buildings.node[building];
     let capital = working_capital(state, defs, node, state.buildings.method[building]);
     state.buildings.cash[building] += capital;
     let source = Source::Building(building);

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use defs::{load_defs, Defs, DefsError};
 
-const FILES: [&str; 12] = [
+const FILES: [&str; 13] = [
     "goods.ron",
     "buildings.ron",
     "methods.ron",
@@ -18,6 +18,7 @@ const FILES: [&str; 12] = [
     "economy.ron",
     "governance.ron",
     "military.ron",
+    "livelihoods.ron",
 ];
 
 pub fn valid_dir() -> PathBuf {

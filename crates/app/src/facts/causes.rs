@@ -2,7 +2,7 @@
 
 use defs::{Cause, Demand, Posting};
 
-use super::names::posting_name;
+use super::names::{living_name, posting_name};
 use super::Facts;
 
 impl Facts<'_> {
@@ -41,10 +41,16 @@ impl Facts<'_> {
             Cause::Deaths => "Deaths",
             Cause::HungerDeaths => "Deaths from hunger",
             Cause::Migration => "Moved in, less moved away",
+            Cause::Retraining => "Learned this trade, less those who left it",
+            Cause::Living(living) => return format!("Living on {}", living_name(living)),
             Cause::Wages => "Wages",
             Cause::Dividends => "Dividends",
             Cause::FreightEarnings => "Freight earnings",
             Cause::TaxPaid => "Income tax",
+            Cause::StatePay => "Pay from the state",
+            Cause::ServiceEarnings => "Earned by working for neighbors",
+            Cause::ServicePurchases => "Paid to neighbors for their work",
+            Cause::Backing => "Put into businesses",
             Cause::BasicPurchases => "Basic needs bought",
             Cause::LuxuryPurchases => "Luxuries bought",
             Cause::OpeningBalance => "Before this week's settlement",
@@ -54,6 +60,8 @@ impl Facts<'_> {
             Cause::ConstructionMaterials => posting_name(Posting::ConstructionMaterials),
             Cause::StartupCapital => posting_name(Posting::StartupCapital),
             Cause::Tariffs => posting_name(Posting::Tariffs),
+            Cause::OfficialPay => posting_name(Posting::OfficialPay),
+            Cause::SoldierPay => posting_name(Posting::SoldierPay),
             Cause::TariffOn { partner, good } => {
                 return format!("{} from {}", self.good(good), self.country(partner));
             }
