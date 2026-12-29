@@ -58,6 +58,36 @@ fn owners_at_home_lend_first_and_those_abroad_the_rest() {
 }
 
 #[test]
+fn owners_lend_a_fifth_of_their_savings_a_week_however_often_they_are_asked() {
+    let mut world = lenders(|defs| defs.budget.reserve.borrow_below = 0.0);
+    borrow(&mut world, 1040);
+    borrow(&mut world, 520);
+    assert_close(owed(&world)[0], 1280.0);
+    assert_close(owed(&world)[1], 280.0);
+    // A week later they lend a fifth of what is left.
+    run(&mut world, 7);
+    let savings = world.state().pops.wealth[LONDON_CLERKS];
+    let before = owed(&world)[0];
+    borrow(&mut world, 5000);
+    assert_close(owed(&world)[0] - before, savings / 5.0);
+}
+
+#[test]
+fn owners_lend_a_fifth_of_their_savings_a_week_to_all_states_together() {
+    let mut world = lenders(|_| {});
+    let country = FRANCE;
+    for country in [BRITAIN, country] {
+        let pounds = 5000;
+        order(&mut world, WorldCommand::Borrow { country, pounds });
+    }
+    run(&mut world, 1);
+    let state = world.state();
+    assert_close(state.pops.wealth[LONDON_CLERKS], 0.8 * 6400.0);
+    let paris = state.pops.node.ids().last().expect("the clerks of Paris");
+    assert_close(state.pops.wealth[paris], 0.8 * 3200.0);
+}
+
+#[test]
 fn an_enemy_lends_nothing() {
     let mut world = lenders(|_| {});
     let demands = defs::Demands::new(&[defs::Demand::Reparations]).expect("it is one");
@@ -87,8 +117,8 @@ fn a_state_in_debt_pays_more_for_new_loans() {
         world.explain_interest_asked(BRITAIN, out)
     });
     // The loans of one lender are kept as one, at their mean.
-    borrow(&mut world, 520);
-    let mean = (1040.0 * 0.03 + 520.0 * 0.0305) / 1560.0;
+    borrow(&mut world, 208);
+    let mean = (1040.0 * 0.03 + 208.0 * 0.0305) / 1248.0;
     let paid = world.explain_bond_interest(BRITAIN, BRITAIN, None);
     assert_close(paid, mean);
 }
@@ -216,6 +246,36 @@ fn a_state_that_pays_no_interest_for_six_months_is_bankrupt() {
         .iter()
         .find(|term| term.cause == Cause::PastBankruptcies);
     assert_close(past.expect("it counts").amount, 0.02);
+}
+
+#[test]
+fn a_state_without_debt_starts_over_with_the_months_it_missed() {
+    let mut world = still(|defs| {
+        defs.budget.bonds.lending_share = 0.2;
+        defs.budget.reserve.borrow_below = 0.0;
+        defs.budget.rates.schools.most = 1000.0;
+        defs.livelihoods.officials.professions = vec![LABORERS];
+        defs.scenario.countries[BRITAIN].treasury = 1000.0;
+    });
+    borrow(&mut world, 50);
+    // Teachers get all that Britain has.
+    set_rate(&mut world, Rate::Schools, i16::MAX);
+    let missed = |world: &World| world.state().countries.debt[BRITAIN].months_missed;
+    while missed(&world) == 0 {
+        assert!(world.state().days_elapsed < 365, "it still pays");
+        run(&mut world, 1);
+    }
+    // Within the same month, taxes pay for all of the debt.
+    set_rate(&mut world, Rate::Schools, 0);
+    set_rate(&mut world, Rate::IncomeTax, 1000);
+    run(&mut world, 14);
+    let (country, pounds) = (BRITAIN, 1000);
+    order(&mut world, WorldCommand::Repay { country, pounds });
+    run(&mut world, 1);
+    assert_eq!(world.explain_debt(BRITAIN, None), 0.0);
+    assert_eq!(missed(&world), 1);
+    run(&mut world, 31);
+    assert_eq!(missed(&world), 0);
 }
 
 #[test]

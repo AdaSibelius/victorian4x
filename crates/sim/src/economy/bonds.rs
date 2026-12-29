@@ -1,7 +1,7 @@
 //! Bonds: how states borrow from owners at home and abroad, what that costs, and what happens to a
 //! state that does not pay (ADR-062).
 
-use defs::{Cause, CountryId, Defs, Interrupt, Posting, Term};
+use defs::{Cause, CountryId, Defs, Interrupt, PopId, Posting, Term};
 
 use super::capital::{self, collect, hand_out, savings};
 use super::finance::{receive, Income};
@@ -54,8 +54,7 @@ pub(crate) fn borrow(state: &mut State, defs: &Defs, country: CountryId, pounds:
     let abroad: Vec<CountryId> = abroad.filter(peaceful).collect();
     let mut wanted = pounds;
     for lender in std::iter::once(country).chain(abroad) {
-        let most = defs.budget.bonds.lending_share * savings(state, &owners[lender]);
-        let lent = wanted.min(most);
+        let lent = wanted.min(left_to_lend(state, defs, &owners[lender]));
         if lent <= 0.0 {
             continue;
         }
@@ -69,6 +68,13 @@ pub(crate) fn borrow(state: &mut State, defs: &Defs, country: CountryId, pounds:
         loan.interest = (loan.interest * loan.owed + interest * lent) / owed;
         loan.owed = owed;
     }
+}
+
+/// Pounds that owners still lend this week, to whichever state asks for them.
+fn left_to_lend(state: &State, defs: &Defs, owners: &[PopId]) -> f64 {
+    let lent = owners.iter().map(|pop| -state.pops.savings[*pop].lent);
+    let lent = lent.sum::<f64>().max(0.0);
+    defs.budget.bonds.lending_share * (savings(state, owners) + lent) - lent
 }
 
 /// Buy back bonds for `pounds`, of all lenders alike, or for what the state owes or has if that is
@@ -113,6 +119,7 @@ pub(super) fn pay_interest(state: &mut State, defs: &Defs) {
         let monthly = |loan: &Loan| loan.owed * loan.interest / MONTHS_PER_YEAR;
         let due: f64 = loans.values().map(monthly).sum();
         if due <= 0.0 {
+            state.countries.debt[country].months_missed = 0;
             continue;
         }
         let funds = state.countries.treasury[country].max(0.0);

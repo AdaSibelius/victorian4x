@@ -78,20 +78,64 @@ fn notes_stay_below_their_share_of_all_money() {
     assert_explained(share, |out| world.explain_notes_share(BRITAIN, out));
 }
 
+/// People always pay base prices. That is half a percent less than the bank wants, which lends for
+/// three months, until a goal of -1% a year makes it more than the bank wants.
+fn too_dear(speed: f64, most_change: f64) -> World {
+    let mut world = still(|defs| {
+        defs.professions[LABORERS].basic_needs = vec![amount(COAL, 1.0)];
+        let bank = &mut defs.budget.bank;
+        bank.opens_after_months = 0;
+        bank.normal_prices = 1.005;
+        bank.speed = speed;
+        bank.most_notes = 0.9;
+        bank.most_change = most_change;
+    });
+    until(&mut world, 4);
+    assert!(world.explain_notes(BRITAIN, None) > 0.0);
+    set_rate(&mut world, Rate::PriceGoal, -10);
+    world
+}
+
+/// Until the first month in which the bank calls notes in, and the day before that.
+fn calling_in(world: &mut World) -> World {
+    loop {
+        let before = world.clone();
+        run(world, 1);
+        if world.state().countries.bank[BRITAIN].notes_issued < 0.0 {
+            return before;
+        }
+        assert!(world.state().days_elapsed < 2 * 365, "it never does");
+    }
+}
+
 #[test]
 fn a_bank_calls_its_notes_in_when_prices_rise_above_what_it_wants() {
-    let mut world = cheap_coal(|bank| bank.speed = 100.0);
-    until(&mut world, 4);
-    let lent = world.explain_notes(BRITAIN, None);
-    assert!(lent > 0.0);
-    // Now 25,000 laborers need much more coal than the mine makes, at any price.
-    let mut dear = self::world(|defs| {
-        let bank = &mut defs.budget.bank;
-        (bank.opens_after_months, bank.most_notes, bank.speed) = (0, 0.5, 100.0);
-        defs.professions[LABORERS].basic_needs = vec![amount(COAL, 40.0)];
-    });
-    until(&mut dear, 4);
-    assert_eq!(dear.explain_notes(BRITAIN, None), 0.0);
+    let mut world = too_dear(100.0, 0.0002);
+    let coin = money(world.state());
+    let before = calling_in(&mut world);
+    let notes = |world: &World| world.explain_notes(BRITAIN, None);
+    let all = before.explain_money(BRITAIN, None);
+    let called = notes(&before) - notes(&world);
+    assert!((called / all - 0.0002).abs() < 1e-6, "{called} of {all}");
+    // Owners pay for it, and the notes are gone.
+    let savings = &world.state().pops.savings[LONDON_CLERKS];
+    let interest = notes(&world) * 0.03 / 12.0;
+    assert_close(savings.bank, -called - interest);
+    assert_close(money(world.state()), coin);
+}
+
+#[test]
+fn owners_give_no_more_than_a_fifth_of_their_savings_back_in_a_month() {
+    let mut world = too_dear(1e6, 1.0);
+    let before = calling_in(&mut world);
+    let bank = world.state().countries.bank[BRITAIN];
+    let savings = before.state().pops.wealth[LONDON_CLERKS];
+    assert!(
+        bank.notes_before > savings / 5.0,
+        "there is more to call in"
+    );
+    let called = -bank.notes_issued / savings;
+    assert!((called - 0.2).abs() < 1e-3, "{called}");
 }
 
 #[test]
