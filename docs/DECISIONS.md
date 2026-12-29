@@ -543,9 +543,10 @@ Core architectural and spec judgment calls for **Iron Ledger**, grounded in `doc
   | On the land 1836–45 | ≥ 18%: 23% (22–24) | ≥ 28%: 31% (30–31) | ≥ 40%: 44% (43–45) |
   | On the land 1906–14 | ≤ 33%: 28% (25–31) | ≤ 45%: 37% (34–41) | ≤ 48%: 41% (32–45) |
   | Transport 1836–45 | 4–9%: 7.1% (6.5–7.6) | 3–7%: 5.6% (5.2–6.1) | 5–11%: 7.8% (7.1–9.3) |
-  | Transport 1906–14 | 2.5–7%: 4.2% (3.8–5.0) | 2–7%: 4.6% (2.3–7.8) | 2.5–9%: 5.0% (3.4–7.2) |
+  | Transport 1906–14 | 2.5–7%: 4.2% (3.8–5.0) | 2–9%: 4.6% (2.3–7.8) | 2.5–9%: 5.0% (3.4–7.2) |
   | Emigrants a year | ≤ 0.3%: up to 0.25% | ≤ 0.3%: up to 0.1% | ≤ 0.3%: 0% |
 
+- The upper limit for French transport from 1906 was 7% when the operator approved the targets, and is 9% since they saw that 2 of 20 seeds miss it. In some campaigns France widens the canal from Lille to Le Havre, and its freight booms. No change to crews, emigration, the order of trades, or the canal at the start prevented that.
 - **Consequences:**
   - `crates/sim/tests/stability/occupations.rs` holds these targets, next to those of ADR-055 in `prosperity.rs`, one test for each seed.
   - Of the targets of ADR-055, no living from 1906 is now at 13% (8–20) in Britain, 3% (0–4) in France, and 2% (0–5) in Prussia; needs met at 77% (71–86), 88% (81–95), and 85% (76–95); people in 1914 at 159% (148–170), 240% (229–257), and 218% (204–232) of those at the start.

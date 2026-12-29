@@ -31,7 +31,7 @@ pub const TARGETS: [Targets; 3] = [
         land_at_first: 0.28,
         land_at_last: 0.45,
         transport_at_first: 0.03..=0.07,
-        transport_at_last: 0.02..=0.07,
+        transport_at_last: 0.02..=0.09,
     },
     Targets {
         land_at_first: 0.40,
