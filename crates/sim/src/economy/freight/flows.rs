@@ -81,9 +81,11 @@ pub(crate) fn explain_link_load(
         }
     }
     let capacity = links::explain_link_capacity(defs, state, link, None);
+    let all: f64 = tons.values().sum();
+    let load = links::load(all, capacity);
     let mut sum = Sum::new(out);
     for (good, tons) in tons {
-        sum.add(Cause::Cargo(good), links::load(tons, capacity));
+        sum.add(Cause::Cargo(good), load * tons / all);
     }
     sum.total()
 }

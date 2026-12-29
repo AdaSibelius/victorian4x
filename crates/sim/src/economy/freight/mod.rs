@@ -182,6 +182,26 @@ mod tests {
         assert!(after > 1.01 * before, "{after} after {before}");
     }
 
+    #[test]
+    fn a_lane_closed_behind_several_goods_is_full_once() {
+        let mut world = shipped_world();
+        trades(&mut world, 20);
+        let goods = |lane: LinkId| {
+            let mut terms = Vec::new();
+            world.explain_link_load(lane, Some(&mut terms));
+            terms.len()
+        };
+        let sea = |link: &LinkId| world.defs.link_modes[world.defs.scenario.links[*link].mode].sea;
+        let mut lanes = world.state.links.level.ids().filter(sea);
+        let lane = lanes.find(|lane| goods(*lane) > 1);
+        let lane = lane.expect("some lane carries more than one good");
+        world.state.links.open[lane] = 0.0;
+        let mut terms = Vec::new();
+        let load = world.explain_link_load(lane, Some(&mut terms));
+        assert!((load - 1.0).abs() < 1e-9, "{load}");
+        assert!(terms.len() > 1 && terms.iter().all(|term| term.amount > 0.0));
+    }
+
     /// Tons entering sea lanes and other links in the first ten weeks of the real scenario, when
     /// blockades leave `open` of every sea lane's capacity.
     fn tons_by_sea_and_land(open: f64) -> (f64, f64) {
