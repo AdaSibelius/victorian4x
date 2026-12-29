@@ -11,6 +11,7 @@ mod movement;
 mod orders;
 mod politics;
 mod shell;
+mod stress;
 mod ux;
 
 use std::path::Path;

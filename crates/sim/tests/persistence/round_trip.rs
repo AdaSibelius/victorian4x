@@ -139,3 +139,35 @@ fn campaigns_with_work_under_way_survive_saving_and_replay() {
         assert_eq!(log.replay(original.defs().clone()), Ok(original));
     }
 }
+
+/// Every version ever shipped, oldest first. Never regenerate one.
+const SHIPPED: [&[u8]; 8] = [
+    include_bytes!("../fixtures/save_v1.bin"),
+    include_bytes!("../fixtures/save_v2.bin"),
+    include_bytes!("../fixtures/save_v3.bin"),
+    include_bytes!("../fixtures/save_v4.bin"),
+    include_bytes!("../fixtures/save_v5.bin"),
+    include_bytes!("../fixtures/save_v6.bin"),
+    include_bytes!("../fixtures/save_v7.bin"),
+    include_bytes!("../fixtures/save_v8.bin"),
+];
+
+#[test]
+fn a_campaign_of_any_shipped_version_can_be_saved_again_without_loss() {
+    for (version, shipped) in (1..).zip(SHIPPED) {
+        let mut world = World::load(shipped).expect("old saves stay readable");
+        let mut again = World::load(&world.save()).expect("a fresh save loads");
+        assert_eq!(again, world, "version {version}");
+        run(&mut world, 100);
+        run(&mut again, 100);
+        assert_eq!(again.state_hash(), world.state_hash(), "version {version}");
+    }
+}
+
+#[test]
+fn the_current_format_writes_the_bytes_that_were_shipped() {
+    let shipped = SHIPPED[SHIPPED.len() - 1];
+    let world = World::load(shipped).expect("the newest fixture is readable");
+    // Otherwise the format changed, which takes a new version (ADR-015).
+    assert!(world.save() == shipped, "version 8 is written differently");
+}

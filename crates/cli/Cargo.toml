@@ -9,3 +9,9 @@ anyhow.workspace = true
 defs.workspace = true
 sim.workspace = true
 thiserror.workspace = true
+
+# Too slow without optimization: the `stability` stage of the full gate runs it, `cargo test` does
+# not.
+[[test]]
+name = "ten_years"
+test = false

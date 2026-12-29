@@ -11,3 +11,15 @@ postcard = { workspace = true, features = ["alloc"] }
 rand_chacha = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["rc"] }
 thiserror.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "tick"
+harness = false
+
+# Twenty seeds of fifty years: the `stability` stage of the full gate runs it, `cargo test` does not.
+[[test]]
+name = "stability"
+test = false

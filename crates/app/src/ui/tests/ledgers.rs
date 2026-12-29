@@ -26,7 +26,7 @@ fn ledger(screen: Screen, scope: Scope) -> Window {
 }
 
 /// The texts of the docked pane, below its title and left of the Inspector.
-fn pane(drawn: &Drawn, screen: Screen) -> Vec<Text> {
+pub fn pane(drawn: &Drawn, screen: Screen) -> Vec<Text> {
     // The buttons that open them are in the top bar.
     let title_of = |panel| {
         let titles = drawn.texts.iter().filter(|text| text.text == panel);
@@ -42,7 +42,7 @@ fn pane(drawn: &Drawn, screen: Screen) -> Vec<Text> {
     texts.cloned().collect()
 }
 
-fn is_number(text: &Text) -> bool {
+pub fn is_number(text: &Text) -> bool {
     let is_part = |c: char| c.is_ascii_digit() || "£%.,+−".contains(c);
     !text.text.is_empty() && text.text.chars().all(is_part)
 }

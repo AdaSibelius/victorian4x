@@ -12,12 +12,19 @@ use crate::audio::AudioEngine;
 use crate::facts::Facts;
 use crate::perf::FrameTimeOverlay;
 use crate::shell::ShellState;
-use crate::ui;
+use crate::{stress, ui};
 
 /// Relative to the folder the game is started from, as in the CLI.
 const DATA: &str = "data";
 /// Every campaign is the same until the player can start one with a seed of their own.
 const SEED: u64 = 42;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Campaign,
+    /// See [`stress`].
+    Stress,
+}
 
 pub struct IronLedgerApp {
     defs: Arc<Defs>,
@@ -28,7 +35,7 @@ pub struct IronLedgerApp {
 }
 
 impl IronLedgerApp {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> anyhow::Result<Self> {
+    pub fn new(cc: &eframe::CreationContext<'_>, mode: Mode) -> anyhow::Result<Self> {
         ui::use_theme(&cc.egui_ctx);
         let gpu = cc
             .wgpu_render_state
@@ -39,6 +46,13 @@ impl IronLedgerApp {
         let ctx = cc.egui_ctx.clone();
         let defs = defs::load_defs(Path::new(DATA))
             .context("loading the game data; start Iron Ledger from its project folder")?;
+        let (defs, shell) = match mode {
+            Mode::Campaign => (defs, ShellState::default()),
+            Mode::Stress => {
+                let shell = stress::shell(&defs);
+                (stress::enlarge(defs), shell)
+            }
+        };
         let defs = Arc::new(defs);
         let world = World::new(Arc::clone(&defs), SEED);
         let runner = Runner::spawn(world, move || {
@@ -48,7 +62,7 @@ impl IronLedgerApp {
         Ok(Self {
             defs,
             runner,
-            shell: ShellState::default(),
+            shell,
             audio: AudioEngine::new(),
             overlay,
         })

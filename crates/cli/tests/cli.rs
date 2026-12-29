@@ -1,38 +1,28 @@
 //! Runs the real binary on the test fixture.
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::Arc;
 
+use common::temp_file;
 use defs::{load_defs, CountryId, TechId, WorldCommand};
 use sim::World;
 
-fn data_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../defs/tests/fixtures/valid")
-}
+const FIXTURE: &str = "../defs/tests/fixtures/valid";
 
-fn temp_file(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_TARGET_TMPDIR")).join(name)
+fn data_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE)
 }
 
 fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_cli"))
-        .arg("--data")
-        .arg(data_dir())
-        .args(args)
-        .output()
-        .expect("the cli starts")
+    common::cli(FIXTURE, args)
 }
 
 fn state_hash(args: &[&str]) -> String {
-    let output = cli(args);
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(output.status.success(), "{output:?}");
-    let line = stdout.lines().find_map(|l| l.strip_prefix("state hash: "));
-    let hash = line.expect("the state hash is printed").to_owned();
-    assert_eq!(hash.len(), 64, "{hash}");
-    hash
+    common::state_hash(&cli(args))
 }
 
 fn failure(args: &[&str]) -> String {

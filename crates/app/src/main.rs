@@ -10,11 +10,34 @@ mod negotiation;
 mod perf;
 mod selection;
 mod shell;
+mod stress;
 mod ui;
 
-use app::IronLedgerApp;
+use std::process::ExitCode;
 
-fn main() -> eframe::Result {
+use app::{IronLedgerApp, Mode};
+
+fn main() -> ExitCode {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let mode = match args[..] {
+        [] => Mode::Campaign,
+        ["--stress"] => Mode::Stress,
+        _ => {
+            eprintln!("usage: app [--stress]\n\n  --stress  ledgers of 500 rows and more, with frame times");
+            return ExitCode::from(2);
+        }
+    };
+    match open_window(mode) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn open_window(mode: Mode) -> eframe::Result {
     let options = eframe::NativeOptions {
         renderer: eframe::Renderer::Wgpu,
         viewport: egui::ViewportBuilder::default()
@@ -26,6 +49,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Iron Ledger",
         options,
-        Box::new(|cc| Ok(Box::new(IronLedgerApp::new(cc)?))),
+        Box::new(move |cc| Ok(Box::new(IronLedgerApp::new(cc, mode)?))),
     )
 }
