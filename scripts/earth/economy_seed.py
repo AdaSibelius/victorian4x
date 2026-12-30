@@ -383,8 +383,17 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
         ("naples", "salt_mineral_works", "nitrate_digging", 3),
         ("st_petersburg", "ropewalk_ordnance", "naval_ropewalk", 2),
         ("st_petersburg", "flax_hemp_farm", "bast_fiber_farming", 3),
-        ("moscow", "textile_mill", "woollen_looms", 3),
+        ("moscow", "textile_mill", "woollen_looms", 4),
+        ("moscow", "ironworks", "charcoal_smelting", 3),
+        ("yekaterinburg", "ironworks", "charcoal_smelting", 4),
         ("tiflis", "oil_well", "hand_dug_wells", 3),
+        ("constantinople", "ironworks", "charcoal_smelting", 2),
+        ("vienna", "ironworks", "coke_smelting", 2),
+        ("prague", "ironworks", "coke_smelting", 3),
+        ("calcutta", "ironworks", "charcoal_smelting", 3),
+        ("beijing", "ironworks", "charcoal_smelting", 4),
+        ("wuhan", "ironworks", "charcoal_smelting", 4),
+        ("osaka", "ironworks", "charcoal_smelting", 2),
         ("new_york", "ropewalk_ordnance", "locomotive_shops", 1),
         ("new_york", "shipyard", "wooden_slips", 2),
         ("new_york", "chemical_works", "nitrate_fertilizer", 2),
@@ -412,7 +421,6 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
         ("edo", "silk_mill", "jacquard_silk_looms", 2),
         ("osaka", "metal_mine", "copper_mining", 2),
         ("west_african_coast", "palm_rubber_estate", "palm_oil_pressing", 4),
-        ("west_african_coast", "palm_rubber_estate", "palm_oil_pressing", 4),
         ("sydney", "livestock_ranch", "wool_ranching", 3),
     ]
     node_owner_map = {n.key: n.owner for n in nodes}
@@ -421,6 +429,66 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
             owner = node_owner_map[nkey]
             techs = set(COUNTRY_BY_KEY[owner]["techs"]) if owner else set()
             add_b(nkey, bkey, _best_method(bkey, mkey, techs), lvl)
+
+    # 4b) Ensure every country has sufficient staple grain, cloth, and clothing capacity
+    # proportional to its non-plot market demand so no major country opens in structural famine.
+    for c in COUNTRIES:
+        ckey = c["key"]
+        techs = set(c["techs"])
+        cnodes = nodes_by_country[ckey]
+        tot_pop = sum(node_pop[n.key] for n in cnodes)
+        tot_workers = tot_pop * 0.12
+        tot_plots = sum(plots[n.key] for n in cnodes)
+        plot_cov = min(0.95, tot_plots / max(tot_workers, 1.0))
+        market_k = (tot_pop / 1000.0) * (1.0 - 0.72 * plot_cov)
+
+        def cur_output(good_key: str) -> float:
+            total = 0.0
+            for (nk, _), (mk, lvl) in buildings_map.items():
+                if node_owner_map[nk] == ckey:
+                    for g, amt in METHOD_BY_KEY[mk]["outputs"]:
+                        if g == good_key:
+                            total += amt * lvl
+            return total
+
+        # Grain floor: ~2.6 units per 1,000 market-dependent people
+        grain_need = 2.6 * market_k
+        grain_have = cur_output("grain")
+        if grain_have < grain_need:
+            extra_lvls = int((grain_need - grain_have) / 60.0) + 1
+            rural = sorted(cnodes, key=lambda n: (-node_pop[n.key]))
+            for idx in range(extra_lvls):
+                target = rural[idx % len(rural)]
+                k = (target.key, "grain_farm")
+                old_m, old_l = buildings_map.get(k, ("open_field_farming", 0))
+                buildings_map[k] = (old_m, old_l + 1)
+
+        # Clothing & cloth floor: ~0.42 clothing units per 1,000 market-dependent people
+        cloth_m = _best_method("textile_mill", "hand_looms", techs)
+        garment_m = _best_method("clothing_workshop", "tailoring_workshops", techs)
+        garment_out = METHOD_BY_KEY[garment_m]["outputs"][0][1]
+        cloth_out = METHOD_BY_KEY[cloth_m]["outputs"][0][1]
+        clothing_need = 0.42 * market_k
+        clothing_have = cur_output("clothing")
+        if clothing_have < clothing_need:
+            extra_g = int((clothing_need - clothing_have) / garment_out) + 1
+            hubs = sorted(cnodes, key=lambda n: (n.tier, -node_pop[n.key]))
+            for idx in range(extra_g):
+                target = hubs[idx % max(1, min(len(hubs), 18))]
+                k = (target.key, "clothing_workshop")
+                old_m, old_l = buildings_map.get(k, (garment_m, 0))
+                buildings_map[k] = (old_m, old_l + 1)
+
+        cloth_need = 0.45 * market_k
+        cloth_have = cur_output("cloth")
+        if cloth_have < cloth_need:
+            extra_c = int((cloth_need - cloth_have) / cloth_out) + 1
+            hubs = sorted(cnodes, key=lambda n: (n.tier, -node_pop[n.key]))
+            for idx in range(extra_c):
+                target = hubs[idx % max(1, min(len(hubs), 18))]
+                k = (target.key, "textile_mill")
+                old_m, old_l = buildings_map.get(k, (cloth_m, 0))
+                buildings_map[k] = (old_m, old_l + 1)
 
     buildings = [(nk, bk, mk, lvl) for (nk, bk), (mk, lvl) in sorted(buildings_map.items())]
 

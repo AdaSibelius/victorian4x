@@ -43,13 +43,13 @@ pub fn link_visual(facts: Facts<'_>, lens: MapLens, link: LinkId) -> LinkVisual 
         _ => StrokeKind::Solid,
     };
     let load_measure = Measure::LinkLoad(link);
-    let load = facts.value(load_measure).unwrap_or(0.0);
-    let surcharge = facts
-        .value(Measure::CongestionSurcharge(link))
-        .unwrap_or(0.0);
 
     match lens {
         MapLens::FreightLoad => {
+            let load = facts.value(load_measure).unwrap_or(0.0);
+            let surcharge = facts
+                .value(Measure::CongestionSurcharge(link))
+                .unwrap_or(0.0);
             let clamped = if load.is_finite() {
                 load.clamp(0.0, 1.0) as f32
             } else {

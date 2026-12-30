@@ -1,13 +1,17 @@
 //! Where names and badges go on the map, so that they cover neither each other nor a node.
 
+use std::collections::BTreeMap;
+
 use egui::{vec2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, Vec2};
 
 /// How far a label moves away from its node to find room, in points.
 const STEPS: [f32; 4] = [0.0, 14.0, 28.0, 42.0];
+const CELL: f32 = 64.0;
 
 /// Space that is taken on the map. What is added first gets the better place.
 pub struct Labels {
     taken: Vec<Rect>,
+    grid: BTreeMap<(i32, i32), Vec<usize>>,
 }
 
 pub struct Style {
@@ -19,12 +23,17 @@ pub struct Style {
 impl Labels {
     /// `nodes` are the centers and radii of all markers, `covered` is what lies on top of the map.
     pub fn around(nodes: impl Iterator<Item = (Pos2, f32)>, covered: Vec<Rect>) -> Self {
-        let marker = |(center, radius): (Pos2, f32)| {
-            Rect::from_center_size(center, Vec2::splat(2.0 * radius))
+        let mut labels = Self {
+            taken: Vec::new(),
+            grid: BTreeMap::new(),
         };
-        Self {
-            taken: nodes.map(marker).chain(covered).collect(),
+        for (center, radius) in nodes {
+            labels.insert(Rect::from_center_size(center, Vec2::splat(2.0 * radius)));
         }
+        for rect in covered {
+            labels.insert(rect);
+        }
+        labels
     }
 
     /// Draw a text at the first of `places` that is free, or else where it covers the least.
@@ -45,6 +54,40 @@ impl Labels {
         rect
     }
 
+    /// Draw a text only if a completely free spot exists among `places`.
+    pub fn add_if_free<P: Iterator<Item = Pos2>>(
+        &mut self,
+        painter: &Painter,
+        text: &str,
+        style: Style,
+        places: impl FnOnce(Vec2) -> P,
+    ) -> bool {
+        let galley = painter.layout_no_wrap(text.to_owned(), style.font, style.text);
+        let pad = vec2(5.0, 2.0);
+        let size = galley.size() + pad * 2.0;
+        for center in places(size) {
+            let rect = Rect::from_center_size(center, size);
+            if !self.overlaps_any(rect) {
+                self.insert(rect);
+                painter.rect_filled(rect, CornerRadius::same(3), style.fill);
+                painter.galley(rect.min + pad, galley, style.text);
+                return true;
+            }
+        }
+        false
+    }
+
+    fn insert(&mut self, rect: Rect) {
+        let idx = self.taken.len();
+        self.taken.push(rect);
+        let (x0, x1, y0, y1) = cell_bounds(rect);
+        for gx in x0..=x1 {
+            for gy in y0..=y1 {
+                self.grid.entry((gx, gy)).or_default().push(idx);
+            }
+        }
+    }
+
     fn place(&mut self, size: Vec2, places: impl Iterator<Item = Pos2>) -> Rect {
         let mut best: Option<(f32, Rect)> = None;
         for center in places {
@@ -58,15 +101,59 @@ impl Labels {
             }
         }
         let (_, rect) = best.expect("there is always a place to try");
-        self.taken.push(rect);
+        self.insert(rect);
         rect
     }
 
-    fn covered_by(&self, rect: Rect) -> f32 {
-        let overlaps = self.taken.iter().map(|taken| taken.intersect(rect));
-        let overlaps = overlaps.filter(|overlap| overlap.is_positive());
-        overlaps.map(|overlap| overlap.area()).sum()
+    fn overlaps_any(&self, rect: Rect) -> bool {
+        let (x0, x1, y0, y1) = cell_bounds(rect);
+        for gx in x0..=x1 {
+            for gy in y0..=y1 {
+                let Some(bucket) = self.grid.get(&(gx, gy)) else {
+                    continue;
+                };
+                for &idx in bucket {
+                    if self.taken[idx].intersect(rect).is_positive() {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
     }
+
+    fn covered_by(&self, rect: Rect) -> f32 {
+        let (x0, x1, y0, y1) = cell_bounds(rect);
+        let mut area = 0.0;
+        let mut seen = Vec::new();
+        for gx in x0..=x1 {
+            for gy in y0..=y1 {
+                let Some(bucket) = self.grid.get(&(gx, gy)) else {
+                    continue;
+                };
+                for &idx in bucket {
+                    if seen.contains(&idx) {
+                        continue;
+                    }
+                    seen.push(idx);
+                    let overlap = self.taken[idx].intersect(rect);
+                    if overlap.is_positive() {
+                        area += overlap.area();
+                    }
+                }
+            }
+        }
+        area
+    }
+}
+
+fn cell_bounds(rect: Rect) -> (i32, i32, i32, i32) {
+    (
+        (rect.min.x / CELL).floor() as i32,
+        (rect.max.x / CELL).floor() as i32,
+        (rect.min.y / CELL).floor() as i32,
+        (rect.max.y / CELL).floor() as i32,
+    )
 }
 
 /// Places next to a node for a label of some size: above or below it first, then beside it, and

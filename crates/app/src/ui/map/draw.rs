@@ -2,12 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use defs::CountryId;
+use defs::{CountryId, NodeId};
 use egui::{vec2, Color32, Painter, Pos2, Rect, Stroke, Vec2};
 
 use super::colors::country_color;
 use super::geometry::{eval_quad, screen_to_world, world_to_screen, CURVE_SAMPLES};
 use super::lenses::{LinkVisual, NodeVisual, StrokeKind};
+use super::spatial::Lod;
 use crate::facts::Facts;
 use crate::shell::{MapCamera, MapLens};
 
@@ -39,34 +40,44 @@ pub fn draw_grid(painter: &Painter, rect: Rect, camera: MapCamera) {
 
 fn choose_grid_step(zoom: f32) -> f32 {
     let target = 64.0 / zoom.max(0.05);
-    [2.0_f32, 5.0, 10.0, 20.0, 50.0, 100.0, 250.0]
+    [2.0_f32, 5.0, 10.0, 20.0, 50.0, 100.0, 250.0, 500.0]
         .into_iter()
         .find(|step| *step >= target)
-        .unwrap_or(250.0)
+        .unwrap_or(500.0)
 }
 
-/// Draw soft national territory halos behind node clusters. Returns where the name of each country
-/// belongs.
+/// Draw soft national territory halos behind visible node clusters. Returns where the name of each
+/// visible country belongs.
 pub fn draw_territories(
     painter: &Painter,
     facts: Facts<'_>,
     camera: MapCamera,
     rect: Rect,
     lens: MapLens,
+    visible_nodes: &[NodeId],
+    lod: Lod,
 ) -> Vec<(CountryId, Pos2)> {
     let alpha = if lens == MapLens::Political { 28 } else { 14 };
     let mut centroids: BTreeMap<CountryId, (Vec2, f32)> = BTreeMap::new();
-    let halo_r = (16.0 * camera.zoom).clamp(24.0, 84.0);
-    for node in facts.defs.scenario.nodes.ids() {
+    let halo_r = match lod {
+        Lod::World => (20.0 * camera.zoom).clamp(14.0, 42.0),
+        Lod::Regional => (18.0 * camera.zoom).clamp(18.0, 64.0),
+        Lod::Local => (16.0 * camera.zoom).clamp(24.0, 84.0),
+    };
+    let draw_border = lod == Lod::Local && facts.defs.scenario.nodes.len() <= 200;
+    for &node in visible_nodes {
         let Some(country) = facts.snapshot.owners[node] else {
             continue;
         };
         let pos = world_to_screen(facts.defs.scenario.nodes[node].position, camera, rect);
         let color = country_color(Some(country));
         let fill = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha);
-        let border = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha + 26);
         painter.circle_filled(pos, halo_r, fill);
-        painter.circle_stroke(pos, halo_r, Stroke::new(1.0_f32, border));
+        if draw_border {
+            let border =
+                Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha + 26);
+            painter.circle_stroke(pos, halo_r, Stroke::new(1.0_f32, border));
+        }
         let entry = centroids.entry(country).or_insert((Vec2::ZERO, 0.0));
         entry.0 += pos.to_vec2();
         entry.1 += 1.0;
@@ -78,34 +89,76 @@ pub fn draw_territories(
     centroids.into_iter().map(of_country).collect()
 }
 
-/// Render one transport link with mode styling and highlight halo.
-pub fn draw_link(
-    painter: &Painter,
-    p0: Pos2,
-    ctrl: Pos2,
-    p1: Pos2,
-    visual: &LinkVisual,
-    highlighted: bool,
-    hovered: bool,
-) {
-    let pts: Vec<Pos2> = (0..=CURVE_SAMPLES)
-        .map(|i| eval_quad(p0, ctrl, p1, i as f32 / CURVE_SAMPLES as f32))
+/// Geometry and styling options for rendering one transport link.
+pub struct LinkDraw {
+    pub p0: Pos2,
+    pub ctrl: Pos2,
+    pub p1: Pos2,
+    pub highlighted: bool,
+    pub hovered: bool,
+    pub straight: bool,
+    pub lod: Lod,
+    pub dense: bool,
+}
+
+/// Render one transport link with mode styling, LOD simplification, and highlight halo.
+pub fn draw_link(painter: &Painter, link: &LinkDraw, visual: &LinkVisual) {
+    let (p0, ctrl, p1) = (link.p0, link.ctrl, link.p1);
+    let (highlighted, hovered, straight, lod, dense) = (
+        link.highlighted,
+        link.hovered,
+        link.straight,
+        link.lod,
+        link.dense,
+    );
+    if (lod == Lod::World || (dense && straight)) && !highlighted && !hovered {
+        let (alpha, width) = if lod == Lod::World {
+            (visual.color.a().min(150), visual.width.min(1.8))
+        } else {
+            (visual.color.a(), visual.width)
+        };
+        let color = Color32::from_rgba_unmultiplied(
+            visual.color.r(),
+            visual.color.g(),
+            visual.color.b(),
+            alpha,
+        );
+        painter.line_segment([p0, p1], Stroke::new(width, color));
+        return;
+    }
+
+    if straight && matches!(visual.style, StrokeKind::Solid | StrokeKind::RailDouble) {
+        if highlighted || hovered {
+            painter.line_segment(
+                [p0, p1],
+                Stroke::new(visual.width + 5.0, glow_color(highlighted)),
+            );
+        }
+        if visual.style == StrokeKind::RailDouble {
+            painter.line_segment(
+                [p0, p1],
+                Stroke::new(visual.width + 2.0, Color32::from_rgb(20, 24, 30)),
+            );
+        }
+        painter.line_segment([p0, p1], Stroke::new(visual.width, visual.color));
+        return;
+    }
+
+    let samples = if straight {
+        1
+    } else if lod == Lod::Regional || dense {
+        4
+    } else {
+        CURVE_SAMPLES
+    };
+    let pts: Vec<Pos2> = (0..=samples)
+        .map(|i| eval_quad(p0, ctrl, p1, i as f32 / samples as f32))
         .collect();
 
     if highlighted || hovered {
-        let glow = if highlighted {
-            Color32::from_rgba_unmultiplied(
-                HIGHLIGHT_GOLD.r(),
-                HIGHLIGHT_GOLD.g(),
-                HIGHLIGHT_GOLD.b(),
-                180,
-            )
-        } else {
-            Color32::from_rgba_unmultiplied(230, 238, 250, 110)
-        };
         painter.add(egui::Shape::line(
             pts.clone(),
-            Stroke::new(visual.width + 5.0, glow),
+            Stroke::new(visual.width + 5.0, glow_color(highlighted)),
         ));
     }
 
@@ -126,8 +179,33 @@ pub fn draw_link(
                 Stroke::new(visual.width, visual.color),
             ));
         }
+        StrokeKind::Dashed if lod == Lod::Regional || dense => {
+            painter.add(egui::Shape::line(
+                pts,
+                Stroke::new(visual.width.min(1.5), visual.color),
+            ));
+        }
         StrokeKind::Dashed => draw_dashed(painter, &pts, visual.width, visual.color, 7.0, 5.0),
+        StrokeKind::SeaDashed if lod == Lod::Regional || dense => {
+            painter.add(egui::Shape::line(
+                pts,
+                Stroke::new(visual.width.min(1.5), visual.color),
+            ));
+        }
         StrokeKind::SeaDashed => draw_dashed(painter, &pts, visual.width, visual.color, 11.0, 7.0),
+    }
+}
+
+fn glow_color(highlighted: bool) -> Color32 {
+    if highlighted {
+        Color32::from_rgba_unmultiplied(
+            HIGHLIGHT_GOLD.r(),
+            HIGHLIGHT_GOLD.g(),
+            HIGHLIGHT_GOLD.b(),
+            180,
+        )
+    } else {
+        Color32::from_rgba_unmultiplied(230, 238, 250, 110)
     }
 }
 
@@ -167,15 +245,16 @@ pub fn draw_node(
     visual: &NodeVisual,
     highlighted: bool,
     hovered: bool,
+    lod: Lod,
 ) {
-    let radius = node_radius(visual);
+    let radius = node_radius_lod(visual, lod);
     if highlighted || hovered {
         let ring = if highlighted {
             HIGHLIGHT_GOLD
         } else {
             Color32::from_rgb(230, 238, 250)
         };
-        painter.circle_stroke(pos, radius + 5.0, Stroke::new(2.5_f32, ring));
+        painter.circle_stroke(pos, radius + 4.5, Stroke::new(2.2_f32, ring));
     }
 
     if visual.is_frontier {
@@ -188,21 +267,30 @@ pub fn draw_node(
         painter.add(egui::Shape::convex_polygon(
             diamond,
             visual.fill,
-            Stroke::new(2.0_f32, visual.ring),
+            Stroke::new(1.5_f32, visual.ring),
         ));
     } else {
         painter.circle_filled(pos, radius, visual.fill);
-        painter.circle_stroke(pos, radius, Stroke::new(2.0_f32, visual.ring));
+        if lod == Lod::Local || visual.is_capital || highlighted || hovered {
+            painter.circle_stroke(pos, radius, Stroke::new(1.8_f32, visual.ring));
+        }
         if visual.is_capital {
-            painter.circle_filled(pos, 3.2, Color32::from_rgb(252, 236, 178));
+            painter.circle_filled(
+                pos,
+                (radius * 0.3).max(2.0),
+                Color32::from_rgb(252, 236, 178),
+            );
         }
     }
 }
 
-pub fn node_radius(visual: &NodeVisual) -> f32 {
-    if visual.is_capital {
-        11.0
-    } else {
-        8.5
+pub fn node_radius_lod(visual: &NodeVisual, lod: Lod) -> f32 {
+    match (lod, visual.is_capital) {
+        (Lod::World, true) => 6.0,
+        (Lod::World, false) => 3.8,
+        (Lod::Regional, true) => 8.0,
+        (Lod::Regional, false) => 5.5,
+        (Lod::Local, true) => 11.0,
+        (Lod::Local, false) => 8.5,
     }
 }

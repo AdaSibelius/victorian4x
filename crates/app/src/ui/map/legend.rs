@@ -1,14 +1,11 @@
 //! Map lens legends, status summaries, and floating map controls overlay.
 
-use defs::{GoodId, Measure};
+use defs::GoodId;
 use egui::{vec2, Align2, Color32, CornerRadius, Frame, Id, Rect, RichText, Sense};
 
-use super::colors::{
-    country_color, load_color, price_color, shortage_color, sol_color, CONGESTION_THRESHOLD,
-    SHORTAGE_THRESHOLD,
-};
+use super::colors::{country_color, load_color, price_color, shortage_color, sol_color};
 use super::geometry::{fit_camera, zoom_at};
-use super::lenses::{active_price_good, worst_shortage};
+use super::lenses::{active_price_good, congested_count, shortage_count};
 use super::military;
 use crate::facts::Facts;
 use crate::shell::MapLens;
@@ -31,16 +28,25 @@ pub struct LensReport {
 pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) -> LensReport {
     match lens {
         MapLens::Political => {
+            let total = facts.defs.scenario.countries.len();
+            let shown = if total > 12 { 8 } else { total };
             let mut legend: Vec<LegendEntry> = facts
                 .defs
                 .scenario
                 .countries
                 .ids()
+                .take(shown)
                 .map(|id| LegendEntry {
                     color: country_color(Some(id)),
                     label: facts.country(id).to_owned(),
                 })
                 .collect();
+            if total > shown {
+                legend.push(entry(
+                    Color32::from_rgb(138, 148, 162),
+                    &format!("… +{} more powers", total - shown),
+                ));
+            }
             legend.push(entry(country_color(None), "Uncolonized Frontier"));
             LensReport {
                 title: "Ownership & Borders".to_owned(),
@@ -71,14 +77,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             }
         }
         MapLens::Shortage => {
-            let count = facts
-                .snapshot
-                .owners
-                .ids()
-                .filter(|node| {
-                    worst_shortage(facts, *node).is_some_and(|(_, v)| v >= SHORTAGE_THRESHOLD)
-                })
-                .count();
+            let count = shortage_count(facts);
             let status = if facts.snapshot.markets.is_empty() {
                 Some("No markets yet".to_owned())
             } else if count == 0 {
@@ -97,14 +96,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             }
         }
         MapLens::FreightLoad => {
-            let crowded = facts
-                .snapshot
-                .links
-                .ids()
-                .filter(|id| {
-                    facts.value(Measure::LinkLoad(*id)).unwrap_or(0.0) >= CONGESTION_THRESHOLD
-                })
-                .count();
+            let crowded = congested_count(facts);
             let status = if facts.snapshot.links.is_empty() {
                 Some("No transport links".to_owned())
             } else if crowded > 0 {

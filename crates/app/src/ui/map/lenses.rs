@@ -162,7 +162,7 @@ fn price_node(facts: Facts<'_>, price_good: Option<GoodId>, meta: NodeMeta) -> N
 }
 
 fn shortage_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
-    let Some((good, over_val)) = worst_shortage(facts, meta.node) else {
+    let Some((good, over_val)) = super::lens_cache::fast_worst_shortage(facts, meta.node) else {
         return meta.neutral("No market");
     };
     let measure = Measure::PriceOverNormal(meta.node, good);
@@ -180,11 +180,17 @@ fn shortage_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
 
 fn sol_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
     let measure = Measure::NodeStandardOfLiving(meta.node);
-    let has_pops = facts
-        .snapshot
-        .pops
-        .ids()
-        .any(|pop| facts.snapshot.pops[pop].node == meta.node);
+    let has_pops = if facts.snapshot.pops.len() > 500 {
+        facts
+            .value(measure)
+            .is_some_and(|v| v > 0.0 || !v.is_finite())
+    } else {
+        facts
+            .snapshot
+            .pops
+            .ids()
+            .any(|pop| facts.snapshot.pops[pop].node == meta.node)
+    };
     let Some(sol) = facts.value(measure).filter(|_| has_pops) else {
         return meta.neutral("Uninhabited");
     };
@@ -198,7 +204,19 @@ fn sol_node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
     )
 }
 
+pub use super::lens_cache::{congested_count, shortage_count};
+
 pub(super) fn node_has_building(facts: Facts<'_>, node: NodeId, key: &str) -> bool {
+    if facts.defs.scenario.nodes.len() > 200 {
+        let idx = super::spatial::index_for(facts.defs);
+        let i = node.0 as usize;
+        match key {
+            "port" => return idx.node_is_port[i],
+            "arsenal" => return idx.node_has_arsenal[i],
+            "shipyard" => return idx.node_has_shipyard[i],
+            _ => {}
+        }
+    }
     facts.snapshot.buildings.ids().any(|id| {
         let row = facts.snapshot.buildings[id];
         row.node == node && facts.defs.buildings[row.building_type].key == key

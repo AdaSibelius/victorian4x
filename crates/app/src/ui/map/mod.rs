@@ -4,12 +4,16 @@ mod annotate;
 mod colors;
 mod draw;
 pub mod geometry;
+mod index_build;
 mod labels;
 pub mod legend;
+mod lens_cache;
 pub mod lenses;
 mod link_lenses;
 pub mod military;
+pub mod spatial;
 
+use defs::Id as _;
 use egui::{Align2, Frame, Id, Rect, Sense};
 
 use crate::facts::numbers::rounded;
@@ -17,7 +21,9 @@ use crate::facts::Facts;
 use crate::shell::{MapCamera, MapLens};
 use crate::ui::view::View;
 use annotate::{DrawnLink, DrawnNode};
+use draw::LinkDraw;
 use geometry::Hit;
+use spatial::Lod;
 
 pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     puffin::profile_function!();
@@ -79,45 +85,68 @@ fn render_network(
     let price_good = view.shell.price_good;
     let selected = view.shell.selection.map(|s| s.subject);
 
-    let countries = draw::draw_territories(painter, facts, camera, rect, lens);
+    let index = spatial::index_for(facts.defs);
+    let lod = Lod::for_view(facts.defs.scenario.nodes.len(), camera.zoom);
+    let max_rank = lod.max_rank();
+    let frustum = spatial::MapIndex::frustum(camera, rect, 48.0);
 
-    let slots = geometry::parallel_slots(facts);
+    let visible_nodes = index.visible_nodes(facts.defs, frustum, max_rank);
+    let visible_links = index.visible_links(frustum, max_rank);
+
+    let countries = draw::draw_territories(painter, facts, camera, rect, lens, &visible_nodes, lod);
+
     let hit = response
         .hover_pos()
-        .and_then(|pos| geometry::hit_test(pos, facts, camera, rect, &slots));
+        .and_then(|pos| index.hit_test(pos, facts.defs, camera, rect, max_rank));
 
-    let mut links = Vec::new();
-    for link in facts.defs.scenario.links.ids() {
+    let dense_links = visible_links.len() > 160;
+    let mut links = Vec::with_capacity(visible_links.len());
+    for link in visible_links {
         let def = &facts.defs.scenario.links[link];
         let p0 =
             geometry::world_to_screen(facts.defs.scenario.nodes[def.from].position, camera, rect);
         let p1 =
             geometry::world_to_screen(facts.defs.scenario.nodes[def.to].position, camera, rect);
-        let ctrl = geometry::curve_control(p0, p1, slots[&link]);
+        let slot = index.slots[link.index()];
+        let ctrl = geometry::curve_control(p0, p1, slot);
         let visual = lenses::link_visual(facts, lens, link);
         let highlighted = selected.is_some_and(|sub| sub.highlights_link(facts, link));
         let hovered = matches!(hit, Some(Hit::Link(id)) if id == link);
-        draw::draw_link(painter, p0, ctrl, p1, &visual, highlighted, hovered);
+        draw::draw_link(
+            painter,
+            &LinkDraw {
+                p0,
+                ctrl,
+                p1,
+                highlighted,
+                hovered,
+                straight: slot.1 <= 1,
+                lod,
+                dense: dense_links,
+            },
+            &visual,
+        );
         links.push(DrawnLink {
             curve: [p0, ctrl, p1],
             visual,
         });
     }
 
-    let mut nodes = Vec::new();
-    for node in facts.defs.scenario.nodes.ids() {
+    let mut nodes = Vec::with_capacity(visible_nodes.len());
+    for node in visible_nodes {
         let pos = geometry::world_to_screen(facts.defs.scenario.nodes[node].position, camera, rect);
         let visual = lenses::node_visual(facts, lens, price_good, node);
         let highlighted = selected.is_some_and(|sub| sub.highlights_node(facts, node));
         let hovered = matches!(hit, Some(Hit::Node(id)) if id == node);
-        draw::draw_node(painter, pos, &visual, highlighted, hovered);
+        draw::draw_node(painter, pos, &visual, highlighted, hovered, lod);
         nodes.push(DrawnNode {
             name: facts.node(node),
             at: pos,
             visual,
+            priority: index.node_rank[node.index()],
         });
     }
-    annotate::annotate(painter, facts, &nodes, &links, countries);
+    annotate::annotate(painter, facts, rect, &nodes, &links, countries, lod);
 
     if let Some(hit) = hit {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);

@@ -10,13 +10,31 @@ pub const CONGESTION_THRESHOLD: f64 = 0.9;
 
 /// Distinct muted-jewel palette for countries on the dark console canvas.
 pub fn country_color(owner: Option<CountryId>) -> Color32 {
-    const PALETTE: [Color32; 6] = [
-        Color32::from_rgb(208, 88, 98),  // Britain: crimson rose
-        Color32::from_rgb(84, 148, 224), // France: royal sapphire
-        Color32::from_rgb(206, 168, 78), // Prussia: iron-gold ochre
-        Color32::from_rgb(84, 184, 138),
-        Color32::from_rgb(168, 118, 212),
-        Color32::from_rgb(218, 132, 82),
+    const PALETTE: [Color32; 24] = [
+        Color32::from_rgb(208, 88, 98),   // Britain: crimson rose
+        Color32::from_rgb(84, 148, 224),  // France: royal sapphire
+        Color32::from_rgb(206, 168, 78),  // Prussia: iron-gold ochre
+        Color32::from_rgb(214, 200, 128), // Austria: Habsburg pale gold
+        Color32::from_rgb(76, 164, 114),  // Russia: forest emerald
+        Color32::from_rgb(120, 186, 148), // Ottoman: seafoam sage
+        Color32::from_rgb(96, 134, 214),  // United States: federal indigo
+        Color32::from_rgb(224, 174, 72),  // Qing China: imperial amber
+        Color32::from_rgb(220, 148, 72),  // Spain: saffron ochre
+        Color32::from_rgb(92, 162, 132),  // Portugal: maritime green
+        Color32::from_rgb(224, 128, 68),  // Netherlands: burnt orange
+        Color32::from_rgb(196, 178, 94),  // Belgium: flax gold
+        Color32::from_rgb(196, 98, 108),  // Switzerland: alpine red
+        Color32::from_rgb(112, 176, 204), // Piedmont: Savoy azure
+        Color32::from_rgb(164, 112, 198), // Two Sicilies: royal violet
+        Color32::from_rgb(210, 192, 152), // Papal States: parchment ivory
+        Color32::from_rgb(154, 126, 192), // Tuscany: iris lilac
+        Color32::from_rgb(104, 166, 214), // Bavaria: Bavarian blue
+        Color32::from_rgb(174, 144, 96),  // Hanover: bronze tan
+        Color32::from_rgb(138, 182, 112), // Saxony: meadow olive
+        Color32::from_rgb(192, 104, 118), // Denmark: Nordic rose
+        Color32::from_rgb(86, 142, 196),  // Sweden-Norway: fjord blue
+        Color32::from_rgb(102, 176, 212), // Greece: Aegean cyan
+        Color32::from_rgb(186, 118, 148), // Secondary plum
     ];
     match owner {
         Some(id) => PALETTE[id.0 as usize % PALETTE.len()],

@@ -1,5 +1,7 @@
 //! Problems of the player's country that the Cabinet should hear about.
 
+use std::sync::Mutex;
+
 use defs::{CountryId, LinkId, Measure, Mission, NodeId, TreatyPhase};
 
 use crate::facts::Facts;
@@ -12,6 +14,7 @@ const DEEP_IN_DEBT: f64 = 4.0;
 /// Two thirds of the largest rise that a shortage can cause (ADR-006).
 const DEAR: f64 = 0.5;
 
+#[derive(Clone)]
 pub struct Alert {
     pub kind: &'static str,
     /// The number that shows the problem.
@@ -26,8 +29,35 @@ impl Alert {
     }
 }
 
-/// The most pressing kind first.
+type CacheKey = (usize, u64, usize, Option<CountryId>);
+static ALERT_CACHE: Mutex<Option<(CacheKey, Vec<Alert>)>> = Mutex::new(None);
+
+/// The most pressing kind first, cached per immutable snapshot on large maps.
 pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
+    if facts.defs.scenario.nodes.len() <= 200 {
+        return compute_alerts(facts);
+    }
+    let key = (
+        facts.snapshot as *const defs::Snapshot as usize,
+        facts.snapshot.days_elapsed,
+        facts.snapshot.figures.len(),
+        facts.player(),
+    );
+    if let Ok(guard) = ALERT_CACHE.lock() {
+        if let Some((cached, ref list)) = *guard {
+            if cached == key {
+                return list.clone();
+            }
+        }
+    }
+    let list = compute_alerts(facts);
+    if let Ok(mut guard) = ALERT_CACHE.lock() {
+        *guard = Some((key, list.clone()));
+    }
+    list
+}
+
+fn compute_alerts(facts: Facts<'_>) -> Vec<Alert> {
     let Some(player) = facts.player() else {
         return Vec::new();
     };
