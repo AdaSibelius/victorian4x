@@ -4,6 +4,7 @@ mod screen;
 
 use defs::GoodId;
 
+use crate::alerts::{Part, ProblemLog};
 use crate::designer::DesignerDraft;
 use crate::history::NavHistory;
 use crate::negotiation::Negotiation;
@@ -78,6 +79,14 @@ impl EventFilter {
     }
 }
 
+/// Which alerts F1 lists one by one, instead of one row for each kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OpenProblem {
+    pub kind: &'static str,
+    /// Only this good or type of building, place by place.
+    pub part: Option<Part>,
+}
+
 /// Schematic map viewport transform (world units to screen points).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MapCamera {
@@ -118,6 +127,10 @@ pub struct ShellState {
     pub event_log_open: bool,
     pub event_filter: EventFilter,
     pub event_search: String,
+    /// Whether the event log tells of pacts between other countries.
+    pub foreign_pacts: bool,
+    pub problems: ProblemLog,
+    pub open_problem: Option<OpenProblem>,
     pub watch_list_open: bool,
     pub palette_open: bool,
     pub palette_query: String,
@@ -145,6 +158,9 @@ impl Default for ShellState {
             event_log_open: true,
             event_filter: EventFilter::All,
             event_search: String::new(),
+            foreign_pacts: false,
+            problems: ProblemLog::default(),
+            open_problem: None,
             watch_list_open: false,
             palette_open: false,
             palette_query: String::new(),

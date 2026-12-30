@@ -725,7 +725,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   Without shared parts, the same history takes 2,864,096,736 bytes.
 - **Consequences:**
   - On the shipped Earth map, the history grows by 11.0 MB a week in the first 26 weeks, 10.4 MB of it values.
-  - The limits of ADR-054 item 5 hold in the container. With a full year behind it, a snapshot takes 0.28 s, and a week of history 0.24 s, against 0.30 and 0.25 s before. The Mac has not measured it yet.
+  - The limits of ADR-054 item 5 hold in the container. With a full year behind it, a snapshot takes 0.28 s, and a week of history 0.24 s, against 0.30 and 0.25 s before. On the operator's Mac they take 0.081 and 0.072 s, within the limit of 0.1 s.
   - A quarter hides what happened within it: a bad week in 1840 no longer shows in 1842.
   - Saves, replays, and the state hash did not change. A loaded campaign still starts a new history.
 
@@ -743,3 +743,18 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - 1-year Earth CLI hash (`--release --years 1 --seed 42`) changed intentionally due to `TechDef.era` and expanded `data/` definitions to `eafdc7180abe3e7b3089883802377eab5048ec6be6639707bfe4979e77976692` (`data hash: 55eebec329d522f026db7f86989e8b73ae8e95ea286381c94c0c70402bf952b8`).
   - All 173 stability tests (including 20-seed ADR-055, ADR-058, 78-year Era 4/anti-deflation, and Earth stability) and all v1–v13 save migrations pass under `python3 scripts/verify.py`.
 
+## ADR-073: Alerts by Kind of Problem
+- **Status:** Accepted (`#58`; the operator chose one row for each kind); amends ADR-027 items 4 and 5, and ADR-052 item 3
+- **Context:** Alerts date from a map of twelve nodes, one for each problem in each place. On the Earth map, Britain had 6,894 of them after a year, most of them unchanged for months. The event log also held about 3,000 pacts between other countries. Both were put into words in every frame.
+- **Decision:**
+  1. `alerts` still finds every problem in every place, with the same thresholds. `problems` groups them by kind, and what the player sees counts kinds: the badges of the top bar and the rows of `F1`.
+  2. A row of `F1` opens to its alerts. Shortages open to goods and idle buildings to types first, then to places. The good or type with the most places comes first. Within it, prices are ordered by their rise, and hunger and idleness by how many people or levels they concern.
+  3. Totals such as "437,758 people (10%)" are text and not a `Measure`. The list behind the row holds the numbers that add up to them, so I5 holds for each of those.
+  4. The event log says when a kind of problem starts, and when it has stayed away for 28 days. Without that wait, a kind that comes and goes with each market would fill the log. This memory is part of the shell and is not saved.
+  5. The alert sound follows the same starts. It used to follow the number of alerts, and looked for debt under a name that no alert has.
+  6. The event log leaves out pacts between other countries until "Foreign pacts" is ticked. Their wars, colonies, and bankruptcies stay.
+- **Consequences:**
+  - After a year on the Earth map, Britain has 5 rows on `F1`, and its alerts made 10 entries in the log.
+  - A frame of that world takes 0.5 ms in the container instead of 5.9 ms. Each new snapshot costs 4 ms once, 2.5 ms of it to find the alerts.
+  - A problem that gets much worse is not told again while it lasts. `F1` shows how far it goes.
+  - How often rivals repeat an offer, and why so much is short or idle, are unchanged. The second belongs to `#50`.

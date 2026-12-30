@@ -1,30 +1,20 @@
 //! Collapsible Event Log strip along the bottom, newest entry first.
 
-use defs::Date;
+mod entry;
+
 use egui::RichText;
 use egui_extras::{Column, TableBuilder};
 
-use crate::alerts;
-use crate::facts::numbers::rounded;
-use crate::facts::Facts;
-use crate::selection::Selection;
-use crate::shell::{EventFilter, Screen};
+use crate::shell::EventFilter;
 use crate::ui::view::View;
 
-#[derive(Clone, Debug)]
-struct Row {
-    date: Date,
-    kind: EventFilter,
-    tag: &'static str,
-    text: String,
-    /// Where a click on it leads.
-    target: Option<(Screen, Selection)>,
-}
+use entry::{collect, filter, Entry};
 
 pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     puffin::profile_function!();
     let open = view.shell.event_log_open;
-    let all_rows = collect_rows(view.facts);
+    let changes = view.shell.problems.changes();
+    let all_rows = collect(view.facts, &changes, view.shell.foreign_pacts);
     let total = all_rows.len();
 
     // Separate ids: the open strip remembers its dragged height, the closed one is one row.
@@ -51,7 +41,12 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
         if !open {
             return;
         }
-        let filtered = filter_rows(all_rows, view.shell.event_filter, &view.shell.event_search);
+        let filtered = filter(
+            view.facts,
+            all_rows,
+            view.shell.event_filter,
+            &view.shell.event_search,
+        );
         if total == 0 {
             super::empty_state(ui, "No events yet.");
         } else if filtered.is_empty() {
@@ -64,7 +59,8 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
 
 /// Full filterable Event Log embedded inside the F11 Research & Event Log screen.
 pub fn show_embedded(ui: &mut egui::Ui, view: &mut View<'_>) {
-    let all_rows = collect_rows(view.facts);
+    let changes = view.shell.problems.changes();
+    let all_rows = collect(view.facts, &changes, view.shell.foreign_pacts);
     let total = all_rows.len();
     ui.horizontal_wrapped(|ui| {
         ui.strong(format!("Event Log ({total})"));
@@ -72,7 +68,12 @@ pub fn show_embedded(ui: &mut egui::Ui, view: &mut View<'_>) {
         filter_controls(ui, view);
     });
     ui.add_space(2.0);
-    let filtered = filter_rows(all_rows, view.shell.event_filter, &view.shell.event_search);
+    let filtered = filter(
+        view.facts,
+        all_rows,
+        view.shell.event_filter,
+        &view.shell.event_search,
+    );
     if total == 0 {
         super::empty_state(ui, "No events yet.");
     } else if filtered.is_empty() {
@@ -86,6 +87,8 @@ fn filter_controls(ui: &mut egui::Ui, view: &mut View<'_>) {
     for kind in EventFilter::ALL {
         ui.selectable_value(&mut view.shell.event_filter, kind, kind.label());
     }
+    ui.checkbox(&mut view.shell.foreign_pacts, "Foreign pacts")
+        .on_hover_text("Also list pacts between other countries");
     ui.add_space(6.0);
     let edit = egui::TextEdit::singleline(&mut view.shell.event_search)
         .hint_text("Filter log…")
@@ -101,73 +104,7 @@ fn filter_controls(ui: &mut egui::Ui, view: &mut View<'_>) {
     }
 }
 
-fn collect_rows(facts: Facts<'_>) -> Vec<Row> {
-    let snapshot = facts.snapshot;
-    let mut rows = Vec::new();
-    if let Some(refusal) = &snapshot.refusal {
-        rows.push(Row {
-            date: snapshot.date,
-            kind: EventFilter::Orders,
-            tag: "Order",
-            text: format!("Order refused: {refusal}"),
-            target: None,
-        });
-    }
-    if !snapshot.waiting.is_empty() {
-        rows.push(Row {
-            date: snapshot.date,
-            kind: EventFilter::Orders,
-            tag: "Order",
-            text: format!("{} order(s) queued for tomorrow.", snapshot.waiting.len()),
-            target: None,
-        });
-    }
-    for entry in snapshot.log.iter().rev() {
-        let subject = facts.event_subject(entry.interrupt);
-        rows.push(Row {
-            date: entry.date,
-            kind: EventFilter::Interrupts,
-            tag: if subject.is_some() {
-                "Diplomacy"
-            } else {
-                "Interrupt"
-            },
-            text: facts.event(entry.interrupt),
-            target: subject.map(|subject| (Screen::Diplomacy, subject.into())),
-        });
-    }
-    for alert in alerts::alerts(facts) {
-        let subject = crate::selection::Subject::of(alert.measure);
-        let value = facts
-            .value(alert.measure)
-            .map(|v| rounded(alert.measure, v))
-            .unwrap_or_default();
-        rows.push(Row {
-            date: snapshot.date,
-            kind: EventFilter::Alerts,
-            tag: "Alert",
-            text: format!("{} — {} ({value})", alert.kind, facts.subject(subject)),
-            target: Some((alert.screen, alert.measure.into())),
-        });
-    }
-    rows
-}
-
-fn filter_rows(rows: Vec<Row>, kind: EventFilter, search: &str) -> Vec<Row> {
-    let needle = search.trim().to_lowercase();
-    rows.into_iter()
-        .filter(|row| {
-            let kind_ok = kind == EventFilter::All || row.kind == kind;
-            let text_ok = needle.is_empty()
-                || row.text.to_lowercase().contains(&needle)
-                || row.tag.to_lowercase().contains(&needle)
-                || row.date.to_string().to_lowercase().contains(&needle);
-            kind_ok && text_ok
-        })
-        .collect()
-}
-
-fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Row]) {
+fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Entry<'_>]) {
     let row_height = ui.text_style_height(&egui::TextStyle::Body) + 2.0;
     TableBuilder::new(ui)
         .striped(true)
@@ -179,24 +116,25 @@ fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Row]) {
         .column(Column::remainder())
         .body(|body| {
             body.rows(row_height, rows.len(), |mut row| {
-                let item = &rows[row.index()];
+                let (item, facts) = (rows[row.index()], view.facts);
                 row.col(|ui| {
-                    ui.monospace(item.date.to_string());
+                    ui.monospace(item.date(facts).to_string());
                 });
                 row.col(|ui| {
-                    let color = match item.kind {
+                    let color = match item.kind() {
                         EventFilter::Alerts => ui.visuals().warn_fg_color,
                         EventFilter::Orders => ui.visuals().hyperlink_color,
                         _ => ui.visuals().weak_text_color(),
                     };
-                    ui.label(RichText::new(item.tag).color(color));
+                    ui.label(RichText::new(item.tag(facts)).color(color));
                 });
                 row.col(|ui| {
-                    if let Some((screen, target)) = item.target {
+                    if item.leads_somewhere(facts) {
                         let link = ui
                             .add(
                                 egui::Label::new(
-                                    RichText::new(&item.text).color(ui.visuals().hyperlink_color),
+                                    RichText::new(item.text(facts))
+                                        .color(ui.visuals().hyperlink_color),
                                 )
                                 .selectable(false)
                                 .truncate()
@@ -204,11 +142,10 @@ fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Row]) {
                             )
                             .on_hover_cursor(egui::CursorIcon::PointingHand);
                         if link.clicked() {
-                            view.shell.docked = Some(screen);
-                            view.shell.select(target);
+                            item.follow(facts, view.shell);
                         }
                     } else {
-                        ui.label(&item.text);
+                        ui.label(item.text(facts));
                     }
                 });
             });

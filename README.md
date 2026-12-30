@@ -66,7 +66,7 @@ Urgent diplomatic events (demands made of the player, war declarations, peace of
 
 | Key | Screen / Action |
 |---|---|
-| `F1` | Cabinet Overview (summary, alerts, construction queue) |
+| `F1` | Cabinet Overview (summary, alerts by kind of problem, construction queue) |
 | `F2` | Companies (places of business, cash, profit, tax, market share, charters) |
 | `M` | Map Focus (closes docked pane to full-screen schematic map) |
 | `F3` | Markets (prices, supply/demand, flows by node and good) |

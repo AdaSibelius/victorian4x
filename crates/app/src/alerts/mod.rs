@@ -1,11 +1,15 @@
 //! Problems of the player's country that the Cabinet should hear about.
 
-use std::sync::Mutex;
+mod problems;
+mod watch;
 
 use defs::{CountryId, LinkId, Measure, Mission, NodeId, TreatyPhase};
 
 use crate::facts::Facts;
 use crate::shell::Screen;
+
+pub use problems::{problems, Part, Problem};
+pub use watch::{Change, ProblemLog};
 
 /// Below half of its basic needs, a pop that buys no luxuries has fewer points than this.
 const HUNGRY: f64 = 5.0;
@@ -19,45 +23,24 @@ pub struct Alert {
     pub kind: &'static str,
     /// The number that shows the problem.
     pub measure: Measure,
+    pub value: f64,
     /// Where to do something about it.
     pub screen: Screen,
 }
 
 impl Alert {
-    pub fn is_diplomatic(&self) -> bool {
-        self.screen == Screen::Diplomacy
-    }
-}
-
-type CacheKey = (usize, u64, usize, Option<CountryId>);
-static ALERT_CACHE: Mutex<Option<(CacheKey, Vec<Alert>)>> = Mutex::new(None);
-
-/// The most pressing kind first, cached per immutable snapshot on large maps.
-pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
-    if facts.defs.scenario.nodes.len() <= 200 {
-        return compute_alerts(facts);
-    }
-    let key = (
-        facts.snapshot as *const defs::Snapshot as usize,
-        facts.snapshot.days_elapsed,
-        facts.snapshot.figures.len(),
-        facts.player(),
-    );
-    if let Ok(guard) = ALERT_CACHE.lock() {
-        if let Some((cached, ref list)) = *guard {
-            if cached == key {
-                return list.clone();
-            }
+    /// How much of the country it is about: people, or levels of a building.
+    pub fn size(&self) -> Option<Measure> {
+        match self.measure {
+            Measure::StandardOfLiving(pop) => Some(Measure::PopSize(pop)),
+            Measure::Workers(building) => Some(Measure::BuildingLevel(building)),
+            _ => None,
         }
     }
-    let list = compute_alerts(facts);
-    if let Ok(mut guard) = ALERT_CACHE.lock() {
-        *guard = Some((key, list.clone()));
-    }
-    list
 }
 
-fn compute_alerts(facts: Facts<'_>) -> Vec<Alert> {
+/// One for each problem in each place, the most pressing kind first.
+pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
     let Some(player) = facts.player() else {
         return Vec::new();
     };
@@ -65,10 +48,11 @@ fn compute_alerts(facts: Facts<'_>) -> Vec<Alert> {
     let ours = |node: NodeId| facts.is_ours(node);
     let mut found = Vec::new();
     let mut check = |kind, screen, measure, is_problem: fn(f64) -> bool| {
-        if facts.value(measure).is_some_and(is_problem) {
+        if let Some(value) = facts.value(measure).filter(|value| is_problem(*value)) {
             found.push(Alert {
                 kind,
                 measure,
+                value,
                 screen,
             });
         }

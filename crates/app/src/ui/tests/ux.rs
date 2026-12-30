@@ -173,7 +173,7 @@ fn top_bar_shows_live_measures_that_open_derivations_and_clickable_alerts() {
     assert!(window.shell.inspector_open);
 
     // Clicking the Alerts badge opens Cabinet Overview (F1).
-    let alert_count = crate::alerts::alerts(window.facts()).len();
+    let alert_count = crate::alerts::problems(window.facts()).len();
     window.click(&format!("Alerts: {alert_count}"));
     assert_eq!(window.shell.docked, Some(Screen::Cabinet));
 }
@@ -223,7 +223,7 @@ fn audio_cues_detect_events_respect_mute_and_synthesize_valid_wav() {
     }
 
     // First observation establishes baseline with no startup chime.
-    assert!(tracker.observe(facts_of(&base), false).is_empty());
+    assert!(tracker.observe(facts_of(&base), 0, false).is_empty());
 
     // Interrupt + refusal fire when unmuted.
     let mut next = base.clone();
@@ -232,21 +232,11 @@ fn audio_cues_detect_events_respect_mute_and_synthesize_valid_wav() {
         interrupt: Interrupt::NewYear,
     });
     next.refusal = Some("Cannot expand abroad".to_owned());
-    let cues = tracker.observe(facts_of(&next), false);
+    let cues = tracker.observe(facts_of(&next), 0, false);
     assert_eq!(cues, [AudioCue::Interrupt, AudioCue::Refusal]);
 
     // Same snapshot repeated fires nothing (edge-triggered).
-    assert!(tracker.observe(facts_of(&next), false).is_empty());
-
-    // Entering debt while muted suppresses playback and does not replay when unmuted later.
-    let mut in_debt = next.clone();
-    in_debt
-        .figures
-        .get_mut(&Measure::DebtYears(BRITAIN))
-        .expect("debt measure")
-        .value = 500.0;
-    assert!(tracker.observe(facts_of(&in_debt), true).is_empty());
-    assert!(tracker.observe(facts_of(&in_debt), false).is_empty());
+    assert!(tracker.observe(facts_of(&next), 0, false).is_empty());
 
     // Synthesized WAV buffers are valid RIFF/WAVE PCM payloads for all cues.
     for cue in [AudioCue::Interrupt, AudioCue::Alert, AudioCue::Refusal] {

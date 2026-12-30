@@ -1,14 +1,15 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#18 Full 1836–1914 tech tree, industrial eras & hardware components ready for PR review (save v13)."
+focus: "#58 Grouped alerts landed (PR #60), after #18 (PR #59)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: none
 next_issue: "#19 — Expanded Great-Power Diplomacy, Concert of Europe & Crisis Escalation"
 next_step: "#19 (Claude, high-reasoning)."
-awaiting_operator: "The operator checked #47 and approved it, without a frame time. Still open: `F12` at or below 8.3 ms on macOS with `F2` open on World (`cargo run --release -p app`); ADR-054 on-demand snapshots; and its limits with a full history: `cargo test --profile qa -p runner --test full_size -- --nocapture` should print at most 0.1 s for a snapshot and for a week of history."
+awaiting_operator: "The operator checked #47 and approved it, without a frame time. Still open: `F12` at or below 8.3 ms on macOS with `F2` open on World (`cargo run --release -p app`); and the decision on ADR-054 on-demand snapshots."
 
 ## Last Completed
+- #58: alerts by kind of problem on `F1`, in the top bar, in the event log, and for the sound; foreign pacts hidden unless asked for (ADR-073; PR #60). No change to saves or the state hash.
 - #18: 43-tech 4-era (1836–1914) tech tree (`TechDef.era` 1–4), 35-component naval/army catalog, 26 Era 2–4 Earth production methods, `data/governance.ron` era laws/schools/bonuses, save v13 migration + `save_v13.bin` fixture, 20-seed 78-year Era 4 & anti-deflation suite (ADR-072).
 - 1-year Earth CLI hash (`--release --years 1 --seed 42`): `eafdc7180abe3e7b3089883802377eab5048ec6be6639707bfe4979e77976692` (`data hash: 55eebec329d522f026db7f86989e8b73ae8e95ea286381c94c0c70402bf952b8`, `59.2 s` on Linux).
 - #54: history in 52 weeks and then 36 quarters, with lists of measures shared by kind. At most 1.26 GB at full size instead of ~12 GB; no change to saves or the state hash (ADR-071; PR #57).
@@ -35,6 +36,7 @@ awaiting_operator: "The operator checked #47 and approved it, without a frame ti
 | Untraded goods at a node show base price | Displays base price as if traded (`crates/app`) | Inspection of market ledger |
 | Country names and link badges just outside of the view may crowd its edge on small maps | Place names are left out there, these are not | Review of #47; `crates/app/src/ui/map/annotate.rs` |
 | Rivals never subsidize companies or grant charters | Only players use these two levers | `crates/sim/src/ai/`; belongs to the balance pass `#50` |
+| Rivals repeat a refused offer every six months | Britain has 19 offers open after a year on the Earth map | `proposal_months` in `data/ai.ron`; could go with `#19` |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
 

@@ -1,5 +1,6 @@
 //! The management screens. Each lists rows of the snapshot in virtualized tables.
 
+mod alerts;
 mod budget_panel;
 mod cabinet;
 mod companies;
