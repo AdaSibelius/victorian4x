@@ -117,7 +117,7 @@ fn dispute(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: WarI
     } else {
         "Demands of us"
     });
-    ui.label(view.facts.demands(&row.demands));
+    ui.label(view.facts.demands(&row.sides[0].demands()));
     line(ui, |ui| {
         view.number(ui, Measure::PlayDays(war));
         start(ui, |ui| view.name(ui, "Days until war", Subject::War(war)));
@@ -170,7 +170,7 @@ fn peace(
     }
     let row = &view.facts.snapshot.wars[war];
     if let Some(offer) = row.sides[1 - side].offer {
-        ui.label(format!("They ask for: {}", view.facts.demands(&offer)));
+        ui.label(format!("They ask for: {}", view.facts.bargain(&offer)));
         line(ui, |ui| {
             let sign = WorldCommand::AcceptPeace { country, war };
             order(ui, view, "Sign peace", "The war ends on their terms", sign);
@@ -184,7 +184,7 @@ fn peace(
     let demands = choose(ui, view, country, power);
     answer(ui, view, power, Some(war), demands, "Would sign");
     if let Some(offer) = row.sides[side].offer {
-        ui.weak(format!("Our offer stands: {}", view.facts.demands(&offer)));
+        ui.weak(format!("Our offer stands: {}", view.facts.bargain(&offer)));
         ui.weak("They decide on the first of the month.");
     }
     line(ui, |ui| {
@@ -203,7 +203,9 @@ fn peace(
 
 /// Kept away from the offer, because it ends the war at once and on the worst terms.
 fn surrender(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: WarId) {
-    let wanted = view.facts.demands(&view.facts.snapshot.wars[war].demands);
+    let wanted = view
+        .facts
+        .demands(&view.facts.snapshot.wars[war].sides[0].demands());
     ui.separator();
     ui.label(format!("They went to war for: {wanted}"));
     line(ui, |ui| {

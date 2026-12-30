@@ -59,4 +59,18 @@
         reparations_share: 0.1,
         reparations_weeks: 260,
     ),
+    crises: (
+        // So many countries, the strongest by forces and wages, may take a side in any crisis.
+        great_powers: 8,
+        conference_days: 30,
+        // To give up what the leader of a side signed away.
+        deal_days: 14,
+        // Relations with its leader that a member loses when a deal gives it nothing.
+        left_out: 10.0,
+        // How far forces reach: a fleet or army that needs so many days to the border of a country
+        // counts for half there. Armies overseas need ships.
+        days_for_half: 30.0,
+        soldiers_per_ship: 500.0,
+        fleets_on_land: 0.05,
+    ),
 )

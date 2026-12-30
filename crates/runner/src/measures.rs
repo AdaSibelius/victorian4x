@@ -84,6 +84,7 @@ pub(crate) fn all(world: &Overview) -> Vec<Measure> {
     crate::figures_companies::measures(world, &mut all);
     crate::figures_forces::measures(world, &mut all);
     crate::figures_diplomacy::measures(world, &mut all);
+    crate::figures_crises::measures(world, &mut all);
     all
 }
 

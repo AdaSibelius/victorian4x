@@ -1,10 +1,10 @@
 //! Agreements and wars between countries, and who controls what because of them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use defs::{
-    CountryId, Demands, FrontId, IdVec, LinkId, NodeId, Pact, TreatyId, TreatyPhase, TreatyTerms,
-    WarId, WarPhase,
+    Bargain, Claim, CountryId, Demand, Demands, FrontId, IdVec, LinkId, NodeId, Pact, TreatyId,
+    TreatyPhase, TreatyTerms, WarId, WarPhase,
 };
 use serde::{Deserialize, Serialize};
 
@@ -39,20 +39,36 @@ pub struct Treaty {
 pub struct War {
     /// Who made the demands, and who they were made of.
     pub sides: [Side; 2],
-    pub demands: Demands,
     pub phase: WarPhase,
+    /// What the leaders signed at a conference, while its members are asked.
+    pub deal: Option<Deal>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Side {
     /// The first one leads, and signs the peace for all.
     pub members: Vec<CountryId>,
+    /// What it demands of the other side, and what a war would be about.
+    pub claims: Vec<Claim>,
+    /// Allies who were called for help and have not answered.
+    pub called: BTreeSet<CountryId>,
     /// Sum of the shares of all its forces that it lost in each battle.
     pub losses: f64,
     /// Days of its whole sea trade that the enemy stopped.
     pub trade_stopped: f64,
-    /// What it demands for peace.
-    pub offer: Option<Demands>,
+    /// What it would settle for, before a war at a conference and in one as a peace.
+    pub offer: Option<Bargain>,
+}
+
+/// A bargain between two leaders that waits for the members who pay for it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Deal {
+    /// What each side gets.
+    pub gains: [Demands; 2],
+    /// The day on which silence counts as a refusal.
+    pub until: u64,
+    pub waiting: BTreeSet<CountryId>,
+    pub refused: BTreeSet<CountryId>,
 }
 
 /// Two nodes under opposite sides, and the way between them.
@@ -76,12 +92,41 @@ pub struct Role {
 }
 
 impl Side {
+    pub(crate) fn led_by(country: CountryId) -> Self {
+        Self {
+            members: vec![country],
+            claims: Vec::new(),
+            called: BTreeSet::new(),
+            losses: 0.0,
+            trade_stopped: 0.0,
+            offer: None,
+        }
+    }
+
     pub fn leader(&self) -> CountryId {
         self.members[0]
+    }
+
+    /// Everything it demands, whoever does.
+    pub fn demands(&self) -> Demands {
+        let demands: Vec<Demand> = self.claims.iter().map(|claim| claim.demand).collect();
+        Demands::new(&demands).expect("I2: no side has more claims than fit")
+    }
+
+    /// Who gets what is demanded: whoever demanded it before the war, or else the leader.
+    pub(crate) fn claimant(&self, demand: Demand) -> CountryId {
+        let mut claims = self.claims.iter();
+        let claim = claims.find(|claim| claim.demand == demand);
+        claim.map_or(self.leader(), |claim| claim.by)
     }
 }
 
 impl War {
+    pub(crate) fn opposes(&self, a: CountryId, b: CountryId) -> bool {
+        let sides = [a, b].map(|country| self.side_of(country));
+        matches!(sides, [Some(a), Some(b)] if a != b)
+    }
+
     /// `None` for a country that has no part in it.
     pub fn side_of(&self, country: CountryId) -> Option<usize> {
         self.sides
@@ -130,10 +175,20 @@ impl Diplomacy {
 
     /// The war between two countries, if they fight on opposite sides of one.
     pub(crate) fn war_between(&self, a: CountryId, b: CountryId) -> Option<WarId> {
-        self.fought().find(|war| {
-            let sides = [a, b].map(|country| self.wars[*war].side_of(country));
-            matches!(sides, [Some(a), Some(b)] if a != b)
-        })
+        self.fought().find(|war| self.wars[*war].opposes(a, b))
+    }
+
+    /// The play or war that two countries are on opposite sides of.
+    pub(crate) fn conflict_between(&self, a: CountryId, b: CountryId) -> Option<WarId> {
+        let open = |war: &WarId| self.wars[*war].phase != WarPhase::Over;
+        let mut wars = self.wars.ids().filter(open);
+        wars.find(|war| self.wars[*war].opposes(a, b))
+    }
+
+    /// Conflicts that have not come to war yet.
+    pub(crate) fn plays(&self) -> impl Iterator<Item = WarId> + '_ {
+        let play = |war: &WarId| self.wars[*war].phase.war_on().is_some();
+        self.wars.ids().filter(play)
     }
 }
 

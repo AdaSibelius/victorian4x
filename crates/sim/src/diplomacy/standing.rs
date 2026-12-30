@@ -1,0 +1,76 @@
+//! Which countries the others have to reckon with.
+
+use defs::{Arm, Cause, Concert, CountryId, Defs, IdVec, Term};
+
+use crate::explain::Sum;
+use crate::forces;
+use crate::state::State;
+
+/// What every country has of the armies, fleets, and wages of the world.
+pub(crate) struct Standing {
+    /// Fighting power.
+    armies: IdVec<CountryId, f64>,
+    fleets: IdVec<CountryId, f64>,
+    wages: IdVec<CountryId, f64>,
+}
+
+impl Standing {
+    pub(crate) fn new(state: &State, defs: &Defs) -> Self {
+        let nothing = || {
+            let countries = state.countries.treasury.iter();
+            countries.map(|_| 0.0).collect::<IdVec<CountryId, f64>>()
+        };
+        let (mut armies, mut fleets, mut wages) = (nothing(), nothing(), nothing());
+        let formations = &state.forces.formations;
+        for id in formations.country.ids() {
+            let of_arm = match forces::arm_of(state, defs, id) {
+                Arm::Armies => &mut armies,
+                Arm::Ships => &mut fleets,
+            };
+            of_arm[formations.country[id]] += forces::explain_power(state, defs, id, None);
+        }
+        for pop in state.pops.node.ids() {
+            if let Some(country) = state.governor(state.pops.node[pop]) {
+                wages[country] += state.pops.employed[pop] * state.pops.wage[pop];
+            }
+        }
+        Self {
+            armies,
+            fleets,
+            wages,
+        }
+    }
+
+    /// Points from 0 to 100: half for its share of the wages of the world, and a quarter each for
+    /// its share of the power of all armies and of all fleets. A frigate has the guns of many
+    /// regiments, so the two are not added up.
+    pub(crate) fn explain(&self, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
+        let mut sum = Sum::new(out);
+        for (cause, all, weight) in [
+            (Concert::ShareOfArmies, &self.armies, 25.0),
+            (Concert::ShareOfFleets, &self.fleets, 25.0),
+            (Concert::ShareOfWages, &self.wages, 50.0),
+        ] {
+            let world: f64 = all.iter().sum();
+            if world > 0.0 {
+                sum.add(Cause::Concert(cause), weight * all[country] / world);
+            }
+        }
+        sum.total()
+    }
+
+    /// The strongest first. A country without anything is none of them.
+    pub(crate) fn great_powers(&self, defs: &Defs) -> Vec<CountryId> {
+        let all = self.wages.ids().map(|id| (self.explain(id, None), id));
+        let mut ranked: Vec<(f64, CountryId)> = all.filter(|(points, _)| *points > 0.0).collect();
+        ranked.sort_by(|(a, first), (b, second)| b.total_cmp(a).then(first.cmp(second)));
+        let most = defs.diplomacy.crises.great_powers as usize;
+        ranked.into_iter().take(most).map(|(_, id)| id).collect()
+    }
+}
+
+pub(crate) fn is_great_power(state: &State, defs: &Defs, country: CountryId) -> bool {
+    Standing::new(state, defs)
+        .great_powers(defs)
+        .contains(&country)
+}

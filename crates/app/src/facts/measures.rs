@@ -140,6 +140,8 @@ impl Facts<'_> {
             }
             Measure::TreatyDays(_) => "Days left",
             Measure::PlayDays(_) => "Days until war",
+            Measure::Standing(_) => "Standing among the powers, 0 to 100",
+            Measure::Crisis(measure) => return self.crisis_measure(measure),
             Measure::WarScore { war, side } => {
                 let side = self.members(&self.snapshot.wars[war], side);
                 return format!("War score of {side}, −100 to 100");

@@ -2,6 +2,7 @@
 
 mod arms;
 mod colonies;
+mod crises;
 mod gate;
 mod industry;
 mod players;

@@ -118,6 +118,7 @@ impl Subject {
             | Measure::Power(formation)
             | Measure::Strength(formation) => Self::Formation(formation),
             Measure::TreatyDays(treaty) => Self::Treaty(treaty),
+            Measure::Crisis(measure) => Self::War(measure.war()),
             Measure::PlayDays(war)
             | Measure::WarScore { war, .. }
             | Measure::PeaceAcceptance { war, .. }
@@ -129,6 +130,7 @@ impl Subject {
             // What a country makes of another belongs to the one that makes up its mind.
             Measure::Relations(country, _)
             | Measure::NationalPower(country)
+            | Measure::Standing(country)
             | Measure::PactAcceptance {
                 partner: country, ..
             }

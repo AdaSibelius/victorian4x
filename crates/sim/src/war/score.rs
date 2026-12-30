@@ -23,10 +23,12 @@ pub(crate) fn explain(state: &State, defs: &Defs, war: WarId, out: Option<&mut V
             for_side(side, rules.occupation * share),
         );
     }
-    for node in conflict.demands.iter().filter_map(Demand::node) {
-        let holder = state.holder(node).and_then(|h| conflict.side_of(h));
-        if holder == Some(0) {
-            sum.add(Cause::WarGoal(node), rules.war_goal);
+    for (side, Side { claims, .. }) in conflict.sides.iter().enumerate() {
+        for node in claims.iter().filter_map(|claim| claim.demand.node()) {
+            let holder = state.holder(node).and_then(|h| conflict.side_of(h));
+            if holder == Some(side) {
+                sum.add(Cause::WarGoal(node), for_side(side, rules.war_goal));
+            }
         }
     }
     let [first, second] = &conflict.sides;

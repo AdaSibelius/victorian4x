@@ -1,6 +1,8 @@
 //! Treaties, wars, and what they do to trade, observed through a running world.
 
 mod access;
+mod conferences;
+mod crises;
 mod enslaved;
 mod fronts;
 mod gate;
@@ -157,6 +159,16 @@ pub fn raise(world: &mut World, country: CountryId, design: usize, count: u16) -
 
 fn demands(list: &[Demand]) -> Demands {
     Demands::new(list).expect("they are few")
+}
+
+/// A call for help, answered with a demand or without.
+fn join(country: CountryId, with: CountryId, demand: Option<Demand>) -> WorldCommand {
+    WorldCommand::JoinSide {
+        country,
+        war: WAR,
+        with,
+        demand,
+    }
 }
 
 /// Britain demands `list` of France, and goes to war at once.

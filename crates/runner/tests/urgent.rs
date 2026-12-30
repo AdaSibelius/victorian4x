@@ -11,7 +11,7 @@ use sim::World;
 
 const PATIENCE: Duration = Duration::from_secs(5);
 
-/// The day before the first event that `wanted` picks, among rivals who mind the risk of a
+/// The day before the player is first told of an event that `wanted` picks, among rivals who mind the risk of a
 /// war this much.
 fn eve_of(risk_of_war: f64, wanted: fn(&Interrupt) -> bool) -> World {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
@@ -20,10 +20,7 @@ fn eve_of(risk_of_war: f64, wanted: fn(&Interrupt) -> bool) -> World {
     let mut world = World::new(Arc::new(defs), 42);
     for _ in 0..3 * 365 {
         let eve = world.clone();
-        let logged = eve.state().log.len();
-        world.tick_day();
-        let mut today = world.state().log[logged..].iter();
-        if today.any(|entry| wanted(&entry.interrupt)) {
+        if world.tick_day().is_some_and(|event| wanted(&event)) {
             return eve;
         }
     }

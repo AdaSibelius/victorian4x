@@ -54,4 +54,19 @@
         // Months of war before a country settles for less than all it wants.
         patience_months: 6,
     ),
+    crises: (
+        // Points that must speak for joining the quarrel of others before a country does.
+        staying_out: 40.0,
+        // For each point of relations by which it prefers the leader of one side.
+        relations_weight: 0.5,
+        // For an ally who called for help.
+        ally_duty: 40.0,
+        // For helping the weaker leader against one with all the power of both.
+        balance_weight: 20.0,
+        // What a war costs either side, whoever wins. A deal that is worse than the odds of a war by
+        // less than that is still worth signing.
+        cost_of_war: 10.0,
+        // Days after the first demands before a leader calls a conference, so that others can join.
+        talks_after_days: 21,
+    ),
 )

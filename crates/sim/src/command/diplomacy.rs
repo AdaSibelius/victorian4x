@@ -43,6 +43,26 @@ pub(super) fn check(
             demands,
         } => war::can_offer(state, defs, country, war, &demands),
         WorldCommand::AcceptPeace { country, war } => war::can_accept(state, country, war),
+        WorldCommand::JoinSide {
+            country,
+            war,
+            with,
+            demand,
+        } => war::can_join(state, defs, country, war, with, demand),
+        WorldCommand::RefuseCall { country, war } => war::can_refuse(state, country, war),
+        WorldCommand::AddDemand {
+            country,
+            war,
+            demand,
+        } => war::can_add(state, defs, country, war, demand),
+        WorldCommand::CallConference { country, war } => war::can_call(state, country, war),
+        WorldCommand::OfferDeal {
+            country,
+            war,
+            bargain,
+        } => war::can_offer_deal(state, country, war, &bargain),
+        WorldCommand::AcceptDeal { country, war } => war::can_accept_deal(state, country, war),
+        WorldCommand::AnswerDeal { country, war, .. } => war::can_answer(state, country, war),
         other => unreachable!("{other:?} is no diplomacy"),
     }
 }
@@ -76,6 +96,32 @@ pub(super) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         WorldCommand::AcceptPeace { country, war } => {
             war::accept(state, defs, side(state, country, war), war);
         }
+        WorldCommand::JoinSide {
+            country,
+            war,
+            with,
+            demand,
+        } => war::join(state, defs, country, war, with, demand),
+        WorldCommand::RefuseCall { country, war } => war::refuse(state, defs, country, war),
+        WorldCommand::AddDemand {
+            country,
+            war,
+            demand,
+        } => war::add(state, defs, country, war, demand),
+        WorldCommand::CallConference { country, war } => war::call(state, defs, country, war),
+        WorldCommand::OfferDeal {
+            country,
+            war,
+            bargain,
+        } => war::offer_deal(state, side(state, country, war), war, bargain),
+        WorldCommand::AcceptDeal { country, war } => {
+            war::accept_deal(state, defs, side(state, country, war), war);
+        }
+        WorldCommand::AnswerDeal {
+            country,
+            war,
+            agree,
+        } => war::answer(state, defs, country, war, agree),
         other => unreachable!("{other:?} is no diplomacy"),
     }
 }

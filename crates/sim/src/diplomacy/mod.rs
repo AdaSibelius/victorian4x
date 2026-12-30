@@ -2,6 +2,7 @@
 
 mod access;
 mod relations;
+mod standing;
 mod treaties;
 
 use defs::Defs;
@@ -12,6 +13,7 @@ pub(crate) use access::{admits, Borders};
 pub(crate) use relations::{
     explain_acceptance, explain_acceptance_from, explain_relations, remember,
 };
+pub(crate) use standing::{is_great_power, Standing};
 pub(crate) use treaties::{
     answer, can_answer, can_end, can_propose, end, explain_after_pact, explain_tariff_rate, propose,
 };

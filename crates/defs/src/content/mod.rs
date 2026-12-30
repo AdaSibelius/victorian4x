@@ -21,7 +21,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-pub use ai::{AiDef, ArmamentRules, CampaignRules, ColonialPlans, IndustryPlans, StatecraftRules};
+pub use ai::{
+    AiDef, ArmamentRules, CampaignRules, ColonialPlans, CrisisPlans, IndustryPlans, StatecraftRules,
+};
 pub use budget::{
     AutomationRules, BankRules, BondRules, BudgetDef, RateRules, RateSteps, ReserveRules,
     SchoolRules,
@@ -31,8 +33,8 @@ pub use companies::{
     MonopolyRules,
 };
 pub use diplomacy::{
-    DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules, RecoveryRules,
-    RelationRules, SeaRules,
+    CrisisRules, DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules,
+    RecoveryRules, RelationRules, SeaRules,
 };
 pub use economy::{
     Berths, EconomyDef, FreightRules, HarvestRules, IndustryRules, LaborRules, MarketRules,

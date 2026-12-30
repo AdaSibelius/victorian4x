@@ -128,7 +128,7 @@ fn the_answer_to_a_draft_is_what_the_other_country_would_say() {
 fn giving_in_names_its_price_and_stands_apart_from_the_offer() {
     let mut world = INVADED.clone();
     let drawn = console_against(&world).settled();
-    let wanted = world.state().diplomacy.wars[WAR].demands;
+    let wanted = world.state().diplomacy.wars[WAR].sides[0].demands();
     let price = {
         let window = console(watched(world.clone(), 0));
         window.facts().demands(&wanted)

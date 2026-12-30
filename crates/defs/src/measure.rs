@@ -1,9 +1,9 @@
 //! A name for every number the UI shows.
 
 use crate::{
-    BuildingId, CompanyId, CountryId, Demand, DesignId, DesignStat, FormationId, FrontId, GoodId,
-    IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate, TechBranch, TechId,
-    Term, TreatyId, WarId,
+    BuildingId, CompanyId, CountryId, CrisisMeasure, Demand, DesignId, DesignStat, FormationId,
+    FrontId, GoodId, IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate,
+    TechBranch, TechId, Term, TreatyId, WarId,
 };
 
 /// Each variant is one kind of displayed number; its arguments say whose.
@@ -218,6 +218,10 @@ pub enum Measure {
     TreatyDays(TreatyId),
     /// Days until a diplomatic play turns into war.
     PlayDays(WarId),
+    /// From 0 to 100: what a country has of the armies, fleets, and wages of the world.
+    Standing(CountryId),
+    /// Numbers of a conflict that has not come to war.
+    Crisis(CrisisMeasure),
     /// From -100 to 100: above 0, this side is winning. 0 made the demands.
     WarScore {
         war: WarId,

@@ -52,7 +52,7 @@ fn a_version_8_save_loads_with_its_rivals_and_the_war_they_began() {
     // Demands of 1 August, day 213, and war 60 days later.
     assert_eq!(war.phase, WarPhase::Fought { since: 273 });
     let demands = [Demand::TreatyPort(WIGAN), Demand::Reparations];
-    assert_eq!(Some(war.demands), Demands::new(&demands));
+    assert_eq!(Some(war.sides[0].demands()), Demands::new(&demands));
 
     let (country, war) = (BRITAIN, WarId(0));
     let concede = WorldCommand::Concede { country, war };

@@ -121,6 +121,7 @@ fn losses_count_against_all_forces_of_a_side_and_not_only_those_in_the_battle() 
         demands: demands(&[Demand::Reparations]),
     };
     order(&mut world, play);
+    order(&mut world, join(FRANCE, PRUSSIA, None));
     let declare = WorldCommand::DeclareWar {
         country: BRITAIN,
         war: WAR,

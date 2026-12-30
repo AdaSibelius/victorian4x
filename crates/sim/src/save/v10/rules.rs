@@ -134,6 +134,7 @@ impl AiDefV10 {
             statecraft: self.statecraft.migrate(),
             armament: self.armament,
             campaigns: self.campaigns,
+            crises: AiDef::standard().crises,
         }
     }
 }

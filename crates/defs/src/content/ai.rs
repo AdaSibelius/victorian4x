@@ -19,6 +19,7 @@ pub struct AiDef {
     pub statecraft: StatecraftRules,
     pub armament: ArmamentRules,
     pub campaigns: CampaignRules,
+    pub crises: CrisisPlans,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -87,6 +88,24 @@ pub struct CampaignRules {
     pub patience_months: u32,
 }
 
+/// Points for and against taking a side, and signing a deal.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CrisisPlans {
+    /// What a country must gain before it joins the quarrel of others.
+    pub staying_out: f64,
+    /// Points for each point of relations by which it prefers one leader.
+    pub relations_weight: f64,
+    /// For an ally who called.
+    pub ally_duty: f64,
+    /// For helping the weaker leader against one with all the power of both.
+    pub balance_weight: f64,
+    /// What a war costs either side, whoever wins.
+    pub cost_of_war: f64,
+    /// Days after the first demands before a leader calls a conference, so that others can join.
+    pub talks_after_days: u32,
+}
+
 impl AiDef {
     /// The built-in numbers, for definitions that came without any.
     pub fn standard() -> Self {
@@ -120,6 +139,13 @@ impl AiDef {
 
         let (campaigns, rules) = (at("campaigns"), &self.campaigns);
         campaigns.positive("attack_margin", rules.attack_margin)?;
-        campaigns.share("fit_to_fight", rules.fit_to_fight)
+        campaigns.share("fit_to_fight", rules.fit_to_fight)?;
+
+        let (crises, rules) = (at("crises"), &self.crises);
+        crises.not_negative("staying_out", rules.staying_out)?;
+        crises.not_negative("relations_weight", rules.relations_weight)?;
+        crises.not_negative("ally_duty", rules.ally_duty)?;
+        crises.not_negative("balance_weight", rules.balance_weight)?;
+        crises.not_negative("cost_of_war", rules.cost_of_war)
     }
 }

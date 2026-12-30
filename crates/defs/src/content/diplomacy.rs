@@ -20,6 +20,7 @@ pub struct DiplomacyDef {
     pub seas: SeaRules,
     pub recovery: RecoveryRules,
     pub peace: PeaceRules,
+    pub crises: CrisisRules,
 }
 
 /// Points of relations lost. 0 is indifference.
@@ -150,6 +151,25 @@ pub struct PeaceRules {
     pub reparations_weeks: u32,
 }
 
+/// Who takes part in the quarrels of others, and how far its forces reach.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CrisisRules {
+    /// So many countries, the strongest by forces and wages, may join any crisis.
+    pub great_powers: u32,
+    /// Days by which a conference puts the war off.
+    pub conference_days: u32,
+    /// Days that members have to agree to a deal their leader signed.
+    pub deal_days: u32,
+    /// Points of relations with its leader that a member loses when a deal gives it nothing.
+    pub left_out: f64,
+    /// Days away at which a fleet or army counts for half.
+    pub days_for_half: f64,
+    pub soldiers_per_ship: f64,
+    /// Share of its power that a fleet brings to bear on a country.
+    pub fleets_on_land: f64,
+}
+
 impl DiplomacyDef {
     /// The built-in numbers, for definitions that came without any.
     pub fn standard() -> Self {
@@ -211,6 +231,14 @@ impl DiplomacyDef {
         peace.not_negative("treaty_port", rules.treaty_port)?;
         peace.not_negative("reparations", rules.reparations)?;
         peace.share("reparations_share", rules.reparations_share)?;
-        peace.positive("reparations_weeks", rules.reparations_weeks.into())
+        peace.positive("reparations_weeks", rules.reparations_weeks.into())?;
+
+        let (crises, rules) = (at("crises"), &self.crises);
+        crises.positive("conference_days", rules.conference_days.into())?;
+        crises.positive("deal_days", rules.deal_days.into())?;
+        crises.not_negative("left_out", rules.left_out)?;
+        crises.positive("days_for_half", rules.days_for_half)?;
+        crises.positive("soldiers_per_ship", rules.soldiers_per_ship)?;
+        crises.share("fleets_on_land", rules.fleets_on_land)
     }
 }

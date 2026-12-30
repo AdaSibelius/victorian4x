@@ -122,7 +122,14 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         | WorldCommand::DeclareWar { .. }
         | WorldCommand::Concede { .. }
         | WorldCommand::OfferPeace { .. }
-        | WorldCommand::AcceptPeace { .. } => {
+        | WorldCommand::AcceptPeace { .. }
+        | WorldCommand::JoinSide { .. }
+        | WorldCommand::RefuseCall { .. }
+        | WorldCommand::AddDemand { .. }
+        | WorldCommand::CallConference { .. }
+        | WorldCommand::OfferDeal { .. }
+        | WorldCommand::AcceptDeal { .. }
+        | WorldCommand::AnswerDeal { .. } => {
             if check(state, defs, command).is_ok() {
                 diplomacy::apply(state, defs, command);
             }

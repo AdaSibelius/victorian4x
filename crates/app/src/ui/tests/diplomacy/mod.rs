@@ -38,13 +38,22 @@ fn run_until(world: &mut World, reached: impl Fn(&World) -> bool) {
     panic!("not in three years: {:?}", world.state().log);
 }
 
-/// The day a rival makes demands of Britain.
+/// The day France makes demands of Britain, two months into the campaign and before any other
+/// country makes some.
 static THREATENED: LazyLock<World> = LazyLock::new(|| {
     let mut world = World::new(RECKLESS.clone(), 42);
-    run_until(&mut world, |world| {
-        let wars = &world.state().diplomacy.wars;
-        wars.get(WAR).is_some()
-    });
+    for _ in 0..60 {
+        world.tick_day();
+    }
+    let (country, target) = (FRANCE, BRITAIN);
+    let demandable = world.demandable(country, target);
+    let play = WorldCommand::StartPlay {
+        country,
+        target,
+        demands: Demands::new(&demandable[..1]).expect("it is one"),
+    };
+    assert_eq!(world.submit(play), Ok(()));
+    world.tick_day();
     world
 });
 

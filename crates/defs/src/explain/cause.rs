@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::Corporate;
+use super::{Concert, Corporate};
 use crate::{
     BuildingId, CompanyId, ComponentId, CountryId, Date, Demand, FormationId, GoodId, IgId, LawId,
     LinkId, Livelihood, NodeId, PopId, ProfessionId, TechId, TreatyId,
@@ -288,4 +288,7 @@ pub enum Cause {
     /// The part of one company in a total.
     Company(CompanyId),
     Corporate(Corporate),
+
+    // Crises, great powers, and blocs
+    Concert(Concert),
 }

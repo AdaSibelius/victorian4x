@@ -117,6 +117,22 @@ pub enum CommandRejection {
     UnknownWar,
     #[error("only the leader of a side can decide this")]
     NotTheLeader,
+    #[error("only great powers and those who were called may join")]
+    NoGreatPower,
+    #[error("nobody called the country for help in this conflict")]
+    NotCalled,
+    #[error("the side can demand nothing more")]
+    NoRoom,
+    #[error("there was a conference about this conflict already")]
+    HadConference,
+    #[error("the leaders do not meet at a conference")]
+    NoConference,
+    #[error("a deal can only be about what one side demands of the other")]
+    NotDemanded,
+    #[error("the leaders have signed a deal already")]
+    DealSigned,
+    #[error("the country is not asked to give anything up")]
+    NotAsked,
     #[error("the war has begun already")]
     AtWarAlready,
     #[error("the war has not begun yet")]

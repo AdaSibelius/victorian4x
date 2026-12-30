@@ -34,6 +34,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
     let elsewhere = elsewhere.or_else(|| crate::figures_forces::figure(world, measure, detail));
     let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::figure(world, measure, detail));
     let elsewhere = elsewhere.or_else(|| crate::figures_companies::figure(world, measure, detail));
+    let elsewhere = elsewhere.or_else(|| crate::figures_crises::figure(world, measure, detail));
     if let Some(figure) = elsewhere {
         return figure;
     }
@@ -130,6 +131,9 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::HeldBack(..)
         | Measure::CharterFee(_)
         | Measure::CharterDays(_) => unreachable!("handled by figures_companies::figure"),
+        Measure::Standing(_) | Measure::Crisis(_) => {
+            unreachable!("handled by figures_crises::figure")
+        }
         Measure::YardWork(_)
         | Measure::DesignStat(..)
         | Measure::Readiness(_)

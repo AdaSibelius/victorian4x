@@ -10,6 +10,12 @@ fn bold(defs: &mut Defs) {
     defs.ai.statecraft.peace_weight = 0.0;
 }
 
+/// Ten French armies, and the ships that carry them.
+fn raise_landing(world: &mut World) {
+    raise(world, FRANCE, ARMY, 10);
+    raise(world, FRANCE, SHIP, 20);
+}
+
 fn play(country: CountryId, target: CountryId, list: &[Demand]) -> WorldCommand {
     WorldCommand::StartPlay {
         country,
@@ -85,7 +91,10 @@ fn a_threat_grows_with_strength_bad_relations_and_years_of_peace() {
     // Tariffs of 10% both ways cost 40 * 0.1 = 4 points of relations, which make 6 of threat.
     // Nobody has any forces, and war is a risk of 60.
     assert_close(threat(&world), 6.0 - 60.0);
+    // An army that no ship can carry across the Channel threatens nobody there.
     raise(&mut world, FRANCE, ARMY, 10);
+    assert_close(threat(&world), 6.0 - 60.0);
+    raise(&mut world, FRANCE, SHIP, 20);
     assert_close(threat(&world), 40.0 + 6.0 - 60.0);
     // Two years and a month later: 3 points for each year.
     while world.state().date < defs::Date::new(1838, 2, 1).expect("valid date") {
@@ -98,9 +107,15 @@ fn a_threat_grows_with_strength_bad_relations_and_years_of_peace() {
 
 #[test]
 fn allies_who_would_come_to_help_deter_a_rival() {
-    let mut world = awake(|_| {});
-    raise(&mut world, FRANCE, ARMY, 10);
-    raise(&mut world, BRITAIN, ARMY, 30);
+    // All armies are overseas and have ships, and neither distance nor guns at sea count.
+    let mut world = awake(|defs| {
+        defs.diplomacy.crises.days_for_half = 1e9;
+        defs.diplomacy.crises.fleets_on_land = 0.0;
+    });
+    for (country, armies) in [(FRANCE, 10), (BRITAIN, 30)] {
+        raise(&mut world, country, ARMY, armies);
+        raise(&mut world, country, SHIP, 2 * armies);
+    }
     run(&mut world, 7);
     let strength = |world: &World| {
         let mut terms = Vec::new();
@@ -127,7 +142,7 @@ fn a_strong_rival_makes_demands_and_only_that_is_news_to_the_player() {
     assert!(unarmed.state().diplomacy.wars.is_empty());
 
     let mut world = awake(bold);
-    raise(&mut world, FRANCE, ARMY, 10);
+    raise_landing(&mut world);
     let news = (0..60).find_map(|_| world.tick_day());
     assert_eq!(news, Some(Interrupt::DemandsMade(WAR)));
     assert_eq!(world.state().days_elapsed, 31);
@@ -135,7 +150,7 @@ fn a_strong_rival_makes_demands_and_only_that_is_news_to_the_player() {
     assert_eq!(war.side_of(FRANCE), Some(0));
     // The only British node across the border is the capital, which nobody can demand.
     let aims = demands(&[Demand::TreatyPort(LONDON), Demand::Reparations]);
-    assert_eq!(war.demands, aims);
+    assert_eq!(war.sides[0].demands(), aims);
     // What Prussia and France agree on is in the log, but no reason to stop the clock.
     let signed = |event| matches!(event, Interrupt::PactSigned(_));
     for _ in 0..58 {
@@ -155,7 +170,9 @@ fn demands_are_told_before_a_colony_that_was_founded_on_the_same_day() {
     let is_demand = |event| matches!(event, Interrupt::DemandsMade(_));
     let mut world = claims_after(1000);
     let start = world.state().date.months();
-    await_event(&mut world, 3 * 365, is_demand);
+    // News are the demands made of Britain, and not those on other countries.
+    let told = (0..3 * 365).any(|_| world.tick_day().is_some_and(is_demand));
+    assert!(told, "nobody demands anything of Britain");
     let (day, date) = (world.state().days_elapsed, world.state().date);
 
     let months = u32::try_from(date.months() - start).expect("time goes on");
@@ -205,9 +222,9 @@ fn a_rival_gives_in_when_the_demands_are_worth_less_than_the_danger() {
 #[test]
 fn a_rival_drops_its_demands_when_the_other_side_arms() {
     let mut world = awake(bold);
-    raise(&mut world, FRANCE, ARMY, 10);
+    raise_landing(&mut world);
     await_event(&mut world, 60, |e| e == Interrupt::DemandsMade(WAR));
-    raise(&mut world, BRITAIN, ARMY, 60);
+    raise(&mut world, BRITAIN, ARMY, 200);
     // Its first day of supplies.
     run(&mut world, 1);
     assert!(world.explain_threat(FRANCE, BRITAIN, None) < 0.0);

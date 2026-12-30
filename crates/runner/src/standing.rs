@@ -21,13 +21,19 @@ pub(crate) fn treaties(world: &World) -> IdVec<TreatyId, TreatyRow> {
 pub(crate) fn wars(world: &World) -> IdVec<WarId, WarRow> {
     let side = |side: &sim::Side| SideRow {
         members: side.members.clone(),
+        claims: side.claims.clone(),
+        called: side.called.iter().copied().collect(),
         offer: side.offer,
     };
     let wars = world.state().diplomacy.wars.iter();
     wars.map(|war| WarRow {
         sides: [side(&war.sides[0]), side(&war.sides[1])],
-        demands: war.demands,
         phase: war.phase,
+        asked: war
+            .deal
+            .iter()
+            .flat_map(|deal| deal.waiting.iter().copied())
+            .collect(),
     })
     .collect()
 }

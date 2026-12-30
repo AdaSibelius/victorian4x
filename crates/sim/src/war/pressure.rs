@@ -3,11 +3,11 @@
 use defs::{Cause, CountryId, Defs, Demand, Demands, Interrupt, NodeId, Term};
 
 use super::plays::{can_grant, sides_between};
+use super::reach::Reach;
 use super::score::{explain_cost, share_of_people, subtract_costs};
 use crate::diplomacy::explain_relations;
 use crate::economy::{self, Roster};
 use crate::explain::Sum;
-use crate::forces;
 use crate::state::State;
 
 /// What one country has to think of before it makes demands of another, and the other one before it
@@ -15,23 +15,36 @@ use crate::state::State;
 pub(crate) struct Standoff {
     /// Those who would fight for either of them.
     pub(crate) sides: [Vec<CountryId>; 2],
-    /// Fighting power of each side.
+    /// Fighting power that each side can bring to where they would fight.
     power: [f64; 2],
     relations: f64,
 }
 
 impl Standoff {
-    /// `relations` are those between the two, and `power` is that of a single country.
+    /// `relations` are those between the two.
     pub(crate) fn new(
         state: &State,
+        defs: &Defs,
+        reach: &Reach,
         countries: [CountryId; 2],
         relations: f64,
-        power: impl Fn(CountryId) -> f64,
     ) -> Self {
         let sides = sides_between(state, countries);
+        let theater = reach.theater(state, defs, countries);
+        Self::at(defs, reach, sides, theater, relations)
+    }
+
+    pub(super) fn at(
+        defs: &Defs,
+        reach: &Reach,
+        sides: [Vec<CountryId>; 2],
+        theater: NodeId,
+        relations: f64,
+    ) -> Self {
         let power = [&sides[0], &sides[1]].map(|members| {
-            let members = members.iter().copied();
-            members.map(&power).sum::<f64>()
+            let members = members.iter();
+            let each = members.map(|member| reach.explain_power(defs, *member, theater, None));
+            each.sum::<f64>()
         });
         Self {
             sides,
@@ -54,8 +67,8 @@ impl Standoff {
 
 fn standoff(state: &State, defs: &Defs, countries: [CountryId; 2]) -> Standoff {
     let relations = explain_relations(state, defs, countries[0], countries[1], None);
-    let power = |country| forces::national_power(state, defs, country);
-    Standoff::new(state, countries, relations, power)
+    let reach = Reach::between(state, defs, countries);
+    Standoff::new(state, defs, &reach, countries, relations)
 }
 
 /// How much `country` wants to make demands of `target`. From 0 on, it does.

@@ -2,6 +2,7 @@
 //! (ADR-054).
 
 mod companies;
+mod crises;
 mod disputes;
 
 use std::collections::BTreeMap;
@@ -9,13 +10,14 @@ use std::ops::Deref;
 
 use defs::{
     CountryId, GoodId, IdVec, IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, Term,
-    TreatyId,
+    TreatyId, WarId,
 };
 
+use crate::diplomacy::Standing;
 use crate::economy::companies::Holdings;
 use crate::economy::{self, Flows, Roster};
 use crate::state::State;
-use crate::war::Standoff;
+use crate::war::{Reach, Stakes, Standoff};
 use crate::{diplomacy, government, World};
 
 /// A world, and an index of who and what is where, whose it is, and what moved this week. Its own
@@ -32,6 +34,10 @@ pub struct Overview<'w> {
     trade_pacts: IdVec<CountryId, IdVec<CountryId, Option<TreatyId>>>,
     /// Fighting power.
     power: IdVec<CountryId, f64>,
+    reach: Reach,
+    standing: Standing,
+    /// Of the conflicts that have not come to war.
+    stakes: BTreeMap<WarId, Stakes>,
     /// By who makes demands or offers, and to whom.
     pairs: IdVec<CountryId, IdVec<CountryId, Pair>>,
 }
@@ -74,9 +80,10 @@ impl<'w> Overview<'w> {
         let power: IdVec<CountryId, f64> = countries()
             .map(|country| world.explain_national_power(country, None))
             .collect();
+        let reach = Reach::new(state, defs);
         let mut pair = |a, b| {
             let relations = world.explain_relations(a, b, None);
-            let standoff = Standoff::new(state, [a, b], relations, |country| power[country]);
+            let standoff = Standoff::new(state, defs, &reach, [a, b], relations);
             let members = &standoff.sides[1];
             let people = match people_of.get(members) {
                 Some(people) => *people,
@@ -107,7 +114,14 @@ impl<'w> Overview<'w> {
                 .map(|a| countries().map(|b| trade_pact(a, b)).collect())
                 .collect(),
             pairs,
+            stakes: state
+                .diplomacy
+                .plays()
+                .map(|war| (war, Stakes::new(state, defs, &reach, war)))
+                .collect(),
+            standing: Standing::new(state, defs),
             power,
+            reach,
         }
     }
 

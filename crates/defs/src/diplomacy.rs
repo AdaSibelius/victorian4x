@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{FrontId, LinkId, NodeId};
+use crate::{CountryId, FrontId, LinkId, NodeId};
 
 /// An agreement that two countries make of their own free will. Saves store the variant's
 /// position.
@@ -65,6 +65,38 @@ impl Demands {
     pub fn iter(&self) -> impl Iterator<Item = Demand> + '_ {
         self.slots.iter().flatten().copied()
     }
+
+    pub fn contains(&self, demand: Demand) -> bool {
+        self.iter().any(|other| other == demand)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.iter().next().is_none()
+    }
+}
+
+/// What a side in a conflict asks of the other, and what it would grant in return.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bargain {
+    pub asks: Demands,
+    pub grants: Demands,
+}
+
+impl Bargain {
+    /// What each side gets, when the one at place `by` offers this.
+    pub fn gains(&self, by: usize) -> [Demands; 2] {
+        match by {
+            0 => [self.asks, self.grants],
+            _ => [self.grants, self.asks],
+        }
+    }
+}
+
+/// A demand, and the country that makes it. A side has no more of them than fit into [`Demands`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Claim {
+    pub by: CountryId,
+    pub demand: Demand,
 }
 
 /// What a treaty is about. Saves store the variant's position.
@@ -104,6 +136,20 @@ pub enum WarPhase {
         since: u64,
     },
     Over,
+    /// The leaders meet, and may agree on any mix of the demands of both sides before `war_on`.
+    Conference {
+        war_on: u64,
+    },
+}
+
+impl WarPhase {
+    /// The day on which it comes to war, while it can still be avoided.
+    pub fn war_on(self) -> Option<u64> {
+        match self {
+            Self::Play { war_on } | Self::Conference { war_on } => Some(war_on),
+            Self::Fought { .. } | Self::Over => None,
+        }
+    }
 }
 
 /// What a fleet or army does where it is. Saves store the variant's position.

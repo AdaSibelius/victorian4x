@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 pub use budget::{Averages, Bank, Loan, PublicDebt};
 pub use companies::{Accounts, Charter, Companies, Haulage, Site, Supply};
 pub use defs::{TreatyPhase, TreatyTerms, WarPhase};
-pub use diplomacy::{Diplomacy, Front, Role, Side, Treaty, War};
+pub use diplomacy::{Deal, Diplomacy, Front, Role, Side, Treaty, War};
 pub use forces::{Designs, Forces, Formations, SupplyDay, UnitOrder, Voyage};
 pub use freight::{Depot, Duty, Leg, Links, Parcel, Shipment, Traffic};
 pub use government::{Colony, ColonyMonth, Mood, Research, Standing};

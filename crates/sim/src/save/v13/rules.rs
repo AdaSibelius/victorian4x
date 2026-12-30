@@ -92,6 +92,7 @@ impl DiplomacyDefV13 {
             seas: self.seas,
             recovery: self.recovery,
             peace: self.peace,
+            crises: DiplomacyDef::standard().crises,
         }
     }
 }
@@ -105,6 +106,7 @@ impl AiDefV13 {
             statecraft: self.statecraft.migrate(),
             armament: self.armament,
             campaigns: self.campaigns,
+            crises: AiDef::standard().crises,
         }
     }
 }

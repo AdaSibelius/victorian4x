@@ -144,7 +144,7 @@ fn reaches(state: &State, defs: &Defs, army: FormationId, node: NodeId) -> bool 
 fn best_target(state: &State, defs: &Defs, country: CountryId, role: Role) -> Option<Target> {
     let armies = fit(state, defs, country, Arm::Armies);
     let fleets = power(state, defs, &fit(state, defs, country, Arm::Ships));
-    let demands = state.diplomacy.wars[role.war].demands;
+    let demands = state.diplomacy.wars[role.war].sides[role.side].demands();
     let mut best: Option<((bool, f64), Target)> = None;
     for front in fronts(state, role) {
         let found = &state.diplomacy.fronts[front];

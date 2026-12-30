@@ -182,7 +182,9 @@ impl<'a> Facts<'a> {
         let row = &self.snapshot.wars[id];
         let [first, second] = [0, 1].map(|side| self.members(row, side));
         match row.phase {
-            WarPhase::Play { .. } => format!("Demands of {first} on {second}"),
+            WarPhase::Play { .. } | WarPhase::Conference { .. } => {
+                format!("Demands of {first} on {second}")
+            }
             WarPhase::Fought { .. } | WarPhase::Over => format!("War, {first} against {second}"),
         }
     }

@@ -117,6 +117,7 @@ impl DefsV8 {
                 statecraft: self.ai.statecraft.migrate(),
                 armament: self.ai.armament,
                 campaigns: self.ai.campaigns,
+                crises: AiDef::standard().crises,
             },
             goods: self.goods,
             buildings: self.buildings,

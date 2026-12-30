@@ -1,6 +1,6 @@
 //! Digits of every measure: rounded for reading in a table, to a hundredth in the Inspector.
 
-use defs::{DesignStat, Measure, Rate};
+use defs::{CrisisMeasure, DesignStat, Measure, Rate};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Unit {
@@ -72,6 +72,16 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Threat { .. }
         | Measure::Submission { .. }
         | Measure::DemandCost { .. }
+        | Measure::Standing(_)
+        | Measure::Crisis(
+            CrisisMeasure::PowerAt { .. }
+            | CrisisMeasure::PowerOfSide { .. }
+            | CrisisMeasure::Backing { .. }
+            | CrisisMeasure::Settlement { .. }
+            | CrisisMeasure::Offer { .. }
+            | CrisisMeasure::Stake { .. }
+            | CrisisMeasure::Agreement { .. },
+        )
         | Measure::WarScore { .. }
         | Measure::PeaceAcceptance { .. }
         | Measure::OfferAcceptance { .. }
@@ -93,6 +103,7 @@ fn unit(measure: Measure) -> Unit {
         | Measure::PopSize(_)
         | Measure::TreatyDays(_)
         | Measure::PlayDays(_)
+        | Measure::Crisis(CrisisMeasure::AnswerDays { .. })
         | Measure::Sites(_)
         | Measure::CharterDays(_)
         | Measure::Population(_) => Unit::Count,
@@ -153,6 +164,12 @@ pub fn rounded(measure: Measure, value: f64) -> String {
             | Measure::PactAcceptance { .. }
             | Measure::Threat { .. }
             | Measure::Submission { .. }
+            | Measure::Crisis(
+                CrisisMeasure::Backing { .. }
+                    | CrisisMeasure::Settlement { .. }
+                    | CrisisMeasure::Offer { .. }
+                    | CrisisMeasure::Agreement { .. }
+            )
             | Measure::WarScore { .. }
             | Measure::PeaceAcceptance { .. }
             | Measure::OfferAcceptance { .. }

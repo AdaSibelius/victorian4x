@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use defs::{CountryId, Defs, Demands, LinkDef, NodeId, Pact, TreatyPhase, TreatyTerms, WarPhase};
+use defs::{CountryId, Defs, LinkDef, NodeId, Pact, TreatyPhase, TreatyTerms, WarPhase};
 use rand_chacha::rand_core::Rng;
 use rand_chacha::ChaCha8Rng;
 
@@ -51,15 +51,10 @@ pub(super) fn shuffle_borders(state: &mut State, dice: &mut ChaCha8Rng, tariffs:
         phase: TreatyPhase::InForce { until: None },
     });
     if below(dice, 2) == 0 {
-        let side = |country| Side {
-            members: vec![country],
-            losses: 0.0,
-            trade_stopped: 0.0,
-            offer: None,
-        };
+        let side = Side::led_by;
         state.diplomacy.wars.push(War {
             sides: [side(b), side(c)],
-            demands: Demands::default(),
+            deal: None,
             phase: WarPhase::Fought { since: 0 },
         });
     }
