@@ -11,15 +11,14 @@ use defs::{Arm, Defs, FormationId};
 
 use crate::state::State;
 
-pub(crate) use design::check as check_parts;
-pub use design::{explain_design, DesignFlaw};
+pub use design::explain_design;
 pub(crate) use movement::{explain_range, order_move, plan_move, plan_patrol};
 pub(crate) use power::{
     explain_national_power, explain_power, lose_strength, national_power, ship_power, soldiers,
 };
 pub(crate) use recovery::missing as missing_refit;
 pub(crate) use supply::{
-    explain_readiness, explain_stores, explain_upkeep, missing_stores, supplied_at,
+    explain_readiness, explain_stores, explain_upkeep, full_stores, missing_stores, supplied_at,
 };
 pub(crate) use yards::{
     can_build, cancel, explain_materials, explain_progress, explain_work, missing_materials,
@@ -38,7 +37,8 @@ pub(crate) fn daily(state: &mut State, defs: &Defs) {
 
 pub(crate) fn arm_of(state: &State, defs: &Defs, formation: FormationId) -> Arm {
     let design = state.forces.formations.design[formation];
-    design::check(defs, &state.forces.designs.parts[design])
+    state.forces.designs.parts[design]
+        .check(&defs.components)
         .expect("I2: only sound designs are saved")
 }
 

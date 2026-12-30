@@ -3,6 +3,8 @@
 use std::io;
 use std::path::PathBuf;
 
+use crate::DesignFlaw;
+
 /// Where a problem is: the file, and the key or position of the entry in it.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[error("{file}, `{entry}`")]
@@ -71,6 +73,18 @@ pub enum DefsError {
     },
     #[error("{site}: the link starts and ends at the same node")]
     LinkToSelf { site: Site },
+    #[error("{site}: {flaw}")]
+    UnsoundDesign { site: Site, flaw: DesignFlaw },
+    #[error("{site}: the country there does not know `{tech}`, which `{component}` requires")]
+    UnknownTech {
+        site: Site,
+        component: String,
+        tech: String,
+    },
+    #[error("{site}: no country controls the node")]
+    NobodyThere { site: Site },
+    #[error("{site}: no sea lane reaches the node")]
+    NoSeaLane { site: Site },
     #[error("{site}: people are enslaved in a country whose laws forbid it")]
     EnslavedAgainstTheLaw { site: Site },
 }

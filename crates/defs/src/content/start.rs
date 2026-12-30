@@ -7,10 +7,11 @@ use super::governance::GovernanceDef;
 use super::scenario::{
     Control, CountryDef, LinkDef, NodeDef, RawScenario, Scenario, StartBuilding, StartPop,
 };
-use super::schema::{BuildingDef, TechDef};
+use super::schema::{BuildingDef, ComponentDef, LinkModeDef, TechDef};
+use super::start_forces;
 use crate::{
-    BuildingTypeId, CountryId, IdVec, LawEffect, LawId, LinkModeId, MethodId, NodeId, ProfessionId,
-    TechId,
+    BuildingTypeId, ComponentId, CountryId, IdVec, LawEffect, LawId, LinkModeId, MethodId, NodeId,
+    ProfessionId, TechId,
 };
 
 /// What the scenario refers to.
@@ -20,6 +21,9 @@ pub(super) struct Refs<'a> {
     pub(super) techs: &'a Keys<TechId>,
     pub(super) link_modes: &'a Keys<LinkModeId>,
     pub(super) professions: &'a Keys<ProfessionId>,
+    pub(super) components: &'a Keys<ComponentId>,
+    pub(super) component_defs: &'a IdVec<ComponentId, ComponentDef>,
+    pub(super) link_mode_defs: &'a IdVec<LinkModeId, LinkModeDef>,
     pub(super) building_defs: &'a IdVec<BuildingTypeId, BuildingDef>,
     pub(super) tech_defs: &'a IdVec<TechId, TechDef>,
     pub(super) laws: &'a Keys<LawId>,
@@ -50,7 +54,7 @@ pub(super) fn scenario(
         file,
         entry: "player",
     };
-    let scenario = Scenario {
+    let mut scenario = Scenario {
         start: raw.start,
         player: at.optional_id("player", &countries, raw.player.as_ref())?,
         countries: country_defs,
@@ -64,6 +68,7 @@ pub(super) fn scenario(
             building(at, raw, &nodes, refs)
         })?,
         pops: each(file, "pop", raw.pops, |at, raw| pop(at, raw, &nodes, refs))?,
+        forces: Vec::new(),
     };
     no_repeats(
         file,
@@ -90,6 +95,9 @@ pub(super) fn scenario(
         let entry = &position("pop", index);
         lawful(Entry { file, entry }, pop, &scenario, refs)?;
     }
+    scenario.forces = each(file, "force", raw.forces, |at, raw| {
+        start_forces::force(at, raw, &nodes, &scenario, refs)
+    })?;
     Ok(scenario)
 }
 

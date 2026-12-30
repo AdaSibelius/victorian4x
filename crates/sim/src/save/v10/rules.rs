@@ -5,12 +5,13 @@ use defs::{
     CampaignRules, ColonialPlans, ColonizationRules, EconomyDef, FreightRules, GoodDef, GoodId,
     GovernanceDef, HarvestRules, IdVec, IgId, IndustryPlans, IndustryRules, InterestGroupDef,
     LaborRules, LawDef, LawId, LawKind, MarketRules, MethodDef, MethodId, PoliticsRules,
-    PopulationRules, ProfessionDef, ProfessionId, Rate, ResearchRules, StatecraftRules,
-    TariffInterest, TechDef, TechId,
+    PopulationRules, ProfessionDef, ProfessionId, Rate, ResearchRules, TariffInterest, TechDef,
+    TechId,
 };
 use serde::Deserialize;
 
 use crate::save::v11::{add_laws, LawSetV11};
+use crate::save::v13::StatecraftRulesV13;
 
 #[derive(Deserialize)]
 pub(in crate::save) struct EconomyDefV10 {
@@ -39,7 +40,7 @@ pub(in crate::save) struct AiDefV10 {
     _budget: BudgetRulesV10,
     industry: IndustryPlansV10,
     colonies: ColonialPlans,
-    statecraft: StatecraftRules,
+    statecraft: StatecraftRulesV13,
     armament: ArmamentRules,
     campaigns: CampaignRules,
 }
@@ -130,7 +131,7 @@ impl AiDefV10 {
             enabled: self.enabled,
             industry: self.industry.migrate(),
             colonies: self.colonies,
-            statecraft: self.statecraft,
+            statecraft: self.statecraft.migrate(),
             armament: self.armament,
             campaigns: self.campaigns,
         }

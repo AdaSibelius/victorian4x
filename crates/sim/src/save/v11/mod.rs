@@ -8,14 +8,14 @@ mod state;
 use std::sync::Arc;
 
 use defs::{
-    AiDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
-    DiplomacyDef, EconomyDef, GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef,
-    LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef,
-    ProfessionId, Scenario, TechId,
+    BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs, EconomyDef,
+    GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
+    LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechId,
 };
 use serde::Deserialize;
 
 use super::v12::{migrate_techs, TechDefV12};
+use super::v13::{AiDefV13, DiplomacyDefV13, ScenarioV13};
 use crate::World;
 
 pub(super) use rules::{add_laws, LawSetV11};
@@ -38,12 +38,12 @@ struct DefsV11 {
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,
     interest_groups: IdVec<IgId, InterestGroupDef>,
-    scenario: Scenario,
+    scenario: ScenarioV13,
     economy: EconomyDef,
     governance: GovernanceDefV11,
     military: MilitaryDef,
-    diplomacy: DiplomacyDef,
-    ai: AiDef,
+    diplomacy: DiplomacyDefV13,
+    ai: AiDefV13,
     livelihoods: LivelihoodDef,
     budget: BudgetDefV11,
 }
@@ -83,11 +83,11 @@ impl DefsV11 {
             link_modes: self.link_modes,
             professions: self.professions,
             interest_groups: self.interest_groups,
-            scenario: self.scenario,
+            scenario: self.scenario.migrate(),
             economy: self.economy,
             military: self.military,
-            diplomacy: self.diplomacy,
-            ai: self.ai,
+            diplomacy: self.diplomacy.migrate(),
+            ai: self.ai.migrate(),
             livelihoods: self.livelihoods,
         }
     }

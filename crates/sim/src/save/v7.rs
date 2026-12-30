@@ -4,14 +4,15 @@
 use std::sync::Arc;
 
 use defs::{
-    AiDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
-    DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
-    LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechId,
+    AiDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs, GoodDef,
+    GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef,
+    MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechId,
 };
 use serde::Deserialize;
 
 use super::v10::EconomyDefV10;
 use super::v12::{migrate_techs, TechDefV12};
+use super::v13::DiplomacyDefV13;
 use super::v8::{ScenarioV8, StateV8};
 use super::v9::GovernanceDefV9;
 use crate::World;
@@ -36,7 +37,7 @@ pub(super) struct DefsV7 {
     pub(super) economy: EconomyDefV10,
     pub(super) governance: GovernanceDefV9,
     pub(super) military: MilitaryDef,
-    pub(super) diplomacy: DiplomacyDef,
+    pub(super) diplomacy: DiplomacyDefV13,
 }
 
 impl ContentsV7 {
@@ -84,7 +85,7 @@ impl DefsV7 {
             interest_groups: self.interest_groups,
             scenario,
             military: self.military,
-            diplomacy: self.diplomacy,
+            diplomacy: self.diplomacy.migrate(),
         }
     }
 }

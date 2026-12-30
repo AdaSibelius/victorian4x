@@ -47,6 +47,9 @@ pub struct ColonialPlans {
 pub struct StatecraftRules {
     /// Months between looking for new treaties.
     pub proposal_months: u32,
+    /// Points by which a country must want a pact more than when it was refused before it offers it
+    /// again.
+    pub repeat_offer_at: f64,
     /// For having all the power of both sides. Even sides count for nothing.
     pub strength_weight: f64,
     /// Points of threat for each point of relations below 0.
@@ -100,6 +103,7 @@ impl AiDef {
 
         let (statecraft, rules) = (at("statecraft"), &self.statecraft);
         statecraft.positive("proposal_months", rules.proposal_months.into())?;
+        statecraft.positive("repeat_offer_at", rules.repeat_offer_at)?;
         statecraft.not_negative("strength_weight", rules.strength_weight)?;
         statecraft.not_negative("relations_weight", rules.relations_weight)?;
         statecraft.not_negative("risk_of_war", rules.risk_of_war)?;

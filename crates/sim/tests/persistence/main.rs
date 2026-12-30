@@ -7,6 +7,7 @@ mod campaign;
 #[path = "../common/mod.rs"]
 mod common;
 mod companies;
+mod crises;
 mod eras;
 mod livings;
 mod old_versions;

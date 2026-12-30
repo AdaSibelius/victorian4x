@@ -1,8 +1,6 @@
 //! Why commands are refused.
 
-use defs::TechId;
-
-use crate::forces::DesignFlaw;
+use defs::{DesignFlaw, TechId};
 
 /// Why the world refused a command. The world is unchanged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]

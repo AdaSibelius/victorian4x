@@ -3,11 +3,11 @@
 use std::collections::BTreeMap;
 
 use defs::{
-    BuildingId, CountryId, DesignId, FormationId, IdVec, Mission, NodeId, Parts, ProjectId,
+    BuildingId, CountryId, Defs, DesignId, FormationId, IdVec, Mission, NodeId, Parts, ProjectId,
 };
 use serde::{Deserialize, Serialize};
 
-use super::Goods;
+use super::{no_goods, Goods};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Forces {
@@ -17,11 +17,48 @@ pub struct Forces {
     pub formations: Formations,
 }
 
+impl Forces {
+    /// A new fleet or army at full strength, ready to fight, with nothing in its stores.
+    pub(crate) fn raise(
+        &mut self,
+        defs: &Defs,
+        design: DesignId,
+        count: u16,
+        node: NodeId,
+    ) -> FormationId {
+        let formations = &mut self.formations;
+        formations.country.push(self.designs.country[design]);
+        formations.design.push(design);
+        formations.count.push(count);
+        formations.voyage.push(None);
+        formations.stores.push(no_goods(defs));
+        formations.strength.push(1.0);
+        formations.refit.push(no_goods(defs));
+        formations.mission.push(None);
+        formations.readiness.push(1.0);
+        formations.last_day.push(None);
+        formations.node.push(node)
+    }
+}
+
 /// Sound when they were saved, and unchanged since.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Designs {
     pub country: IdVec<DesignId, CountryId>,
     pub parts: IdVec<DesignId, Parts>,
+}
+
+impl Designs {
+    /// The design of a country with exactly these parts.
+    pub(crate) fn saved(&self, country: CountryId, parts: Parts) -> Option<DesignId> {
+        let mut ids = self.country.ids();
+        ids.find(|id| self.country[*id] == country && self.parts[*id] == parts)
+    }
+
+    pub(crate) fn save(&mut self, country: CountryId, parts: Parts) -> DesignId {
+        self.country.push(country);
+        self.parts.push(parts)
+    }
 }
 
 /// Ships or armies under construction, which will form one formation.

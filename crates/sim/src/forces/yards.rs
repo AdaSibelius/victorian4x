@@ -143,20 +143,10 @@ pub(super) fn work(state: &mut State, defs: &Defs) {
 
 /// The finished units form a fleet or army where they were built. It has to stock up first.
 fn commission(state: &mut State, defs: &Defs, yard: BuildingId, order: &UnitOrder) {
-    let formations = &mut state.forces.formations;
-    let country = state.forces.designs.country[order.design];
-    formations.country.push(country);
-    formations.design.push(order.design);
-    formations.count.push(order.count);
-    formations.node.push(state.buildings.node[yard]);
-    formations.voyage.push(None);
-    formations.stores.push(no_goods(defs));
-    formations.strength.push(1.0);
-    formations.refit.push(no_goods(defs));
-    formations.mission.push(None);
+    let node = state.buildings.node[yard];
+    let formation = state.forces.raise(defs, order.design, order.count, node);
     let readiness = defs.military.supply.starting_readiness;
-    formations.readiness.push(readiness);
-    formations.last_day.push(None);
+    state.forces.formations.readiness[formation] = readiness;
 }
 
 /// Share of the work on an order that is done.

@@ -103,8 +103,7 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             government::abandon(state, country, node);
         }
         WorldCommand::SaveDesign { country, parts } => {
-            state.forces.designs.country.push(country);
-            state.forces.designs.parts.push(parts);
+            state.forces.designs.save(country, parts);
         }
         WorldCommand::OrderUnits {
             building,

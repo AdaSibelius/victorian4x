@@ -21,6 +21,7 @@ from scripts.earth.economy_defs import (
     validate_economy_defs,
 )
 from scripts.earth.economy_seed import seed_economy
+from scripts.earth.forces import render_forces_ron
 from scripts.earth.geography import build_nodes
 from scripts.earth.network import build_links
 
@@ -95,6 +96,7 @@ def render_scenario_ron() -> tuple[str, dict]:
                 f'        (node: "{nk}", profession: "{pk}", size: {sz}),'
             )
     lines.append("    ],")
+    lines += render_forces_ron({n.key: n.owner for n in nodes})
     lines.append(")")
 
     # Summary stats

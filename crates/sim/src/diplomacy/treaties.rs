@@ -2,7 +2,7 @@
 
 use defs::{Cause, CountryId, Defs, GoodId, Interrupt, Pact, Posting, Term, TreatyId};
 
-use super::relations::remember;
+use super::relations::{explain_acceptance, remember};
 use crate::explain::Sum;
 use crate::state::{Goods, Source, State, Treaty, TreatyPhase, TreatyTerms};
 use crate::CommandRejection;
@@ -108,13 +108,33 @@ pub(crate) fn propose(
     state.report(Interrupt::PactProposed(treaty));
 }
 
-pub(crate) fn answer(state: &mut State, treaty: TreatyId, accept: bool) {
-    if accept {
-        state.diplomacy.treaties[treaty].phase = TreatyPhase::InForce { until: None };
-        state.report(Interrupt::PactSigned(treaty));
-    } else {
-        close(state, treaty);
+pub(crate) fn answer(state: &mut State, defs: &Defs, treaty: TreatyId, accept: bool) {
+    if !accept {
+        refuse(state, defs, treaty);
+        return;
     }
+    let Treaty {
+        terms,
+        countries: [a, b],
+        ..
+    } = state.diplomacy.treaties[treaty];
+    if let TreatyTerms::Pact(pact) = terms {
+        state.diplomacy.refused.remove(&(a, b, pact));
+        state.diplomacy.refused.remove(&(b, a, pact));
+    }
+    state.diplomacy.treaties[treaty].phase = TreatyPhase::InForce { until: None };
+    state.report(Interrupt::PactSigned(treaty));
+}
+
+/// An offer comes to nothing, and whoever made it remembers how much it was worth to them.
+fn refuse(state: &mut State, defs: &Defs, treaty: TreatyId) {
+    let found = &state.diplomacy.treaties[treaty];
+    if let (TreatyTerms::Pact(pact), [proposer, partner]) = (found.terms, found.countries) {
+        let wish = explain_acceptance(state, defs, [partner, proposer], pact, None);
+        let refused = &mut state.diplomacy.refused;
+        refused.insert((proposer, partner, pact), wish);
+    }
+    close(state, treaty);
 }
 
 /// A proposal comes to nothing, or a treaty is no longer in force.
@@ -140,16 +160,13 @@ pub(crate) fn end(state: &mut State, defs: &Defs, treaty: TreatyId) {
 }
 
 /// Proposals that nobody answered, and treaties whose time is up.
-pub(super) fn expire(state: &mut State) {
+pub(super) fn expire(state: &mut State, defs: &Defs) {
     let today = state.days_elapsed;
     for treaty in state.diplomacy.treaties.ids() {
-        let until = match state.diplomacy.treaties[treaty].phase {
-            TreatyPhase::Proposed { until } => Some(until),
-            TreatyPhase::InForce { until } => until,
-            TreatyPhase::Over => None,
-        };
-        if until.is_some_and(|until| until <= today) {
-            close(state, treaty);
+        match state.diplomacy.treaties[treaty].phase {
+            TreatyPhase::Proposed { until } if until <= today => refuse(state, defs, treaty),
+            TreatyPhase::InForce { until: Some(until) } if until <= today => close(state, treaty),
+            _ => {}
         }
     }
 }

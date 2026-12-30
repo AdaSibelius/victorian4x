@@ -16,8 +16,8 @@ pub(crate) use treaties::{
     answer, can_answer, can_end, can_propose, end, explain_after_pact, explain_tariff_rate, propose,
 };
 
-pub(crate) fn daily(state: &mut State) {
-    treaties::expire(state);
+pub(crate) fn daily(state: &mut State, defs: &Defs) {
+    treaties::expire(state, defs);
 }
 
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {

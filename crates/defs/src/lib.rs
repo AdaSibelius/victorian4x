@@ -29,11 +29,11 @@ pub use content::{
     PopulationRules, ProfessionDef, RateRules, RateSteps, RecoveryRules, RelationRules,
     ResearchRules, ResearchShares, ReserveRules, RetrainingRules, Scenario, School, SchoolRules,
     SeaRules, ServiceRules, ShipRules, Site, SlaveryRules, SoldierRules, Staff, Stance,
-    StartBuilding, StartPop, StatecraftRules, SupplyRules, Support, TariffInterest, TechBonus,
-    TechBranch, TechDef, TransportRules, Yard,
+    StartBuilding, StartForce, StartPop, StatecraftRules, SupplyRules, Support, TariffInterest,
+    TechBonus, TechBranch, TechDef, TransportRules, Yard,
 };
 pub use date::{Date, NoSuchDate};
-pub use design::{Arm, DesignStat, Part, Parts};
+pub use design::{Arm, DesignFlaw, DesignStat, Part, Parts};
 pub use diplomacy::{Demand, Demands, Mission, Pact, TreatyPhase, TreatyTerms, WarPhase};
 pub use downsample::Downsample;
 pub use explain::{Cause, Corporate, Term};

@@ -21,6 +21,9 @@
     statecraft: (
         // Months between looking for new treaties.
         proposal_months: 6,
+        // Points by which it must want a pact more than when it was refused, or left without an
+        // answer, before it offers it again.
+        repeat_offer_at: 10.0,
         // Threat, in points: from 0 on, a country makes demands of another. Being twice as strong
         // is worth a third of the first number, and as strong nothing.
         strength_weight: 40.0,

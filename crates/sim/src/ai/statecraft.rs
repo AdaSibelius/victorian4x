@@ -59,17 +59,17 @@ fn propose(state: &mut State, defs: &Defs, country: CountryId) {
         return;
     }
     for partner in defs.scenario.countries.ids().filter(|id| *id != country) {
+        let sides = [country, partner];
         let wanted = |state: &State, pact: &Pact| {
-            let sides = [[country, partner], [partner, country]];
-            sides
-                .iter()
+            let both = [sides, [partner, country]];
+            both.iter()
                 .all(|sides| explain_acceptance(state, defs, *sides, *pact, None) >= 0.0)
         };
         let new =
             |state: &State, pact: &Pact| state.diplomacy.pact(country, partner, *pact).is_none();
         let pact = Pact::ALL
             .into_iter()
-            .find(|p| new(state, p) && wanted(state, p));
+            .find(|p| new(state, p) && wanted(state, p) && worth_asking(state, defs, sides, *p));
         if let Some(pact) = pact {
             let offer = WorldCommand::ProposePact {
                 country,
@@ -79,6 +79,17 @@ fn propose(state: &mut State, defs: &Defs, country: CountryId) {
             order(state, defs, offer);
         }
     }
+}
+
+/// Whether the first country never offered the second this pact in vain, or has come to want it
+/// clearly more since.
+fn worth_asking(state: &State, defs: &Defs, sides: [CountryId; 2], pact: Pact) -> bool {
+    let [country, partner] = sides;
+    let refused = state.diplomacy.refused.get(&(country, partner, pact));
+    refused.is_none_or(|then| {
+        let now = explain_acceptance(state, defs, [partner, country], pact, None);
+        now >= then + defs.ai.statecraft.repeat_offer_at
+    })
 }
 
 /// Before a war breaks out, whoever has more to lose than to win gives in.

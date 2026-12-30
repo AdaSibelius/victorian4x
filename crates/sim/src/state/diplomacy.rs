@@ -17,6 +17,9 @@ pub struct Diplomacy {
     /// Points of relations that past deeds cost two countries. The one with the lower ID comes
     /// first.
     pub grudges: BTreeMap<(CountryId, CountryId), f64>,
+    /// How much a country wanted a pact when its last offer to another was refused or left
+    /// without an answer: who offered it, to whom, and what.
+    pub refused: BTreeMap<(CountryId, CountryId, Pact), f64>,
     pub wars: IdVec<WarId, War>,
     pub fronts: IdVec<FrontId, Front>,
     /// Nodes that an army holds against their owner, and the country it belongs to.

@@ -11,16 +11,14 @@ mod error;
 mod governance;
 mod livelihoods;
 mod military;
+mod read;
 mod scenario;
 mod schema;
 mod start;
+mod start_forces;
 
-use std::fs;
-use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use ron::extensions::Extensions;
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub use ai::{AiDef, ArmamentRules, CampaignRules, ColonialPlans, IndustryPlans, StatecraftRules};
@@ -52,7 +50,8 @@ pub use livelihoods::{
 };
 pub use military::{ArmyRules, MilitaryDef, ShipRules, SupplyRules, Yard};
 pub use scenario::{
-    Control, CountryDef, LinkDef, NoSuchCountry, NodeDef, Scenario, StartBuilding, StartPop,
+    Control, CountryDef, LinkDef, NoSuchCountry, NodeDef, Scenario, StartBuilding, StartForce,
+    StartPop,
 };
 pub use schema::{
     Amount, BuildingDef, ComponentDef, ComponentKind, GoodDef, InterestGroupDef, LinkModeDef,
@@ -63,7 +62,7 @@ use crate::{
     BuildingTypeId, ComponentId, Date, GoodId, IdVec, IgId, LinkModeId, MethodId, ProfessionId,
     TechId,
 };
-use check::{Entry, Keyed, Keys};
+use check::Keys;
 use definitions::{
     RawBuilding, RawComponent, RawInterestGroup, RawLinkMode, RawMethod, RawProfession, RawTech,
 };
@@ -71,6 +70,7 @@ use economy::RawEconomy;
 use governance::RawGovernance;
 use livelihoods::RawLivelihoods;
 use military::RawMilitary;
+use read::{link, read, read_or};
 use scenario::RawScenario;
 
 /// Every definition, with IDs numbered in file order. All references are valid when it comes
@@ -128,6 +128,7 @@ impl Defs {
                 links: IdVec::default(),
                 buildings: Vec::new(),
                 pops: Vec::new(),
+                forces: Vec::new(),
             },
         }
     }
@@ -169,7 +170,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let building_keys = Keys::collect(BUILDINGS, &buildings)?;
     let method_keys = Keys::collect(METHODS, &methods)?;
     let tech_keys = Keys::collect(TECHS, &techs)?;
-    let _: Keys<ComponentId> = Keys::collect(COMPONENTS, &components)?;
+    let component_keys = Keys::collect(COMPONENTS, &components)?;
     let link_mode_keys = Keys::collect(LINK_MODES, &link_modes)?;
     let profession_keys = Keys::collect(PROFESSIONS, &professions)?;
     let group_keys = Keys::collect(INTEREST_GROUPS, &interest_groups)?;
@@ -223,6 +224,9 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         techs: &tech_keys,
         link_modes: &link_mode_keys,
         professions: &profession_keys,
+        components: &component_keys,
+        component_defs: &components,
+        link_mode_defs: &link_modes,
         building_defs: &buildings,
         tech_defs: &techs,
         laws: &Keys::collect(governance::FILE, &governance.laws)?,
@@ -249,48 +253,4 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         budget,
         companies,
     })
-}
-
-fn read<T: DeserializeOwned>(dir: &Path, file: &str) -> Result<T, DefsError> {
-    let path = dir.join(file);
-    let text = match fs::read_to_string(&path) {
-        Ok(text) => text,
-        Err(source) => return Err(DefsError::Read { path, source }),
-    };
-    parse(&text, path)
-}
-
-/// Read an optional file, or its built-in text when the directory has none.
-fn read_or<T: DeserializeOwned>(dir: &Path, file: &str, standard: &str) -> Result<T, DefsError> {
-    match read(dir, file) {
-        Err(DefsError::Read { path, source }) if source.kind() == ErrorKind::NotFound => {
-            parse(standard, path)
-        }
-        other => other,
-    }
-}
-
-fn parse<T: DeserializeOwned>(text: &str, path: PathBuf) -> Result<T, DefsError> {
-    // Lets files write `unlocked_by: "steam_power"` without `Some(...)`.
-    ron::Options::default()
-        .with_default_extension(Extensions::IMPLICIT_SOME)
-        .from_str(text)
-        .map_err(|source| DefsError::Parse {
-            path,
-            source: Box::new(source),
-        })
-}
-
-/// Convert the entries of a keyed file in order, so positions become IDs.
-fn link<R: Keyed, T, I>(
-    file: &'static str,
-    raw: Vec<R>,
-    convert: impl Fn(Entry, R) -> Result<T, DefsError>,
-) -> Result<IdVec<I, T>, DefsError> {
-    raw.into_iter()
-        .map(|raw| {
-            let entry = &raw.key().to_owned();
-            convert(Entry { file, entry }, raw)
-        })
-        .collect()
 }

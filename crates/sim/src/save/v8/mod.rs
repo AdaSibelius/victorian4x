@@ -8,15 +8,15 @@ use std::sync::Arc;
 
 use defs::{
     AiDef, ArmamentRules, BuildingDef, BuildingTypeId, CampaignRules, ColonialPlans, CompaniesDef,
-    ComponentDef, ComponentId, Control, CountryId, Date, Defs, DiplomacyDef, GoodDef, GoodId,
-    IdVec, IgId, InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef,
-    MethodDef, MethodId, MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario,
-    StartBuilding, StatecraftRules, TechId,
+    ComponentDef, ComponentId, Control, CountryId, Date, Defs, GoodDef, GoodId, IdVec, IgId,
+    InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId,
+    MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario, StartBuilding, TechId,
 };
 use serde::Deserialize;
 
 use super::v10::{EconomyDefV10, IndustryPlansV10};
 use super::v12::{migrate_techs, TechDefV12};
+use super::v13::{DiplomacyDefV13, StatecraftRulesV13};
 use super::v9::{CountryDefV9, GovernanceDefV9, StartPopV9};
 use crate::World;
 
@@ -42,7 +42,7 @@ struct DefsV8 {
     economy: EconomyDefV10,
     governance: GovernanceDefV9,
     military: MilitaryDef,
-    diplomacy: DiplomacyDef,
+    diplomacy: DiplomacyDefV13,
     ai: AiDefV8,
 }
 
@@ -51,7 +51,7 @@ struct AiDefV8 {
     enabled: bool,
     industry: IndustryPlansV10,
     colonies: ColonialPlans,
-    statecraft: StatecraftRules,
+    statecraft: StatecraftRulesV13,
     armament: ArmamentRules,
     campaigns: CampaignRules,
 }
@@ -114,7 +114,7 @@ impl DefsV8 {
                 enabled: self.ai.enabled,
                 industry: self.ai.industry.migrate(),
                 colonies: self.ai.colonies,
-                statecraft: self.ai.statecraft,
+                statecraft: self.ai.statecraft.migrate(),
                 armament: self.ai.armament,
                 campaigns: self.ai.campaigns,
             },
@@ -127,7 +127,7 @@ impl DefsV8 {
             professions: self.professions,
             interest_groups: self.interest_groups,
             military: self.military,
-            diplomacy: self.diplomacy,
+            diplomacy: self.diplomacy.migrate(),
         }
     }
 }
@@ -157,6 +157,7 @@ impl ScenarioV8 {
             links: self.links,
             buildings: self.buildings,
             pops,
+            forces: Vec::new(),
         }
     }
 }

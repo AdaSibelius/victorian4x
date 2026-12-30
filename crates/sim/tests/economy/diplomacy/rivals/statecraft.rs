@@ -48,6 +48,36 @@ fn a_rival_signs_what_it_gains_from_and_turns_down_the_rest() {
     assert_eq!(phase(&world, TreatyId(1)), TreatyPhase::Over);
 }
 
+/// How often Prussia has offered Britain this pact so far.
+fn offers(world: &World, pact: Pact) -> usize {
+    let treaties = world.state().diplomacy.treaties.iter();
+    let offered = treaties.filter(|treaty| {
+        treaty.terms == TreatyTerms::Pact(pact) && treaty.countries == [PRUSSIA, BRITAIN]
+    });
+    offered.count()
+}
+
+#[test]
+fn a_refused_offer_is_repeated_only_when_the_rival_wants_the_pact_clearly_more() {
+    let mut world = awake(|defs| defs.ai.statecraft.repeat_offer_at = 9.0);
+    // Prussia wants the pact for 5 points of appeal, less half of the 4 points of relations that
+    // tariffs of 10% cost: 3 points. Britain never answers.
+    let wish = |world: &World| world.explain_treaty_acceptance(BRITAIN, PRUSSIA, Pact::Trade, None);
+    assert_close(wish(&world), 3.0);
+    run(&mut world, 3 * 365);
+    assert_eq!(offers(&world, Pact::Trade), 1);
+    // A right of transit is worth 5 points of relations, half of which count: not enough to ask again.
+    sign(&mut world, BRITAIN, PRUSSIA, Pact::Transit);
+    assert_close(wish(&world), 5.5);
+    run(&mut world, 365);
+    assert_eq!(offers(&world, Pact::Trade), 1);
+    // A defensive pact is worth 20 more.
+    sign(&mut world, BRITAIN, PRUSSIA, Pact::Defense);
+    assert_close(wish(&world), 15.5);
+    run(&mut world, 365);
+    assert_eq!(offers(&world, Pact::Trade), 2);
+}
+
 #[test]
 fn a_threat_grows_with_strength_bad_relations_and_years_of_peace() {
     let mut world = awake(|_| {});

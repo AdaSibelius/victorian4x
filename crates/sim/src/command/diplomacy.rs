@@ -56,7 +56,7 @@ pub(super) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             pact,
         } => diplomacy::propose(state, defs, country, partner, pact),
         WorldCommand::AnswerPact { treaty, accept, .. } => {
-            diplomacy::answer(state, treaty, accept);
+            diplomacy::answer(state, defs, treaty, accept);
         }
         WorldCommand::EndTreaty { treaty, .. } => diplomacy::end(state, defs, treaty),
         WorldCommand::StartPlay {

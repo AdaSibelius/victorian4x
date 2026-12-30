@@ -153,9 +153,9 @@ impl CompaniesDef {
 }
 
 pub(super) fn read(dir: &Path, refs: &Refs) -> Result<CompaniesDef, DefsError> {
-    let raw = match super::read(dir, FILE) {
+    let raw = match super::read::read(dir, FILE) {
         Err(DefsError::Read { path, source }) if source.kind() == ErrorKind::NotFound => {
-            known(super::parse(STANDARD, path)?, refs)
+            known(super::read::parse(STANDARD, path)?, refs)
         }
         own => own?,
     };
