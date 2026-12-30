@@ -90,3 +90,58 @@ fn a_rival_that_is_stronger_than_the_one_who_threatens_it_makes_demands_too() {
     assert_eq!(claims.len(), 1);
     assert_eq!(claims[0].by, FRANCE);
 }
+
+#[test]
+fn a_rival_gives_up_what_its_leader_signed_away_only_if_it_could_not_keep_it_alone() {
+    let port = Demand::TreatyPort(CAPE);
+    for strong in [true, false] {
+        let mut world = awake(|_| {});
+        if strong {
+            raise(&mut world, BRITAIN, ARMY, 10);
+            raise(&mut world, BRITAIN, SHIP, 20);
+        }
+        order(&mut world, play(&[CEDE_WIGAN]));
+        order(&mut world, join(PRUSSIA, FRANCE, None));
+        for command in [
+            WorldCommand::AddDemand {
+                country: BRITAIN,
+                war: WAR,
+                demand: port,
+            },
+            WorldCommand::CallConference {
+                country: BRITAIN,
+                war: WAR,
+            },
+            WorldCommand::OfferDeal {
+                country: BRITAIN,
+                war: WAR,
+                bargain: defs::Bargain {
+                    asks: demands(&[port]),
+                    grants: Demands::default(),
+                },
+            },
+        ] {
+            order(&mut world, command);
+        }
+        // France gives nothing up itself, and signs.
+        let mut asked = false;
+        for _ in 0..13 {
+            run(&mut world, 1);
+            if world.state().diplomacy.wars[WAR].deal.is_some() {
+                asked = true;
+                // Only Britain has forces, which is worth 40. Pride is 20, and a port 10.
+                let agreement =
+                    |out: Option<&mut Vec<_>>| world.explain_agreement(WAR, PRUSSIA, out);
+                assert_close(
+                    agreement(None),
+                    if strong { 40.0 } else { 0.0 } - 20.0 - 10.0,
+                );
+                assert_explained(agreement(None), agreement);
+            }
+        }
+        assert!(asked, "Prussia has to answer");
+        let mut treaties = world.state().diplomacy.in_force();
+        let has_port = treaties.any(|(_, t)| t.terms == TreatyTerms::TreatyPort(CAPE));
+        assert_eq!(has_port, strong);
+    }
+}

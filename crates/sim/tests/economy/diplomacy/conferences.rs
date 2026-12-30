@@ -172,3 +172,19 @@ fn a_war_that_follows_is_about_the_demands_of_both_sides() {
     assert!(is_over(&world) && pays(&world, BRITAIN, FRANCE));
     assert_eq!(world.state().nodes.owner[WIGAN], Some(FRANCE));
 }
+
+#[test]
+fn an_offer_that_nobody_signed_at_a_conference_ends_when_the_war_begins() {
+    let mut world = crisis(|_| {});
+    order(&mut world, add(FRANCE, Demand::Reparations));
+    order(&mut world, confer(BRITAIN));
+    order(&mut world, offer(BRITAIN, &[], &[Demand::Reparations]));
+    let declare = |country| WorldCommand::DeclareWar { country, war: WAR };
+    order(&mut world, declare(BRITAIN));
+    assert!(at_war(&world));
+    let late = world.submit(WorldCommand::AcceptPeace {
+        country: FRANCE,
+        war: WAR,
+    });
+    assert_eq!(late, Err(CommandRejection::NoOffer));
+}

@@ -206,9 +206,10 @@ pub(crate) fn can_declare(
 }
 
 /// Allies who did not answer their call have refused it. All treaties between the two sides end,
-/// and so do their proposals.
+/// and so do their proposals and what they offered each other for peace.
 pub(crate) fn declare(state: &mut State, defs: &Defs, war: WarId) {
     for side in [0, 1] {
+        state.diplomacy.wars[war].sides[side].offer = None;
         let called = std::mem::take(&mut state.diplomacy.wars[war].sides[side].called);
         // Whoever got into a conflict of its own since cannot come.
         let free = |ally: &CountryId| state.diplomacy.role_of(*ally).is_none();

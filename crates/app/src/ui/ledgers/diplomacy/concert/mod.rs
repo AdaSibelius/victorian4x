@@ -19,7 +19,8 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, player: CountryId) {
     if let Some(war) = crisis {
         view.shell.talks.about(war);
     }
-    crate::ui::ledgers::lower_half(ui, "concert_blocs", |ui| {
+    // A conference with its deal and the orders below it fits above in a window of 1280 by 800.
+    crate::ui::ledgers::lower_part(ui, "concert_blocs", 0.22, |ui| {
         halves(ui, view, blocs_panel::show, partitions_panel::show);
     });
     halves(

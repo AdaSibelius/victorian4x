@@ -106,6 +106,19 @@ fn a_threat_grows_with_strength_bad_relations_and_years_of_peace() {
 }
 
 #[test]
+fn a_great_power_threatens_one_that_is_none_more_than_another_great_power() {
+    let [among_great, by_the_only_one] = [3, 1].map(|great_powers| {
+        let mut world = awake(|defs| defs.diplomacy.crises.great_powers = great_powers);
+        raise(&mut world, FRANCE, ARMY, 10);
+        raise(&mut world, FRANCE, SHIP, 20);
+        assert_eq!(world.great_powers().len(), great_powers as usize);
+        assert!(world.great_powers().contains(&FRANCE));
+        world.explain_threat(FRANCE, BRITAIN, None)
+    });
+    assert_close(by_the_only_one - among_great, 12.0);
+}
+
+#[test]
 fn allies_who_would_come_to_help_deter_a_rival() {
     // All armies are overseas and have ships, and neither distance nor guns at sea count.
     let mut world = awake(|defs| {

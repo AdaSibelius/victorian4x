@@ -49,11 +49,16 @@ fn numbers(ui: &mut egui::Ui, view: &mut View<'_>, measures: &[(&str, defs::Meas
 
 /// A second table under the main one, with a movable edge between them.
 fn lower_half(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) {
+    lower_part(ui, id, 0.4, add);
+}
+
+/// The same, with a share of the height to start with.
+fn lower_part(ui: &mut egui::Ui, id: &str, share: f32, add: impl FnOnce(&mut egui::Ui)) {
     let height = ui.available_height();
     egui::TopBottomPanel::bottom(egui::Id::new(id))
         .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(0, 4)))
         .resizable(true)
-        .default_height(height * 0.4)
+        .default_height(height * share)
         .height_range(height * 0.2..=height * 0.7)
         .show_inside(ui, add);
 }

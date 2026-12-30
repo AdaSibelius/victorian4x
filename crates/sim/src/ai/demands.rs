@@ -136,3 +136,35 @@ pub(super) fn aims(
     };
     Demands::new(&aims)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::World;
+
+    #[test]
+    fn a_lender_threatens_a_state_that_stopped_paying_more_and_wants_its_tariffs_first() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../defs/tests/fixtures/valid");
+        let defs = defs::load_defs(&data).expect("the fixture is valid");
+        let mut world = World::new(Arc::new(defs), 42);
+        let [lender, debtor] = [0, 1].map(CountryId);
+        // Across a road from the lender's capital.
+        world.state.nodes.owner[NodeId(1)] = Some(debtor);
+        let loans = &mut world.state.countries.debt[debtor].loans;
+        loans.entry(lender).or_default().owed = 100.0;
+        let threat = |world: &World| world.explain_threat(lender, debtor, None);
+        let aims = |world: &World| aims(&world.state, &world.defs, lender, debtor);
+        let service = Demands::new(&[Demand::DebtService]).expect("one is not too many");
+
+        let before = threat(&world);
+        let usual = aims(&world).expect("there is a way from one to the other");
+        assert_ne!(usual, service);
+        world.state.countries.debt[debtor].shut_until = 5 * 365;
+        // In `ai.ron`.
+        assert!((threat(&world) - before - 25.0).abs() < 1e-9);
+        assert_eq!(aims(&world), Some(service));
+    }
+}
