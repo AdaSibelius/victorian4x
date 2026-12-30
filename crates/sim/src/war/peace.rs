@@ -165,7 +165,7 @@ pub(super) fn settle(
     fronts::refresh(state, defs);
     navy::enforce_blockades(state, defs);
     if ceded {
-        government::count_politics(state, defs);
+        government::recount_clout(state, defs);
     }
     state.report(Interrupt::PeaceSigned(war));
 }

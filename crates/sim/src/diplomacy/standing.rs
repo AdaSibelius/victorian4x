@@ -3,8 +3,8 @@
 use defs::{Arm, Cause, Concert, CountryId, Defs, IdVec, Term};
 
 use crate::explain::Sum;
-use crate::forces;
 use crate::state::State;
+use crate::{economy, forces};
 
 /// What every country has of the armies, fleets, and wages of the world.
 pub(crate) struct Standing {
@@ -32,6 +32,15 @@ impl Standing {
         for pop in state.pops.node.ids() {
             if let Some(country) = state.governor(state.pops.node[pop]) {
                 wages[country] += state.pops.employed[pop] * state.pops.wage[pop];
+            }
+        }
+        // Nobody is hired before the first market day.
+        if wages.iter().all(|pounds| *pounds <= 0.0) {
+            let on_offer = economy::wages_on_offer(state, defs);
+            for node in on_offer.ids() {
+                if let Some(country) = state.governor(node) {
+                    wages[country] += on_offer[node];
+                }
             }
         }
         Self {

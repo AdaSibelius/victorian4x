@@ -60,7 +60,7 @@ pub(crate) use freight::{
     explain_link_load, explain_national_freight_load, explain_net_flow, explain_tariff_revenue,
     explain_transit_days, is_port, joined, link_load, ports, transit_days, Flows,
 };
-pub(crate) use labor::{explain_wage, reference_wage};
+pub(crate) use labor::{explain_wage, reference_wage, wages_on_offer};
 pub(crate) use market::{explain_price, explain_price_over_normal, scarcity};
 pub(crate) use occupations::{
     explain_living, explain_national_unemployment, explain_unemployment, explain_workers,

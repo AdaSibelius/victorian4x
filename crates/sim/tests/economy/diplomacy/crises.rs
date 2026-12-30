@@ -196,3 +196,22 @@ fn a_great_power_has_a_part_of_the_armies_fleets_and_wages_of_the_world() {
     };
     assert_eq!(world.great_powers(), ranked);
 }
+
+#[test]
+fn before_the_first_market_day_the_jobs_of_a_country_stand_for_its_wages() {
+    let defs = theater(|_| {}).defs().clone();
+    let mut world = World::new(defs, 42);
+    let standing = |world: &World| {
+        [BRITAIN, FRANCE, PRUSSIA].map(|country| world.explain_standing(country, None))
+    };
+    let someone_works = |world: &World| world.state().pops.employed.iter().any(|n| *n > 0.0);
+    assert!(!someone_works(&world));
+    let first = standing(&world);
+    weeks(&mut world, 1);
+    assert!(someone_works(&world));
+    // All 50 points for wages, and none for forces, since there are none.
+    assert!((first.iter().sum::<f64>() - 50.0).abs() < 1e-9, "{first:?}");
+    for (first, after) in first.into_iter().zip(standing(&world)) {
+        assert!((first - after).abs() < 3.0, "{first} to {after}");
+    }
+}

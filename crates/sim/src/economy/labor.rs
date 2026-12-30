@@ -1,5 +1,7 @@
 //! Jobs, hiring, and wages.
 
+use std::collections::BTreeMap;
+
 use defs::{BuildingId, Cause, CountryId, Defs, IdVec, NodeId, PopId, ProfessionId, Term};
 
 use super::bondage::cost_of;
@@ -157,6 +159,27 @@ fn staff_of(
         .clone();
     let staff = staff.into_iter();
     staff.map(move |staff| (staff.profession, f64::from(staff.workers) * levels))
+}
+
+/// Pounds a week that the jobs at each node would pay if all were filled for which there is anyone.
+pub(crate) fn wages_on_offer(state: &State, defs: &Defs) -> IdVec<NodeId, f64> {
+    let mut jobs: BTreeMap<(NodeId, ProfessionId), f64> = BTreeMap::new();
+    for building in state.buildings.node.ids() {
+        for (profession, workers) in staff_of(state, defs, building) {
+            let trade = (state.buildings.node[building], profession);
+            *jobs.entry(trade).or_default() += workers;
+        }
+    }
+    let roster = Roster::new(state);
+    let mut pounds: IdVec<NodeId, f64> = state.nodes.owner.iter().map(|_| 0.0).collect();
+    for (trade, jobs) in jobs {
+        let pops: Vec<PopId> = roster.of_trade(trade).into_iter().flatten().collect();
+        let hands: f64 = pops.iter().map(|pop| workers(state, defs, *pop)).sum();
+        if let Some(pop) = pops.first() {
+            pounds[trade.0] += jobs.min(hands) * state.pops.wage[*pop];
+        }
+    }
+    pounds
 }
 
 /// Who fills the jobs of a trade at a node.
