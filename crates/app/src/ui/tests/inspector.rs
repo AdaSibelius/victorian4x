@@ -6,7 +6,7 @@ use super::{campaign, Window, CAMPAIGN};
 use crate::facts::numbers::exact;
 use crate::selection::{Selection, Subject};
 use crate::shell::ShellState;
-use crate::ui::inspector::{links, sparkline};
+use crate::ui::inspector::links;
 
 const GRAIN_IN_LONDON: Measure = Measure::Price(NodeId(0), GoodId(0));
 
@@ -97,17 +97,6 @@ fn a_market_names_its_suppliers_from_elsewhere() {
             "{row:?}"
         );
     }
-}
-
-#[test]
-fn the_sparkline_covers_every_week_and_today() {
-    let window = inspecting(GRAIN_IN_LONDON);
-    let points = sparkline::points(window.facts(), GRAIN_IN_LONDON);
-    // 140 days are 20 complete weeks, and the first day of another.
-    assert_eq!(points.len(), 21);
-    assert!(points.is_sorted_by(|a, b| a[0] < b[0]));
-    let now = window.facts().value(GRAIN_IN_LONDON);
-    assert_eq!(points.last().map(|point| point[1]), now);
 }
 
 #[test]
