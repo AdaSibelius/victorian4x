@@ -1,15 +1,16 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#64, the workflow: part A (hooks and gate stages) is built, part B (time) is next. #50, the balance pass, can run beside it."
+focus: "#64, the workflow: parts A (hooks and gate stages) and B (time) are built, part C (checks that find problems earlier) is next. #50, the balance pass, can run beside it."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#64 part B — B1 to B4: docs-only passes, a fast gate within its budget, measuring in `crates/cli`; then #50"
-next_step: "#64 part B (Claude, high-reasoning): check B1 to B4 against the code, show a plan, wait for approval. #50 (Claude, high-reasoning): the operator first approves the historical numbers and the target ranges."
+next_issue: "#64 part C — C1 to C5: a war on Earth in the full gate, the first five weeks, steps for the operator, review criteria, screenshots; then D and #50"
+next_step: "#64 part C (Claude, high-reasoning): check C1 to C5 against the code, show a plan, wait for approval. #50 (Claude, high-reasoning): the operator first approves the historical numbers and the target ranges."
 awaiting_operator: |
   `F12` at or below 8.3 ms with `F2` open on World; and the decision on ADR-054 on-demand snapshots.
 
 ## Last Completed
+- #64 part B: with `--if-changed`, a change to docs keeps the pass of all stages; all fast tests take 15 s instead of 56 s and none moved; stages out of time leave nothing running; `cli --measure` and `scripts/compare.py` measure campaigns and compare commits (ADR-080). No change to saves or hashes.
 - #64 part A: `pre-commit` refuses what has not passed the fast gate, hooks turn on by themselves, the PR route is in `AGENTS.md` section 7, and compiling and full-size tests have stages of their own (ADR-079). The operator declined a GitHub Actions workflow. No change to saves or hashes.
 - #19: forces of 1836, crises between two sides with conferences and deals, spheres, customs unions, partitions, debt service, gunboats, exhaustion, naval rivalry, `F10` page Concert, save version 14 (ADR-074 to ADR-078; PR #62). A refused offer comes back only when something changed. A company rescued without end no longer turns money into NaN. The deep review stopped after two rounds with one open point, the first row on the small map below. The operator saw the Concert page, a demand, a conference, and a deal work on macOS on 30 Dec 2026. The app cannot save or load yet, so save version 14 is proven by tests only.
 - After #19: land that changes hands no longer makes interest groups judge the first, empty market week, and great powers are ranked by their jobs until wages are paid.
@@ -23,7 +24,6 @@ awaiting_operator: |
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
-| A gate stage that times out leaves its programs running | They slow the next run, which may then time out as well | `run_stage` in `scripts/verify.py` ends only the shell; belongs to #64 B2 |
 | F8 says nothing about a bankruptcy | Only event log does, and "Lenders ask for" shows a rate while nobody lends | Review of #46; `crates/app/src/ui/ledgers/budget_panel.rs` |
 | "Excise" in what people live on always opens comforts rate | Wrong for people who paid necessities excise | Review of #46; `crates/app/src/facts/behind.rs` |
 | A full-size week takes ~0.41 s on M5 Pro (~1.6 s on Linux) | Speeds 4–5 run slower than labeled on full Earth map | ADR-053; `cli --years 1` (86.7 s on Linux) |
@@ -53,5 +53,5 @@ awaiting_operator: |
 | On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
 | Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#16`/`#17` locks |
 | Full-Earth 1914 balance & historical 1836 debts | Deferred to `#50` per ADR-061 and ADR-066 |
-| `crates/cli` and `crates/runner`: comments in `Cargo.toml` say `stability` stage, now `full-size` | Outside the locks of #64 part A |
+| `crates/runner/Cargo.toml`: a comment says `stability` stage, now `full-size` | Outside the locks of #64 |
 | Splitting `crates/sim` into crates | `cargo check` of it takes 11 s, and its parts share `State`, whose internals would become public. Worth it once checks slow the fast gate past its 30 s, or two agents often need the crate at once |

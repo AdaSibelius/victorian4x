@@ -824,4 +824,15 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   1. A Claude Code session turns `.githooks` on when it starts, and every run of `scripts/verify.py` does so for other tools.
   2. `pre-commit` compares the tree of the commit with the last content that passed. If that is what lies in the folder but has not passed, it runs the fast gate. If the folder holds anything else, it refuses, because the gate would test something other than the commit.
   3. Compiling is a stage of its own in both tiers (`test-build`, `qa-build`), so that a time limit on tests measures tests. `stability` keeps all its tests, seeds, and years. The budgets at full size and the long history move to the stage `full-size`.
-- **Consequences:** Git cannot turn on hooks in a clone by itself: until a session or the gate has run there, nothing is refused. Merges on GitHub are not checked by a machine, only by the procedure in `AGENTS.md` section 7. A commit of docs costs a fast gate until part B of `#64`.
+- **Consequences:** Git cannot turn on hooks in a clone by itself: until a session or the gate has run there, nothing is refused. Merges on GitHub are not checked by a machine, only by the procedure in `AGENTS.md` section 7. A commit of docs cost a fast gate until ADR-080.
+
+## ADR-080: Less Time in the Gate, and One Way to Measure
+- **Status:** Accepted (`#64` part B; the operator approved the plan); amends ADR-079
+- **Context:** A commit of docs cost a full gate of 9 minutes. The fast gate took 55 s against a budget of 30 s, so its warning meant nothing. Agents wrote about 25 measuring programs of their own, and two gave wrong answers.
+- **Decision:**
+  1. The gate also remembers a hash of everything but Markdown. With `--if-changed` or `--tree`, stages whose hash passed are not run again; limits, boundaries, and doc budgets always are. Without these options every stage runs, so an independent check stays possible. The boundary `code-reads-no-docs` keeps the reason true.
+  2. `sim`, `defs`, `runner`, and the six libraries that take the most time in tests compile with `opt-level = 1` in the dev profile. Overflow checks and debug assertions stay, and state hashes are the same. The tests that took 56 s take 15 s, so none moves to the full tier and the budget stays at 30 s. Optimizing every dependency would gain little more, and a cold `test-build` would take 329 s of its 300 s instead of 156 s.
+  3. Each stage has a process group, which ends with it. A stage out of time says so, and still fails.
+  4. `cli --measure` runs campaigns in parallel and prints JSON. Changed values of the AI, budget, and diplomacy rules pass the same checks as files. `scripts/compare.py` builds two commits and measures both with the `crates/cli` of the current folder, by the difference between equal seeds.
+  5. The targets of ADR-064 lie in `crates/sim/tests/common/budget_targets.rs`, which the `stability` tests and `cli --measure` share. Both find the same misses in the same 80 campaigns.
+- **Consequences:** The first build in a clone takes 45 s longer, and one after a change in `sim` about 2 s. Commits whose `sim` does not fit the current `crates/cli`, such as those before `#19`, cannot be compared. Values of other rules need a changed copy of the data directory.
