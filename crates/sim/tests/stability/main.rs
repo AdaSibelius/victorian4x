@@ -5,6 +5,8 @@
 //! `cargo test --profile qa -p sim --test stability`
 
 mod budgets;
+mod earth;
+mod earth_targets;
 mod occupations;
 mod player;
 mod prosperity;
