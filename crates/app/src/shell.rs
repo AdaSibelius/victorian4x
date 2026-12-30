@@ -9,6 +9,7 @@ use crate::designer::DesignerDraft;
 use crate::history::NavHistory;
 use crate::negotiation::Negotiation;
 use crate::selection::Selection;
+use crate::talks::{DiplomacyPage, Talks};
 
 pub use screen::Screen;
 
@@ -140,6 +141,8 @@ pub struct ShellState {
     pub sim_stopped: bool,
     pub designer: DesignerDraft,
     pub negotiation: Negotiation,
+    pub diplomacy_page: DiplomacyPage,
+    pub talks: Talks,
 }
 
 impl Default for ShellState {
@@ -170,6 +173,8 @@ impl Default for ShellState {
             sim_stopped: false,
             designer: DesignerDraft::default(),
             negotiation: Negotiation::default(),
+            diplomacy_page: DiplomacyPage::default(),
+            talks: Talks::default(),
         }
     }
 }

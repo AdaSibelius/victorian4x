@@ -27,7 +27,8 @@
         // Threat, in points: from 0 on, a country makes demands of another. Being twice as strong
         // is worth a third of the first number, and as strong nothing.
         strength_weight: 40.0,
-        // More for demands of a country that no longer pays its lenders here, or is no great power.
+        // More for demands of a country that no longer pays its lenders here, and for those of a great
+        // power on a country that is none.
         unpaid_debts: 25.0,
         small_target: 12.0,
         relations_weight: 1.5,
@@ -62,6 +63,8 @@
     crises: (
         // Points that must speak for joining the quarrel of others before a country does.
         staying_out: 40.0,
+        // More of them when neither side is a neighbor.
+        far_away: 15.0,
         // For each point of relations by which it prefers the leader of one side.
         relations_weight: 0.5,
         // For an ally who called for help.

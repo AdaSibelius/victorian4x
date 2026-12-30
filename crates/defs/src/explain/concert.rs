@@ -49,7 +49,9 @@ pub enum Concert {
     NavalRace,
     /// A country no longer pays its lenders here.
     UnpaidDebts,
-    /// Demands are made of a country that is no great power.
+    /// Neither side of a crisis is a neighbor.
+    FarAway,
+    /// A great power makes demands of a country that is none.
     NoGreatPower,
     /// Fleets off the coast.
     Gunboats,

@@ -9,6 +9,12 @@ impl Facts<'_> {
         self.snapshot.wars[war].sides[side].members[0]
     }
 
+    /// Whether an ally of `country` called it for help and waits for an answer.
+    pub fn is_called(self, war: WarId, country: CountryId) -> bool {
+        let mut sides = self.snapshot.wars[war].sides.iter();
+        sides.any(|side| side.called.contains(&country))
+    }
+
     pub fn crisis_measure(self, measure: CrisisMeasure) -> String {
         let side_of = |war, side| self.country(self.leader(war, side));
         match measure {
@@ -73,6 +79,7 @@ impl Facts<'_> {
             Concert::Frontiers => "Frontiers it leaves to them",
             Concert::NavalRace => "Naval race",
             Concert::UnpaidDebts => "Unpaid debts",
+            Concert::FarAway => "No neighbor of either side",
             Concert::NoGreatPower => "No great power",
             Concert::Gunboats => "Fleets off the coast",
             Concert::Exhaustion => "Exhaustion by the war",

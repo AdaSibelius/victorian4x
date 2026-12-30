@@ -55,7 +55,7 @@ pub struct StatecraftRules {
     pub strength_weight: f64,
     /// Points of threat to a country that no longer pays its lenders here.
     pub unpaid_debts: f64,
-    /// Points of threat to a country that is no great power.
+    /// Points of threat of a great power to a country that is none.
     pub small_target: f64,
     /// Points of threat for each point of relations below 0.
     pub relations_weight: f64,
@@ -100,6 +100,8 @@ pub struct CampaignRules {
 pub struct CrisisPlans {
     /// What a country must gain before it joins the quarrel of others.
     pub staying_out: f64,
+    /// The same for a quarrel in which neither leader is a neighbor.
+    pub far_away: f64,
     /// Points for each point of relations by which it prefers one leader.
     pub relations_weight: f64,
     /// For an ally who called.
@@ -152,6 +154,7 @@ impl AiDef {
 
         let (crises, rules) = (at("crises"), &self.crises);
         crises.not_negative("staying_out", rules.staying_out)?;
+        crises.not_negative("far_away", rules.far_away)?;
         crises.not_negative("relations_weight", rules.relations_weight)?;
         crises.not_negative("ally_duty", rules.ally_duty)?;
         crises.not_negative("balance_weight", rules.balance_weight)?;

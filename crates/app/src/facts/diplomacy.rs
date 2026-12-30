@@ -1,20 +1,11 @@
 //! Names of treaties, wars, and what is demanded in them, and what others would answer.
 
 use defs::{
-    Cause, CountryId, Demand, Demands, Figure, FrontId, Measure, Mission, NodeId, Pact, Term,
-    TreatyId, TreatyPhase, TreatyRow, TreatyTerms, WarId, WarPhase, WarRow,
+    CountryId, Demand, Demands, FrontId, Measure, Mission, NodeId, Pact, TreatyId, TreatyPhase,
+    TreatyRow, TreatyTerms, WarId, WarPhase, WarRow,
 };
 
 use super::Facts;
-
-/// Demands that the player is still putting together.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DraftDemands {
-    pub target: CountryId,
-    /// `None` before a war: then they start a diplomatic play.
-    pub war: Option<WarId>,
-    pub demands: Demands,
-}
 
 pub fn pact_name(pact: Pact) -> &'static str {
     match pact {
@@ -103,41 +94,6 @@ impl<'a> Facts<'a> {
                 _ => None,
             })
             .collect()
-    }
-
-    /// The number from which the answer to a draft starts, before anything is demanded.
-    pub fn answer_before(self, draft: DraftDemands) -> Option<Measure> {
-        let country = self.player()?;
-        let target = draft.target;
-        Some(match draft.war {
-            Some(war) => Measure::PeaceAcceptance {
-                war,
-                side: self.snapshot.wars.get(war)?.side_of(target)?,
-            },
-            None => Measure::Submission { country, target },
-        })
-    }
-
-    /// What the other side makes of a draft: the same number as before, less the cost of each
-    /// demand. From 0 on, it agrees.
-    pub fn answer_to(self, draft: DraftDemands) -> Option<Figure> {
-        let country = self.player()?;
-        let mut answer = self.figure(self.answer_before(draft)?)?.clone();
-        for demand in draft.demands.iter() {
-            let cost = Measure::DemandCost {
-                country,
-                target: draft.target,
-                demand,
-            };
-            let amount = -self.value(cost)?;
-            answer.value += amount;
-            answer.terms.push(Term {
-                cause: Cause::Demanded(demand),
-                factor: None,
-                amount,
-            });
-        }
-        Some(answer)
     }
 
     pub fn demand(self, demand: Demand) -> String {

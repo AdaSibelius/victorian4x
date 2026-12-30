@@ -72,8 +72,8 @@ fn contents(ui: &mut egui::Ui, view: &mut View<'_>, selection: Selection) {
     } else if let crate::selection::Subject::DraftStat(parts, stat) = subject {
         derivation::show_draft(ui, view, parts, stat);
         ui.separator();
-    } else if let crate::selection::Subject::DraftDemands(draft) = subject {
-        derivation::show_demands(ui, view, draft);
+    } else if let crate::selection::Subject::Draft(draft) = subject {
+        derivation::show_answer(ui, view, draft);
         ui.separator();
     }
     details::show(ui, view, subject);

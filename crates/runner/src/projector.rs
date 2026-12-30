@@ -174,6 +174,14 @@ impl Projector {
             wars: standing::wars(world),
             fronts: standing::fronts(world),
             occupied: state.diplomacy.occupied.clone(),
+            partitions: state.diplomacy.partitions.clone(),
+            naval_races: state
+                .diplomacy
+                .naval_races
+                .iter()
+                .map(|(a, b)| [*a, *b])
+                .collect(),
+            great_powers: world.great_powers(),
             colonies: standing::colonies(world),
         }
     }

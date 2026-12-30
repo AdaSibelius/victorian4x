@@ -56,6 +56,12 @@ pub struct Snapshot {
     pub fronts: IdVec<FrontId, FrontRow>,
     /// Nodes that an army holds against their owner, and the country it belongs to.
     pub occupied: BTreeMap<NodeId, CountryId>,
+    /// Frontiers that a partition in force leaves to one of the two who signed it.
+    pub partitions: BTreeMap<(TreatyId, NodeId), CountryId>,
+    /// Pairs of great powers that both build ships against each other.
+    pub naval_races: Vec<[CountryId; 2]>,
+    /// The strongest first.
+    pub great_powers: Vec<CountryId>,
     /// Frontiers with a colony under way, and whose it is.
     pub colonies: BTreeMap<NodeId, CountryId>,
 }

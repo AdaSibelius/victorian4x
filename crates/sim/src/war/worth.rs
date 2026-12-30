@@ -166,6 +166,13 @@ pub(crate) fn explain_backing(
     let with_us = ours + explain_power_at(state, defs, reach, war, country, None);
     let strength = defs.ai.statecraft.strength_weight * advantage(with_us);
     sum.add(Cause::MilitaryStrength, strength);
+    if !leaders
+        .iter()
+        .any(|leader| reach.are_neighbors(country, *leader))
+    {
+        let points = rules.far_away;
+        sum.add(Cause::Concert(Concert::FarAway), -points);
+    }
     sum.add(Cause::Concert(Concert::StayingOut), -rules.staying_out);
     sum.total()
 }

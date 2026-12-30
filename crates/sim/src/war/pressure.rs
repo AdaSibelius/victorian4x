@@ -19,7 +19,7 @@ pub(crate) struct Standoff {
     power: [f64; 2],
     /// Share of the way to a port of the second country that fleets of the first side could close.
     gunboats: f64,
-    /// The second country is no great power.
+    /// The first country is a great power, and the second one is not.
     small: bool,
     relations: f64,
 }
@@ -51,9 +51,10 @@ impl Standoff {
             let each = members.map(|member| reach.explain_power(defs, *member, theater, None));
             each.sum::<f64>()
         });
+        let is_great = |country: CountryId| reach.great_powers.contains(&country);
         Self {
             gunboats: reach.gunboats(state, defs, &sides),
-            small: !reach.great_powers.contains(&sides[1][0]),
+            small: is_great(sides[0][0]) && !is_great(sides[1][0]),
             sides,
             power,
             relations,

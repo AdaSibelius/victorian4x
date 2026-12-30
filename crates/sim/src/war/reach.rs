@@ -25,7 +25,7 @@ pub(crate) struct Reach {
     lands: IdVec<NodeId, usize>,
     /// Fleets on patrol by country: the lane, and their fighting power.
     patrols: IdVec<CountryId, Vec<(LinkId, f64)>>,
-    /// Demands of anyone else are cheaper.
+    /// They risk less when they make demands of anyone else.
     pub(super) great_powers: Vec<CountryId>,
     /// The largest place of the second country that a link joins to the first.
     borders: BTreeMap<(CountryId, CountryId), NodeId>,
@@ -100,6 +100,11 @@ impl Reach {
             borders: borders(state, defs, &ways.joined),
             lands: lands(state, defs, &ways.joined),
         }
+    }
+
+    /// Whether a link joins places of two countries.
+    pub(super) fn are_neighbors(&self, a: CountryId, b: CountryId) -> bool {
+        self.borders.contains_key(&(a, b)) || self.borders.contains_key(&(b, a))
     }
 
     /// Where two countries would fight: for the first thing demanded in the conflict between them,

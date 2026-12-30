@@ -7,7 +7,7 @@ use super::{
     console, console_against, enemy, ordered, run_until, BRITAIN, INVADED, THREATENED, WAR,
 };
 use crate::alerts::alerts;
-use crate::facts::diplomacy::DraftDemands;
+use crate::facts::drafts::{Draft, DraftDemands};
 use crate::shell::MapLens;
 use crate::ui::map::{legend, lenses, military};
 
@@ -106,16 +106,19 @@ fn the_answer_to_a_draft_is_what_the_other_country_would_say() {
     let world = &*INVADED;
     let window = console(watched(world.clone(), 0));
     let target = enemy(world);
-    let draft = |war| DraftDemands {
-        target,
-        war,
-        demands,
+    let draft = |war| {
+        Draft::Demands(DraftDemands {
+            target,
+            war,
+            demands,
+        })
     };
     let answer = |war| {
         window
             .facts()
             .answer_to(draft(war))
             .expect("possible")
+            .1
             .value
     };
     let signs = world.explain_peace_acceptance(WAR, 0, &demands, None);
