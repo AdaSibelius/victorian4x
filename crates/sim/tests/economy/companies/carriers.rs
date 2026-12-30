@@ -1,6 +1,6 @@
 //! Who runs links, what they earn, and what happens to a link without supplies.
 
-use defs::{CarriedMode, Cause, Control, Corporate, LinkModeId};
+use defs::{CarriedMode, Cause, Control, Corporate, LinkModeId, TechId};
 
 use super::*;
 use crate::explain::assert_explained;
@@ -8,6 +8,8 @@ use crate::explain::assert_explained;
 const CARRIER: CompanyId = CompanyId(0);
 const LANE: defs::LinkId = defs::LinkId(1);
 const ROAD_MODE: LinkModeId = LinkModeId(0);
+const HOT_BLAST: TechId = TechId(0);
+const PUDDLING: TechId = TechId(1);
 
 /// Coal goes down the road to London at 1 pound a unit, and companies run roads. They use up so
 /// much iron for a million tons moved a kilometer.
@@ -81,9 +83,10 @@ fn a_link_without_supplies_wears_down_to_half_of_its_capacity() {
         .any(|term| term.cause == Cause::Corporate(Corporate::LackOf(IRON))));
 }
 
-#[test]
-fn a_carrier_widens_a_full_link_with_its_own_money() {
-    let mut world = roads(0.0, |defs| {
+/// A road with too little room, which carriers may widen once their country has a technology.
+fn full_road(widened_with: Option<TechId>) -> World {
+    roads(0.0, |defs| {
+        defs.companies.carriers.modes[0].widened_with = widened_with;
         // Two levels have room for 20 units of coal at 2 tons each, and London burns 40.
         defs.link_modes[ROAD_MODE].capacity_per_level = 20.0;
         defs.livelihoods.building.crew = 10;
@@ -95,7 +98,13 @@ fn a_carrier_widens_a_full_link_with_its_own_money() {
             size: 1000,
             enslaved: false,
         });
-    });
+    })
+}
+
+#[test]
+fn a_carrier_widens_a_full_link_with_its_own_money() {
+    // Britain knows how to puddle iron.
+    let mut world = full_road(Some(PUDDLING));
     let treasury = world.state().countries.treasury[BRITAIN];
     until(&mut world, 200, |world| {
         world.state().links.level[ROAD] == 3
@@ -107,4 +116,13 @@ fn a_carrier_widens_a_full_link_with_its_own_money() {
     assert_explained(world.state().companies.cash[CARRIER], |out| {
         world.explain_company_cash(CARRIER, out)
     });
+}
+
+#[test]
+fn a_carrier_leaves_a_full_link_as_it_is_without_the_technology_to_widen_it() {
+    let mut world = full_road(Some(HOT_BLAST));
+    weeks(&mut world, 200);
+    let state = world.state();
+    assert!(!state.countries.techs[BRITAIN].contains(&HOT_BLAST));
+    assert_eq!(state.links.level[ROAD], 2);
 }

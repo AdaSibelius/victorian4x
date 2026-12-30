@@ -1,6 +1,6 @@
 //! F5: roads, canals, railways, and sea lanes.
 
-use defs::{LinkId, Measure};
+use defs::{CompanyId, LinkId, Measure};
 
 use super::table::{self, Cell, Column};
 use crate::selection::Subject;
@@ -55,10 +55,12 @@ const COLUMNS: [Column<LinkId>; 13] = [
     ),
     Column::new(
         "Carrier",
-        130.0,
+        170.0,
         Cell::Name(|facts, id| {
             let carriers = facts.carriers_of(*id);
-            let names: Vec<_> = carriers.iter().map(|id| facts.company(*id)).collect();
+            let home = |id: &CompanyId| facts.snapshot.companies[*id].country;
+            let homes = carriers.iter().filter_map(home);
+            let names: Vec<_> = homes.map(|country| facts.country(country)).collect();
             let first = Subject::Company(*carriers.first()?);
             Some((names.join(" / "), first))
         }),

@@ -1,6 +1,7 @@
 //! Companies on the small world: how they start and grow, what rules them, and what they carry.
 
 mod carriers;
+mod charters;
 mod growth;
 mod rule;
 

@@ -114,6 +114,26 @@ fn the_last_level_of_a_place_that_loses_money_goes_to_local_owners() {
 }
 
 #[test]
+fn a_company_without_a_place_closes_and_leaves_room_for_the_next() {
+    let mut world = mining(|defs| {
+        defs.companies.growth.payback_weeks = 0.0;
+        defs.scenario.buildings[0].level = 1;
+        // One bad week is enough to give up.
+        defs.companies.growth.average_weeks = 1.0;
+        defs.companies.growth.losing_weeks = 1;
+    });
+    until(&mut world, 20, is_founded);
+    let is_open = |world: &World| world.state().companies.is_open(MINERS);
+    until(&mut world, 200, |world| !is_open(world));
+    assert!(sites(&world).is_empty());
+    assert_close(world.state().companies.cash[MINERS], 0.0);
+    until(&mut world, 200, is_open);
+    // The two carriers and the miners, whose place in the list was free.
+    assert_eq!(world.state().companies.home.len(), 3);
+    assert_eq!(sites(&world), [WIGAN_MINE]);
+}
+
+#[test]
 fn a_company_shares_out_what_it_can_spare_where_its_owners_live() {
     let mut world = mining(|defs| defs.companies.growth.payback_weeks = 0.0);
     until(&mut world, 20, is_founded);
