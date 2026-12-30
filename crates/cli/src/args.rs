@@ -6,6 +6,9 @@ use std::path::PathBuf;
 pub const USAGE: &str = "\
 usage: cli --years <N> --seed <S> [--data <dir>] [--play <country>] [--record <command_log>]
        cli --replay <command_log> [--data <dir>] [--play <country>]
+       cli --measure --years <N> --seeds <A-B> [--data <dir>] [--play <country>]...
+           [--set <file.group.value=number>]... [--slow-ms <N>] [--jobs <N>]
+           [--save-on <yyyy-mm-dd> --save-dir <dir>]
 
   --data <dir>            definition files (default: data)
   --play <country>        who waits for commands: a country of the scenario, or nobody. A replay
@@ -13,7 +16,15 @@ usage: cli --years <N> --seed <S> [--data <dir>] [--play <country>] [--record <c
   --years <N>             years to simulate from the scenario start
   --seed <S>              seed of every random event
   --record <command_log>  write the run's command log to this file
-  --replay <command_log>  repeat a recorded run and check its final state";
+  --replay <command_log>  repeat a recorded run and check its final state
+
+  --measure               first argument: run a campaign for each seed and each country given with
+                          --play, several at once, and print crises, wars, budgets, missed targets,
+                          and slow days as JSON
+  --set <path=value>      change a number or switch of the ai, budget, or diplomacy rules, as in
+                          ai.statecraft.risk_of_war=20
+  --slow-ms <N>           list the days that take this many milliseconds or longer
+  --save-on, --save-dir   write a save of every campaign on that day; no file is ever replaced";
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Args {
@@ -42,8 +53,14 @@ pub enum ArgsError {
     MissingValue(&'static str),
     #[error("`{0}` needs a whole number in range, not `{1}`")]
     BadNumber(&'static str, String),
+    #[error("`{0}` needs {1}, not `{2}`")]
+    BadValue(&'static str, &'static str, String),
     #[error("give either --replay, or both --years and --seed")]
     WrongCombination,
+    #[error("--measure needs both --years and --seeds")]
+    MeasureNeeds,
+    #[error("give both --save-on and --save-dir, or neither")]
+    SaveNeedsBoth,
 }
 
 pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Args, ArgsError> {
@@ -79,7 +96,7 @@ pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Args, ArgsError> {
     })
 }
 
-fn number<T: std::str::FromStr>(name: &'static str, value: &OsString) -> Result<T, ArgsError> {
+pub fn number<T: std::str::FromStr>(name: &'static str, value: &OsString) -> Result<T, ArgsError> {
     let text = value.to_string_lossy();
     text.parse()
         .map_err(|_| ArgsError::BadNumber(name, text.into_owned()))

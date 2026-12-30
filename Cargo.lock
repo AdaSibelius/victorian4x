@@ -737,6 +737,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "defs",
+ "ron",
+ "serde",
+ "serde_json",
  "sim",
  "thiserror 2.0.27",
 ]
