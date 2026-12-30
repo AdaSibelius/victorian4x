@@ -151,7 +151,14 @@ pub(crate) fn check(
         | WorldCommand::DeclareWar { country, .. }
         | WorldCommand::Concede { country, .. }
         | WorldCommand::OfferPeace { country, .. }
-        | WorldCommand::AcceptPeace { country, .. } => {
+        | WorldCommand::AcceptPeace { country, .. }
+        | WorldCommand::JoinSide { country, .. }
+        | WorldCommand::RefuseCall { country, .. }
+        | WorldCommand::AddDemand { country, .. }
+        | WorldCommand::CallConference { country, .. }
+        | WorldCommand::OfferDeal { country, .. }
+        | WorldCommand::AcceptDeal { country, .. }
+        | WorldCommand::AnswerDeal { country, .. } => {
             known_country(defs, country)?;
             diplomacy::check(state, defs, command)
         }

@@ -6,12 +6,14 @@ use defs::{
 };
 
 use super::{budget, order};
+use crate::diplomacy::{rival_at_sea, Nations};
 use crate::economy;
 use crate::forces;
 use crate::state::State;
 
-/// Order what is missing of each arm, as far as the money goes. One order at a time.
-pub(super) fn arm(state: &mut State, defs: &Defs, country: CountryId) {
+/// Order one ship and one army at a time while some are missing and the money is there. A yard gets
+/// all materials of an order before it works, so a larger one would arm nobody for years.
+pub(super) fn arm(state: &mut State, defs: &Defs, nations: &Nations, country: CountryId) {
     for arm in [Arm::Armies, Arm::Ships] {
         let Some(yard) = free_yard(state, defs, country, arm) else {
             continue;
@@ -21,10 +23,12 @@ pub(super) fn arm(state: &mut State, defs: &Defs, country: CountryId) {
             Arm::Ships => ship_class(state, defs, country),
         };
         let Some(parts) = parts else { continue };
-        let missing = wanted(state, defs, country, arm, &parts) - owned(state, defs, country, arm);
-        let affordable = budget(state, defs, country) / cost(defs, &parts);
-        let count = missing.floor().min(affordable.floor());
-        if count < 1.0 {
+        let mut missing =
+            wanted(state, defs, country, arm, &parts) - owned(state, defs, country, arm);
+        if arm == Arm::Ships {
+            missing = missing.max(behind_rival(state, defs, nations, country, &parts));
+        }
+        if missing < 1.0 || budget(state, defs, country) < cost(defs, &parts) {
             continue;
         }
         if let Some(design) = design(state, defs, country, parts) {
@@ -32,7 +36,7 @@ pub(super) fn arm(state: &mut State, defs: &Defs, country: CountryId) {
                 country,
                 building: yard,
                 design,
-                count: count as u16,
+                count: 1,
             };
             order(state, defs, units);
         }
@@ -72,6 +76,20 @@ fn wanted(state: &State, defs: &Defs, country: CountryId, arm: Arm, parts: &Part
     }
 }
 
+/// Ships of a class that a great power is short of to keep up with its strongest rival at sea.
+fn behind_rival(
+    state: &State,
+    defs: &Defs,
+    nations: &Nations,
+    country: CountryId,
+    parts: &Parts,
+) -> f64 {
+    let rival = rival_at_sea(state, nations, country);
+    let theirs = rival.map_or(0.0, |rival| nations.fleets(rival));
+    let wanted = defs.ai.statecraft.naval_rivalry * theirs;
+    (wanted - nations.fleets(country)) / forces::ship_power(defs, parts)
+}
+
 /// Ships or armies in service, whatever is left of them.
 fn owned(state: &State, defs: &Defs, country: CountryId, arm: Arm) -> f64 {
     let formations = &state.forces.formations;
@@ -95,14 +113,9 @@ fn cost(defs: &Defs, parts: &Parts) -> f64 {
 
 /// The saved design with these parts, saved now if there is none.
 fn design(state: &mut State, defs: &Defs, country: CountryId, parts: Parts) -> Option<DesignId> {
-    let find = |state: &State| {
-        let designs = &state.forces.designs;
-        let mut ids = designs.country.ids();
-        ids.find(|id| designs.country[*id] == country && designs.parts[*id] == parts)
-    };
-    find(state).or_else(|| {
+    state.forces.designs.saved(country, parts).or_else(|| {
         order(state, defs, WorldCommand::SaveDesign { country, parts });
-        find(state)
+        state.forces.designs.saved(country, parts)
     })
 }
 
@@ -204,6 +217,6 @@ fn armed(defs: &Defs, parts: &[Part], gun: ComponentId) -> Option<Parts> {
         let mut all = parts.to_vec();
         all.push(part(gun, guns));
         let all = Parts::new(&all)?;
-        forces::check_parts(defs, &all).is_ok().then_some(all)
+        all.check(&defs.components).is_ok().then_some(all)
     })
 }

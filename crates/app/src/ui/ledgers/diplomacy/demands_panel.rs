@@ -1,12 +1,11 @@
 //! Demands on one power: before a play, while one waits, and as the terms of a peace.
 
 use defs::{CountryId, Demand, Demands, Measure, WarId, WorldCommand};
-use egui::RichText;
 
 use super::{line, order, start};
-use crate::facts::diplomacy::DraftDemands;
-use crate::facts::numbers::rounded;
+use crate::facts::drafts::{Draft, DraftDemands};
 use crate::selection::Subject;
+use crate::talks::DiplomacyPage;
 use crate::ui::view::View;
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, player: CountryId, power: CountryId) {
@@ -87,45 +86,51 @@ fn answer(
     demands: Demands,
     name: &str,
 ) {
-    let draft = DraftDemands {
+    let draft = Draft::Demands(DraftDemands {
         target,
         war,
         demands,
-    };
-    let Some(answer) = view.facts.answer_to(draft) else {
-        return;
-    };
-    let Some(unit) = view.facts.answer_before(draft) else {
-        return;
-    };
-    ui.separator();
-    line(ui, |ui| {
-        let text = RichText::new(rounded(unit, answer.value)).monospace();
-        view.link_to(ui, text, Subject::DraftDemands(draft));
-        ui.weak(if answer.value >= 0.0 { "yes" } else { "no" });
-        start(ui, |ui| {
-            ui.label(name).on_hover_text("From 0 points on");
-        });
     });
+    ui.separator();
+    super::answer(ui, view, draft, name);
 }
 
 /// Demands are made, and it is not war yet.
 fn dispute(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: WarId, side: usize) {
     let row = &view.facts.snapshot.wars[war];
-    ui.strong(if side == 0 {
-        "Our demands"
-    } else {
-        "Demands of us"
-    });
-    ui.label(view.facts.demands(&row.demands));
+    for (by, title) in [(1 - side, "Demands of us"), (side, "Our demands")] {
+        let demands = row.sides[by].demands();
+        if !demands.is_empty() {
+            ui.strong(title);
+            ui.label(view.facts.demands(&demands));
+        }
+    }
     line(ui, |ui| {
         view.number(ui, Measure::PlayDays(war));
         start(ui, |ui| view.name(ui, "Days until war", Subject::War(war)));
     });
-    if !leads(ui, view, country, war, side) {
-        return;
+    line(ui, |ui| {
+        let hover = "Counter-demands, a conference, and who else takes sides";
+        if ui.button("Negotiate").on_hover_text(hover).clicked() {
+            view.shell.select(Subject::War(war));
+            view.shell.diplomacy_page = DiplomacyPage::Concert;
+        }
+    });
+    if leads(ui, view, country, war, side) {
+        end_dispute(ui, view, country, war, side);
     }
-    let (concede, hover) = if side == 0 {
+}
+
+/// Go to war at once, or give up on what the other side does not grant.
+pub(super) fn end_dispute(
+    ui: &mut egui::Ui,
+    view: &mut View<'_>,
+    country: CountryId,
+    war: WarId,
+    side: usize,
+) {
+    let asked = view.facts.snapshot.wars[war].sides[1 - side].demands();
+    let (concede, hover) = if asked.is_empty() {
         ("Drop demands", "It ends without a war, and we get nothing")
     } else {
         ("Give in", "It ends without a war, and they get all of it")
@@ -170,7 +175,7 @@ fn peace(
     }
     let row = &view.facts.snapshot.wars[war];
     if let Some(offer) = row.sides[1 - side].offer {
-        ui.label(format!("They ask for: {}", view.facts.demands(&offer)));
+        ui.label(format!("They ask for: {}", view.facts.bargain(&offer)));
         line(ui, |ui| {
             let sign = WorldCommand::AcceptPeace { country, war };
             order(ui, view, "Sign peace", "The war ends on their terms", sign);
@@ -184,8 +189,8 @@ fn peace(
     let demands = choose(ui, view, country, power);
     answer(ui, view, power, Some(war), demands, "Would sign");
     if let Some(offer) = row.sides[side].offer {
-        ui.weak(format!("Our offer stands: {}", view.facts.demands(&offer)));
-        ui.weak("They decide on the first of the month.");
+        ui.weak(format!("Our offer stands: {}", view.facts.bargain(&offer)));
+        ui.weak("They decide within a week.");
     }
     line(ui, |ui| {
         let hover = "They sign from 0 points on. Without demands, everything returns to its owner.";
@@ -203,7 +208,9 @@ fn peace(
 
 /// Kept away from the offer, because it ends the war at once and on the worst terms.
 fn surrender(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: WarId) {
-    let wanted = view.facts.demands(&view.facts.snapshot.wars[war].demands);
+    let wanted = view
+        .facts
+        .demands(&view.facts.snapshot.wars[war].sides[0].demands());
     ui.separator();
     ui.label(format!("They went to war for: {wanted}"));
     line(ui, |ui| {

@@ -15,7 +15,7 @@ use super::{
     Ledger, Links, Livings, Market, Nodes, Pops, PublicDebt, Research, Savings, Shipments,
     Standing, State, Traffic, Unpaid,
 };
-use crate::{economy, government};
+use crate::{economy, forces, government};
 
 impl State {
     pub(crate) fn from_scenario(defs: &Defs, seed: u64) -> Self {
@@ -27,6 +27,7 @@ impl State {
             links,
             buildings,
             pops,
+            forces: garrisons,
         } = &defs.scenario;
         let mut state = Self {
             date: *start,
@@ -78,6 +79,16 @@ impl State {
             if start.enslaved {
                 *state.pops.enslaved.iter_mut().last().expect("just added") = true;
             }
+        }
+        for start in garrisons {
+            let Control::Country(country) = nodes[start.node].control else {
+                continue;
+            };
+            let parts = start.parts;
+            let design = state.forces.designs.saved(country, parts);
+            let design = design.unwrap_or_else(|| state.forces.designs.save(country, parts));
+            let force = state.forces.raise(defs, design, start.count, start.node);
+            state.forces.formations.stores[force] = forces::full_stores(&state, defs, force);
         }
         state.companies = Companies::start(defs, &economy::owners_by_node(&state, defs));
         government::count_politics(&mut state, defs);

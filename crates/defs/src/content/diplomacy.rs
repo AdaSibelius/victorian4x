@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::check::Entry;
 use super::error::DefsError;
+use super::PressureRules;
 use crate::Pact;
 
 pub(super) const FILE: &str = "diplomacy.ron";
@@ -20,6 +21,9 @@ pub struct DiplomacyDef {
     pub seas: SeaRules,
     pub recovery: RecoveryRules,
     pub peace: PeaceRules,
+    pub crises: CrisisRules,
+    pub blocs: BlocRules,
+    pub pressure: PressureRules,
 }
 
 /// Points of relations lost. 0 is indifference.
@@ -64,15 +68,26 @@ pub struct PactTerms {
     pub relations: f64,
 }
 
-impl PactRules {
-    pub fn terms(&self, pact: Pact) -> PactTerms {
-        match pact {
-            Pact::Trade => self.trade,
-            Pact::Transit => self.transit,
-            Pact::Defense => self.defense,
-            Pact::Alliance => self.alliance,
-        }
-    }
+/// Spheres and customs unions, in which one country leads.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlocRules {
+    pub protection: PactTerms,
+    pub customs_union: PactTerms,
+    /// Share of the tariffs of a country that its protector does not pay.
+    pub client_tariff_cut: f64,
+    /// Points of both for a pact with a neighbor, by road or only across a sea lane.
+    pub neighbors: f64,
+    pub overseas_neighbors: f64,
+    /// Points of both for a customs union with the great power that protects the other.
+    pub protected: f64,
+    /// Points against protection by a country that earns nothing next to the protected one.
+    pub self_reliance: f64,
+    /// Points for a customs union with a country that earns all the wages of both.
+    pub market_weight: f64,
+    /// Points that it costs to lead a country, and more for each one that is led already.
+    pub burden: f64,
+    pub per_follower: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -150,10 +165,45 @@ pub struct PeaceRules {
     pub reparations_weeks: u32,
 }
 
+/// Who takes part in the quarrels of others, and how far its forces reach.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CrisisRules {
+    /// So many countries, the strongest by forces and wages, may join any crisis.
+    pub great_powers: u32,
+    /// What all armies, all fleets, and all wages of the world count for in the weight of a power.
+    pub armies_weight: f64,
+    pub fleets_weight: f64,
+    pub wages_weight: f64,
+    /// Days by which a conference puts the war off.
+    pub conference_days: u32,
+    /// Days that members have to agree to a deal their leader signed.
+    pub deal_days: u32,
+    /// Points of relations with its leader that a member loses when a deal gives it nothing.
+    pub left_out: f64,
+    /// Days away at which a fleet or army counts for half.
+    pub days_for_half: f64,
+    pub soldiers_per_ship: f64,
+    /// Share of its power that a fleet brings to bear on a country.
+    pub fleets_on_land: f64,
+}
+
 impl DiplomacyDef {
     /// The built-in numbers, for definitions that came without any.
     pub fn standard() -> Self {
         ron::from_str(STANDARD).expect("the built-in diplomacy is valid")
+    }
+
+    pub fn terms(&self, pact: Pact) -> PactTerms {
+        match pact {
+            Pact::Trade => self.pacts.trade,
+            Pact::Transit => self.pacts.transit,
+            Pact::Defense => self.pacts.defense,
+            Pact::Alliance => self.pacts.alliance,
+            Pact::Protection => self.blocs.protection,
+            Pact::CustomsUnion => self.blocs.customs_union,
+            Pact::Partition => self.pressure.partition,
+        }
     }
 
     pub(super) fn check(&self) -> Result<(), DefsError> {
@@ -170,8 +220,8 @@ impl DiplomacyDef {
         let (pacts, rules) = (at("pacts"), &self.pacts);
         pacts.positive("proposal_days", rules.proposal_days.into())?;
         for pact in Pact::ALL {
-            pacts.finite("appeal", rules.terms(pact).appeal)?;
-            pacts.finite("relations", rules.terms(pact).relations)?;
+            pacts.finite("appeal", self.terms(pact).appeal)?;
+            pacts.finite("relations", self.terms(pact).relations)?;
         }
         pacts.share("tariff_cut", rules.tariff_cut)?;
         pacts.not_negative("relations_weight", rules.relations_weight)?;
@@ -211,6 +261,28 @@ impl DiplomacyDef {
         peace.not_negative("treaty_port", rules.treaty_port)?;
         peace.not_negative("reparations", rules.reparations)?;
         peace.share("reparations_share", rules.reparations_share)?;
-        peace.positive("reparations_weeks", rules.reparations_weeks.into())
+        peace.positive("reparations_weeks", rules.reparations_weeks.into())?;
+
+        let (crises, rules) = (at("crises"), &self.crises);
+        crises.positive("conference_days", rules.conference_days.into())?;
+        crises.positive("deal_days", rules.deal_days.into())?;
+        crises.not_negative("left_out", rules.left_out)?;
+        crises.positive("days_for_half", rules.days_for_half)?;
+        crises.not_negative("armies_weight", rules.armies_weight)?;
+        crises.not_negative("fleets_weight", rules.fleets_weight)?;
+        crises.not_negative("wages_weight", rules.wages_weight)?;
+        crises.positive("soldiers_per_ship", rules.soldiers_per_ship)?;
+        crises.share("fleets_on_land", rules.fleets_on_land)?;
+
+        let (blocs, rules) = (at("blocs"), &self.blocs);
+        blocs.share("client_tariff_cut", rules.client_tariff_cut)?;
+        blocs.not_negative("neighbors", rules.neighbors)?;
+        blocs.not_negative("overseas_neighbors", rules.overseas_neighbors)?;
+        blocs.not_negative("self_reliance", rules.self_reliance)?;
+        blocs.not_negative("protected", rules.protected)?;
+        blocs.not_negative("market_weight", rules.market_weight)?;
+        blocs.not_negative("burden", rules.burden)?;
+        blocs.not_negative("per_follower", rules.per_follower)?;
+        self.pressure.check(at("pressure"))
     }
 }

@@ -23,8 +23,9 @@ use serde::Serialize;
 
 pub use blake3::Hash;
 pub use command::CommandRejection;
+pub use defs::DesignFlaw;
 pub use envelope::FormatError;
-pub use forces::{explain_design, DesignFlaw};
+pub use forces::explain_design;
 pub use overview::Overview;
 pub use replay::{CommandLog, ReplayError};
 pub use state::{

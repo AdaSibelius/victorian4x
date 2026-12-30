@@ -13,7 +13,7 @@ type Checked = Result<(), CommandRejection>;
 
 pub(super) fn design(state: &State, defs: &Defs, country: CountryId, parts: &Parts) -> Checked {
     known_country(defs, country)?;
-    forces::check_parts(defs, parts)?;
+    parts.check(&defs.components)?;
     let mut components = parts.iter().map(|part| &defs.components[part.component]);
     components.try_for_each(|component| knows(state, country, component.unlocked_by))
 }
@@ -33,7 +33,7 @@ pub(super) fn order(
     if designs.country.get(design) != Some(&country) {
         return Err(CommandRejection::UnknownDesign);
     }
-    let arm = forces::check_parts(defs, &designs.parts[design])?;
+    let arm = designs.parts[design].check(&defs.components)?;
     forces::can_build(state, defs, building, arm)?;
     if count == 0 {
         return Err(CommandRejection::NothingOrdered);

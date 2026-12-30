@@ -3,9 +3,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, CompanyId, CountryId, Demands, DesignId, FormationId, GoodId,
-    LawId, LinkId, MethodId, Mission, NodeId, Pact, Parts, ProjectId, Rate, TechId, TreatyId,
-    WarId,
+    Bargain, BuildingId, BuildingTypeId, CompanyId, CountryId, Demand, Demands, DesignId,
+    FormationId, GoodId, LawId, LinkId, MethodId, Mission, NodeId, Pact, Parts, ProjectId, Rate,
+    TechId, TreatyId, WarId,
 };
 
 /// How fast the simulation thread advances days.
@@ -199,6 +199,40 @@ pub enum WorldCommand {
     GrantCharter {
         country: CountryId,
         company: CompanyId,
+    },
+    /// Take the side of a country in a conflict that has not come to war, with a demand of its own
+    /// or without. Great powers and those who were called may do so.
+    JoinSide {
+        country: CountryId,
+        war: WarId,
+        with: CountryId,
+        demand: Option<Demand>,
+    },
+    /// Leave an ally alone who called for help. That breaks the pact.
+    RefuseCall { country: CountryId, war: WarId },
+    /// Demand something more of the other side before it comes to war. A leader may do so until its
+    /// side has no room for more, and everyone else once.
+    AddDemand {
+        country: CountryId,
+        war: WarId,
+        demand: Demand,
+    },
+    /// Invite the leader of the other side to talk, which puts the war off. Once in a conflict.
+    CallConference { country: CountryId, war: WarId },
+    /// Offer a mix of the demands of both sides at a conference, in place of any earlier offer.
+    OfferDeal {
+        country: CountryId,
+        war: WarId,
+        bargain: Bargain,
+    },
+    /// Sign the deal that the other side offers. Members who would have to give something up are
+    /// asked first.
+    AcceptDeal { country: CountryId, war: WarId },
+    /// Give up what the leaders agreed on, or leave the side and face that demand without it.
+    AnswerDeal {
+        country: CountryId,
+        war: WarId,
+        agree: bool,
     },
 }
 

@@ -46,6 +46,10 @@ pub(crate) fn explain_worth(state: &State, company: CompanyId, out: Option<&mut 
     sum.total()
 }
 
+/// Pounds below which so many shares become one that each is worth a pound again. Otherwise a company
+/// that is rescued over and over would have more of them than a number can count.
+const CHEAPEST_SHARE: f64 = 1e-6;
+
 /// Sell new shares to these owners for `pounds`, no more than they have. Each share costs what the
 /// old ones are worth, so nobody gains from it.
 pub(in crate::economy) fn sell(
@@ -60,7 +64,13 @@ pub(in crate::economy) fn sell(
     }
     let worth = explain_worth(state, company, None);
     let sold: f64 = state.companies.shares[company].values().sum();
-    let price = if worth > 0.0 { worth / sold } else { 1.0 };
+    let mut price = if worth > 0.0 { worth / sold } else { 1.0 };
+    if price < CHEAPEST_SHARE {
+        for shares in state.companies.shares[company].values_mut() {
+            *shares *= price;
+        }
+        price = 1.0;
+    }
     for pop in owners {
         let part = pounds * state.pops.wealth[*pop] / all;
         if part > 0.0 {
@@ -138,4 +148,37 @@ pub(super) fn distribute(
     state
         .companies
         .post(company, |accounts| &mut accounts.dividends, -paid);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use defs::{CountryId, NodeId};
+
+    use super::*;
+    use crate::World;
+
+    #[test]
+    fn a_company_that_is_rescued_without_end_keeps_a_countable_number_of_shares() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../defs/tests/fixtures/valid");
+        let defs = defs::load_defs(&data).expect("the fixture is valid");
+        let mut world = World::new(Arc::new(defs), 42);
+        let state = &mut world.state;
+        let company = crate::state::Companies::carrier(CountryId(0));
+        let (old, new) = (NodeId(2), state.pops.node[PopId(0)]);
+        state.companies.shares[company] = [(old, 1.0)].into();
+        for _ in 0..200 {
+            // All but a trace of the money is lost before the next rescue.
+            state.companies.cash[company] = 1e-3;
+            state.pops.wealth[PopId(0)] = 1000.0;
+            sell(state, company, &[PopId(0)], 999.0);
+        }
+        let shares = &state.companies.shares[company];
+        let all: f64 = shares.values().sum();
+        assert!(all.is_finite() && all > 0.0, "{all}");
+        // The last buyers put in 999 of the 999.001 pounds that it is worth now.
+        assert!(shares[&new] / all > 0.999_99, "{shares:?}");
+    }
 }

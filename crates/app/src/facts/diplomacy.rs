@@ -1,20 +1,11 @@
 //! Names of treaties, wars, and what is demanded in them, and what others would answer.
 
 use defs::{
-    Cause, CountryId, Demand, Demands, Figure, FrontId, Measure, Mission, NodeId, Pact, Term,
-    TreatyId, TreatyPhase, TreatyRow, TreatyTerms, WarId, WarPhase, WarRow,
+    CountryId, Demand, Demands, FrontId, Measure, Mission, NodeId, Pact, TreatyId, TreatyPhase,
+    TreatyRow, TreatyTerms, WarId, WarPhase, WarRow,
 };
 
 use super::Facts;
-
-/// Demands that the player is still putting together.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DraftDemands {
-    pub target: CountryId,
-    /// `None` before a war: then they start a diplomatic play.
-    pub war: Option<WarId>,
-    pub demands: Demands,
-}
 
 pub fn pact_name(pact: Pact) -> &'static str {
     match pact {
@@ -22,6 +13,9 @@ pub fn pact_name(pact: Pact) -> &'static str {
         Pact::Transit => "Transit",
         Pact::Defense => "Defense",
         Pact::Alliance => "Alliance",
+        Pact::Protection => "Protection",
+        Pact::CustomsUnion => "Customs union",
+        Pact::Partition => "Partition",
     }
 }
 
@@ -78,7 +72,8 @@ impl<'a> Facts<'a> {
         let binding = treaties.find(|(_, row)| {
             let binds = matches!(
                 row.terms,
-                TreatyTerms::Truce | TreatyTerms::Pact(Pact::Defense | Pact::Alliance)
+                TreatyTerms::Truce
+                    | TreatyTerms::Pact(Pact::Defense | Pact::Alliance | Pact::Protection)
             );
             binds && matches!(row.phase, TreatyPhase::InForce { .. })
         });
@@ -101,46 +96,12 @@ impl<'a> Facts<'a> {
             .collect()
     }
 
-    /// The number from which the answer to a draft starts, before anything is demanded.
-    pub fn answer_before(self, draft: DraftDemands) -> Option<Measure> {
-        let country = self.player()?;
-        let target = draft.target;
-        Some(match draft.war {
-            Some(war) => Measure::PeaceAcceptance {
-                war,
-                side: self.snapshot.wars.get(war)?.side_of(target)?,
-            },
-            None => Measure::Submission { country, target },
-        })
-    }
-
-    /// What the other side makes of a draft: the same number as before, less the cost of each
-    /// demand. From 0 on, it agrees.
-    pub fn answer_to(self, draft: DraftDemands) -> Option<Figure> {
-        let country = self.player()?;
-        let mut answer = self.figure(self.answer_before(draft)?)?.clone();
-        for demand in draft.demands.iter() {
-            let cost = Measure::DemandCost {
-                country,
-                target: draft.target,
-                demand,
-            };
-            let amount = -self.value(cost)?;
-            answer.value += amount;
-            answer.terms.push(Term {
-                cause: Cause::Demanded(demand),
-                factor: None,
-                amount,
-            });
-        }
-        Some(answer)
-    }
-
     pub fn demand(self, demand: Demand) -> String {
         match demand {
             Demand::Cession(node) => format!("Cession of {}", self.node(node)),
             Demand::TreatyPort(node) => format!("Treaty port at {}", self.node(node)),
             Demand::Reparations => "Reparations".to_owned(),
+            Demand::DebtService => "Tariffs for its debts".to_owned(),
         }
     }
 
@@ -157,6 +118,7 @@ impl<'a> Facts<'a> {
             TreatyTerms::Pact(pact) => format!("{} pact", pact_name(pact)),
             TreatyTerms::TreatyPort(node) => format!("Treaty port at {}", self.node(node)),
             TreatyTerms::Reparations => "Reparations".to_owned(),
+            TreatyTerms::DebtService => "Tariffs for debts".to_owned(),
             TreatyTerms::Truce => "Truce".to_owned(),
         }
     }
@@ -168,7 +130,9 @@ impl<'a> Facts<'a> {
         match row.terms {
             TreatyTerms::Pact(_) | TreatyTerms::Truce => format!("{terms}, {first} and {second}"),
             TreatyTerms::TreatyPort(_) => format!("{terms}, held by {first}"),
-            TreatyTerms::Reparations => format!("{terms}, paid by {second} to {first}"),
+            TreatyTerms::Reparations | TreatyTerms::DebtService => {
+                format!("{terms}, paid by {second} to {first}")
+            }
         }
     }
 
@@ -182,7 +146,9 @@ impl<'a> Facts<'a> {
         let row = &self.snapshot.wars[id];
         let [first, second] = [0, 1].map(|side| self.members(row, side));
         match row.phase {
-            WarPhase::Play { .. } => format!("Demands of {first} on {second}"),
+            WarPhase::Play { .. } | WarPhase::Conference { .. } => {
+                format!("Demands of {first} on {second}")
+            }
             WarPhase::Fought { .. } | WarPhase::Over => format!("War, {first} against {second}"),
         }
     }

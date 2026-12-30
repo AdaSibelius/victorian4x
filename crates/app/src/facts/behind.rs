@@ -145,6 +145,7 @@ impl Facts<'_> {
             _ => {
                 let budget = self.budget_measure_behind(measure, cause);
                 let budget = budget.or_else(|| self.company_measure_behind(measure, cause));
+                let budget = budget.or_else(|| self.crisis_measure_behind(measure, cause));
                 return budget.or_else(|| self.diplomatic_measure_behind(measure, cause));
             }
         };
@@ -225,6 +226,11 @@ impl Facts<'_> {
             (Measure::Power(id), Cause::Readiness) => Measure::Readiness(id),
             (
                 Measure::PactAcceptance {
+                    country,
+                    partner: other,
+                    ..
+                }
+                | Measure::BlocWish {
                     country,
                     partner: other,
                     ..

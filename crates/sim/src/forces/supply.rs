@@ -62,7 +62,7 @@ pub(crate) fn explain_upkeep(
 
 /// Units of every good that a formation carries when it lacks nothing: full bunkers, and some
 /// weeks of everything else.
-fn full_stores(state: &State, defs: &Defs, formation: FormationId) -> Goods {
+pub(crate) fn full_stores(state: &State, defs: &Defs, formation: FormationId) -> Goods {
     let formations = &state.forces.formations;
     let parts = &state.forces.designs.parts[formations.design[formation]];
     let count = f64::from(formations.count[formation]) * formations.strength[formation];

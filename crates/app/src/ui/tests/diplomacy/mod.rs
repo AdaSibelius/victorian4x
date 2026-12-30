@@ -1,21 +1,22 @@
 //! The F10 console in peace, and the worlds that the tests of a war start from.
 
+mod concert;
 mod conflicts;
 mod news;
 mod other_screens;
+mod pacts;
 
 use std::sync::{Arc, LazyLock};
 
 use defs::{
-    Command, CountryId, Defs, Demand, Demands, Interrupt, Measure, NodeId, Pact, Snapshot, WarId,
-    WorldCommand,
+    Command, CountryId, Defs, Demand, Demands, Measure, NodeId, Snapshot, WarId, WorldCommand,
 };
 use sim::World;
 
 use super::{watched, Drawn, Window, CAMPAIGN, CHANNEL_1836, QUIET_1836};
-use crate::alerts::alerts;
 use crate::selection::Subject;
 use crate::shell::{Screen, ShellState};
+use crate::talks::DiplomacyPage;
 
 const BRITAIN: CountryId = CountryId(0);
 const FRANCE: CountryId = CountryId(1);
@@ -38,13 +39,22 @@ fn run_until(world: &mut World, reached: impl Fn(&World) -> bool) {
     panic!("not in three years: {:?}", world.state().log);
 }
 
-/// The day a rival makes demands of Britain.
+/// The day France makes demands of Britain, two months into the campaign and before any other
+/// country makes some.
 static THREATENED: LazyLock<World> = LazyLock::new(|| {
     let mut world = World::new(RECKLESS.clone(), 42);
-    run_until(&mut world, |world| {
-        let wars = &world.state().diplomacy.wars;
-        wars.get(WAR).is_some()
-    });
+    for _ in 0..60 {
+        world.tick_day();
+    }
+    let (country, target) = (FRANCE, BRITAIN);
+    let demandable = world.demandable(country, target);
+    let play = WorldCommand::StartPlay {
+        country,
+        target,
+        demands: Demands::new(&demandable[..1]).expect("it is one"),
+    };
+    assert_eq!(world.submit(play), Ok(()));
+    world.tick_day();
     world
 });
 
@@ -124,8 +134,20 @@ fn rivals_are_listed_with_what_they_have_signed_and_how_they_stand_to_us() {
 fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
     // The Inspector stays closed, so that all numbers on screen are the console's own and those
     // of the top bar.
-    for world in [&*THREATENED, &*INVADED] {
+    let pages = [DiplomacyPage::Powers, DiplomacyPage::Concert];
+    // The attacker offers a peace, so that its worth to the player is among the numbers.
+    let mut invaded = INVADED.clone();
+    let offer = WorldCommand::OfferPeace {
+        country: enemy(&invaded),
+        war: WAR,
+        demands: invaded.state().diplomacy.wars[WAR].sides[0].demands(),
+    };
+    assert_eq!(invaded.submit(offer), Ok(()));
+    invaded.tick_day();
+    let worlds = [&*THREATENED, &invaded];
+    for (world, page) in worlds.into_iter().flat_map(|w| pages.map(|page| (w, page))) {
         let mut window = console_against(world);
+        window.shell.diplomacy_page = page;
         // The power stays picked, and its row is not highlighted.
         let pick_enemy = |window: &mut Window| {
             window.shell.select(Subject::Country(enemy(world)));
@@ -153,73 +175,13 @@ fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
             let facts = window.facts();
             let figure = match (chosen.measure, chosen.subject) {
                 (Some(measure), _) => facts.figure(measure).expect("listed").clone(),
-                (None, Subject::DraftDemands(draft)) => facts.answer_to(draft).expect("possible"),
+                (None, Subject::Draft(draft)) => facts.answer_to(draft).expect("possible").1,
                 (None, other) => panic!("{number:?} opens {other:?}, which is no number"),
             };
             let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();
             assert!((sum - figure.value).abs() < 0.01, "{chosen:?}: {figure:?}");
         }
     }
-}
-
-#[test]
-fn pacts_are_proposed_ended_and_answered_from_the_console() {
-    // The first of the four pacts that could be offered.
-    let quiet = World::new(QUIET_1836.clone(), 42);
-    let mut window = console(watched(quiet, 0));
-    let country = BRITAIN;
-    let drawn = window.settled();
-    let mut buttons: Vec<_> = drawn.texts.iter().filter(|t| t.text == "Propose").collect();
-    assert_eq!(buttons.len(), 4);
-    buttons.sort_by(|a, b| a.center.y.total_cmp(&b.center.y));
-    let first = buttons[0].center;
-    let propose = WorldCommand::ProposePact {
-        country,
-        partner: FRANCE,
-        pact: Pact::Trade,
-    };
-    assert_eq!(window.click_at(first), ordered(propose));
-    // Until the next day there is nothing more to order.
-    window.snapshot.waiting = vec![propose];
-    assert!(window.settled().shows("Ordered"));
-
-    // France offers a trade pact on the first of May, and it waits.
-    let mut world = World::new(CHANNEL_1836.clone(), 42);
-    let offer = Interrupt::PactProposed;
-    let offered = |world: &World| {
-        let log = world.state().log.iter();
-        let treaties = &world.state().diplomacy.treaties;
-        let mut offers = log.filter_map(|entry| match entry.interrupt {
-            Interrupt::PactProposed(id) if treaties[id].countries == [FRANCE, BRITAIN] => Some(id),
-            _ => None,
-        });
-        offers.next()
-    };
-    run_until(&mut world, |world| offered(world).is_some());
-    let treaty = offered(&world).expect("it was just made");
-    let mut window = console(watched(world.clone(), 0));
-    assert!(window.settled().shows("Offered by France"));
-    let event = window.facts().event(offer(treaty));
-    assert_eq!(event, "France offers Britain a trade pact.");
-    let is_reported = |window: &Window| {
-        let found = alerts(window.facts());
-        let mut found = found.iter().filter(|alert| alert.kind == "Treaty offer");
-        found.any(|alert| alert.measure == Measure::TreatyDays(treaty))
-    };
-    assert!(is_reported(&window));
-    let answer = |accept| WorldCommand::AnswerPact {
-        country,
-        treaty,
-        accept,
-    };
-    assert_eq!(window.click("Refuse"), ordered(answer(false)));
-    assert_eq!(window.click("Sign"), ordered(answer(true)));
-
-    world.submit(answer(true)).expect("it waits for Britain");
-    let mut window = console(watched(world, 1));
-    assert!(!is_reported(&window));
-    let end = WorldCommand::EndTreaty { country, treaty };
-    assert_eq!(window.click("End"), ordered(end));
 }
 
 #[test]
@@ -265,23 +227,4 @@ fn colonies_are_launched_and_abandoned_from_the_console() {
     assert!(window.facts().figure(progress).is_some());
     let abandon = WorldCommand::AbandonColony { country, node };
     assert_eq!(window.click("Abandon"), ordered(abandon));
-}
-#[test]
-fn a_treaty_that_keeps_the_peace_takes_the_place_of_the_button() {
-    let mut window = console(CAMPAIGN.clone());
-    window.click("Reparations");
-    let alliance = defs::TreatyRow {
-        terms: defs::TreatyTerms::Pact(Pact::Alliance),
-        countries: [BRITAIN, FRANCE],
-        phase: defs::TreatyPhase::InForce { until: None },
-    };
-    window.snapshot.treaties = window
-        .snapshot
-        .treaties
-        .iter()
-        .copied()
-        .chain([alliance])
-        .collect();
-    let drawn = window.settled();
-    assert!(drawn.shows("Alliance pact in force") && !drawn.shows("Make demands"));
 }

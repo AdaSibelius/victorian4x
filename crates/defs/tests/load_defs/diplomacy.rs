@@ -35,7 +35,7 @@ fn numbers_outside_their_range_are_rejected() {
             "fading_per_month",
         ),
         ("proposal_days: 60", "proposal_days: 0", "proposal_days"),
-        ("appeal: -30.0", "appeal: inf", "appeal"),
+        ("appeal: -40.0", "appeal: inf", "appeal"),
         ("tariff_cut: 0.5", "tariff_cut: 1.1", "tariff_cut"),
         ("truce_days: 1825", "truce_days: 0", "truce_days"),
         ("withdraws_at: 0.2", "withdraws_at: 1.0", "withdraws_at"),
@@ -61,6 +61,11 @@ fn numbers_outside_their_range_are_rejected() {
             "reparations_share",
         ),
         ("cession: 100.0", "cession: NaN", "cession"),
+        (
+            "client_tariff_cut: 0.4",
+            "client_tariff_cut: 1.5",
+            "client_tariff_cut",
+        ),
     ];
     for (case, (from, to, field)) in cases.into_iter().enumerate() {
         assert_eq!(STANDARD.matches(from).count(), 1, "{from}");
@@ -75,9 +80,9 @@ fn numbers_outside_their_range_are_rejected() {
 
 #[test]
 fn every_pact_has_terms_of_its_own() {
-    let pacts = DiplomacyDef::standard().pacts;
-    let bonds = Pact::ALL.map(|pact| pacts.terms(pact).relations);
-    assert_eq!(bonds, [10.0, 5.0, 20.0, 35.0]);
+    let rules = DiplomacyDef::standard();
+    let bonds = Pact::ALL.map(|pact| rules.terms(pact).relations);
+    assert_eq!(bonds, [10.0, 5.0, 20.0, 35.0, 10.0, 10.0, 5.0]);
 }
 
 #[test]

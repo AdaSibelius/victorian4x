@@ -3,7 +3,7 @@
 mod problems;
 mod watch;
 
-use defs::{CountryId, LinkId, Measure, Mission, NodeId, TreatyPhase};
+use defs::{CountryId, CrisisMeasure, LinkId, Measure, Mission, NodeId, TreatyPhase};
 
 use crate::facts::Facts;
 use crate::shell::Screen;
@@ -115,7 +115,20 @@ fn diplomatic(
     let mut report = |kind, measure, is_problem| {
         check(kind, Screen::Diplomacy, measure, is_problem);
     };
+    let wars = snapshot.wars.ids();
+    for war in wars.filter(|war| facts.is_called(*war, player)) {
+        report("Called to arms", Measure::PlayDays(war), |_| true);
+    }
     if let Some((war, side)) = facts.conflict_of(player) {
+        let answer_days = Measure::Crisis(CrisisMeasure::AnswerDays { war });
+        if snapshot.wars[war].asked.contains(&player) {
+            report("Deal at our cost", answer_days, |_| true);
+        }
+        let offer = Measure::Crisis(CrisisMeasure::Offer {
+            war,
+            leader: facts.leader(war, side),
+        });
+        report("Deal offered", offer, |_| true);
         if side == 1 {
             report("Ultimatum", Measure::PlayDays(war), |_| true);
         }

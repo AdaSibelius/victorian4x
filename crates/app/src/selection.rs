@@ -5,7 +5,7 @@ use defs::{
     LinkId, Measure, NodeId, Parts, PopId, ProjectId, TechId, TreatyId, TreatyTerms, WarId, Work,
 };
 
-use crate::facts::diplomacy::DraftDemands;
+use crate::facts::drafts::Draft;
 use crate::facts::Facts;
 
 /// Anything that can be selected.
@@ -29,8 +29,8 @@ pub enum Subject {
     /// A diplomatic play, or the war that came of it.
     War(WarId),
     Front(FrontId),
-    /// What the other side would answer to demands that are not made yet.
-    DraftDemands(DraftDemands),
+    /// What others would answer to something that is not ordered yet.
+    Draft(Draft),
     /// One derived stat of an unsaved draft in the F9 designer.
     DraftStat(Parts, DesignStat),
 }
@@ -118,6 +118,8 @@ impl Subject {
             | Measure::Power(formation)
             | Measure::Strength(formation) => Self::Formation(formation),
             Measure::TreatyDays(treaty) => Self::Treaty(treaty),
+            Measure::Crisis(measure) => Self::War(measure.war()),
+            Measure::Stake { war, .. } => Self::War(war),
             Measure::PlayDays(war)
             | Measure::WarScore { war, .. }
             | Measure::PeaceAcceptance { war, .. }
@@ -129,10 +131,12 @@ impl Subject {
             // What a country makes of another belongs to the one that makes up its mind.
             Measure::Relations(country, _)
             | Measure::NationalPower(country)
+            | Measure::Standing(country)
             | Measure::PactAcceptance {
                 partner: country, ..
             }
             | Measure::Threat { country, .. }
+            | Measure::BlocWish { country, .. }
             | Measure::Submission {
                 target: country, ..
             }
@@ -219,10 +223,7 @@ impl Subject {
                 fronts.any(|front| front.ends.contains(&node))
             }
             Self::Front(id) => facts.snapshot.fronts[id].ends.contains(&node),
-            Self::DraftDemands(draft) => {
-                let mut demands = draft.demands.iter();
-                demands.any(|demand| demand.node() == Some(node))
-            }
+            Self::Draft(draft) => draft.is_about(node),
             Self::Design(_) | Self::DraftStat(..) => false,
         }
     }

@@ -49,6 +49,13 @@ fn assert_all_explained(snapshot: &Snapshot) {
 #[test]
 fn a_play_a_war_and_its_peace_are_shown_with_numbers_that_add_up() {
     let mut world = reckless();
+    let demandable = world.demandable(FRANCE, BRITAIN);
+    let play = WorldCommand::StartPlay {
+        country: FRANCE,
+        target: BRITAIN,
+        demands: Demands::new(&demandable[..1]).expect("it is one"),
+    };
+    assert_eq!(world.submit(play), Ok(()));
     let phase = |world: &World| world.state().diplomacy.wars.get(WAR).map(|war| war.phase);
     run_until(&mut world, |world| phase(world).is_some());
     let play = project(&world);
@@ -56,7 +63,7 @@ fn a_play_a_war_and_its_peace_are_shown_with_numbers_that_add_up() {
     // 60 days, counted from the day the demands were made.
     assert_eq!(play.figures[&Measure::PlayDays(WAR)].value, 60.0);
     let war = &world.state().diplomacy.wars[WAR];
-    assert_eq!(play.wars[WAR].demands, war.demands);
+    assert_eq!(play.wars[WAR].sides[0].claims, war.sides[0].claims);
     assert_eq!(play.wars[WAR].sides[0].members, war.sides[0].members);
 
     // Until the first node falls. Britain has no army, so the attackers get through.

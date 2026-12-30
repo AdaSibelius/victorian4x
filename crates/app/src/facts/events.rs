@@ -34,7 +34,7 @@ impl Facts<'_> {
             Interrupt::TreatyEnded(id) => format!("No longer in force: {}.", self.treaty(id)),
             Interrupt::DemandsMade(id) => {
                 let [first, second] = sides(id);
-                let demands = self.demands(&wars[id].demands);
+                let demands = self.demands(&wars[id].sides[0].demands());
                 format!("{first} makes demands of {second}: {demands}.")
             }
             Interrupt::WarDeclared(id) => {
@@ -46,13 +46,52 @@ impl Facts<'_> {
                     .side_of(by)
                     .and_then(|side| wars[war].sides[side].offer);
                 let terms = offer.map_or_else(String::new, |offer| {
-                    format!(" It asks for: {}.", self.demands(&offer))
+                    format!(" It asks for: {}.", self.bargain(&offer))
                 });
                 format!("{} offers peace.{terms}", self.country(by))
             }
             Interrupt::PeaceSigned(id) => {
                 let [first, second] = sides(id);
                 format!("{first} and {second} settle their conflict.")
+            }
+            Interrupt::CalledToArms { war, ally } => {
+                let row = &wars[war];
+                let caller = row.sides.iter().find(|side| side.called.contains(&ally));
+                let caller = caller.map_or("An ally", |side| self.country(side.members[0]));
+                format!("{caller} calls {} for help.", self.country(ally))
+            }
+            Interrupt::CallRefused { by, .. } => {
+                format!("{} leaves its ally alone.", self.country(by))
+            }
+            Interrupt::SideJoined { war, by } => {
+                let side = wars[war].side_of(by).unwrap_or(0);
+                let leader = self.country(self.leader(war, side));
+                format!("{} takes the side of {leader}.", self.country(by))
+            }
+            Interrupt::DemandAdded { war, by } => {
+                let mut claims = wars[war].sides.iter().flat_map(|side| &side.claims);
+                let theirs = claims.rfind(|claim| claim.by == by);
+                let demand = theirs.map_or_else(String::new, |claim| self.demand(claim.demand));
+                format!("{} demands more: {demand}.", self.country(by))
+            }
+            Interrupt::ConferenceCalled { by, .. } => {
+                format!("{} calls a conference to avoid a war.", self.country(by))
+            }
+            Interrupt::DealOffered { war, by } => {
+                let side = wars[war].side_of(by).unwrap_or(0);
+                let offer = wars[war].sides[side].offer;
+                let terms = offer.map_or_else(String::new, |offer| self.bargain(&offer));
+                format!("{} would sign: {terms}.", self.country(by))
+            }
+            Interrupt::DealSigned(id) => {
+                let [first, second] = [0, 1].map(|side| self.country(self.leader(id, side)));
+                format!("{first} and {second} agree. Their allies are asked.")
+            }
+            Interrupt::DealRefused { by, .. } => {
+                format!(
+                    "{} does not give up what was signed away.",
+                    self.country(by)
+                )
             }
             Interrupt::NodeTaken { node, by } => {
                 format!("{} takes {}.", self.country(by), self.node(node))
@@ -85,6 +124,14 @@ impl Facts<'_> {
             Interrupt::DemandsMade(id)
             | Interrupt::WarDeclared(id)
             | Interrupt::PeaceOffered { war: id, .. }
+            | Interrupt::CalledToArms { war: id, .. }
+            | Interrupt::CallRefused { war: id, .. }
+            | Interrupt::SideJoined { war: id, .. }
+            | Interrupt::DemandAdded { war: id, .. }
+            | Interrupt::ConferenceCalled { war: id, .. }
+            | Interrupt::DealOffered { war: id, .. }
+            | Interrupt::DealSigned(id)
+            | Interrupt::DealRefused { war: id, .. }
             | Interrupt::PeaceSigned(id) => Subject::War(id),
             Interrupt::NodeTaken { node, .. }
             | Interrupt::FrontierClaimed { node, .. }

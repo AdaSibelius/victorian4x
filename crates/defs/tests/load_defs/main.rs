@@ -12,6 +12,7 @@ mod livelihoods;
 mod military;
 mod references;
 mod repeats;
+mod start_forces;
 mod tech_tree;
 mod terms_of_work;
 mod values;

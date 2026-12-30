@@ -7,7 +7,7 @@ use super::{
     console, console_against, enemy, ordered, run_until, BRITAIN, INVADED, THREATENED, WAR,
 };
 use crate::alerts::alerts;
-use crate::facts::diplomacy::DraftDemands;
+use crate::facts::drafts::{Draft, DraftDemands};
 use crate::shell::MapLens;
 use crate::ui::map::{legend, lenses, military};
 
@@ -106,16 +106,19 @@ fn the_answer_to_a_draft_is_what_the_other_country_would_say() {
     let world = &*INVADED;
     let window = console(watched(world.clone(), 0));
     let target = enemy(world);
-    let draft = |war| DraftDemands {
-        target,
-        war,
-        demands,
+    let draft = |war| {
+        Draft::Demands(DraftDemands {
+            target,
+            war,
+            demands,
+        })
     };
     let answer = |war| {
         window
             .facts()
             .answer_to(draft(war))
             .expect("possible")
+            .1
             .value
     };
     let signs = world.explain_peace_acceptance(WAR, 0, &demands, None);
@@ -128,7 +131,7 @@ fn the_answer_to_a_draft_is_what_the_other_country_would_say() {
 fn giving_in_names_its_price_and_stands_apart_from_the_offer() {
     let mut world = INVADED.clone();
     let drawn = console_against(&world).settled();
-    let wanted = world.state().diplomacy.wars[WAR].demands;
+    let wanted = world.state().diplomacy.wars[WAR].sides[0].demands();
     let price = {
         let window = console(watched(world.clone(), 0));
         window.facts().demands(&wanted)
@@ -140,7 +143,7 @@ fn giving_in_names_its_price_and_stands_apart_from_the_offer() {
     });
     assert!(offer < price && price < give_in);
 
-    let answer = "They decide on the first of the month.";
+    let answer = "They decide within a week.";
     assert!(!drawn.shows(answer));
     let offer = WorldCommand::OfferPeace {
         country: BRITAIN,

@@ -97,14 +97,16 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             };
         }
         WorldCommand::ClaimFrontier { country, node } => {
+            if state.nodes.colony[node].is_none() {
+                crate::diplomacy::break_partition(state, defs, country, node);
+            }
             government::claim(state, defs, country, node);
         }
         WorldCommand::AbandonColony { country, node } => {
             government::abandon(state, country, node);
         }
         WorldCommand::SaveDesign { country, parts } => {
-            state.forces.designs.country.push(country);
-            state.forces.designs.parts.push(parts);
+            state.forces.designs.save(country, parts);
         }
         WorldCommand::OrderUnits {
             building,
@@ -123,7 +125,14 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         | WorldCommand::DeclareWar { .. }
         | WorldCommand::Concede { .. }
         | WorldCommand::OfferPeace { .. }
-        | WorldCommand::AcceptPeace { .. } => {
+        | WorldCommand::AcceptPeace { .. }
+        | WorldCommand::JoinSide { .. }
+        | WorldCommand::RefuseCall { .. }
+        | WorldCommand::AddDemand { .. }
+        | WorldCommand::CallConference { .. }
+        | WorldCommand::OfferDeal { .. }
+        | WorldCommand::AcceptDeal { .. }
+        | WorldCommand::AnswerDeal { .. } => {
             if check(state, defs, command).is_ok() {
                 diplomacy::apply(state, defs, command);
             }

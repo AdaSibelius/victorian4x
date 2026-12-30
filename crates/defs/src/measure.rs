@@ -1,9 +1,9 @@
 //! A name for every number the UI shows.
 
 use crate::{
-    BuildingId, CompanyId, CountryId, Demand, DesignId, DesignStat, FormationId, FrontId, GoodId,
-    IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate, TechBranch, TechId,
-    Term, TreatyId, WarId,
+    BuildingId, CompanyId, CountryId, CrisisMeasure, Demand, DesignId, DesignStat, FormationId,
+    FrontId, GoodId, IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate,
+    TechBranch, TechId, Term, TreatyId, WarId,
 };
 
 /// Each variant is one kind of displayed number; its arguments say whose.
@@ -192,7 +192,14 @@ pub enum Measure {
     /// Fighting power of all fleets and armies.
     NationalPower(CountryId),
     /// What `partner` makes of a pact that `country` offers. It signs from 0 on.
+    /// There is none for a bloc that the two could not make.
     PactAcceptance {
+        country: CountryId,
+        partner: CountryId,
+        pact: Pact,
+    },
+    /// How much `country` wants to lead `partner` by such a pact. It offers it from 0 on.
+    BlocWish {
         country: CountryId,
         partner: CountryId,
         pact: Pact,
@@ -218,6 +225,16 @@ pub enum Measure {
     TreatyDays(TreatyId),
     /// Days until a diplomatic play turns into war.
     PlayDays(WarId),
+    /// From 0 to 100: what a country has of the armies, fleets, and wages of the world.
+    Standing(CountryId),
+    /// Numbers of a conflict that has not come to war.
+    Crisis(CrisisMeasure),
+    /// Points that granting a demand of the side that `leader` leads costs the other one.
+    Stake {
+        war: WarId,
+        leader: CountryId,
+        demand: Demand,
+    },
     /// From -100 to 100: above 0, this side is winning. 0 made the demands.
     WarScore {
         war: WarId,
@@ -255,6 +272,9 @@ pub enum Measure {
     /// The part of it that the last month brought.
     ColonyGrowth(NodeId),
 }
+
+// The history holds millions of them (ADR-071).
+const _: () = assert!(size_of::<Measure>() == 16);
 
 /// A displayed number with the terms that sum to it.
 #[derive(Clone, Debug, PartialEq)]

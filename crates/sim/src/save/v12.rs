@@ -3,20 +3,20 @@
 use std::sync::Arc;
 
 use defs::{
-    AiDef, BudgetDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
-    DiplomacyDef, EconomyDef, GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef,
-    LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef,
-    ProfessionId, Scenario, TechBranch, TechDef, TechId,
+    BudgetDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
+    EconomyDef, GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef,
+    LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId,
+    TechBranch, TechDef, TechId,
 };
 use serde::Deserialize;
 
-use crate::state::State;
+use super::v13::{AiDefV13, DiplomacyDefV13, ScenarioV13, StateV13};
 use crate::World;
 
 #[derive(Deserialize)]
 pub(super) struct ContentsV12 {
     defs: DefsV12,
-    state: State,
+    state: StateV13,
 }
 
 #[derive(Clone, Deserialize)]
@@ -55,12 +55,12 @@ struct DefsV12 {
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,
     interest_groups: IdVec<IgId, InterestGroupDef>,
-    scenario: Scenario,
+    scenario: ScenarioV13,
     economy: EconomyDef,
     governance: GovernanceDef,
     military: MilitaryDef,
-    diplomacy: DiplomacyDef,
-    ai: AiDef,
+    diplomacy: DiplomacyDefV13,
+    ai: AiDefV13,
     livelihoods: LivelihoodDef,
     budget: BudgetDef,
     companies: CompaniesDef,
@@ -77,19 +77,19 @@ impl ContentsV12 {
             link_modes: self.defs.link_modes,
             professions: self.defs.professions,
             interest_groups: self.defs.interest_groups,
-            scenario: self.defs.scenario,
+            scenario: self.defs.scenario.migrate(),
             economy: self.defs.economy,
             governance: self.defs.governance,
             military: self.defs.military,
-            diplomacy: self.defs.diplomacy,
-            ai: self.defs.ai,
+            diplomacy: self.defs.diplomacy.migrate(),
+            ai: self.defs.ai.migrate(),
             livelihoods: self.defs.livelihoods,
             budget: self.defs.budget,
             companies: self.defs.companies,
         };
         World {
             defs: Arc::new(defs),
-            state: self.state,
+            state: self.state.migrate(),
         }
     }
 }

@@ -11,6 +11,7 @@ mod perf;
 mod selection;
 mod shell;
 mod stress;
+mod talks;
 mod ui;
 
 use std::process::ExitCode;

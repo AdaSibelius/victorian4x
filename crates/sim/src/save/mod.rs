@@ -11,6 +11,7 @@ mod v1;
 mod v10;
 mod v11;
 mod v12;
+mod v13;
 mod v2;
 mod v3;
 mod v4;
@@ -32,6 +33,7 @@ use v1::ContentsV1;
 use v10::{take_over_budgets, ContentsV10};
 use v11::ContentsV11;
 use v12::ContentsV12;
+use v13::ContentsV13;
 use v2::ContentsV2;
 use v3::ContentsV3;
 use v4::ContentsV4;
@@ -44,7 +46,7 @@ use v9::ContentsV9;
 const SAVE: Format = Format {
     kind: "save",
     magic: *b"ILSV",
-    version: 13,
+    version: 14,
 };
 
 /// Written from borrowed parts, read as owned ones.
@@ -89,6 +91,7 @@ impl World {
             10 => SAVE.decode(payload).map(ContentsV10::migrate),
             11 => SAVE.decode(payload).map(ContentsV11::migrate),
             12 => return SAVE.decode(payload).map(ContentsV12::migrate),
+            13 => return SAVE.decode(payload).map(ContentsV13::migrate),
             _ => {
                 let contents: Contents<Defs, State> = SAVE.decode(payload)?;
                 return Ok(Self {

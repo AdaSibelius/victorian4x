@@ -150,9 +150,7 @@ impl<'a> Facts<'a> {
             Subject::Treaty(id) => self.treaty(id),
             Subject::War(id) => self.war(id),
             Subject::Front(id) => self.front(id),
-            Subject::DraftDemands(draft) => {
-                format!("Draft — Demands on {}", self.country(draft.target))
-            }
+            Subject::Draft(draft) => self.draft(draft),
             Subject::DraftStat(_, stat) => format!("Draft — {}", self.design_stat_name(stat)),
         }
     }

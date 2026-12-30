@@ -13,10 +13,31 @@ impl Overview<'_> {
         pact: Pact,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        let (countries, power) = ([country, partner], |of| self.power[of]);
+        let countries = [country, partner];
         let relations = self.pairs[country][partner].relations;
         let (state, defs) = (&self.state, &self.defs);
-        diplomacy::explain_acceptance_from(state, defs, countries, pact, relations, power, out)
+        let nations = &self.nations;
+        diplomacy::explain_acceptance_from(state, defs, nations, countries, pact, relations, out)
+    }
+
+    pub fn explain_bloc_wish(
+        &self,
+        leader: CountryId,
+        follower: CountryId,
+        pact: Pact,
+        out: Option<&mut Vec<Term>>,
+    ) -> f64 {
+        let countries = [leader, follower];
+        let relations = self.pairs[leader][follower].relations;
+        let (state, defs) = (&self.state, &self.defs);
+        let nations = &self.nations;
+        diplomacy::explain_wish_from(state, defs, nations, countries, pact, relations, out)
+    }
+
+    pub fn could_agree(&self, leader: CountryId, follower: CountryId, pact: Pact) -> bool {
+        let countries = [leader, follower];
+        let blocs = self.customs.blocs();
+        leader != follower && self.nations.could_agree(blocs, countries, pact).is_ok()
     }
 
     pub fn explain_threat(
@@ -46,7 +67,14 @@ impl Overview<'_> {
         let mut nodes: Vec<NodeId> = nodes.copied().collect();
         nodes.sort_unstable();
         let is_port = |node| self.ports[node];
-        war::demands_on(&self.state, &self.defs, &from, nodes.into_iter(), is_port)
+        war::demands_on(
+            &self.state,
+            &self.defs,
+            country,
+            &from,
+            nodes.into_iter(),
+            is_port,
+        )
     }
 
     pub fn explain_demand_cost(

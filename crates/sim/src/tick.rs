@@ -49,13 +49,14 @@ pub(crate) fn tick_day(state: &mut State, defs: &Defs) -> Option<Interrupt> {
             Stage::Daily => {
                 economy::daily(state, defs);
                 forces::daily(state, defs);
-                diplomacy::daily(state);
+                diplomacy::daily(state, defs);
                 war::daily(state, defs);
             }
             Stage::Weekly => {
                 economy::weekly(state, defs);
                 diplomacy::weekly(state, defs);
                 government::weekly(state, defs);
+                ai::weekly(state, defs);
             }
             Stage::Monthly => {
                 economy::monthly(state, defs);

@@ -40,7 +40,9 @@ const POWERS: [Column<CountryId>; 6] = [
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, rivals: Vec<CountryId>) {
     // The header, a line for each, and room for a scroll bar below them.
     let line = ui.spacing().interact_size.y + 2.0 + ui.spacing().item_spacing.y;
-    let height = line * (rivals.len() + 1) as f32 + 10.0;
+    let all = line * (rivals.len() + 1) as f32 + 10.0;
+    // The table scrolls on a map with many countries.
+    let height = all.min(ui.available_height() * 0.35);
     egui::TopBottomPanel::top("diplomacy_powers")
         .exact_height(height)
         .frame(egui::Frame::new())

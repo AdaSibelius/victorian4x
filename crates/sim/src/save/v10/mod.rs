@@ -10,13 +10,14 @@ use std::sync::Arc;
 
 use defs::{
     BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, CountryDef, CountryId,
-    Date, Defs, DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LawId, LinkDef,
-    LinkId, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, NodeDef,
-    NodeId, ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, TechId,
+    Date, Defs, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LawId, LinkDef, LinkId,
+    LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, NodeDef, NodeId,
+    ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, TechId,
 };
 use serde::Deserialize;
 
 use super::v12::{migrate_techs, TechDefV12};
+use super::v13::DiplomacyDefV13;
 use crate::World;
 
 use rules::GovernanceDefV10;
@@ -46,7 +47,7 @@ struct DefsV10 {
     economy: EconomyDefV10,
     governance: GovernanceDefV10,
     military: MilitaryDef,
-    diplomacy: DiplomacyDef,
+    diplomacy: DiplomacyDefV13,
     ai: AiDefV10,
     livelihoods: LivelihoodDef,
 }
@@ -123,6 +124,7 @@ impl DefsV10 {
                 links: self.scenario.links,
                 buildings: self.scenario.buildings,
                 pops: self.scenario.pops,
+                forces: Vec::new(),
             },
             goods: self.goods,
             buildings: self.buildings,
@@ -133,7 +135,7 @@ impl DefsV10 {
             professions: self.professions,
             interest_groups: self.interest_groups,
             military: self.military,
-            diplomacy: self.diplomacy,
+            diplomacy: self.diplomacy.migrate(),
             livelihoods: self.livelihoods,
         }
     }

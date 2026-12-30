@@ -1,6 +1,6 @@
 //! Who is winning, and what peace is worth to each side.
 
-use defs::{Cause, CountryId, Defs, Demand, Demands, NodeId, PopId, Term, WarId};
+use defs::{Cause, Concert, CountryId, Defs, Demand, Demands, NodeId, PopId, Term, WarId};
 
 use crate::explain::Sum;
 use crate::state::{Side, State, WarPhase};
@@ -23,10 +23,12 @@ pub(crate) fn explain(state: &State, defs: &Defs, war: WarId, out: Option<&mut V
             for_side(side, rules.occupation * share),
         );
     }
-    for node in conflict.demands.iter().filter_map(Demand::node) {
-        let holder = state.holder(node).and_then(|h| conflict.side_of(h));
-        if holder == Some(0) {
-            sum.add(Cause::WarGoal(node), rules.war_goal);
+    for (side, Side { claims, .. }) in conflict.sides.iter().enumerate() {
+        for node in claims.iter().filter_map(|claim| claim.demand.node()) {
+            let holder = state.holder(node).and_then(|h| conflict.side_of(h));
+            if holder == Some(side) {
+                sum.add(Cause::WarGoal(node), for_side(side, rules.war_goal));
+            }
         }
     }
     let [first, second] = &conflict.sides;
@@ -95,17 +97,39 @@ pub(crate) fn explain_acceptance(
     demands: &Demands,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
-    let rules = &defs.diplomacy.peace;
     let conflict = &state.diplomacy.wars[war];
     let mut sum = Sum::new(out);
     let score = explain(state, defs, war, None);
     sum.add(Cause::WarScore, -for_side(side, score));
-    if let WarPhase::Fought { since } = conflict.phase {
-        let months = (state.days_elapsed - since) as f64 / DAYS_PER_MONTH;
-        sum.add(Cause::WarWeariness, rules.weariness_per_month * months);
-    }
+    let tired = explain_exhaustion(state, defs, war, side, None);
+    sum.add(Cause::Concert(Concert::Exhaustion), tired);
     let Side { members, .. } = &conflict.sides[side];
     subtract_costs(&mut sum, state, defs, members, demands);
+    sum.total()
+}
+
+/// Points by which a war has worn out one side: by the months it lasts, the losses, and the trade
+/// that stands still. Nothing before the war.
+pub(crate) fn explain_exhaustion(
+    state: &State,
+    defs: &Defs,
+    war: WarId,
+    side: usize,
+    out: Option<&mut Vec<Term>>,
+) -> f64 {
+    let (peace, pressure) = (&defs.diplomacy.peace, &defs.diplomacy.pressure);
+    let conflict = &state.diplomacy.wars[war];
+    let WarPhase::Fought { since } = conflict.phase else {
+        return 0.0;
+    };
+    let mut sum = Sum::new(out);
+    let months = (state.days_elapsed - since) as f64 / DAYS_PER_MONTH;
+    sum.add(Cause::WarWeariness, peace.weariness_per_month * months);
+    let ours = &conflict.sides[side];
+    let lost = pressure.own_losses * ours.losses;
+    sum.add(Cause::Concert(Concert::OwnLosses), lost);
+    let stopped = pressure.own_trade_stopped * ours.trade_stopped;
+    sum.add(Cause::Concert(Concert::OwnTradeStopped), stopped);
     sum.total()
 }
 
@@ -139,6 +163,7 @@ pub(crate) fn explain_cost(
         }
         Demand::TreatyPort(_) => sum.add(Cause::AsSet, rules.treaty_port),
         Demand::Reparations => sum.add(Cause::AsSet, rules.reparations),
+        Demand::DebtService => sum.add(Cause::AsSet, defs.diplomacy.pressure.debt_service),
     }
     sum.total()
 }

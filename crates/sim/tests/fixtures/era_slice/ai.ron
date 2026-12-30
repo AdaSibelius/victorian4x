@@ -21,9 +21,16 @@
     statecraft: (
         // Months between looking for new treaties.
         proposal_months: 6,
+        // Points by which it must want a pact more than when it was refused, or left without an
+        // answer, before it offers it again.
+        repeat_offer_at: 10.0,
         // Threat, in points: from 0 on, a country makes demands of another. Being twice as strong
         // is worth a third of the first number, and as strong nothing.
         strength_weight: 40.0,
+        // More for demands of a country that no longer pays its lenders here, and for those of a great
+        // power on a country that is none.
+        unpaid_debts: 25.0,
+        small_target: 12.0,
         relations_weight: 1.5,
         risk_of_war: 60.0,
         // For each year since the last war of the country that makes them, up to so many years.
@@ -31,6 +38,8 @@
         peace_years: 5.0,
         // Points that superior strength must be worth before a country grants anything at all.
         pride: 20.0,
+        // Of the fleets of its strongest rival, a great power wants this share as far as it can pay.
+        naval_rivalry: 0.6,
     ),
     armament: (
         // Components of an army, and the most guns of a ship.
@@ -50,5 +59,22 @@
         fit_to_fight: 0.5,
         // Months of war before a country settles for less than all it wants.
         patience_months: 6,
+    ),
+    crises: (
+        // Points that must speak for joining the quarrel of others before a country does.
+        staying_out: 40.0,
+        // More of them when neither side is a neighbor.
+        far_away: 15.0,
+        // For each point of relations by which it prefers the leader of one side.
+        relations_weight: 0.5,
+        // For an ally who called for help.
+        ally_duty: 40.0,
+        // For helping the weaker leader against one with all the power of both.
+        balance_weight: 20.0,
+        // What a war costs either side, whoever wins. A deal that is worse than the odds of a war by
+        // less than that is still worth signing.
+        cost_of_war: 10.0,
+        // Days after the first demands before a leader calls a conference, so that others can join.
+        talks_after_days: 21,
     ),
 )

@@ -126,6 +126,10 @@ impl Facts<'_> {
                 let (country, pact) = (self.country(country), pact_name(pact));
                 return format!("{pact} pact with {country}: signs from 0 on");
             }
+            Measure::BlocWish { partner, pact, .. } => {
+                let (partner, pact) = (self.country(partner), pact_name(pact));
+                return format!("{pact} for {partner}: offers it from 0 on");
+            }
             Measure::Threat { target, .. } => {
                 return format!(
                     "Threat to {}: makes demands from 0 on",
@@ -140,6 +144,11 @@ impl Facts<'_> {
             }
             Measure::TreatyDays(_) => "Days left",
             Measure::PlayDays(_) => "Days until war",
+            Measure::Standing(_) => "Standing among the powers, 0 to 100",
+            Measure::Crisis(measure) => return self.crisis_measure(measure),
+            Measure::Stake { demand, .. } => {
+                return format!("{}: worth in points", self.demand(demand));
+            }
             Measure::WarScore { war, side } => {
                 let side = self.members(&self.snapshot.wars[war], side);
                 return format!("War score of {side}, −100 to 100");

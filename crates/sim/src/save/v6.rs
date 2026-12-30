@@ -7,15 +7,15 @@ use std::sync::Arc;
 
 use defs::{
     BuildingDef, BuildingId, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs,
-    DesignId, DiplomacyDef, FormationId, GoodDef, GoodId, IdVec, IgId, InterestGroupDef,
-    LinkModeDef, LinkModeId, LogEntry, MethodDef, MethodId, MilitaryDef, NodeId, ProfessionDef,
-    ProfessionId, TechId,
+    DesignId, FormationId, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
+    LogEntry, MethodDef, MethodId, MilitaryDef, NodeId, ProfessionDef, ProfessionId, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::v10::EconomyDefV10;
 use super::v12::TechDefV12;
+use super::v13::DiplomacyDefV13;
 use super::v7::DefsV7;
 use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
 use super::v9::GovernanceDefV9;
@@ -141,7 +141,7 @@ impl DefsV6 {
     /// The campaign goes on with the built-in rules of diplomacy.
     pub(super) fn migrate(self) -> Defs {
         let defs = DefsV7 {
-            diplomacy: DiplomacyDef::standard(),
+            diplomacy: DiplomacyDefV13::standard(),
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,

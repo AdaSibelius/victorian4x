@@ -43,7 +43,8 @@ pub(super) fn war(facts: Facts<'_>, id: WarId) -> Vec<(&'static str, Vec<Row>)> 
         });
         members.collect()
     };
-    let nodes = row.demands.iter().filter_map(|demand| demand.node());
+    let claims = row.sides.iter().flat_map(|side| &side.claims);
+    let nodes = claims.filter_map(|claim| claim.demand.node());
     let fronts = snapshot.fronts.ids();
     let fronts = fronts.filter(|front| snapshot.fronts[*front].war == id);
     let fronts = fronts.filter(|front| snapshot.fronts[*front].open);

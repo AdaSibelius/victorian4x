@@ -50,22 +50,28 @@ fn proposal(
         partner,
         pact,
     };
+    let answer = Measure::PactAcceptance {
+        country,
+        partner,
+        pact,
+    };
     let is_enemy = view.facts.conflict_with(partner).is_some();
     line(ui, |ui| {
         if is_enemy {
             ui.weak("Not with an enemy");
+        } else if view.facts.figure(answer).is_none() {
+            ui.weak("Not possible").on_hover_text(match pact {
+                Pact::Protection => {
+                    "Only a great power protects others, and only one of them the same country"
+                }
+                Pact::Partition => "Both must have a frontier within reach",
+                _ => "One of the two belongs to a customs union already",
+            });
         } else {
             let hover = "It answers on the first of the month, and signs from 0 points on";
             order(ui, view, "Propose", hover, command);
         }
-        view.number(
-            ui,
-            Measure::PactAcceptance {
-                country,
-                partner,
-                pact,
-            },
-        );
+        view.number(ui, answer);
         start(ui, |ui| {
             ui.label(pact_name(pact));
         });

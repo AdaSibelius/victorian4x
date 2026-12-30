@@ -5,11 +5,69 @@ use defs::{Arm, Defs, DesignStat, FormationId, IdVec, LinkId, NodeId, Term};
 
 use super::arm_of;
 use super::design::{self, explain_design};
-use crate::diplomacy::admits;
+use crate::diplomacy::{admits, open_to};
 use crate::economy;
 use crate::graph::Graph;
 use crate::state::{State, Voyage};
 use crate::CommandRejection;
+
+/// Every way that a formation could take today. Whoever compares places looks it up once.
+pub(crate) struct Ways<'a> {
+    state: &'a State,
+    defs: &'a Defs,
+    formation: FormationId,
+    /// Kilometers for ships, and days for armies.
+    lengths: IdVec<NodeId, f64>,
+}
+
+impl<'a> Ways<'a> {
+    pub(crate) fn new(
+        state: &'a State,
+        defs: &'a Defs,
+        formation: FormationId,
+    ) -> Result<Self, CommandRejection> {
+        let formations = &state.forces.formations;
+        if formations.voyage[formation].is_some() {
+            return Err(CommandRejection::UnderWay);
+        }
+        let from = formations.node[formation];
+        let lengths = match arm_of(state, defs, formation) {
+            Arm::Ships => sea_ways(state, defs, from),
+            Arm::Armies => {
+                let open = open_to(state, formations.country[formation]);
+                shortest_ways(state, defs, from, |link, sea| {
+                    let def = &defs.scenario.links[link];
+                    let blocked = sea && state.links.open[link] <= 0.0;
+                    let passable = open[def.from] && open[def.to] && !blocked;
+                    passable.then(|| f64::from(economy::transit_days(defs, link)))
+                })
+            }
+        };
+        Ok(Self {
+            state,
+            defs,
+            formation,
+            lengths,
+        })
+    }
+
+    /// Days until it arrives if it leaves now.
+    pub(crate) fn days_to(&self, node: NodeId) -> Result<u64, CommandRejection> {
+        let (state, defs, formation) = (self.state, self.defs, self.formation);
+        if state.forces.formations.node[formation] == node {
+            return Err(CommandRejection::AlreadyThere);
+        }
+        let way = self.lengths[node];
+        if arm_of(state, defs, formation) == Arm::Ships {
+            return sail(state, defs, formation, way);
+        }
+        if way.is_finite() {
+            Ok(way.ceil() as u64)
+        } else {
+            Err(CommandRejection::NoWay)
+        }
+    }
+}
 
 /// Days until a formation that leaves now reaches a node.
 pub(crate) fn plan_move(
@@ -18,31 +76,7 @@ pub(crate) fn plan_move(
     formation: FormationId,
     to: NodeId,
 ) -> Result<u64, CommandRejection> {
-    let formations = &state.forces.formations;
-    if formations.voyage[formation].is_some() {
-        return Err(CommandRejection::UnderWay);
-    }
-    let from = formations.node[formation];
-    if from == to {
-        return Err(CommandRejection::AlreadyThere);
-    }
-    if arm_of(state, defs, formation) == Arm::Ships {
-        let way = sea_ways(state, defs, from)[to];
-        return sail(state, defs, formation, way);
-    }
-    let country = formations.country[formation];
-    let length = |link: LinkId, sea: bool| {
-        let def = &defs.scenario.links[link];
-        let ours = [def.from, def.to].map(|node| admits(state, node, country));
-        let passable = ours == [true, true] && !(sea && state.links.open[link] <= 0.0);
-        passable.then(|| f64::from(economy::transit_days(defs, link)))
-    };
-    let days = shortest_ways(state, defs, from, length)[to];
-    if days.is_finite() {
-        Ok(days.ceil() as u64)
-    } else {
-        Err(CommandRejection::NoWay)
-    }
+    Ways::new(state, defs, formation)?.days_to(to)
 }
 
 /// Days that a fleet needs for a way of so many kilometers, if its coal lasts that far.
@@ -119,6 +153,7 @@ pub(super) fn withdraw(state: &mut State, defs: &Defs) {
         if formations.voyage[formation].is_some() || admits(state, from, country) {
             continue;
         }
+        let open = open_to(state, country);
         let ways = match arm_of(state, defs, formation) {
             Arm::Ships => sea_ways(state, defs, from),
             Arm::Armies => shortest_ways(state, defs, from, |link, _| {
@@ -127,7 +162,7 @@ pub(super) fn withdraw(state: &mut State, defs: &Defs) {
         };
         let havens = ways
             .ids()
-            .filter(|node| ways[*node].is_finite() && admits(state, *node, country));
+            .filter(|node| ways[*node].is_finite() && open[*node]);
         let nearest = havens.min_by(|a, b| ways[*a].total_cmp(&ways[*b]));
         let days = nearest.map(|to| match arm_of(state, defs, formation) {
             Arm::Ships => {

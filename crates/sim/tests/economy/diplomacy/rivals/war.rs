@@ -1,5 +1,7 @@
 //! How rivals fight, and how they make peace.
 
+use defs::StartForce;
+
 use super::super::peace::wigan_occupied;
 use super::*;
 use sim::Treaty;
@@ -118,15 +120,15 @@ fn a_war_that_nobody_wins_ends_when_both_are_tired_of_it() {
         war: WAR,
         by: FRANCE,
     };
-    let months = |world: &World| {
+    let days = |world: &World| {
         let WarPhase::Fought { since } = world.state().diplomacy.wars[WAR].phase else {
             panic!("the war goes on");
         };
-        (world.state().days_elapsed - since) / 30
+        world.state().days_elapsed - since
     };
     await_event(&mut world, 400, |e| e == offer);
-    // Not before its patience of six months is at an end.
-    assert!((6..=7).contains(&months(&world)), "{}", months(&world));
+    // Within a week after its patience of six months is at an end.
+    assert!((180..=187).contains(&days(&world)), "{}", days(&world));
     let country = BRITAIN;
     order(&mut world, WorldCommand::AcceptPeace { country, war: WAR });
     assert!(!at_war(&world));
@@ -157,4 +159,31 @@ fn a_rival_calls_its_forces_home_in_peace_even_from_its_treaty_port() {
     assert_eq!(at(&world, LONDON), [true; 2]);
     run(&mut world, 31);
     assert_eq!(at(&world, PARIS), [true; 2]);
+}
+
+#[test]
+fn a_rival_with_armies_enough_attacks_in_two_places_at_once() {
+    // The road from Wigan and the sea from Paris both lead to London, which nobody defends.
+    let mut world = awake(|defs| {
+        let armies = [WIGAN, PARIS].map(|node| StartForce {
+            node,
+            parts: army(),
+            count: 10,
+        });
+        defs.scenario.forces = armies.to_vec();
+    });
+    raise(&mut world, FRANCE, SHIP, 4);
+    war_for(&mut world, &[Demand::Reparations]);
+    // It gives its orders on 1 February.
+    run(&mut world, 25);
+    let state = world.state();
+    let missions: Vec<Option<Mission>> = state.forces.formations.mission.iter().copied().collect();
+    let front_from = |node| {
+        let fronts = &state.diplomacy.fronts;
+        let mut ids = fronts.ids();
+        let found = ids.find(|id| fronts[*id].open && fronts[*id].ends.contains(&node));
+        Some(Mission::Front(found.expect("there is a front")))
+    };
+    let fleet = Some(Mission::SeaLane(CHANNEL));
+    assert_eq!(missions, [front_from(WIGAN), front_from(PARIS), fleet]);
 }

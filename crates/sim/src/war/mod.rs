@@ -1,11 +1,15 @@
-//! From the first demand to the peace: plays, fronts, battles, and blockades.
+//! From the first demand to the peace: plays, conferences, fronts, battles, and blockades.
 
+mod deals;
 mod fronts;
 mod navy;
 mod peace;
 mod plays;
 mod pressure;
+mod reach;
 mod score;
+mod sides;
+mod worth;
 
 use defs::{CountryId, Defs, FormationId, WarId};
 
@@ -13,6 +17,10 @@ use crate::forces;
 use crate::state::{State, WarPhase};
 use crate::CommandRejection;
 
+pub(crate) use deals::{
+    accept as accept_deal, answer, call, can_accept as can_accept_deal, can_answer, can_call,
+    can_offer as can_offer_deal, offer as offer_deal,
+};
 pub(crate) use fronts::{explain_advance, explain_attack, explain_defense};
 pub(crate) use navy::{explain_blockade, explain_control, patrols, power_to_close};
 pub(crate) use peace::{accept, can_accept, can_concede, can_offer, concede, offer};
@@ -21,8 +29,15 @@ pub(crate) use pressure::{
     demandable, demands_on, explain_demand_cost, explain_submission, explain_submission_in,
     explain_threat, explain_threat_in, payers, Standoff,
 };
+pub(crate) use reach::Reach;
 pub(crate) use score::{
-    explain as explain_score, explain_acceptance, explain_cost, score_for, share_at,
+    explain as explain_score, explain_acceptance, explain_cost, explain_exhaustion, score_for,
+    share_at,
+};
+pub(crate) use sides::{add, can_add, can_join, can_refuse, join, refuse};
+pub(crate) use worth::{
+    explain_agreement, explain_backing, explain_power_at, explain_power_of_side, explain_stake,
+    Stakes,
 };
 
 /// Whoever wages no war skips all of this.

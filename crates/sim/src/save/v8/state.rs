@@ -11,11 +11,12 @@ use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use crate::save::v10::{widen, CountriesV10, LedgerV10, MarketV10, NodesV10, StandingV10};
+use crate::save::v13::DiplomacyV13;
 use crate::save::v9::LawSetV9;
 use crate::state::{
-    Buildings, Census, Colony, Companies, Countries, Depot, Diplomacy, Forces, Goods, Links,
-    Livings, LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State,
-    Traffic, Unpaid,
+    Buildings, Census, Colony, Companies, Countries, Depot, Forces, Goods, Links, Livings,
+    LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State, Traffic,
+    Unpaid,
 };
 
 /// Also the shape of version 7.
@@ -34,7 +35,7 @@ pub(in crate::save) struct StateV8 {
     buildings: Buildings,
     pops: PopsV8,
     forces: Forces,
-    diplomacy: Diplomacy,
+    diplomacy: DiplomacyV13,
 }
 
 /// Also the shape of versions 5 to 7.
@@ -135,7 +136,7 @@ impl StateV8 {
             buildings: self.buildings,
             pops: self.pops.migrate(),
             forces: self.forces,
-            diplomacy: self.diplomacy,
+            diplomacy: self.diplomacy.migrate(),
             companies: Companies::default(),
         }
     }

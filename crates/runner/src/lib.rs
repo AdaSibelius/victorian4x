@@ -4,6 +4,7 @@ mod companies;
 mod figures;
 mod figures_budget;
 mod figures_companies;
+mod figures_crises;
 mod figures_diplomacy;
 mod figures_forces;
 mod measures;

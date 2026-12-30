@@ -5,6 +5,7 @@
 //! must come from that world.
 
 mod companies;
+mod crises;
 mod diplomacy;
 mod forces;
 mod government;

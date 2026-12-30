@@ -1,23 +1,28 @@
-//! The countries that nobody plays. Once a month, and for reforms once a year, each of them looks
-//! at the world and gives commands that have to pass the same checks as a player's. So do the
-//! companies and owners in every country, who build with their own money. A treasury may set the rates of its
-//! country even if somebody plays it. Nothing here is random, so a replay of
-//! the player's commands brings back theirs.
+//! The countries that nobody plays. Once a month, once a week in a crisis, and for reforms once a
+//! year, each of them looks at the world and gives commands that have to pass the same checks as a
+//! player's. So do the companies and owners in every country, who build with their own money. A
+//! treasury may set the rates of its country even if somebody plays it. Nothing here is random, so
+//! a replay of the player's commands brings back theirs.
 
 mod armament;
 mod budget;
 mod campaigns;
 mod colonies;
 mod companies;
+mod crises;
+mod demands;
 mod industry;
 mod owners;
+mod peace;
 mod reforms;
 mod statecraft;
 
 use defs::{CountryId, Defs, Interrupt, WorldCommand};
 
 use crate::command;
+use crate::diplomacy::Nations;
 use crate::state::State;
+use crate::war::Reach;
 
 /// One country after the other, each with what the ones before it did in mind.
 pub(crate) fn monthly(state: &mut State, defs: &Defs) {
@@ -28,13 +33,24 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
         owners::invest(state, defs, *country, plans);
         budget::set_rates(state, defs, *country);
     }
+    let reach = Reach::new(state, defs);
+    let nations = Nations::new(state, defs);
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
         industry::invest(state, defs, country);
         colonies::claim(state, defs, country);
-        armament::arm(state, defs, country);
-        statecraft::negotiate(state, defs, country);
-        statecraft::seek_peace(state, defs, country);
+        armament::arm(state, defs, &nations, country);
+        statecraft::negotiate(state, defs, &reach, &nations, country);
         campaigns::deploy(state, defs, country);
+    }
+}
+
+/// What cannot wait for the next month: conflicts that may come to war, and wars that may end.
+pub(crate) fn weekly(state: &mut State, defs: &Defs) {
+    crises::react(state, defs);
+    for country in defs.scenario.countries.ids() {
+        if !is_played(defs, country) {
+            peace::seek_peace(state, defs, country);
+        }
     }
 }
 
@@ -80,13 +96,22 @@ pub(crate) fn is_news(state: &State, defs: &Defs, interrupt: Interrupt) -> bool 
             let [first, second] = &diplomacy.wars[war].sides;
             !played(&first.leader()) && first.members.iter().chain(&second.members).any(played)
         }
-        Interrupt::PeaceOffered { war, by } => {
+        Interrupt::PeaceOffered { war, by } | Interrupt::DealOffered { war, by } => {
             let mut sides = diplomacy.wars[war].sides.iter();
             sides.any(|side| side.leader() != by && played(&side.leader()))
         }
-        Interrupt::WarDeclared(war) | Interrupt::PeaceSigned(war) => {
+        Interrupt::WarDeclared(war) | Interrupt::PeaceSigned(war) | Interrupt::DealSigned(war) => {
             let sides = &diplomacy.wars[war].sides;
             sides.iter().flat_map(|side| &side.members).any(played)
+        }
+        Interrupt::CalledToArms { ally, .. } => played(&ally),
+        Interrupt::CallRefused { war, by }
+        | Interrupt::SideJoined { war, by }
+        | Interrupt::DemandAdded { war, by }
+        | Interrupt::ConferenceCalled { war, by }
+        | Interrupt::DealRefused { war, by } => {
+            let sides = &diplomacy.wars[war].sides;
+            !played(&by) && sides.iter().flat_map(|side| &side.members).any(played)
         }
         Interrupt::NodeTaken { node, by } => {
             played(&by) || state.nodes.owner[node].iter().any(played)

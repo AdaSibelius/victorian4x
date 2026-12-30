@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingTypeId, CountryId, Date, IdVec, LawId, LinkId, LinkModeId, MethodId, NodeId,
+    BuildingTypeId, CountryId, Date, IdVec, LawId, LinkId, LinkModeId, MethodId, NodeId, Parts,
     ProfessionId, Rate, TechId,
 };
 
@@ -19,6 +19,8 @@ pub(crate) struct RawScenario {
     pub(crate) links: Vec<LinkDef<String, String>>,
     pub(crate) buildings: Vec<StartBuilding<String, String, String>>,
     pub(crate) pops: Vec<StartPop<String, String>>,
+    #[serde(default)]
+    pub(crate) forces: Vec<RawForce>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -32,6 +34,7 @@ pub struct Scenario {
     pub links: IdVec<LinkId, LinkDef>,
     pub buildings: Vec<StartBuilding>,
     pub pops: Vec<StartPop>,
+    pub forces: Vec<StartForce>,
 }
 
 /// Played by nobody, so that every country governs itself.
@@ -133,4 +136,23 @@ pub struct StartPop<N = NodeId, P = ProfessionId> {
     /// Held in slavery, which the laws of the place have to allow.
     #[serde(default)]
     pub enslaved: bool,
+}
+
+/// Parts as written: keys of components, and how many of each.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RawForce {
+    pub(crate) node: String,
+    pub(crate) parts: Vec<(String, u16)>,
+    pub(crate) count: u16,
+}
+
+/// A fleet or army of the country that controls the node.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StartForce {
+    pub node: NodeId,
+    /// Of one ship or army, all of them known to the country.
+    pub parts: Parts,
+    /// Ships or armies.
+    pub count: u16,
 }

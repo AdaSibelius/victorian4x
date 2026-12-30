@@ -3,7 +3,7 @@
 use defs::{DesignStat, Figure, Measure, Parts, Term};
 use egui::{RichText, Sides};
 
-use crate::facts::diplomacy::DraftDemands;
+use crate::facts::drafts::Draft;
 use crate::facts::numbers::{change, exact, stat_change, stat_exact};
 use crate::ui::view::View;
 
@@ -16,11 +16,10 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure) {
     terms(ui, view, measure, figure);
 }
 
-/// What the other side would answer to demands that the player has not made yet.
-pub fn show_demands(ui: &mut egui::Ui, view: &mut View<'_>, draft: DraftDemands) {
-    let answer = view.facts.answer_to(draft);
-    let Some((before, answer)) = view.facts.answer_before(draft).zip(answer) else {
-        ui.weak("They can no longer be made.");
+/// What others would answer to something that the player has not ordered yet.
+pub fn show_answer(ui: &mut egui::Ui, view: &mut View<'_>, draft: Draft) {
+    let Some((before, answer)) = view.facts.answer_to(draft) else {
+        ui.weak("This is no longer possible.");
         return;
     };
     ui.label("Its answer: it agrees from 0 on");

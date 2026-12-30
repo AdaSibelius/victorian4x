@@ -325,7 +325,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Every top-bar indicator is now live; all F9 numbers open inspectable derivations; `data/*.ron` validates cleanly and `cli --years 10 --seed 42` remains deterministic.
 
 ## ADR-038: Relations and Treaties
-- **Status:** Accepted (`#12`); supersedes free transit in ADR-021 item 5
+- **Status:** Accepted (`#12`); supersedes free transit in ADR-021 item 5; ADR-076 adds spheres and customs unions, ADR-077 partitions
 - **Decision:**
   1. All numbers of diplomacy and war live in `diplomacy.ron`, built into `crates/defs` until `data/` brings its own, as in ADR-017.
   2. Relations are one number for each pair of countries, derived and never stored: tariffs between them, pacts in force, a war, and past deeds. Only the deeds are stored; they fade by 2% a month.
@@ -335,7 +335,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Goods between two countries that share no link or sea lane need a transit pact, or do not move.
 
 ## ADR-039: Diplomatic Plays and War
-- **Status:** Accepted (`#12`)
+- **Status:** Accepted (`#12`); item 2 and the consequences superseded by ADR-075
 - **Decision:**
   1. `StartPlay` names up to four demands: cession of a node that is not a capital, a treaty port, or reparations. After 60 days, or when either leader declares it, a play becomes war. Before that, either leader can `Concede`: the target grants the demands, the other side drops them. Later only the target can.
   2. Allies of both sides join when the play starts, and defensive pacts count for the target only. Whoever is bound to both sides, or is already engaged, stays out. A country takes part in one play or war at a time.
@@ -354,7 +354,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** New formations are still raised without taking people (ADR-034). A country without any army can hold off small landings only.
 
 ## ADR-041: Occupation, War Score, and Peace
-- **Status:** Accepted (`#12`)
+- **Status:** Accepted (`#12`); ADR-077 adds exhaustion to item 3
 - **Decision:**
   1. A node taken in battle is occupied, not owned. Its owner gets no taxes from it and gives no orders there, it pays and charges no duties, and nobody migrates from or to it. The occupier's armies can stay. Its owner can take it back.
   2. The war score runs from -100 to 100: the share of the enemy's people in occupied nodes, war goals held, losses in battle, and sea trade stopped. Losses count as a share of all forces of a side, because both sides of a battle lose the same amount of power.
@@ -369,7 +369,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** `save_v7.bin` joins the fixtures that must never be regenerated. As in ADR-036, `crates/app/src/facts/causes.rs` names the new terms, outside the crate lock but allowed by the operator.
 
 ## ADR-043: Rivals Act Through the Player's Commands
-- **Status:** Accepted (`#13`); who is played in item 1 superseded by ADR-056
+- **Status:** Accepted (`#13`); who is played in item 1 superseded by ADR-056; ADR-075 has rivals act every week in a crisis; ADR-077 changes how armies pick fronts in item 4
 - **Decision:**
   1. The first country of a scenario is the player's. Every other one acts once a month, at the end of the monthly stage, one after the other: it studies, builds, arms, negotiates, seeks peace, and gives missions. `enabled: false` in `ai.ron` stops them all.
   2. Rivals give `WorldCommand`s that pass the same checks as a player's and take effect at once. They are not written to the command log. They follow from the state alone and draw no random numbers, so a replay of the player's commands brings them back.
@@ -378,7 +378,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Saves of older versions get rivals that act from the day they are loaded.
 
 ## ADR-044: When Rivals Threaten, Give In, and Make Peace
-- **Status:** Accepted (`#13`; the operator chose the temper "opportunistic")
+- **Status:** Accepted (`#13`; the operator chose the temper "opportunistic"); items 1 and 2 amended by ADR-075 and ADR-077, item 4 by ADR-074
 - **Decision:**
   1. `threat = 40 * advantage - 1.5 * relations - 60 + 3 * years of peace (up to 5)`. From 0 on, a country makes demands. `advantage` runs from -1 to 1 and compares the fighting power of both sides with their allies, so a player without forces is a target sooner or later.
   2. `submission = 40 * advantage - 20 - the cost of each demand`. From 0 on, a country gives in without a war. The costs are those of a peace treaty (ADR-041).
@@ -388,7 +388,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** In ten years, a Britain that does nothing is attacked twice and loses nodes. One that signs the pacts it is offered has no war.
 
 ## ADR-045: Diplomacy on Screen
-- **Status:** Accepted (`#13`; the operator chose the F10 layout "Powers + dossier")
+- **Status:** Accepted (`#13`; the operator chose the F10 layout "Powers + dossier"); ADR-078 adds a second page
 - **Decision:**
   1. `Snapshot` carries rows for treaties, conflicts, fronts, occupied nodes, and colonies. Every number about them is a `Measure` with its terms. The war score of the second side has the terms of the first with the opposite sign.
   2. The answer to demands that are still being ticked is `Submission` or `PeaceAcceptance`, less one `DemandCost` for each. The shell adds them up, and tests hold the sum against the simulation's own answer.
@@ -623,17 +623,18 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** All money less all notes is constant, which the conservation tests and the long runs check. The limit on notes ends what a goal can do: with 3% from the start, notes reach half of all money around 1850, and by 1906 people pay 1.1 to 1.3 times base prices instead of 0.8. Raising them further takes a higher `most_notes`: prices rose about sevenfold in a prototype with 90%. Screens compare a price with its normal price; the index in the top bar compares with base prices.
 
 ## ADR-064: Targets for Budgets
-- **Status:** Accepted (`#46`; the operator approved the targets).
-- **Decision:** For each of 20 seeds, with Britain, France, or Prussia idle or nobody played, on average over 1836–65, 1866–1905, and 1906–13. Behind each target is the range of all of these:
+- **Status:** Accepted (`#46`; the operator approved the targets). Amended in `#19` with the operator's approval: every target holds for the average of the seeds, no longer for each seed.
+- **Decision:** With Britain, France, or Prussia idle or nobody played, on average over 1836–65, 1866–1905, and 1906–13. The average of 20 seeds meets every target. At most 2 of the 80 campaigns may miss one, by no more than 10% of its bound. For the idle country itself there is no such limit, since it may be down to one province by then. Behind each target is the range of all campaigns in `#46`, and then in `#19`:
 
   | | Britain | France | Prussia |
   |---|---|---|---|
-  | Treasury, weeks of regular spending | 6–20: 8.6–18.8 | 6–20: 7.8–18.8 | 6–20: 7.7–16.2 |
-  | Debt, years of revenue | 0.3–1.5: 0.6–1.2 | 0.3–3.5: 0.4–1.6 | 0.3–1.5: 0.4–1.4 |
-  | Interest, share of revenue | ≤ 6%: up to 3.8% | ≤ 12%: up to 5.7% | ≤ 6%: up to 4.5% |
-  | Prices, share of base | 0.6–1.0: 0.70–0.86 | 0.6–1.35: 0.64–1.22 | 0.6–1.0: 0.67–0.97 |
+  | Treasury, weeks of regular spending | 6–20: 8.6–18.8, 8.1–18.9 | 6–20: 7.8–18.8, 7.7–18.6 | 6–20: 7.7–16.2, 7.8–16.5 |
+  | Debt, years of revenue | 0.3–1.5: 0.6–1.2, 0.6–1.4 | 0.3–3.5: 0.4–1.6, 0.4–1.6 | 0.3–1.5: 0.4–1.4, 0.4–1.51 |
+  | Interest, share of revenue | ≤ 6%: up to 3.8%, 4.4% | ≤ 12%: up to 5.7%, 5.2% | ≤ 6%: up to 4.5%, 4.9% |
+  | Prices, share of base | 0.6–1.0: 0.70–0.86, 0.64–0.82 | 0.6–1.35: 0.64–1.22, 0.65–1.22 | 0.6–1.0: 0.67–0.97, 0.587–0.91 |
 
-  No treasury holds more than 10% of all money (up to 9.6%), none goes below zero, and nobody goes bankrupt while treasuries set the rates.
+  No treasury holds more than 10% of all money (up to 9.6%), none goes below zero, and nobody goes bankrupt while treasuries set the rates. These three hold in every campaign.
+- **Why the rule changed:** Wars differ more between campaigns since `#19`. With an idle Britain and seed 19 Prussia owes 1.506 years of revenue, and with an idle Prussia and seed 14 it pays 0.587 of base prices. With seeds 0 to 59 and an idle country, 3 of 180 campaigns miss a target, and 1 of 180 did before `#19`, so 80 out of 80 was partly luck. In the final state 5 of 180 do, 4 of them an idle France itself. Three changes to how rivals arm and fight only moved the misses to other seeds. Prussia's average debt with an idle Britain did rise, from 1.20 to 1.26 years in 1866–1905 over 60 seeds; the balance pass `#50` may tighten the rule again.
 - **Consequences:**
   - `crates/sim/tests/stability/budgets.rs` holds them. Those of ADR-055 and ADR-058 still hold with an idle Britain: needs met from 1906 at 77% (70–85), 84% (80–91), and 85% (80–90).
   - The operator let relief fall below 25% after one of the 80 runs missed its debt. An idle France loses two of three provinces, and in 2 of 60 seeds a third of its workers then lose their living. Relief cost more than £700 a week with every tax at its ceiling, and the debt grew to 4.6 years of revenue. Now it is at most 1.6 in all 60. Relief is below 25% in 2% of the years of an idle France, and never in any other run.
@@ -655,7 +656,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   4. **Historical sources:** Populations and GDP shares from Maddison Project Database (2020) and Mitchell (*International Historical Statistics*); city ranks from Chandler & Bairoch; industrial/sectoral shares from Broadberry, Hoffmann, and Toutain; land/cropland from HYDE 3.2; serfdom/unfree tenure from Blum (*Lord and Peasant in Russia*, *The End of the Old Order in Rural Europe*); slavery from Drescher (*Abolition*) and Eltis (Trans-Atlantic Slave Trade Database); fiscal regimes from Cardoso & Lains (*Paying for the Liberal State*); vector landmasses and major lakes from public-domain Natural Earth 110m (`scripts/build_coastlines.py` -> `crates/app/src/ui/map/coastlines.bin`).
   5. **1836 serfdom and slavery:** `britain` (1834 abolition) and `qing_china` start on `free_labor` + `tenancy`. `serfdom` applies in the 5 approved polities: `austria`, `russia`, `danubian_principalities`, `korea`, and `japan`. `slavery` applies in 28 polities (`france`, `spain`, `portugal`, `netherlands` with `enslaved: true` pops placed strictly on overseas slave-holding nodes and 0% in Europe, plus `united_states`, `brazil`, `ottoman_empire`, `egypt`, `persia`, `morocco`, `tunisia`, `oman`, `afghanistan`, `bukhara`, `burma`, `korea`, `siam`, `argentina`, `peru_bolivia`, `new_granada`, `venezuela`, `ecuador`, `paraguay`, `uruguay`, `ethiopia`, `sokoto`, `ashanti`, and `madagascar` — 982 `enslaved: true` pop rows total).
   6. **Scalable map rendering (`crates/app`):** Embedded pre-triangulated Natural Earth 110m landmass/lake meshes and coastline outlines (`coastlines.rs`), precomputed static `MapIndex` spatial grid with 3-tier `Lod` (`World`, `Regional`, `Local`), viewport frustum culling, O(1) spatial hit-testing, non-bleeding ownership styling on large maps (suppressing overlapping per-node halos in favor of crisp node fills + domestic link tinting), dense-link fast path, bounded spatial label collision, and snapshot-keyed caches for alerts, shortages, congestion, and blockades (bypassed on `<= 200`-node maps). Verified `3.61 ms` p95 (`1.64 ms` median, `4.23 ms` max) across all 6 lenses × 3 zooms in release builds, and live on macOS Metal at Speed 5 (`7.65 ms` CPU / `3.66 ms` GPU prior to halo removal).
-  7. **Target policy (`#41`/`#45`/`#46`):** All existing 78-year × 20-seed slice suites remain unchanged on `data/north_atlantic/`. New multi-seed Earth checks (`crates/sim/tests/stability/earth.rs`, seeds `0, 1, 2` × 1 year + seed `42` × 2 years + save/replay determinism; all 4 seeds × 2 years and seed `42` × 3 years also verified) enforce all hard invariants across all 56 countries (coin conservation, zero bankruptcies, `<= 10%` treasury share, zero unpaid labor in free states) and adapted first-decade targets across the 8 Great Powers (`britain`, `france`, `prussia`, `austria`, `russia`, `ottoman_empire`, `united_states`, `qing_china`); full-Earth 1914 balance retuning belongs to `#50`.
+  7. **Target policy (`#41`/`#45`/`#46`):** All existing 78-year × 20-seed slice suites remain unchanged on `data/north_atlantic/`. New multi-seed Earth checks (`crates/sim/tests/stability/earth.rs`, seeds `0, 1, 2` × 1 year + seed `42` × 2 years + save/replay determinism; all 4 seeds × 2 years and seed `42` × 3 years also verified) enforce all hard invariants across all 56 countries (coin conservation, zero bankruptcies, `<= 10%` treasury share, zero unpaid labor in free states) and adapted first-decade targets across the 8 Great Powers (`britain`, `france`, `prussia`, `austria`, `russia`, `ottoman_empire`, `united_states`, `qing_china`); full-Earth 1914 balance retuning belongs to `#50`. In `#19` the operator dropped campaigns of 78 years on the Earth map, which take two hours: long runs stay on the small map, and short ones on Earth cover the rest.
 - **Consequences:** `data/` loads cleanly through `defs::load_defs` in `< 0.5 s` with zero save-version or fixture changes; `cli --years 1 --seed 42` produces deterministic state hash `09be55dd452c3c46db43326510fcfb354f4e81b1922605d22e869c09f429e79d` (`data hash: c479725f60de57a337e69f09e3ab483645acd98ca541108cea21560e0a6655b8`) in `76.82 s` on Linux.
 
 ## ADR-067: Companies With Places in Several Nodes
@@ -758,3 +759,60 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - A frame of that world takes 0.5 ms in the container instead of 5.9 ms. Each new snapshot costs 4 ms once, 2.5 ms of it to find the alerts.
   - A problem that gets much worse is not told again while it lasts. `F1` shows how far it goes.
   - How often rivals repeat an offer, and why so much is short or idle, are unchanged. The second belongs to `#50`.
+
+## ADR-074: Forces of 1836, and Offers That Were Refused
+- **Status:** Accepted (`#19`; the operator chose both); amends ADR-044 item 4
+- **Context:** Nobody had an army or a ship for years on the Earth map, so threats, pacts, and demands had no weight. Rivals ordered a whole army at once, and a yard waits for all goods of an order, so it stood still. They also repeated each refused offer every six months.
+- **Decision:**
+  1. A scenario can list starting forces (`Scenario::forces`). `scripts/earth/forces.py` gives 36 countries roughly their armies and fleets of 1836, at the scale of the population, with an arsenal in each garrison. The numbers are rounded from commonly cited strengths and not checked against a source for each country, which belongs to `#50`.
+  2. Rivals order one ship and one army at a time.
+  3. A country remembers how much it wanted a pact that was refused or ran out. It offers it again once it wants it by `repeat_offer_at` (10) points more. Signing or a new refusal replaces what it remembers.
+- **Consequences:** In the first year Britain gets 55 offers, each once, and none is open on 1 January 1837. Before, there were 110, with 19 open. An offer comes back when something changed: relations, tariffs, or strength.
+
+## ADR-075: A Crisis Is Settled Between Its Two Sides
+- **Status:** Accepted (`#19`; the operator's own design, instead of a vote of all great powers); supersedes ADR-039 item 2, amends ADR-043 item 1 and ADR-044 items 1 and 2
+- **Context:** Allies joined by themselves, nobody could join later, only one side had demands, and there was no way between giving in and war. In a first draft all great powers voted at a conference. The operator wanted only those who take a side to have a say, with weight by the forces they can bring.
+- **Decision:**
+  1. **Two sides:** each has a leader, members, and up to four demands. The side that was threatened can make demands too (`AddDemand`), and a war that follows is about both lists.
+  2. **Joining:** allies are called and choose. `RefuseCall`, or no answer when war begins, ends the pact and costs relations. The eight great powers may join either side with one demand of their own (`JoinSide`). They are the countries with the most weight: 25 points for all armies of the world, 25 for all fleets, 50 for all wages. Whoever stays out has no say.
+  3. **Conference:** either leader can call one, once. War is then at least 30 days off. Leaders offer deals made of any demands of both sides, and either one can sign the other's offer.
+  4. **Who signs:** the leaders. A member who would have to pay has 14 days to agree. If it does not, it leaves the side and faces that demand alone, in a crisis of its own. A member who demanded something and gets nothing thinks 10 points less of its leader.
+  5. **Projection:** the power of a force counts for `30 / (30 + days to the place in dispute)`. Armies overseas need ships, 500 soldiers for each, and fleets count for 5% on land. Threat, submission, joining, and deals all use this power.
+  6. **Scores of rivals**, each open to the player line by line:
+     - *Joining:* `0.5 * (relations with this leader - with the other) + 40 if called + 20 * weakness of this side + 40 * strength with us - 15 if neither is a neighbor - 40`.
+     - *A deal:* `10 for the cost of war + what we get - what we give - what each side would get from a war * its odds`, where the odds are its share of the power there.
+     - *A member's consent:* the submission of ADR-044 to whoever demands it.
+  7. Countries that nobody plays look at open crises every week. A leader calls a conference after 21 days if there is a deal that both would sign, and offers the best of these for itself.
+- **Consequences:** Both sides see the same numbers, and no number is random. A country far from the scene, or without ships, has little say, however large. War is still possible: with many equal demands on both sides, or when a member refuses.
+
+## ADR-076: Spheres and Customs Unions
+- **Status:** Accepted (`#19`; the operator chose both, with one of each kind for a country); amends ADR-038 items 3 to 5
+- **Decision:**
+  1. Both are pacts with a leader, offered and answered like the others. A country has one protector at most and is in one customs union at most.
+  2. **Sphere** (`Protection`): a great power protects a country that is none. Goods and forces of the protector pass through, it pays 40% less of the tariffs there, on top of a trade pact, and it is called when others make demands. Staying away ends the protection.
+  3. **Customs union:** no tariffs and free passage inside. Outside, every member charges what the leader ordered, and trade pacts of the leader hold for all. The members' own rates wait until they leave.
+  4. The follower signs by relations, strength, size of the market, how near the leader is, and how large it is itself. The leader offers by relations, nearness, a burden, and how many it leads already. Protection comes before a customs union.
+  5. What borders do to trade is looked up once a day for all countries. Before, each pair searched all treaties, which grew with the number of pacts.
+- **Consequences:** A bloc moves trade at the next market day, because freight compares prices after duties. A test follows goods into a union and out of it. On the Earth map, France leads Belgium, Bavaria, and Tunisia by 1843, and Austria leads Tuscany and Serbia.
+
+## ADR-077: Pressure: Partitions, Debt, Gunboats, Exhaustion, and Naval Rivalry
+- **Status:** Accepted (`#19`; the operator chose all four); amends ADR-041 item 3, ADR-043 item 4, and ADR-044 item 1
+- **Decision:**
+  1. **Partition:** two countries that both have a way to free frontiers can divide them. Each goes to the nearer one on the map. Claiming one that was left to the other breaks the pact, with the cost of ADR-038. Others are not bound.
+  2. **Debt:** a lender can demand `DebtService` of a country that has stopped paying it. Half of its tariffs then go to that lender every week, until nothing is owed. Rivals ask for this before any land.
+  3. **Gunboats:** fleets on patrol off a port of the other side add up to 15 points to its submission, by how much of the lane they could close. Rivals send them in a crisis.
+  4. **Exhaustion:** each side has its own, from months of war, its losses, and its stopped trade. It adds to how ready it is for peace, and 50 points of it turn a quarter of the country against its government.
+  5. **Naval rivalry:** a great power wants 60% of the strongest fleet of any other great power that is no ally, as far as it can pay. Two rivals that both build lose 10 points of relations while they do.
+  6. **Several theaters:** armies attack in as many places at once as they can win, and the others defend. Rivals think about peace every week instead of every month, since an offer of a conference ends when the war begins and no longer stands ready for the day of defeat.
+  7. **When rivals make demands:** threat gets 25 points against a country that owes them, and 12 for a great power against one that is none. Years of peace count for up to eight instead of five. Trade pacts everywhere had kept all threats on the Earth map below zero for good.
+- **Consequences:** The first demands on the Earth map come in the winter of 1841, by great powers on their neighbors. With 20 points instead of 12, or with the 12 for everyone, dozens of countries attacked on the same day.
+
+## ADR-078: The Concert on Screen, and Save Version 14
+- **Status:** Accepted (`#19`; the operator chose two tabs on F10 and the wider crate lock); amends ADR-045
+- **Decision:**
+  1. F10 has two pages. **Powers** is the page of ADR-045. **Concert** has the crises with their stage and days, both sides with power and demands, what the player can do, the great powers with weight and what speaks for their joining, spheres and unions, and partitions.
+  2. A deal is ticked together from the demands of both sides. The page shows what it is worth to them and to us. Those sums are not in the snapshot: the shell adds them up from figures that are, as it does for demands (ADR-045 item 2), and a test holds them against the simulation's own.
+  3. The Cabinet reports a call to arms, a deal on offer, and a deal at our cost.
+  4. **Save version 14** adds starting forces, refused offers, claims of both sides, conferences, deals, calls, partitions, naval races, and the new numbers of `diplomacy.ron` and `ai.ron`. Saves of versions 1 to 13 go on without starting forces, with the demands of their open plays as claims of the first side. `ai.ron` of `era_slice` keeps five years of peace, the number of its time.
+  5. The issue names `crates/defs`, `crates/sim`, and `crates/app`. With the operator's consent its lock also covered `crates/runner`, which lists the new figures, `data/`, and `scripts/earth`.
+- **Consequences:** A snapshot of the Earth map has 1.312 million figures instead of 1.304 million, and takes 0.33 s in the container instead of 0.26 s.

@@ -34,6 +34,11 @@ pub fn searched(world: &World, measure: Measure) -> Option<Figure> {
             partner,
             pact,
         } => world.explain_treaty_acceptance(country, partner, pact, out),
+        Measure::BlocWish {
+            country,
+            partner,
+            pact,
+        } => world.explain_bloc_wish(country, partner, pact, out),
         Measure::Threat { country, target } => world.explain_threat(country, target, out),
         Measure::Submission { country, target } => {
             world.explain_submission(country, target, &defs::Demands::default(), out)

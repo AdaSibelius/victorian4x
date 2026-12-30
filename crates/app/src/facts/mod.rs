@@ -3,7 +3,9 @@
 mod behind;
 mod causes;
 mod companies;
+mod crises;
 pub mod diplomacy;
+pub mod drafts;
 mod events;
 mod measures;
 pub mod names;

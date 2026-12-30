@@ -13,6 +13,7 @@ from scripts.earth.economy_defs import (
     METHODS,
     reference_wage,
 )
+from scripts.earth.forces import FORCES
 from scripts.earth.geography import NodeSpec
 from scripts.earth.network import LinkSpec
 
@@ -429,6 +430,11 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
             owner = node_owner_map[nkey]
             techs = set(COUNTRY_BY_KEY[owner]["techs"]) if owner else set()
             add_b(nkey, bkey, _best_method(bkey, mkey, techs), lvl)
+
+    # Every garrison and naval base has an arsenal of its own, so that its forces find arms there.
+    for armies, ships in FORCES.values():
+        for nkey in [*armies, *ships]:
+            add_b(nkey, "arsenal", "musket_smithing", 1)
 
     # 4b) Ensure every country has sufficient staple grain, cloth, and clothing capacity
     # proportional to its non-plot market demand so no major country opens in structural famine.

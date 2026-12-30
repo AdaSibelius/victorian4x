@@ -3,6 +3,7 @@
 use defs::{BuildingId, Cause, GoodId, IgId, Measure, NodeId, PopId, TechId};
 
 use super::{company_links, diplomatic_links};
+use crate::facts::drafts::Draft;
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::ui::view::View;
@@ -40,7 +41,12 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
         Subject::Treaty(id) => diplomatic_links::treaty(facts, id),
         Subject::War(id) => diplomatic_links::war(facts, id),
         Subject::Front(id) => diplomatic_links::front(facts, id),
-        Subject::DraftDemands(draft) => vec![("See also", plain([Subject::Country(draft.target)]))],
+        Subject::Draft(Draft::Demands(draft)) => {
+            vec![("See also", plain([Subject::Country(draft.target)]))]
+        }
+        Subject::Draft(Draft::Deal(draft)) => {
+            vec![("See also", plain([Subject::War(draft.war)]))]
+        }
         Subject::Node(id) => node(facts, id),
         Subject::Market(node, good) => {
             let mut groups = vec![("Supplied by", suppliers(facts, node, good))];

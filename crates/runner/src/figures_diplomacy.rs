@@ -18,7 +18,7 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
         all.push(Measure::NationalPower(country));
         let others = state.countries.treasury.ids();
         for other in others.filter(|other| *other != country) {
-            between(country, other, all);
+            between(world, country, other, all);
         }
     }
     for country in state.countries.treasury.ids() {
@@ -40,7 +40,10 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     for war in state.diplomacy.wars.ids() {
         let conflict = &state.diplomacy.wars[war];
         match conflict.phase {
-            WarPhase::Play { .. } => all.push(Measure::PlayDays(war)),
+            WarPhase::Play { .. } | WarPhase::Conference { .. } if conflict.deal.is_none() => {
+                all.push(Measure::PlayDays(war));
+            }
+            WarPhase::Play { .. } | WarPhase::Conference { .. } => {}
             WarPhase::Fought { .. } => {
                 for side in SIDES {
                     all.extend([
@@ -75,14 +78,24 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     }
 }
 
-fn between(country: CountryId, other: CountryId, all: &mut Vec<Measure>) {
+fn between(world: &Overview, country: CountryId, other: CountryId, all: &mut Vec<Measure>) {
     all.push(Measure::Relations(country, other));
-    let pacts = Pact::ALL.into_iter();
-    all.extend(pacts.map(|pact| Measure::PactAcceptance {
-        country,
-        partner: other,
-        pact,
-    }));
+    let partner = other;
+    let possible = Pact::ALL.into_iter();
+    for pact in possible.filter(|pact| world.could_agree(country, partner, *pact)) {
+        all.push(Measure::PactAcceptance {
+            country,
+            partner,
+            pact,
+        });
+        if pact.has_leader() {
+            all.push(Measure::BlocWish {
+                country,
+                partner,
+                pact,
+            });
+        }
+    }
     let target = other;
     all.extend([
         Measure::Threat { country, target },
@@ -118,6 +131,11 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
             partner,
             pact,
         } => world.explain_treaty_acceptance(country, partner, pact, out),
+        Measure::BlocWish {
+            country,
+            partner,
+            pact,
+        } => world.explain_bloc_wish(country, partner, pact, out),
         Measure::Threat { country, target } => world.explain_threat(country, target, out),
         Measure::Submission { country, target } => {
             world.explain_submission(country, target, &none, out)
@@ -132,10 +150,7 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
             return Some(days_until(world, until));
         }
         Measure::PlayDays(war) => {
-            let WarPhase::Play { war_on } = wars[war].phase else {
-                return None;
-            };
-            return Some(days_until(world, war_on));
+            return Some(days_until(world, wars[war].phase.war_on()?));
         }
         Measure::WarScore { war, side } => {
             let score = world.explain_war_score(war, out);
@@ -152,7 +167,7 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
         }
         Measure::OfferAcceptance { war, side } => {
             let offer = wars[war].sides[1 - side].offer?;
-            world.explain_peace_acceptance(war, side, &offer, out)
+            world.explain_peace_acceptance(war, side, &offer.asks, out)
         }
         Measure::FrontPosition(front) => return Some(position(world, front)),
         Measure::FrontAdvance(front) => world.explain_advance(front, out),
@@ -187,7 +202,7 @@ fn position(world: &Overview, front: FrontId) -> Figure {
     single(Cause::AsSet, position)
 }
 
-fn days_until(world: &Overview, day: u64) -> Figure {
+pub(crate) fn days_until(world: &Overview, day: u64) -> Figure {
     let days = day.saturating_sub(world.state().days_elapsed);
     single(Cause::DaysLeft, days as f64)
 }

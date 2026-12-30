@@ -3,13 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-
 use crate::{
-    BuildingId, BuildingTypeId, CompanyId, ComponentId, CountryId, Date, Demands, DesignId, Figure,
-    FormationId, FrontId, GoodId, History, IdVec, IndustryId, LawSet, LinkId, LinkPriority,
-    Measure, MethodId, Mission, NodeId, Parts, PopId, ProfessionId, ProjectId, ResearchShares,
-    TechId, TickSpeed, TreatyId, TreatyPhase, TreatyTerms, WarId, WarPhase, Work, WorldCommand,
+    Bargain, BuildingId, BuildingTypeId, Claim, CompanyId, ComponentId, CountryId, Date, Demand,
+    Demands, DesignId, Figure, FormationId, FrontId, GoodId, History, IdVec, IndustryId, LawSet,
+    LinkId, LinkPriority, LogEntry, Measure, MethodId, Mission, NodeId, Parts, PopId, ProfessionId,
+    ProjectId, ResearchShares, TechId, TickSpeed, TreatyId, TreatyPhase, TreatyTerms, WarId,
+    WarPhase, Work, WorldCommand,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -57,6 +56,12 @@ pub struct Snapshot {
     pub fronts: IdVec<FrontId, FrontRow>,
     /// Nodes that an army holds against their owner, and the country it belongs to.
     pub occupied: BTreeMap<NodeId, CountryId>,
+    /// Frontiers that a partition in force leaves to one of the two who signed it.
+    pub partitions: BTreeMap<(TreatyId, NodeId), CountryId>,
+    /// Pairs of great powers that both build ships against each other.
+    pub naval_races: Vec<[CountryId; 2]>,
+    /// The strongest first.
+    pub great_powers: Vec<CountryId>,
     /// Frontiers with a colony under way, and whose it is.
     pub colonies: BTreeMap<NodeId, CountryId>,
 }
@@ -179,16 +184,20 @@ pub struct TreatyRow {
 pub struct WarRow {
     /// Who made the demands, and who they were made of.
     pub sides: [SideRow; 2],
-    pub demands: Demands,
     pub phase: WarPhase,
+    /// Members whose leaders signed a deal, and who have not said whether they will pay for it.
+    pub asked: Vec<CountryId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SideRow {
     /// The first one leads, and signs the peace for all.
     pub members: Vec<CountryId>,
-    /// What it demands for peace.
-    pub offer: Option<Demands>,
+    pub claims: Vec<Claim>,
+    /// Allies who were called and have not answered.
+    pub called: Vec<CountryId>,
+    /// What it would settle for.
+    pub offer: Option<Bargain>,
 }
 
 /// Two nodes under opposite sides of a war, in the order of its sides, and the way between them.
@@ -200,74 +209,18 @@ pub struct FrontRow {
     pub open: bool,
 }
 
+impl SideRow {
+    /// Everything it demands, whoever does.
+    pub fn demands(&self) -> Demands {
+        let demands: Vec<Demand> = self.claims.iter().map(|claim| claim.demand).collect();
+        Demands::new(&demands).expect("I2: no side has more claims than fit")
+    }
+}
+
 impl WarRow {
     /// `None` for a country that has no part in it.
     pub fn side_of(&self, country: CountryId) -> Option<usize> {
         let mut sides = self.sides.iter();
         sides.position(|side| side.members.contains(&country))
     }
-}
-
-/// Something that happened, for the event log. One that the player has to know about ends
-/// [`TickSpeed::RunToInterrupt`], and an urgent one pauses at every speed. Saves store the variant's position: add new variants at the end.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Interrupt {
-    NewYear,
-    PactProposed(TreatyId),
-    PactSigned(TreatyId),
-    /// Turned down, taken back, or left without an answer for too long.
-    PactRefused(TreatyId),
-    /// Broken, given up, or run out.
-    TreatyEnded(TreatyId),
-    DemandsMade(WarId),
-    WarDeclared(WarId),
-    PeaceOffered {
-        war: WarId,
-        by: CountryId,
-    },
-    /// One side gave in before the war, or both agreed on a peace.
-    PeaceSigned(WarId),
-    /// Taken from the enemy, or taken back.
-    NodeTaken {
-        node: NodeId,
-        by: CountryId,
-    },
-    FrontierClaimed {
-        node: NodeId,
-        by: CountryId,
-    },
-    /// A colony is done, and its node belongs to the country that founded it.
-    ColonyEstablished {
-        node: NodeId,
-        by: CountryId,
-    },
-    /// A country did not pay the interest on its bonds for too long.
-    Bankrupt(CountryId),
-}
-
-impl Interrupt {
-    /// Whether a player that it concerns should decide something before another day passes.
-    pub fn is_urgent(self) -> bool {
-        match self {
-            Self::DemandsMade(_)
-            | Self::WarDeclared(_)
-            | Self::PeaceOffered { .. }
-            | Self::NodeTaken { .. } => true,
-            Self::NewYear
-            | Self::PactProposed(_)
-            | Self::PactSigned(_)
-            | Self::PactRefused(_)
-            | Self::TreatyEnded(_)
-            | Self::PeaceSigned(_)
-            | Self::FrontierClaimed { .. }
-            | Self::ColonyEstablished { .. }
-            | Self::Bankrupt(_) => false,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LogEntry {
-    pub date: Date,
-    pub interrupt: Interrupt,
 }

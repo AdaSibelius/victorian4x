@@ -9,9 +9,10 @@ use serde::Deserialize;
 
 use super::rules::{LawSetV11, RatesV11};
 use crate::save::v10::widen;
+use crate::save::v13::DiplomacyV13;
 use crate::state::{
-    Averages, Bank, Buildings, Companies, Countries, Diplomacy, Forces, Goods, Ledger, Links,
-    LoggedCommand, Nodes, Pops, PublicDebt, Research, Shipments, Source, Standing, State,
+    Averages, Bank, Buildings, Companies, Countries, Forces, Goods, Ledger, Links, LoggedCommand,
+    Nodes, Pops, PublicDebt, Research, Shipments, Source, Standing, State,
 };
 
 #[derive(Deserialize)]
@@ -29,7 +30,7 @@ pub(super) struct StateV11 {
     buildings: Buildings,
     pops: Pops,
     forces: Forces,
-    diplomacy: Diplomacy,
+    diplomacy: DiplomacyV13,
 }
 
 #[derive(Deserialize)]
@@ -71,7 +72,7 @@ impl StateV11 {
             buildings: self.buildings,
             pops: self.pops,
             forces: self.forces,
-            diplomacy: self.diplomacy,
+            diplomacy: self.diplomacy.migrate(),
             companies: Companies::default(),
         }
     }

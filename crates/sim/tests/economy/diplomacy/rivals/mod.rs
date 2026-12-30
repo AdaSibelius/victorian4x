@@ -1,6 +1,8 @@
 //! What countries do that nobody plays. Unless a test says otherwise, Britain is the player's.
 
+mod arms;
 mod colonies;
+mod crises;
 mod gate;
 mod industry;
 mod players;

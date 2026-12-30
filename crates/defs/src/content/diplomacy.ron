@@ -59,4 +59,48 @@
         reparations_share: 0.1,
         reparations_weeks: 260,
     ),
+    crises: (
+        // So many countries, the strongest by forces and wages, may take a side in any crisis.
+        great_powers: 8,
+        // Out of 100. A frigate has the guns of many regiments, so the two count apart.
+        armies_weight: 25.0,
+        fleets_weight: 25.0,
+        wages_weight: 50.0,
+        conference_days: 30,
+        // To give up what the leader of a side signed away.
+        deal_days: 14,
+        // Relations with its leader that a member loses when a deal gives it nothing.
+        left_out: 10.0,
+        // How far forces reach: a fleet or army that needs so many days to the border of a country
+        // counts for half there. Armies overseas need ships.
+        days_for_half: 30.0,
+        soldiers_per_ship: 500.0,
+        fleets_on_land: 0.05,
+    ),
+    // A great power that protects a country, and customs unions. One country leads in both.
+    blocs: (
+        protection: (appeal: -30.0, relations: 10.0),
+        customs_union: (appeal: -40.0, relations: 10.0),
+        // On top of what a trade pact takes off.
+        client_tariff_cut: 0.4,
+        neighbors: 15.0,
+        overseas_neighbors: 5.0,
+        self_reliance: 40.0,
+        protected: 15.0,
+        market_weight: 20.0,
+        burden: 10.0,
+        per_follower: 6.0,
+    ),
+    pressure: (
+        partition: (appeal: -20.0, relations: 5.0),
+        frontiers_weight: 40.0,
+        debt_service: 8.0,
+        debt_service_share: 0.5,
+        gunboats: 15.0,
+        own_losses: 40.0,
+        own_trade_stopped: 0.05,
+        // 50 points of exhaustion turn a quarter of a country against its government.
+        unrest_per_point: 0.005,
+        naval_race: 10.0,
+    ),
 )

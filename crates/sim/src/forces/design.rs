@@ -1,86 +1,10 @@
 //! What a design can do and what it costs, from its parts alone.
 
-use std::collections::BTreeSet;
-
-use defs::{Arm, Cause, ComponentDef, ComponentKind, Defs, DesignStat, Parts, Term};
+use defs::{Cause, ComponentDef, ComponentKind, Defs, DesignStat, Parts, Term};
 
 use crate::explain::Sum;
 
 const KM_PER_NAUTICAL_MILE: f64 = 1.852;
-
-/// Why parts make no ship or army.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-pub enum DesignFlaw {
-    #[error("there is no such component")]
-    UnknownComponent,
-    #[error("a design needs at least one component")]
-    NoParts,
-    #[error("a component is listed with a count of zero")]
-    ZeroCount,
-    #[error("a component is listed twice")]
-    ListedTwice,
-    #[error("ships and armies cannot share a design")]
-    MixedArms,
-    #[error("a ship needs exactly one hull")]
-    NotOneHull,
-    #[error("a ship needs an engine or sails")]
-    NoEngine,
-    #[error("an engine that burns coal needs a bunker")]
-    NoBunker,
-    #[error("the parts weigh more than the hull can carry")]
-    Overloaded,
-}
-
-/// What the parts would be a design of. Whether their techs are known is another question.
-pub(crate) fn check(defs: &Defs, parts: &Parts) -> Result<Arm, DesignFlaw> {
-    let mut arms = None;
-    let (mut seen, mut hulls, mut capacity) = (BTreeSet::new(), 0_u32, 0.0);
-    let (mut engine, mut burns, mut bunker) = (false, false, false);
-    for part in parts.iter() {
-        let def = defs.components.get(part.component);
-        let kind = def.ok_or(DesignFlaw::UnknownComponent)?.kind;
-        if part.count == 0 {
-            return Err(DesignFlaw::ZeroCount);
-        }
-        if !seen.insert(part.component) {
-            return Err(DesignFlaw::ListedTwice);
-        }
-        if *arms.get_or_insert(kind.arm()) != kind.arm() {
-            return Err(DesignFlaw::MixedArms);
-        }
-        match kind {
-            ComponentKind::Hull { capacity: tons } => {
-                hulls += u32::from(part.count);
-                capacity = tons;
-            }
-            ComponentKind::Engine {
-                coal_tons_per_day, ..
-            } => {
-                engine = true;
-                burns |= coal_tons_per_day > 0.0;
-            }
-            ComponentKind::Bunker { .. } => bunker = true,
-            _ => {}
-        }
-    }
-    let arm = arms.ok_or(DesignFlaw::NoParts)?;
-    if arm == Arm::Armies {
-        return Ok(arm);
-    }
-    if hulls != 1 {
-        return Err(DesignFlaw::NotOneHull);
-    }
-    if !engine {
-        return Err(DesignFlaw::NoEngine);
-    }
-    if burns && !bunker {
-        return Err(DesignFlaw::NoBunker);
-    }
-    if explain_design(defs, parts, DesignStat::Load, None) > capacity {
-        return Err(DesignFlaw::Overloaded);
-    }
-    Ok(arm)
-}
 
 /// A number of a design, saved or not. The components must come from `defs`. What makes no sense
 /// for a design, like the speed of an army, is 0.

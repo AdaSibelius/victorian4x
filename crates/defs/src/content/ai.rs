@@ -19,6 +19,7 @@ pub struct AiDef {
     pub statecraft: StatecraftRules,
     pub armament: ArmamentRules,
     pub campaigns: CampaignRules,
+    pub crises: CrisisPlans,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -47,8 +48,15 @@ pub struct ColonialPlans {
 pub struct StatecraftRules {
     /// Months between looking for new treaties.
     pub proposal_months: u32,
+    /// Points by which a country must want a pact more than when it was refused before it offers it
+    /// again.
+    pub repeat_offer_at: f64,
     /// For having all the power of both sides. Even sides count for nothing.
     pub strength_weight: f64,
+    /// Points of threat to a country that no longer pays its lenders here.
+    pub unpaid_debts: f64,
+    /// Points of threat of a great power to a country that is none.
+    pub small_target: f64,
     /// Points of threat for each point of relations below 0.
     pub relations_weight: f64,
     pub risk_of_war: f64,
@@ -56,6 +64,8 @@ pub struct StatecraftRules {
     pub peace_weight: f64,
     pub peace_years: f64,
     pub pride: f64,
+    /// Share of the fleets of its strongest rival at sea that a great power wants.
+    pub naval_rivalry: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -84,6 +94,26 @@ pub struct CampaignRules {
     pub patience_months: u32,
 }
 
+/// Points for and against taking a side, and signing a deal.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CrisisPlans {
+    /// What a country must gain before it joins the quarrel of others.
+    pub staying_out: f64,
+    /// The same for a quarrel in which neither leader is a neighbor.
+    pub far_away: f64,
+    /// Points for each point of relations by which it prefers one leader.
+    pub relations_weight: f64,
+    /// For an ally who called.
+    pub ally_duty: f64,
+    /// For helping the weaker leader against one with all the power of both.
+    pub balance_weight: f64,
+    /// What a war costs either side, whoever wins.
+    pub cost_of_war: f64,
+    /// Days after the first demands before a leader calls a conference, so that others can join.
+    pub talks_after_days: u32,
+}
+
 impl AiDef {
     /// The built-in numbers, for definitions that came without any.
     pub fn standard() -> Self {
@@ -100,12 +130,16 @@ impl AiDef {
 
         let (statecraft, rules) = (at("statecraft"), &self.statecraft);
         statecraft.positive("proposal_months", rules.proposal_months.into())?;
+        statecraft.positive("repeat_offer_at", rules.repeat_offer_at)?;
         statecraft.not_negative("strength_weight", rules.strength_weight)?;
         statecraft.not_negative("relations_weight", rules.relations_weight)?;
         statecraft.not_negative("risk_of_war", rules.risk_of_war)?;
         statecraft.not_negative("peace_weight", rules.peace_weight)?;
         statecraft.not_negative("peace_years", rules.peace_years)?;
         statecraft.not_negative("pride", rules.pride)?;
+        statecraft.not_negative("small_target", rules.small_target)?;
+        statecraft.not_negative("unpaid_debts", rules.unpaid_debts)?;
+        statecraft.not_negative("naval_rivalry", rules.naval_rivalry)?;
 
         let (armament, rules) = (at("armament"), &self.armament);
         armament.positive("infantry", rules.infantry.into())?;
@@ -116,6 +150,14 @@ impl AiDef {
 
         let (campaigns, rules) = (at("campaigns"), &self.campaigns);
         campaigns.positive("attack_margin", rules.attack_margin)?;
-        campaigns.share("fit_to_fight", rules.fit_to_fight)
+        campaigns.share("fit_to_fight", rules.fit_to_fight)?;
+
+        let (crises, rules) = (at("crises"), &self.crises);
+        crises.not_negative("staying_out", rules.staying_out)?;
+        crises.not_negative("far_away", rules.far_away)?;
+        crises.not_negative("relations_weight", rules.relations_weight)?;
+        crises.not_negative("ally_duty", rules.ally_duty)?;
+        crises.not_negative("balance_weight", rules.balance_weight)?;
+        crises.not_negative("cost_of_war", rules.cost_of_war)
     }
 }

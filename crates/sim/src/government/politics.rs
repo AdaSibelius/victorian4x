@@ -1,6 +1,6 @@
 //! Who has a say in a country, what they think of its government, and how much unrest that makes.
 
-use defs::{Cause, CountryId, Defs, IdVec, IgId, Livelihood, PopId, Term};
+use defs::{Cause, Concert, CountryId, Defs, IdVec, IgId, Livelihood, PopId, Term};
 
 use super::laws::explain_average_tariff;
 use crate::diplomacy::explain_tariff_rate;
@@ -8,7 +8,8 @@ use crate::economy::{
     explain_real_wage, explain_standard_of_living, explain_support, in_bondage, scarcity,
 };
 use crate::explain::Sum;
-use crate::state::{Mood, Standing, State};
+use crate::state::{Mood, Role, Standing, State};
+use crate::war;
 
 /// The monthly count: every group's clout and approval under present conditions.
 pub(crate) fn count(state: &mut State, defs: &Defs) {
@@ -190,6 +191,13 @@ pub(crate) fn explain_unrest(
                     defs.governance.politics.bondage_unrest * share,
                 );
             }
+        }
+    }
+    if let Some(Role { war, side }) = state.diplomacy.role_of(country) {
+        let tired = war::explain_exhaustion(state, defs, war, side, None);
+        if tired > 0.0 {
+            let unrest = defs.diplomacy.pressure.unrest_per_point * tired;
+            sum.add(Cause::Concert(Concert::Exhaustion), unrest);
         }
     }
     if sum.total() > 1.0 {

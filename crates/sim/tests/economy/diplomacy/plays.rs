@@ -126,31 +126,36 @@ fn people_enslaved_under_one_government_are_free_under_another_that_forbids_it()
     assert!(held(&world, PARIS) > 0.0);
 }
 
-/// The members of both sides when Britain starts a play against France after Prussia signed
+/// Whom each side calls for help when Britain starts a play against France after Prussia signed
 /// `pacts` with either.
-fn sides(pacts: &[(CountryId, Pact)]) -> [Vec<CountryId>; 2] {
+fn called(pacts: &[(CountryId, Pact)]) -> [Vec<CountryId>; 2] {
     let mut world = theater(|_| {});
     for (partner, pact) in pacts {
         sign(&mut world, *partner, PRUSSIA, *pact);
     }
     order(&mut world, play(BRITAIN, FRANCE, &[CEDE_WIGAN]));
     let sides = &world.state().diplomacy.wars[WAR].sides;
-    [0, 1].map(|side| sides[side].members.clone())
+    let leaders = sides.iter().map(|side| side.members.clone());
+    assert!(
+        leaders.eq([vec![BRITAIN], vec![FRANCE]]),
+        "nobody has answered"
+    );
+    [0, 1].map(|side| sides[side].called.iter().copied().collect())
 }
 
 #[test]
-fn allies_join_and_defensive_pacts_count_only_for_the_defender() {
-    let alone = [vec![BRITAIN], vec![FRANCE]];
-    let with_britain = [vec![BRITAIN, PRUSSIA], vec![FRANCE]];
-    let with_france = [vec![BRITAIN], vec![FRANCE, PRUSSIA]];
-    assert_eq!(sides(&[(FRANCE, Pact::Transit)]), alone);
-    assert_eq!(sides(&[(BRITAIN, Pact::Alliance)]), with_britain);
-    assert_eq!(sides(&[(BRITAIN, Pact::Defense)]), alone);
-    assert_eq!(sides(&[(FRANCE, Pact::Alliance)]), with_france);
-    assert_eq!(sides(&[(FRANCE, Pact::Defense)]), with_france);
+fn allies_are_called_and_defensive_pacts_count_only_for_the_defender() {
+    let nobody = [vec![], vec![]];
+    let by_britain = [vec![PRUSSIA], vec![]];
+    let by_france = [vec![], vec![PRUSSIA]];
+    assert_eq!(called(&[(FRANCE, Pact::Transit)]), nobody);
+    assert_eq!(called(&[(BRITAIN, Pact::Alliance)]), by_britain);
+    assert_eq!(called(&[(BRITAIN, Pact::Defense)]), nobody);
+    assert_eq!(called(&[(FRANCE, Pact::Alliance)]), by_france);
+    assert_eq!(called(&[(FRANCE, Pact::Defense)]), by_france);
     // Bound to both, Prussia stays out.
     let both = [(BRITAIN, Pact::Alliance), (FRANCE, Pact::Defense)];
-    assert_eq!(sides(&both), alone);
+    assert_eq!(called(&both), nobody);
 }
 
 #[test]
