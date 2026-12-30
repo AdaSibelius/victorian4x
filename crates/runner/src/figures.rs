@@ -146,6 +146,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::Relations(..)
         | Measure::NationalPower(_)
         | Measure::PactAcceptance { .. }
+        | Measure::BlocWish { .. }
         | Measure::Threat { .. }
         | Measure::Submission { .. }
         | Measure::DemandCost { .. }

@@ -20,6 +20,7 @@ mod statecraft;
 use defs::{CountryId, Defs, Interrupt, WorldCommand};
 
 use crate::command;
+use crate::diplomacy::Nations;
 use crate::state::State;
 use crate::war::Reach;
 
@@ -33,11 +34,12 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
         budget::set_rates(state, defs, *country);
     }
     let reach = Reach::new(state, defs);
+    let nations = Nations::new(state, defs);
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
         industry::invest(state, defs, country);
         colonies::claim(state, defs, country);
         armament::arm(state, defs, country);
-        statecraft::negotiate(state, defs, &reach, country);
+        statecraft::negotiate(state, defs, &reach, &nations, country);
         peace::seek_peace(state, defs, country);
         campaigns::deploy(state, defs, country);
     }

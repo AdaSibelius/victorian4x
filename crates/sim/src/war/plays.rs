@@ -86,14 +86,16 @@ pub(super) fn bound(state: &State, a: CountryId, b: CountryId) -> bool {
     state.diplomacy.in_force().any(|(_, treaty)| {
         let peaceful = matches!(
             treaty.terms,
-            TreatyTerms::Truce | TreatyTerms::Pact(Pact::Defense | Pact::Alliance)
+            TreatyTerms::Truce
+                | TreatyTerms::Pact(Pact::Defense | Pact::Alliance | Pact::Protection)
         );
         peaceful && treaty.binds(a, b)
     })
 }
 
 /// A country and the allies who would join it against another: those who are not bound to the
-/// other side too, and have no part in another war. Only an alliance also backs demands.
+/// other side too, and have no part in another war. Only an alliance also backs demands, and a
+/// great power stands by those it protects, but not they by it.
 fn coalition(
     state: &State,
     leader: CountryId,
@@ -109,6 +111,9 @@ fn coalition(
     let promised = state.diplomacy.in_force().filter_map(|(_, treaty)| {
         let ours = matches!(treaty.terms, TreatyTerms::Pact(pact) if pacts.contains(&pact));
         let [a, b] = treaty.countries;
+        if !makes_demands && b == leader && treaty.terms == TreatyTerms::Pact(Pact::Protection) {
+            return Some(a);
+        }
         match (ours, a == leader, b == leader) {
             (true, true, false) => Some(b),
             (true, false, true) => Some(a),

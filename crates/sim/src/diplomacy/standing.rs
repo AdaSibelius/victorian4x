@@ -59,6 +59,17 @@ impl Standing {
         sum.total()
     }
 
+    /// Of the fighting power of two countries, what the first has. Nothing if neither has any.
+    pub(super) fn share_of_power(&self, country: CountryId, other: CountryId) -> f64 {
+        let power = |id: CountryId| self.armies[id] + self.fleets[id];
+        share(power(country), power(other))
+    }
+
+    /// The same of the wages that two countries earn.
+    pub(super) fn share_of_wages(&self, country: CountryId, other: CountryId) -> f64 {
+        share(self.wages[country], self.wages[other])
+    }
+
     /// The strongest first. A country without anything is none of them.
     pub(crate) fn great_powers(&self, defs: &Defs) -> Vec<CountryId> {
         let all = self.wages.ids().map(|id| (self.explain(id, None), id));
@@ -66,6 +77,14 @@ impl Standing {
         ranked.sort_by(|(a, first), (b, second)| b.total_cmp(a).then(first.cmp(second)));
         let most = defs.diplomacy.crises.great_powers as usize;
         ranked.into_iter().take(most).map(|(_, id)| id).collect()
+    }
+}
+
+fn share(ours: f64, theirs: f64) -> f64 {
+    if ours > 0.0 {
+        ours / (ours + theirs)
+    } else {
+        0.0
     }
 }
 

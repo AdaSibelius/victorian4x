@@ -4,17 +4,23 @@ use std::collections::BTreeSet;
 
 use defs::{CountryId, Defs, GoodId, IdVec, NodeId, Pact};
 
-use super::treaties::tariff_rates;
+use super::customs::AllCustoms;
+use super::Blocs;
 use crate::state::{Goods, State, TreatyTerms};
 
 /// Whether the fleets and armies of a country may stay at a node and buy supplies there: its own,
-/// one held by its side in a war, one of a country that grants passage, or its treaty port.
+/// one held by its side in a war, one of a country that grants passage or that it protects, or its
+/// treaty port.
 pub(crate) fn admits(state: &State, node: NodeId, country: CountryId) -> bool {
     let Some(holder) = state.holder(node) else {
         return false;
     };
     let diplomacy = &state.diplomacy;
     if holder == country || diplomacy.pact(holder, country, Pact::Transit).is_some() {
+        return true;
+    }
+    let patron = Blocs::new(state).patron(holder);
+    if patron.is_some_and(|(id, _)| id == country) {
         return true;
     }
     let ours = diplomacy.role_of(country);
@@ -52,10 +58,25 @@ impl Borders {
     pub(crate) fn new(state: &State, defs: &Defs) -> Self {
         let diplomacy = &state.diplomacy;
         let countries = || state.countries.treasury.ids();
-        let relation = |origin, host| Relation {
-            at_war: diplomacy.war_between(origin, host).is_some(),
-            transit: diplomacy.pact(origin, host, Pact::Transit).is_some(),
-            duty: tariff_rates(state, defs, [host, origin]),
+        let all = AllCustoms::new(state);
+        let granted: BTreeSet<[CountryId; 2]> = diplomacy
+            .in_force()
+            .filter(|(_, treaty)| treaty.terms == TreatyTerms::Pact(Pact::Transit))
+            .flat_map(|(_, treaty)| {
+                let [a, b] = treaty.countries;
+                [[a, b], [b, a]]
+            })
+            .collect();
+        let relation = |origin, host| {
+            let customs = all.between([host, origin]);
+            let patron = all.blocs().patron(host);
+            Relation {
+                at_war: diplomacy.war_between(origin, host).is_some(),
+                transit: granted.contains(&[origin, host])
+                    || customs.is_union()
+                    || patron.is_some_and(|(id, _)| id == origin),
+                duty: customs.rates(state, defs),
+            }
         };
         let nodes = || state.nodes.owner.ids();
         let treaty_ports = diplomacy.in_force().filter_map(|(_, treaty)| {
@@ -93,7 +114,8 @@ impl Borders {
     }
 
     /// Whether goods from `origin` that are in the country of `host` may go on to another one: from
-    /// or in a frontier, at home, and where theirs are granted passage. All others may only go on
+    /// or in a frontier, at home, inside a customs union, in countries that `origin` protects, and
+    /// where theirs are granted passage. All others may only go on
     /// inside the country they have entered.
     pub(crate) fn lets_through(&self, origin: Option<CountryId>, host: Option<CountryId>) -> bool {
         let (Some(origin), Some(host)) = (origin, host) else {

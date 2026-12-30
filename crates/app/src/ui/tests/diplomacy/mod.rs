@@ -173,13 +173,13 @@ fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
 
 #[test]
 fn pacts_are_proposed_ended_and_answered_from_the_console() {
-    // The first of the four pacts that could be offered.
+    // The first of the five pacts that could be offered: France needs no protection.
     let quiet = World::new(QUIET_1836.clone(), 42);
     let mut window = console(watched(quiet, 0));
     let country = BRITAIN;
     let drawn = window.settled();
     let mut buttons: Vec<_> = drawn.texts.iter().filter(|t| t.text == "Propose").collect();
-    assert_eq!(buttons.len(), 4);
+    assert_eq!(buttons.len(), 5);
     buttons.sort_by(|a, b| a.center.y.total_cmp(&b.center.y));
     let first = buttons[0].center;
     let propose = WorldCommand::ProposePact {

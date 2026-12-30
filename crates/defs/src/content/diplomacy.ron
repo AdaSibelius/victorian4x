@@ -73,4 +73,18 @@
         soldiers_per_ship: 500.0,
         fleets_on_land: 0.05,
     ),
+    // A great power that protects a country, and customs unions. One country leads in both.
+    blocs: (
+        protection: (appeal: -30.0, relations: 10.0),
+        customs_union: (appeal: -40.0, relations: 10.0),
+        // On top of what a trade pact takes off.
+        client_tariff_cut: 0.4,
+        neighbors: 15.0,
+        overseas_neighbors: 5.0,
+        self_reliance: 40.0,
+        protected: 15.0,
+        market_weight: 20.0,
+        burden: 10.0,
+        per_follower: 6.0,
+    ),
 )

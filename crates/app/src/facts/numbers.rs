@@ -69,6 +69,7 @@ fn unit(measure: Measure) -> Unit {
         | Measure::NationalPower(_)
         | Measure::Relations(..)
         | Measure::PactAcceptance { .. }
+        | Measure::BlocWish { .. }
         | Measure::Threat { .. }
         | Measure::Submission { .. }
         | Measure::DemandCost { .. }
@@ -162,6 +163,7 @@ pub fn rounded(measure: Measure, value: f64) -> String {
             | Measure::Bureaucracy(_)
             | Measure::Relations(..)
             | Measure::PactAcceptance { .. }
+            | Measure::BlocWish { .. }
             | Measure::Threat { .. }
             | Measure::Submission { .. }
             | Measure::Crisis(

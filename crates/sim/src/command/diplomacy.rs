@@ -19,13 +19,13 @@ pub(super) fn check(
             pact,
         } => {
             known_country(defs, partner)?;
-            diplomacy::can_propose(state, country, partner, pact)
+            diplomacy::can_propose(state, defs, country, partner, pact)
         }
         WorldCommand::AnswerPact {
             country,
             treaty,
             accept,
-        } => diplomacy::can_answer(state, country, treaty, accept),
+        } => diplomacy::can_answer(state, defs, country, treaty, accept),
         WorldCommand::EndTreaty { country, treaty } => diplomacy::can_end(state, country, treaty),
         WorldCommand::StartPlay {
             country,

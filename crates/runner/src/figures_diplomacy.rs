@@ -18,7 +18,7 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
         all.push(Measure::NationalPower(country));
         let others = state.countries.treasury.ids();
         for other in others.filter(|other| *other != country) {
-            between(country, other, all);
+            between(world, country, other, all);
         }
     }
     for country in state.countries.treasury.ids() {
@@ -78,14 +78,24 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     }
 }
 
-fn between(country: CountryId, other: CountryId, all: &mut Vec<Measure>) {
+fn between(world: &Overview, country: CountryId, other: CountryId, all: &mut Vec<Measure>) {
     all.push(Measure::Relations(country, other));
-    let pacts = Pact::ALL.into_iter();
-    all.extend(pacts.map(|pact| Measure::PactAcceptance {
-        country,
-        partner: other,
-        pact,
-    }));
+    let partner = other;
+    let possible = Pact::ALL.into_iter();
+    for pact in possible.filter(|pact| world.can_lead(country, partner, *pact)) {
+        all.push(Measure::PactAcceptance {
+            country,
+            partner,
+            pact,
+        });
+        if pact.has_leader() {
+            all.push(Measure::BlocWish {
+                country,
+                partner,
+                pact,
+            });
+        }
+    }
     let target = other;
     all.extend([
         Measure::Threat { country, target },
@@ -121,6 +131,11 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
             partner,
             pact,
         } => world.explain_treaty_acceptance(country, partner, pact, out),
+        Measure::BlocWish {
+            country,
+            partner,
+            pact,
+        } => world.explain_bloc_wish(country, partner, pact, out),
         Measure::Threat { country, target } => world.explain_threat(country, target, out),
         Measure::Submission { country, target } => {
             world.explain_submission(country, target, &none, out)

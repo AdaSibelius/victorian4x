@@ -20,7 +20,7 @@ mod snapshot;
 pub use command::{Command, LinkPriority, TickSpeed, Work, WorldCommand};
 pub use content::{
     load_defs, AdministrationRules, AiDef, Amount, ArmamentRules, ArmyRules, AutomationRules,
-    BankRules, Berths, BondRules, BudgetDef, BuildingDef, BuildingRules, CampaignRules,
+    BankRules, Berths, BlocRules, BondRules, BudgetDef, BuildingDef, BuildingRules, CampaignRules,
     CarriedMode, CarrierRules, CharterRules, ColonialPlans, ColonizationRules, CompaniesDef,
     ComponentDef, ComponentKind, Control, CountryDef, Creditor, CrisisPlans, CrisisRules, Defs,
     DefsError, DiplomacyDef, EconomyDef, EmigrationRules, FoundingRules, FreightRules, FrontRules,

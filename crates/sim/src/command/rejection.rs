@@ -99,6 +99,14 @@ pub enum CommandRejection {
     AlreadyAgreed,
     #[error("such a pact is waiting for an answer already")]
     AlreadyProposed,
+    #[error("only a great power that nobody protects can protect others")]
+    CannotProtect,
+    #[error("a great power needs no protection")]
+    NeedsNoProtection,
+    #[error("another great power protects the country already")]
+    HasPatron,
+    #[error("one of the countries is in a customs union already")]
+    InAUnion,
     #[error("the country has no such treaty")]
     UnknownTreaty,
     #[error("a treaty in force forbids this")]

@@ -60,6 +60,15 @@ impl Facts<'_> {
             }
             Concert::CostOfWar => "What a war would cost",
             Concert::PowerOf(country) => self.country(country),
+            Concert::SetBy(leader) => {
+                return format!("Set by {} for its customs union", self.country(leader));
+            }
+            Concert::Neighbors => "Neighbors",
+            Concert::SelfReliance => "Its own weight against the protector's",
+            Concert::Protected => "Under its protection already",
+            Concert::MarketSize => "Size of its market",
+            Concert::BurdenOfLeading => "Burden of leading",
+            Concert::OtherFollowers => "Others it leads already",
         };
         name.to_owned()
     }

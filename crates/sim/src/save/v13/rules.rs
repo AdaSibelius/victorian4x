@@ -84,6 +84,7 @@ impl DiplomacyDefV13 {
     }
 
     pub(in crate::save) fn migrate(self) -> DiplomacyDef {
+        let standard = DiplomacyDef::standard();
         DiplomacyDef {
             relations: self.relations,
             pacts: self.pacts,
@@ -92,7 +93,8 @@ impl DiplomacyDefV13 {
             seas: self.seas,
             recovery: self.recovery,
             peace: self.peace,
-            crises: DiplomacyDef::standard().crises,
+            crises: standard.crises,
+            blocs: standard.blocs,
         }
     }
 }

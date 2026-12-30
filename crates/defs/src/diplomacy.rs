@@ -17,10 +17,28 @@ pub enum Pact {
     Defense,
     /// Each also backs the demands that the other makes.
     Alliance,
+    /// The first, a great power, stands by the second when a third country makes demands. Its goods
+    /// and forces pass through there, and it pays lower tariffs.
+    Protection,
+    /// Neither charges the other anything, goods pass through both, and the second charges others
+    /// what the first does.
+    CustomsUnion,
 }
 
 impl Pact {
-    pub const ALL: [Self; 4] = [Self::Trade, Self::Transit, Self::Defense, Self::Alliance];
+    pub const ALL: [Self; 6] = [
+        Self::Trade,
+        Self::Transit,
+        Self::Defense,
+        Self::Alliance,
+        Self::Protection,
+        Self::CustomsUnion,
+    ];
+
+    /// Whether the first country leads the second, and the two are not equals.
+    pub fn has_leader(self) -> bool {
+        matches!(self, Self::Protection | Self::CustomsUnion)
+    }
 }
 
 /// Something that one country wants from another. Saves store the variant's position.

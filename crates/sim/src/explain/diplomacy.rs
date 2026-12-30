@@ -2,6 +2,7 @@
 
 use defs::{CountryId, Demand, Demands, Pact, Term};
 
+use crate::diplomacy::{Blocs, Nations};
 use crate::{diplomacy, war, World};
 
 impl World {
@@ -24,7 +25,33 @@ impl World {
         pact: Pact,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        diplomacy::explain_acceptance(&self.state, &self.defs, [country, partner], pact, out)
+        let nations = Nations::new(&self.state, &self.defs);
+        let countries = [country, partner];
+        diplomacy::explain_acceptance(&self.state, &self.defs, &nations, countries, pact, out)
+    }
+
+    /// Points for or against offering `follower` a pact that `leader` leads, as `leader` sees it.
+    /// From 0 on, a country that nobody plays offers it.
+    pub fn explain_bloc_wish(
+        &self,
+        leader: CountryId,
+        follower: CountryId,
+        pact: Pact,
+        out: Option<&mut Vec<Term>>,
+    ) -> f64 {
+        let (state, defs) = (&self.state, &self.defs);
+        let nations = Nations::new(state, defs);
+        let relations = diplomacy::explain_relations(state, defs, leader, follower, None);
+        let countries = [leader, follower];
+        diplomacy::explain_wish_from(state, defs, &nations, countries, pact, relations, out)
+    }
+
+    /// Whether `leader` may lead `follower` by such a pact, if both sign it. Pacts between equals
+    /// ask for no leader.
+    pub fn can_lead(&self, leader: CountryId, follower: CountryId, pact: Pact) -> bool {
+        let nations = Nations::new(&self.state, &self.defs);
+        let blocs = Blocs::new(&self.state);
+        leader != follower && nations.can_lead(&blocs, [leader, follower], pact).is_ok()
     }
 
     /// Points for or against making demands of `target`, as `country` sees it. From 0 on, a

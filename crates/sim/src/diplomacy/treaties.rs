@@ -1,15 +1,16 @@
-//! How treaties come about, end, and change what countries charge each other.
+//! How treaties come about and end, and what they pay.
 
-use defs::{Cause, CountryId, Defs, GoodId, Interrupt, Pact, Posting, Term, TreatyId};
+use defs::{CountryId, Defs, Interrupt, Pact, Posting, TreatyId};
 
-use super::relations::{explain_acceptance, remember};
-use crate::explain::Sum;
-use crate::state::{Goods, Source, State, Treaty, TreatyPhase, TreatyTerms};
+use super::{explain_wish, remember, Blocs, Nations};
+use crate::state::{Source, State, Treaty, TreatyPhase, TreatyTerms};
 use crate::CommandRejection;
 
-/// Whether two countries could sign a pact today.
-pub(crate) fn can_agree(
+/// Whether two countries could sign a pact today that the first one offers, and leads if it is a
+/// bloc.
+fn can_agree(
     state: &State,
+    defs: &Defs,
     a: CountryId,
     b: CountryId,
     pact: Pact,
@@ -25,17 +26,21 @@ pub(crate) fn can_agree(
     }
     match diplomacy.pact(a, b, pact) {
         Some(_) => Err(CommandRejection::AlreadyAgreed),
+        None if pact.has_leader() => {
+            Nations::new(state, defs).can_lead(&Blocs::new(state), [a, b], pact)
+        }
         None => Ok(()),
     }
 }
 
 pub(crate) fn can_propose(
     state: &State,
+    defs: &Defs,
     country: CountryId,
     partner: CountryId,
     pact: Pact,
 ) -> Result<(), CommandRejection> {
-    can_agree(state, country, partner, pact)?;
+    can_agree(state, defs, country, partner, pact)?;
     let same = |treaty: &Treaty| {
         matches!(treaty.phase, TreatyPhase::Proposed { .. })
             && treaty.terms == TreatyTerms::Pact(pact)
@@ -50,6 +55,7 @@ pub(crate) fn can_propose(
 /// The treaty must be waiting for this country's answer.
 pub(crate) fn can_answer(
     state: &State,
+    defs: &Defs,
     country: CountryId,
     treaty: TreatyId,
     accept: bool,
@@ -62,7 +68,7 @@ pub(crate) fn can_answer(
             if found.countries[1] == country =>
         {
             if accept {
-                can_agree(state, found.countries[0], country, pact)?;
+                can_agree(state, defs, found.countries[0], country, pact)?;
             }
             Ok(())
         }
@@ -130,7 +136,8 @@ pub(crate) fn answer(state: &mut State, defs: &Defs, treaty: TreatyId, accept: b
 fn refuse(state: &mut State, defs: &Defs, treaty: TreatyId) {
     let found = &state.diplomacy.treaties[treaty];
     if let (TreatyTerms::Pact(pact), [proposer, partner]) = (found.terms, found.countries) {
-        let wish = explain_acceptance(state, defs, [partner, proposer], pact, None);
+        let nations = Nations::new(state, defs);
+        let wish = explain_wish(state, defs, &nations, [proposer, partner], pact, None);
         let refused = &mut state.diplomacy.refused;
         refused.insert((proposer, partner, pact), wish);
     }
@@ -169,48 +176,6 @@ pub(super) fn expire(state: &mut State, defs: &Defs) {
             _ => {}
         }
     }
-}
-
-/// Share of the price that `importer` charges on a good from `partner`, after what a trade pact
-/// takes off.
-pub(crate) fn explain_tariff_rate(
-    state: &State,
-    defs: &Defs,
-    [importer, partner]: [CountryId; 2],
-    good: GoodId,
-    out: Option<&mut Vec<Term>>,
-) -> f64 {
-    let rate = state.countries.tariffs[importer][partner][good];
-    let treaty = state.diplomacy.pact(importer, partner, Pact::Trade);
-    explain_after_pact(defs, rate, treaty, out)
-}
-
-/// What is left of a tariff `rate` under a trade pact, if there is one.
-pub(crate) fn explain_after_pact(
-    defs: &Defs,
-    rate: f64,
-    treaty: Option<TreatyId>,
-    out: Option<&mut Vec<Term>>,
-) -> f64 {
-    let mut sum = Sum::new(out);
-    sum.add(Cause::AsSet, rate);
-    if let Some(treaty) = treaty {
-        sum.scale(Cause::Treaty(treaty), 1.0 - defs.diplomacy.pacts.tariff_cut);
-    }
-    sum.total()
-}
-
-/// [`explain_tariff_rate`] of every good.
-pub(super) fn tariff_rates(
-    state: &State,
-    defs: &Defs,
-    [importer, partner]: [CountryId; 2],
-) -> Goods {
-    let treaty = state.diplomacy.pact(importer, partner, Pact::Trade);
-    let tariffs = state.countries.tariffs[importer][partner].iter();
-    tariffs
-        .map(|rate| explain_after_pact(defs, *rate, treaty, None))
-        .collect()
 }
 
 /// A part of the income tax of the last weekly settlement goes to those who won a war, as far as the

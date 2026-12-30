@@ -1,4 +1,4 @@
-//! Why countries take sides, sign deals, and count as great powers.
+//! Why countries take sides, sign deals, count as great powers, and lead others.
 
 use serde::{Deserialize, Serialize};
 
@@ -33,4 +33,18 @@ pub enum Concert {
     CostOfWar,
     /// What one member adds to the power of its side where the conflict is.
     PowerOf(CountryId),
+    /// The leader of a customs union decides what its members charge.
+    SetBy(CountryId),
+    /// A road or a sea lane joins the two countries.
+    Neighbors,
+    /// The more a country earns itself, the less it needs a protector.
+    SelfReliance,
+    /// The one who offers a customs union already protects the other.
+    Protected,
+    /// Share of the wages of both that the one who offers a customs union has, in points.
+    MarketSize,
+    /// What it costs to stand for another country.
+    BurdenOfLeading,
+    /// The same for each country that is led already.
+    OtherFollowers,
 }

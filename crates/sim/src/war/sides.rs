@@ -115,7 +115,7 @@ pub(crate) fn refuse(state: &mut State, defs: &Defs, country: CountryId, war: Wa
         if !caller.called.remove(&country) {
             continue;
         }
-        for pact in [Pact::Alliance, Pact::Defense] {
+        for pact in [Pact::Alliance, Pact::Defense, Pact::Protection] {
             if let Some(treaty) = state.diplomacy.pact(leader, country, pact) {
                 diplomacy::end(state, defs, treaty);
             }

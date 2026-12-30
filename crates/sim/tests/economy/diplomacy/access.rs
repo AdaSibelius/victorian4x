@@ -40,7 +40,8 @@ fn a_transit_pact_opens_ports_and_supplies_and_closes_them_when_it_ends() {
     assert_eq!([fleet, army].map(|id| formations.node[id]), [LONDON; 2]);
 }
 
-/// Whether coal from Prussian Paris gets to Wigan by way of London in ten weeks.
+/// Whether coal from Prussian Paris gets to Wigan by way of British London in ten weeks. Prussia is
+/// the only great power.
 fn coal_passes_london(pact: Option<Pact>) -> bool {
     let mut world = theater(|defs| {
         defs.scenario.nodes[PARIS].control = Control::Country(PRUSSIA);
@@ -64,6 +65,13 @@ fn coal_passes_london(pact: Option<Pact>) -> bool {
             mode.cost_per_ton_km = 1e-5;
         }
         defs.economy.freight.starting_tariff = 0.0;
+        defs.diplomacy.crises.great_powers = 1;
+        defs.military.armies.supplies.clear();
+        defs.scenario.forces = vec![defs::StartForce {
+            node: PARIS,
+            parts: army(),
+            count: 100,
+        }];
         defs.economy.population.savings_weeks = 500.0;
     });
     if let Some(pact) = pact {
@@ -82,5 +90,7 @@ fn coal_passes_london(pact: Option<Pact>) -> bool {
 fn goods_cross_a_third_country_only_with_its_leave() {
     assert!(!coal_passes_london(None));
     assert!(!coal_passes_london(Some(Pact::Trade)));
-    assert!(coal_passes_london(Some(Pact::Transit)));
+    for pact in [Pact::Transit, Pact::Protection, Pact::CustomsUnion] {
+        assert!(coal_passes_london(Some(pact)), "{pact:?}");
+    }
 }

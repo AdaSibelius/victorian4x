@@ -230,6 +230,11 @@ impl Facts<'_> {
                     partner: other,
                     ..
                 }
+                | Measure::BlocWish {
+                    country,
+                    partner: other,
+                    ..
+                }
                 | Measure::Threat {
                     country,
                     target: other,

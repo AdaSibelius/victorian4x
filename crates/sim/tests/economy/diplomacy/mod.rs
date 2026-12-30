@@ -1,6 +1,7 @@
 //! Treaties, wars, and what they do to trade, observed through a running world.
 
 mod access;
+mod blocs;
 mod conferences;
 mod crises;
 mod enslaved;

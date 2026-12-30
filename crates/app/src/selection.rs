@@ -135,6 +135,7 @@ impl Subject {
                 partner: country, ..
             }
             | Measure::Threat { country, .. }
+            | Measure::BlocWish { country, .. }
             | Measure::Submission {
                 target: country, ..
             }

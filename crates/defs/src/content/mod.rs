@@ -33,7 +33,7 @@ pub use companies::{
     MonopolyRules,
 };
 pub use diplomacy::{
-    CrisisRules, DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules,
+    BlocRules, CrisisRules, DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules,
     RecoveryRules, RelationRules, SeaRules,
 };
 pub use economy::{

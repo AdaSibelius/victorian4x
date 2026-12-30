@@ -61,6 +61,7 @@ impl Measure {
             | Self::NationalReadiness(_)
             | Self::Upkeep(..)
             | Self::PactAcceptance { .. }
+            | Self::BlocWish { .. }
             | Self::Threat { .. }
             | Self::Submission { .. }
             | Self::DemandCost { .. }

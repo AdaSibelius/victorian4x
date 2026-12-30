@@ -7,11 +7,11 @@ use crate::war;
 
 impl Overview<'_> {
     pub fn explain_standing(&self, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
-        self.standing.explain(country, out)
+        self.nations.standing().explain(country, out)
     }
 
     pub fn great_powers(&self) -> Vec<CountryId> {
-        self.standing.great_powers(&self.defs)
+        self.nations.standing().great_powers(&self.defs)
     }
 
     pub fn explain_power_at(

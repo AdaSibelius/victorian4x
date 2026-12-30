@@ -22,6 +22,8 @@ pub fn pact_name(pact: Pact) -> &'static str {
         Pact::Transit => "Transit",
         Pact::Defense => "Defense",
         Pact::Alliance => "Alliance",
+        Pact::Protection => "Protection",
+        Pact::CustomsUnion => "Customs union",
     }
 }
 
@@ -78,7 +80,8 @@ impl<'a> Facts<'a> {
         let binding = treaties.find(|(_, row)| {
             let binds = matches!(
                 row.terms,
-                TreatyTerms::Truce | TreatyTerms::Pact(Pact::Defense | Pact::Alliance)
+                TreatyTerms::Truce
+                    | TreatyTerms::Pact(Pact::Defense | Pact::Alliance | Pact::Protection)
             );
             binds && matches!(row.phase, TreatyPhase::InForce { .. })
         });

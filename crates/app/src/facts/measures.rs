@@ -126,6 +126,10 @@ impl Facts<'_> {
                 let (country, pact) = (self.country(country), pact_name(pact));
                 return format!("{pact} pact with {country}: signs from 0 on");
             }
+            Measure::BlocWish { partner, pact, .. } => {
+                let (partner, pact) = (self.country(partner), pact_name(pact));
+                return format!("{pact} for {partner}: offers it from 0 on");
+            }
             Measure::Threat { target, .. } => {
                 return format!(
                     "Threat to {}: makes demands from 0 on",

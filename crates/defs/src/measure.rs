@@ -192,7 +192,14 @@ pub enum Measure {
     /// Fighting power of all fleets and armies.
     NationalPower(CountryId),
     /// What `partner` makes of a pact that `country` offers. It signs from 0 on.
+    /// There is none for a bloc that the two could not make.
     PactAcceptance {
+        country: CountryId,
+        partner: CountryId,
+        pact: Pact,
+    },
+    /// How much `country` wants to lead `partner` by such a pact. It offers it from 0 on.
+    BlocWish {
         country: CountryId,
         partner: CountryId,
         pact: Pact,

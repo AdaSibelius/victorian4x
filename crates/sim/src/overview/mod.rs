@@ -9,16 +9,15 @@ use std::collections::BTreeMap;
 use std::ops::Deref;
 
 use defs::{
-    CountryId, GoodId, IdVec, IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, Term,
-    TreatyId, WarId,
+    CountryId, GoodId, IdVec, IgId, LinkId, Livelihood, NodeId, PopId, Posting, Term, WarId,
 };
 
-use crate::diplomacy::Standing;
+use crate::diplomacy::{AllCustoms, Nations};
 use crate::economy::companies::Holdings;
 use crate::economy::{self, Flows, Roster};
 use crate::state::State;
 use crate::war::{Reach, Stakes, Standoff};
-use crate::{diplomacy, government, World};
+use crate::{government, World};
 
 /// A world, and an index of who and what is where, whose it is, and what moved this week. Its own
 /// `explain_*` give the same as those of [`World`], and all others are those of the world.
@@ -30,12 +29,9 @@ pub struct Overview<'w> {
     ports: IdVec<NodeId, bool>,
     nodes: IdVec<CountryId, Vec<NodeId>>,
     citizens: IdVec<CountryId, Vec<PopId>>,
-    /// By importer and partner, in either order.
-    trade_pacts: IdVec<CountryId, IdVec<CountryId, Option<TreatyId>>>,
-    /// Fighting power.
-    power: IdVec<CountryId, f64>,
+    customs: AllCustoms,
+    nations: Nations,
     reach: Reach,
-    standing: Standing,
     /// Of the conflicts that have not come to war.
     stakes: BTreeMap<WarId, Stakes>,
     /// By who makes demands or offers, and to whom.
@@ -74,12 +70,8 @@ impl<'w> Overview<'w> {
                 citizens[owner].push(pop);
             }
         }
-        let trade_pact = |a, b| state.diplomacy.pact(a, b, Pact::Trade);
         // Few of the sides differ, since most countries bring the same allies against anyone.
         let mut people_of: BTreeMap<Vec<CountryId>, f64> = BTreeMap::new();
-        let power: IdVec<CountryId, f64> = countries()
-            .map(|country| world.explain_national_power(country, None))
-            .collect();
         let reach = Reach::new(state, defs);
         let mut pair = |a, b| {
             let relations = world.explain_relations(a, b, None);
@@ -110,17 +102,14 @@ impl<'w> Overview<'w> {
             roster,
             nodes,
             citizens,
-            trade_pacts: countries()
-                .map(|a| countries().map(|b| trade_pact(a, b)).collect())
-                .collect(),
+            customs: AllCustoms::new(state),
             pairs,
             stakes: state
                 .diplomacy
                 .plays()
                 .map(|war| (war, Stakes::new(state, defs, &reach, war)))
                 .collect(),
-            standing: Standing::new(state, defs),
-            power,
+            nations: Nations::new(state, defs),
             reach,
         }
     }
@@ -218,9 +207,8 @@ impl<'w> Overview<'w> {
         good: GoodId,
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
-        let rate = self.state.countries.tariffs[importer][partner][good];
-        let pact = self.trade_pacts[importer][partner];
-        diplomacy::explain_after_pact(&self.defs, rate, pact, out)
+        let customs = self.customs.between([importer, partner]);
+        customs.explain_rate(&self.state, &self.defs, good, out)
     }
 
     pub fn explain_average_tariff(

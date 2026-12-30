@@ -23,6 +23,11 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
                 partner: b,
                 ..
             }
+            | Measure::BlocWish {
+                country: a,
+                partner: b,
+                ..
+            }
             | Measure::Submission {
                 country: a,
                 target: b,
