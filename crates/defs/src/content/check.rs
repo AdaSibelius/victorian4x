@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::companies::IndustryDef;
 use super::error::{DefsError, Site};
 use super::governance::LawDef;
 use super::scenario::{CountryDef, NodeDef};
@@ -29,7 +30,7 @@ macro_rules! keyed {
 keyed! {
     GoodDef<> BuildingDef<G, M> MethodDef<G, P, T> TechDef<T> ComponentDef<G, T>
     LinkModeDef<G, T> ProfessionDef<G> InterestGroupDef<P> CountryDef<N, T, L> NodeDef<C>
-    LawDef<T, I>
+    LawDef<T, I> IndustryDef<B>
 }
 
 /// The keys of one list, numbered in file order.

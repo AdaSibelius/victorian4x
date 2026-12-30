@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use defs::{BuildingId, Cause, CountryId, FormationId, NodeId, PopId, Posting};
+use defs::{BuildingId, Cause, CompanyId, CountryId, FormationId, NodeId, PopId, Posting};
 use serde::{Deserialize, Serialize};
 
 use super::{Averages, Countries, Pops};
@@ -30,11 +30,12 @@ pub enum Source {
     Country(CountryId),
     /// Owners who pay interest on the notes of the country's bank.
     Bank,
+    Company(CompanyId),
 }
 
 impl Source {
     /// The first and the last in their order.
-    pub(crate) const ENDS: [Self; 2] = [Self::Pop(PopId(0)), Self::Bank];
+    pub(crate) const ENDS: [Self; 2] = [Self::Pop(PopId(0)), Self::Company(CompanyId(u32::MAX))];
 }
 
 impl Source {
@@ -51,6 +52,7 @@ impl Source {
                 _ => Cause::Reparations(country),
             },
             Self::Bank => Cause::BankLoans,
+            Self::Company(company) => Cause::Company(company),
         }
     }
 }

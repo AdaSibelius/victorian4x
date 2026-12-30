@@ -59,7 +59,7 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
     items.push(action(
         "Screen",
         "Map Focus (Full Screen)",
-        "F2",
+        "M",
         PaletteAction::MapFocus,
     ));
     for lens in MapLens::ALL {
@@ -88,6 +88,11 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
     }
     for id in facts.snapshot.links.ids() {
         items.push(entity("Link", facts.link(id), Subject::Link(id)));
+    }
+    for id in facts.snapshot.companies.ids() {
+        if facts.snapshot.companies[id].is_open {
+            items.push(entity("Company", facts.company(id), Subject::Company(id)));
+        }
     }
     for id in facts.inhabited_pops() {
         items.push(entity("Pop", facts.pop(id), Subject::Pop(id)));

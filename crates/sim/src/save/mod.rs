@@ -9,6 +9,7 @@
 
 mod v1;
 mod v10;
+mod v11;
 mod v2;
 mod v3;
 mod v4;
@@ -24,10 +25,11 @@ use defs::Defs;
 use serde::{Deserialize, Serialize};
 
 use crate::envelope::{Format, FormatError};
-use crate::state::State;
-use crate::{government, World};
+use crate::state::{Companies, State};
+use crate::{economy, government, World};
 use v1::ContentsV1;
 use v10::{take_over_budgets, ContentsV10};
+use v11::ContentsV11;
 use v2::ContentsV2;
 use v3::ContentsV3;
 use v4::ContentsV4;
@@ -40,7 +42,7 @@ use v9::ContentsV9;
 const SAVE: Format = Format {
     kind: "save",
     magic: *b"ILSV",
-    version: 11,
+    version: 12,
 };
 
 /// Written from borrowed parts, read as owned ones.
@@ -72,23 +74,33 @@ impl World {
     /// Continue a saved campaign with the definitions it was started with.
     pub fn load(bytes: &[u8]) -> Result<Self, FormatError> {
         let (version, payload) = SAVE.open(bytes)?;
-        match version {
-            1 => return SAVE.decode(payload).map(ContentsV1::migrate),
-            2 => return SAVE.decode(payload).map(ContentsV2::migrate),
-            3 => return SAVE.decode(payload).map(ContentsV3::migrate),
-            4 => return SAVE.decode(payload).map(ContentsV4::migrate),
-            5 => return SAVE.decode(payload).map(ContentsV5::migrate),
-            6 => return SAVE.decode(payload).map(ContentsV6::migrate),
-            7 => return SAVE.decode(payload).map(ContentsV7::migrate),
-            8 => return SAVE.decode(payload).map(ContentsV8::migrate),
-            9 => return SAVE.decode(payload).map(ContentsV9::migrate),
-            10 => return SAVE.decode(payload).map(ContentsV10::migrate),
-            _ => {}
-        }
-        let contents: Contents<Defs, State> = SAVE.decode(payload)?;
-        Ok(Self {
-            defs: Arc::new(contents.defs),
-            state: contents.state,
-        })
+        let migrated = match version {
+            1 => SAVE.decode(payload).map(ContentsV1::migrate),
+            2 => SAVE.decode(payload).map(ContentsV2::migrate),
+            3 => SAVE.decode(payload).map(ContentsV3::migrate),
+            4 => SAVE.decode(payload).map(ContentsV4::migrate),
+            5 => SAVE.decode(payload).map(ContentsV5::migrate),
+            6 => SAVE.decode(payload).map(ContentsV6::migrate),
+            7 => SAVE.decode(payload).map(ContentsV7::migrate),
+            8 => SAVE.decode(payload).map(ContentsV8::migrate),
+            9 => SAVE.decode(payload).map(ContentsV9::migrate),
+            10 => SAVE.decode(payload).map(ContentsV10::migrate),
+            11 => SAVE.decode(payload).map(ContentsV11::migrate),
+            _ => {
+                let contents: Contents<Defs, State> = SAVE.decode(payload)?;
+                return Ok(Self {
+                    defs: Arc::new(contents.defs),
+                    state: contents.state,
+                });
+            }
+        };
+        migrated.map(Self::found_carriers)
+    }
+
+    /// Before version 12, there were no companies. Every country gets its carrier.
+    fn found_carriers(mut self) -> Self {
+        let owners = economy::owners_by_node(&self.state, &self.defs);
+        self.state.companies = Companies::start(&self.defs, &owners);
+        self
     }
 }

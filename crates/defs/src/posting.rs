@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::Cause;
+use crate::{Cause, Corporate};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Posting {
@@ -29,11 +29,17 @@ pub enum Posting {
     /// Bonds bought back.
     Repayment,
     Reparations,
+    ProfitTax,
+    /// On the part of companies that belongs to the state.
+    StateDividends,
+    /// For what companies build.
+    Subsidies,
+    CharterFees,
 }
 
 impl Posting {
     /// Saves store ledger amounts in this order.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 24] = [
         Self::IncomeTax,
         Self::PublicWages,
         Self::PublicPurchases,
@@ -54,6 +60,10 @@ impl Posting {
         Self::Borrowing,
         Self::Repayment,
         Self::Reparations,
+        Self::ProfitTax,
+        Self::StateDividends,
+        Self::Subsidies,
+        Self::CharterFees,
     ];
 
     pub fn cause(self) -> Cause {
@@ -78,12 +88,17 @@ impl Posting {
             Self::Borrowing => Cause::Borrowing,
             Self::Repayment => Cause::Repayment,
             Self::Reparations => Cause::ReparationsPaid,
+            Self::ProfitTax => Cause::Corporate(Corporate::ProfitTax),
+            Self::StateDividends => Cause::Corporate(Corporate::StateDividends),
+            Self::Subsidies => Cause::Corporate(Corporate::Subsidies),
+            Self::CharterFees => Cause::Corporate(Corporate::CharterFees),
         }
     }
 
-    /// Money that changed hands for good, and not a debt made or paid off.
+    /// Money that comes or goes for good and may do so again: neither a debt made or paid off, nor a
+    /// fee paid once.
     pub fn is_lasting(self) -> bool {
-        !matches!(self, Self::Borrowing | Self::Repayment)
+        !matches!(self, Self::Borrowing | Self::Repayment | Self::CharterFees)
     }
 
     /// Spending that comes back week after week, unlike what a country builds.
@@ -91,7 +106,10 @@ impl Posting {
         self.is_lasting()
             && !matches!(
                 self,
-                Self::ConstructionMaterials | Self::StartupCapital | Self::BuilderPay
+                Self::ConstructionMaterials
+                    | Self::StartupCapital
+                    | Self::BuilderPay
+                    | Self::Subsidies
             )
     }
 }

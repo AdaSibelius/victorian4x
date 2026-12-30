@@ -1,9 +1,9 @@
 //! A name for every number the UI shows.
 
 use crate::{
-    BuildingId, CountryId, Demand, DesignId, DesignStat, FormationId, FrontId, GoodId, IgId,
-    LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate, TechBranch, TechId, Term,
-    TreatyId, WarId,
+    BuildingId, CompanyId, CountryId, Demand, DesignId, DesignStat, FormationId, FrontId, GoodId,
+    IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate, TechBranch, TechId,
+    Term, TreatyId, WarId,
 };
 
 /// Each variant is one kind of displayed number; its arguments say whose.
@@ -46,6 +46,10 @@ pub enum Measure {
     /// The pounds of the freight cost that congestion adds.
     CongestionSurcharge(LinkId),
     TransitDays(LinkId),
+    /// Pounds that its carriers took in last week, before supplies and taxes.
+    LinkEarnings(LinkId),
+    /// Share of its capacity that its state of repair leaves.
+    LinkCondition(LinkId),
 
     PopSize(PopId),
     /// Pounds saved.
@@ -145,6 +149,24 @@ pub enum Measure {
     TechProgress(CountryId, TechId),
     /// Bureaucracy a country has to spare.
     Bureaucracy(CountryId),
+
+    /// Places of business.
+    Sites(CompanyId),
+    /// Pounds that a company has at hand.
+    CompanyCash(CompanyId),
+    /// Pounds that its businesses passed on and its links earned last week, before tax.
+    CompanyProfit(CompanyId),
+    /// Pounds of profit tax on that.
+    CompanyTax(CompanyId),
+    /// Pounds: the cash and equipment of a company and all its businesses.
+    CompanyWorth(CompanyId),
+    /// Share of a good offered in its country, imports included.
+    MarketShare(CompanyId, GoodId),
+    /// Share of its output that it holds back to keep the price up.
+    HeldBack(CompanyId, GoodId),
+    /// Pounds that a charter costs a company.
+    CharterFee(CompanyId),
+    CharterDays(CompanyId),
 
     /// Tons of ships a shipyard builds in a day, or soldiers an arsenal equips.
     YardWork(BuildingId),

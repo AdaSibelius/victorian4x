@@ -141,6 +141,7 @@ impl<'a> Facts<'a> {
             Subject::Building(id) => self.building(id),
             Subject::Project(id) => self.project_name(id),
             Subject::Link(id) => self.link(id),
+            Subject::Company(id) => self.company(id),
             Subject::Pop(id) => self.pop(id),
             Subject::InterestGroup(id) => self.defs.interest_groups[id].name.clone(),
             Subject::Tech(id) => self.defs.techs[id].name.clone(),
@@ -187,6 +188,10 @@ pub fn posting_name(posting: Posting) -> &'static str {
         Posting::Borrowing => "Bonds sold",
         Posting::Repayment => "Bonds bought back",
         Posting::Reparations => "Reparations",
+        Posting::ProfitTax => "Profit tax",
+        Posting::StateDividends => "State share of dividends",
+        Posting::Subsidies => "Subsidies for companies",
+        Posting::CharterFees => "Charter fees",
     }
 }
 
@@ -200,6 +205,8 @@ pub fn rate_name(rate: Rate) -> &'static str {
         Rate::PoorRelief => "Poor relief",
         Rate::Schools => "Teachers per 1,000",
         Rate::PriceGoal => "Price goal per year",
+        Rate::ProfitTax => "Profit tax",
+        Rate::Subsidy => "Subsidies for companies",
     }
 }
 

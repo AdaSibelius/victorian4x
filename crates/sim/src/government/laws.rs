@@ -68,6 +68,30 @@ pub(crate) fn allows_slavery(defs: &Defs, laws: LawSet) -> bool {
     }
 }
 
+/// What a law about companies says.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct BusinessTerms {
+    /// Places of business that a company may have.
+    pub(crate) sites: Option<u32>,
+    pub(crate) holds_back: bool,
+    pub(crate) state_share: f64,
+}
+
+pub(crate) fn business_terms(defs: &Defs, laws: LawSet) -> BusinessTerms {
+    match defs.governance.laws[laws.business].effect {
+        LawEffect::Business {
+            sites,
+            holds_back,
+            state_share,
+        } => BusinessTerms {
+            sites,
+            holds_back,
+            state_share,
+        },
+        other => unreachable!("{other:?} is no law about companies"),
+    }
+}
+
 /// Rates that the new law forbids move to the nearest one it allows.
 pub(crate) fn enact(state: &mut State, defs: &Defs, country: CountryId, law: LawId) {
     let countries = &mut state.countries;

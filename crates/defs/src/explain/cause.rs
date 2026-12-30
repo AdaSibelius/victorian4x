@@ -1,20 +1,12 @@
-//! Derivations: how a displayed number came about, as terms that add up to it.
+//! What stands behind the terms of a derivation.
 
 use serde::{Deserialize, Serialize};
 
+use super::Corporate;
 use crate::{
-    BuildingId, ComponentId, CountryId, Date, Demand, FormationId, GoodId, IgId, LawId, LinkId,
-    Livelihood, NodeId, PopId, ProfessionId, TechId, TreatyId,
+    BuildingId, CompanyId, ComponentId, CountryId, Date, Demand, FormationId, GoodId, IgId, LawId,
+    LinkId, Livelihood, NodeId, PopId, ProfessionId, TechId, TreatyId,
 };
-
-/// One line of a derivation. The amounts of all lines sum to the explained value.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Term {
-    pub cause: Cause,
-    /// Set when the cause multiplies everything above it; `amount` is what that changed.
-    pub factor: Option<f64>,
-    pub amount: f64,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Cause {
@@ -291,4 +283,9 @@ pub enum Cause {
     YearsOfPeace,
     /// What it takes to make a country give in at all.
     Pride,
+
+    // Companies
+    /// The part of one company in a total.
+    Company(CompanyId),
+    Corporate(Corporate),
 }

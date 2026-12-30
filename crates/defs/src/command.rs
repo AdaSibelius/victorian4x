@@ -3,8 +3,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, CountryId, Demands, DesignId, FormationId, GoodId, LawId, LinkId,
-    MethodId, Mission, NodeId, Pact, Parts, ProjectId, Rate, TechId, TreatyId, WarId,
+    BuildingId, BuildingTypeId, CompanyId, CountryId, Demands, DesignId, FormationId, GoodId,
+    LawId, LinkId, MethodId, Mission, NodeId, Pact, Parts, ProjectId, Rate, TechId, TreatyId,
+    WarId,
 };
 
 /// How fast the simulation thread advances days.
@@ -193,6 +194,12 @@ pub enum WorldCommand {
     Borrow { country: CountryId, pounds: u32 },
     /// Buy back bonds for so many pounds, or for what is owed or at hand if that is less.
     Repay { country: CountryId, pounds: u32 },
+    /// Let nobody but one company open new places of its industry in the country for some years. The
+    /// company pays for it.
+    GrantCharter {
+        country: CountryId,
+        company: CompanyId,
+    },
 }
 
 /// What a construction project adds a level to. Saves store the variant's position.

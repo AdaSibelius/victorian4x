@@ -2,7 +2,7 @@
 
 use defs::{BuildingId, Cause, GoodId, IgId, Measure, NodeId, PopId, TechId};
 
-use super::diplomatic_links;
+use super::{company_links, diplomatic_links};
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::ui::view::View;
@@ -36,6 +36,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
 pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>)> {
     match subject {
         Subject::Country(id) => diplomatic_links::country(facts, id),
+        Subject::Company(id) => company_links::company(facts, id),
         Subject::Treaty(id) => diplomatic_links::treaty(facts, id),
         Subject::War(id) => diplomatic_links::war(facts, id),
         Subject::Front(id) => diplomatic_links::front(facts, id),
@@ -114,7 +115,7 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
         Subject::Link(id) => {
             let def = &facts.defs.scenario.links[id];
             let ends = plain([Subject::Node(def.from), Subject::Node(def.to)]);
-            vec![("Connects", ends)]
+            vec![("Connects", ends), company_links::carriers_of(facts, id)]
         }
         Subject::Pop(id) => pop(facts, id),
         Subject::InterestGroup(id) => vec![("Followers", followers(facts, id))],
@@ -240,6 +241,7 @@ fn building(facts: Facts<'_>, id: BuildingId) -> Vec<(&'static str, Vec<Row>)> {
     vec![
         ("Makes, price", outputs.collect()),
         ("Uses, price", inputs.collect()),
+        company_links::owner_of(facts, id),
         ("Other methods need", plain(missing.map(Subject::Tech))),
         ("See also", plain([Subject::Node(row.node)])),
     ]

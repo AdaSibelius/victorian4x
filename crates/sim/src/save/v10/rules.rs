@@ -4,11 +4,13 @@ use defs::{
     AdministrationRules, AiDef, ArmamentRules, BudgetDef, BuildingDef, BuildingTypeId,
     CampaignRules, ColonialPlans, ColonizationRules, EconomyDef, FreightRules, GoodDef, GoodId,
     GovernanceDef, HarvestRules, IdVec, IgId, IndustryPlans, IndustryRules, InterestGroupDef,
-    LaborRules, LawDef, LawId, LawSet, MarketRules, MethodDef, MethodId, PoliticsRules,
+    LaborRules, LawDef, LawId, LawKind, MarketRules, MethodDef, MethodId, PoliticsRules,
     PopulationRules, ProfessionDef, ProfessionId, Rate, ResearchRules, StatecraftRules,
     TariffInterest, TechDef, TechId,
 };
 use serde::Deserialize;
+
+use crate::save::v11::{add_laws, LawSetV11};
 
 #[derive(Deserialize)]
 pub(in crate::save) struct EconomyDefV10 {
@@ -58,7 +60,7 @@ pub(in crate::save) struct IndustryPlansV10 {
 #[derive(Deserialize)]
 pub(super) struct GovernanceDefV10 {
     laws: IdVec<LawId, LawDef>,
-    starting_laws: LawSet,
+    starting_laws: LawSetV11,
     politics: PoliticsRulesV10,
     administration: AdministrationRules,
     research: ResearchRules,
@@ -104,6 +106,8 @@ impl EconomyDefV10 {
     pub(in crate::save) fn migrate(self) -> (EconomyDef, BudgetDef) {
         let mut budget = BudgetDef::standard();
         budget.automation.at_start = false;
+        let taxes = &mut budget.automation.taxes;
+        taxes.retain(|steps| steps.rate != Rate::ProfitTax);
         for rate in Rate::ALL {
             budget.rates[rate].start = 0.0;
         }
@@ -155,9 +159,17 @@ impl GovernanceDefV10 {
         groups: &IdVec<IgId, InterestGroupDef>,
     ) -> GovernanceDef {
         let standard = GovernanceDef::standard(goods, professions, methods, techs, groups);
+        let mut laws = self.laws;
+        let mut starting_laws = self.starting_laws.migrate(standard.starting_laws);
+        add_laws(
+            &mut laws,
+            &mut starting_laws,
+            &standard,
+            &[LawKind::Business],
+        );
         GovernanceDef {
-            laws: self.laws,
-            starting_laws: self.starting_laws,
+            laws,
+            starting_laws,
             politics: PoliticsRules {
                 wealth_unit: self.politics.wealth_unit,
                 expected_living: self.politics.expected_living,

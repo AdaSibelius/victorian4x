@@ -13,9 +13,9 @@ use serde::Deserialize;
 use super::LawSetV9;
 use crate::save::v10::{widen, CountriesV10, LedgerV10, MarketV10, NodesV10, StandingV10};
 use crate::state::{
-    Buildings, Census, Colony, Countries, Depot, Diplomacy, Forces, Goods, Links, Livings,
-    LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State, Traffic,
-    Unpaid,
+    Buildings, Census, Colony, Companies, Countries, Depot, Diplomacy, Forces, Goods, Links,
+    Livings, LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State,
+    Traffic, Unpaid,
 };
 
 #[derive(Deserialize)]
@@ -145,6 +145,7 @@ impl StateV9 {
             pops: self.pops.migrate(),
             forces: self.forces,
             diplomacy: self.diplomacy,
+            companies: Companies::default(),
         }
     }
 }

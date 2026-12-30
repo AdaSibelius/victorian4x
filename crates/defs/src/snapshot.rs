@@ -6,10 +6,10 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BuildingId, BuildingTypeId, ComponentId, CountryId, Date, Demands, DesignId, Figure,
-    FormationId, FrontId, GoodId, History, IdVec, LawSet, LinkId, LinkPriority, Measure, MethodId,
-    Mission, NodeId, Parts, PopId, ProfessionId, ProjectId, ResearchShares, TechId, TickSpeed,
-    TreatyId, TreatyPhase, TreatyTerms, WarId, WarPhase, Work, WorldCommand,
+    BuildingId, BuildingTypeId, CompanyId, ComponentId, CountryId, Date, Demands, DesignId, Figure,
+    FormationId, FrontId, GoodId, History, IdVec, IndustryId, LawSet, LinkId, LinkPriority,
+    Measure, MethodId, Mission, NodeId, Parts, PopId, ProfessionId, ProjectId, ResearchShares,
+    TechId, TickSpeed, TreatyId, TreatyPhase, TreatyTerms, WarId, WarPhase, Work, WorldCommand,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -43,7 +43,8 @@ pub struct Snapshot {
     pub buildings: IdVec<BuildingId, BuildingRow>,
     /// Queue after queue, each in the order it is built.
     pub projects: Vec<ProjectRow>,
-    pub links: IdVec<LinkId, LinkPriority>,
+    pub links: IdVec<LinkId, LinkRow>,
+    pub companies: IdVec<CompanyId, CompanyRow>,
     pub pops: IdVec<PopId, PopRow>,
     pub designs: IdVec<DesignId, DesignRow>,
     /// Yard queue after yard queue, each in the order it is built.
@@ -84,6 +85,30 @@ pub struct BuildingRow {
     pub method: MethodId,
     /// The method it switches to once its equipment is complete.
     pub pending: Option<MethodId>,
+    /// `None` if it belongs to local owners or the state.
+    pub company: Option<CompanyId>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinkRow {
+    pub priority: LinkPriority,
+    /// Who runs each end of it, unless local people do.
+    pub carriers: [Option<CompanyId>; 2],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CompanyRow {
+    /// Whose laws hold for it.
+    pub country: Option<CountryId>,
+    pub home: NodeId,
+    /// `None` for those that carry freight.
+    pub industry: Option<IndustryId>,
+    /// Whether it still does business.
+    pub is_open: bool,
+    /// The good of which it offers the largest share.
+    pub main_good: Option<GoodId>,
+    /// Whether it alone may open new places of its industry in its country.
+    pub has_charter: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,6 +120,8 @@ pub struct ProjectRow {
     pub place: u32,
     /// Paid for by owners and not by the state.
     pub is_private: bool,
+    /// The company that pays for it, if one does.
+    pub company: Option<CompanyId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

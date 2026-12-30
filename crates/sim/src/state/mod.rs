@@ -1,6 +1,7 @@
 //! Everything that changes during a campaign, as one column per property.
 
 mod budget;
+mod companies;
 mod diplomacy;
 mod forces;
 mod freight;
@@ -22,6 +23,7 @@ use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
 pub use budget::{Averages, Bank, Loan, PublicDebt};
+pub use companies::{Accounts, Charter, Companies, Haulage, Site, Supply};
 pub use defs::{TreatyPhase, TreatyTerms, WarPhase};
 pub use diplomacy::{Diplomacy, Front, Role, Side, Treaty, War};
 pub use forces::{Designs, Forces, Formations, SupplyDay, UnitOrder, Voyage};
@@ -57,6 +59,7 @@ pub struct State {
     pub pops: Pops,
     pub forces: Forces,
     pub diplomacy: Diplomacy,
+    pub companies: Companies,
 }
 
 /// A command and the tick that applies it: `day` is `days_elapsed` once that tick is done.

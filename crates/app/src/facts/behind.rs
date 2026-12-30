@@ -1,6 +1,6 @@
 //! Where a click on a term of a derivation leads.
 
-use defs::{Cause, Measure, NodeId, Posting, Rate};
+use defs::{Cause, Corporate, Measure, NodeId, Posting, Rate};
 
 use super::Facts;
 use crate::selection::{Selection, Subject};
@@ -23,6 +23,7 @@ impl Facts<'_> {
                 Cause::Formation(id) => Subject::Formation(id),
                 Cause::Treaty(id) => Subject::Treaty(id),
                 Cause::Reparations(id) => Subject::Country(id),
+                Cause::Company(id) => Subject::Company(id),
                 _ => return None,
             };
             Some(subject.into())
@@ -143,6 +144,7 @@ impl Facts<'_> {
             (Measure::Treasury(id) | Measure::WeekNet(id), _) => Measure::WeekPosted(id, posting?),
             _ => {
                 let budget = self.budget_measure_behind(measure, cause);
+                let budget = budget.or_else(|| self.company_measure_behind(measure, cause));
                 return budget.or_else(|| self.diplomatic_measure_behind(measure, cause));
             }
         };
@@ -175,6 +177,38 @@ impl Facts<'_> {
             (Measure::FreightCost(_), Cause::DuesAt(node)) => {
                 Measure::Rate(owner(node)?, Rate::PortDues)
             }
+            _ => return None,
+        })
+    }
+
+    fn company_measure_behind(self, measure: Measure, cause: Cause) -> Option<Measure> {
+        Some(match (measure, cause) {
+            (Measure::LinkCapacity(id), Cause::Corporate(Corporate::Repair)) => {
+                Measure::LinkCondition(id)
+            }
+            (Measure::HeldBack(id, good), Cause::Corporate(Corporate::MarketShare)) => {
+                Measure::MarketShare(id, good)
+            }
+            (Measure::CharterFee(id), Cause::Corporate(Corporate::Worth)) => {
+                Measure::CompanyWorth(id)
+            }
+            (Measure::CompanyWorth(id), Cause::Corporate(Corporate::CashAtHand)) => {
+                Measure::CompanyCash(id)
+            }
+            (
+                Measure::CompanyCash(id),
+                Cause::Corporate(Corporate::PassedOn)
+                | Cause::Corporate(Corporate::Fares)
+                | Cause::Corporate(Corporate::Surcharges)
+                | Cause::Corporate(Corporate::UpkeepGoods),
+            ) => Measure::CompanyProfit(id),
+            (Measure::CompanyCash(id), Cause::Corporate(Corporate::ProfitTax)) => {
+                Measure::CompanyTax(id)
+            }
+            (Measure::WeekPosted(_, Posting::ProfitTax), Cause::Company(id)) => {
+                Measure::CompanyTax(id)
+            }
+            (Measure::WeekPosted(..), Cause::Company(id)) => Measure::CompanyCash(id),
             _ => return None,
         })
     }

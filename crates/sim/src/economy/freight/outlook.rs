@@ -40,8 +40,11 @@ impl Outlook {
             let stock = &mut outlook.stock[node];
             for building in &roster.buildings[node] {
                 let run = state.buildings.last_run[*building].as_ref();
+                let skill = state.companies.skill_of(*building);
                 for output in &defs.methods[state.buildings.method[*building]].outputs {
-                    let made = run.map_or(0.0, |run| explain_output(defs, run, output.good, None));
+                    let made = run.map_or(0.0, |run| {
+                        explain_output(defs, run, skill, output.good, None)
+                    });
                     outlook.made[node][output.good] += made;
                 }
                 // A building that switched methods may still store its old product.

@@ -4,6 +4,7 @@
 //! Each `World::explain_*` returns the value and, if asked, appends the terms that sum to it. IDs
 //! must come from that world.
 
+mod companies;
 mod diplomacy;
 mod forces;
 mod government;

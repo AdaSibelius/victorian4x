@@ -13,9 +13,9 @@ use serde::Deserialize;
 use crate::save::v10::{widen, CountriesV10, LedgerV10, MarketV10, NodesV10, StandingV10};
 use crate::save::v9::LawSetV9;
 use crate::state::{
-    Buildings, Census, Colony, Countries, Depot, Diplomacy, Forces, Goods, Links, Livings,
-    LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State, Traffic,
-    Unpaid,
+    Buildings, Census, Colony, Companies, Countries, Depot, Diplomacy, Forces, Goods, Links,
+    Livings, LoggedCommand, Nodes, Pops, Project, Research, Savings, Shipments, Source, State,
+    Traffic, Unpaid,
 };
 
 /// Also the shape of version 7.
@@ -136,6 +136,7 @@ impl StateV8 {
             pops: self.pops.migrate(),
             forces: self.forces,
             diplomacy: self.diplomacy,
+            companies: Companies::default(),
         }
     }
 }

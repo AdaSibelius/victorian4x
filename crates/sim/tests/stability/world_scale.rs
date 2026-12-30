@@ -7,7 +7,7 @@ mod generator;
 use std::collections::BTreeSet;
 use std::sync::{Arc, LazyLock};
 
-use defs::{CountryId, Defs, NodeId, WorldCommand};
+use defs::{CountryId, Defs, IdVec, LinkId, NodeId, WorldCommand};
 use sim::{CommandLog, State, World};
 
 const SEED: u64 = 42;
@@ -49,11 +49,13 @@ fn run(world: &mut World, weeks: u64) {
     }
 }
 
-fn check_links(world: &World) {
-    for link in world.state().links.level.ids() {
+/// Space on the later links of a way is booked weeks ahead, and a link may be in worse repair by then.
+/// So `most` keeps the largest capacity that each link has had.
+fn check_links(world: &World, most: &mut IdVec<LinkId, f64>) {
+    for (link, most) in most.ids().zip(&mut **most) {
         let tons = world.state().links.traffic[link].this_week();
-        let capacity = world.explain_link_capacity(link, None);
-        assert!(tons <= capacity + 1e-6, "{link:?}: {tons} of {capacity}");
+        *most = most.max(world.explain_link_capacity(link, None));
+        assert!(tons <= *most + 1e-6, "{link:?}: {tons} of {most}");
     }
 }
 
@@ -84,9 +86,10 @@ fn goods_cross_the_whole_world_and_keep_to_its_links() {
     let links = EARTH_SIZED.scenario.links.len();
     assert_eq!((nodes, links), (generator::NODES, generator::LINKS));
     let mut world = World::new(Arc::clone(&EARTH_SIZED), SEED);
+    let mut most: IdVec<LinkId, f64> = world.state().links.level.iter().map(|_| 0.0).collect();
     for week in 1..=WEEKS {
         run(&mut world, 1);
-        check_links(&world);
+        check_links(&world, &mut most);
         let (sent, longest) = check_routes(&EARTH_SIZED, world.state());
         assert!(sent > 10_000, "week {week}: only {sent} shipments");
         assert!(longest > 10, "week {week}: no way has over {longest} links");

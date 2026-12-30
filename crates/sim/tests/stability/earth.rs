@@ -31,7 +31,8 @@ fn total_money(state: &State) -> f64 {
         .flatten()
         .filter_map(|p| p.purse)
         .sum();
-    treasuries + firms + pops + owners
+    let companies: f64 = state.companies.cash.iter().sum();
+    treasuries + firms + companies + pops + owners
 }
 
 fn total_coin(state: &State) -> f64 {

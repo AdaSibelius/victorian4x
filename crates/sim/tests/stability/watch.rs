@@ -80,6 +80,7 @@ impl Watch {
     fn purses(&self, state: &State) -> Check {
         within("the savings", &state.pops.wealth, 0.0..=f64::MAX)?;
         within("the cash", &state.buildings.cash, 0.0..=f64::MAX)?;
+        within("the cash", &state.companies.cash, 0.0..=f64::MAX)?;
         let change = coin(state) - self.coin;
         require(change.abs() < ROUNDING, || {
             format!("{change} pounds came from nowhere")
@@ -153,7 +154,12 @@ fn coin(state: &State) -> f64 {
     let purses = state.buildings.cash.iter().chain(state.pops.wealth.iter());
     let projects = state.nodes.projects.iter().flatten();
     let owners = projects.filter_map(|project| project.purse.as_ref());
-    let money: f64 = treasuries.chain(purses).chain(owners).sum();
+    let companies = state.companies.cash.iter();
+    let money: f64 = treasuries
+        .chain(purses)
+        .chain(owners)
+        .chain(companies)
+        .sum();
     money - state.countries.bank.iter().map(notes).sum::<f64>()
 }
 

@@ -59,6 +59,13 @@ fn law(at: Entry, raw: &LawDef<String, String>, refs: &Refs) -> Result<LawDef, D
         }
         LawEffect::Land { rent, .. } => at.below_one("rent", rent)?,
         LawEffect::Labor { .. } => {}
+        LawEffect::Business {
+            sites, state_share, ..
+        } => {
+            // A company has at least the place where it began.
+            at.positive("sites", sites.unwrap_or(1).into())?;
+            at.below_one("state_share", state_share)?;
+        }
     }
     let stances = raw.stances.iter().map(|stance| {
         at.finite("stances", stance.approval)?;
@@ -104,6 +111,7 @@ fn starting_laws(
         colonial: find("colonial", LawKind::Colonial, &raw.colonial)?,
         land: find("land", LawKind::Land, &raw.land)?,
         labor: find("labor", LawKind::Labor, &raw.labor)?,
+        business: find("business", LawKind::Business, &raw.business)?,
     })
 }
 

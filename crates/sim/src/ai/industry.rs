@@ -1,7 +1,8 @@
 //! Where a country builds, what it modernizes, and what it studies.
 
 use defs::{
-    BuildingId, CountryId, Defs, LinkId, MethodId, NodeId, TechBranch, TechId, Work, WorldCommand,
+    BuildingId, BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, TechBranch, TechId,
+    Work, WorldCommand,
 };
 
 use super::{budget, order};
@@ -44,11 +45,14 @@ fn study(state: &mut State, defs: &Defs, country: CountryId) {
     }
 }
 
-/// Buildings, links, and changes of method that a country is working on.
+/// Buildings, links, and changes of method that a country is working on, without those of companies.
 pub(super) fn projects(state: &State, country: CountryId) -> usize {
     let governed = |node: NodeId| state.governor(node) == Some(country);
     let sites = state.nodes.projects.ids().filter(|node| governed(*node));
-    let queued: usize = sites.map(|node| state.nodes.projects[node].len()).sum();
+    let queues = sites.flat_map(|node| &state.nodes.projects[node]);
+    let companies = &state.companies.projects;
+    let queued = queues.filter(|project| !companies.contains_key(&project.id));
+    let queued = queued.count();
     let buildings = &state.buildings;
     let changing =
         |id: &BuildingId| buildings.pending[*id].is_some() && governed(buildings.node[*id]);
@@ -56,7 +60,7 @@ pub(super) fn projects(state: &State, country: CountryId) -> usize {
 }
 
 /// Whether it is in a queue, at one node or anywhere.
-fn is_under_way(state: &State, work: Work, node: Option<NodeId>) -> bool {
+pub(super) fn is_under_way(state: &State, work: Work, node: Option<NodeId>) -> bool {
     let queues = state.nodes.projects.ids();
     let mut queues = queues.filter(|at| node.is_none_or(|node| node == *at));
     queues.any(|at| state.nodes.projects[at].iter().any(|p| p.work == work))
@@ -72,12 +76,38 @@ pub(super) struct Plan {
 }
 
 impl Plan {
-    pub(super) fn weeks_to_pay_back(&self) -> f64 {
-        if self.gain > 0.0 {
-            self.cost / self.gain
+    /// With a tax on the gain, as a share of it.
+    pub(super) fn weeks_to_pay_back(&self, tax: f64) -> f64 {
+        let gain = self.gain * (1.0 - tax);
+        if gain > 0.0 {
+            self.cost / gain
         } else {
             f64::INFINITY
         }
+    }
+
+    /// Where it adds a level, and to what.
+    pub(super) fn site(&self) -> Option<(NodeId, BuildingTypeId)> {
+        match self.command {
+            WorldCommand::Build { node, building, .. } => Some((node, building)),
+            _ => None,
+        }
+    }
+
+    /// The same as a project that somebody else than the state pays for.
+    pub(super) fn work(
+        &self,
+        state: &State,
+        defs: &Defs,
+        country: CountryId,
+    ) -> Option<(NodeId, Work)> {
+        let (node, building_type) = self.site()?;
+        let method = command::method_to_build(state, defs, country, node, building_type).ok()?;
+        let work = Work::Building {
+            building_type,
+            method,
+        };
+        Some((node, work))
     }
 }
 
@@ -87,10 +117,13 @@ fn best_plan(state: &State, defs: &Defs, country: CountryId) -> Option<Plan> {
     if let Some(plan) = widen_full_link(state, defs, country) {
         return Some(plan);
     }
-    let weeks = Plan::weeks_to_pay_back;
+    let weeks = |plan: &Plan| plan.weeks_to_pay_back(0.0);
     let mut plans = new_levels(state, defs, country);
     plans.extend(new_methods(state, defs, country));
-    plans.retain(|plan| weeks(plan) <= defs.ai.industry.payback_weeks);
+    plans.retain(|plan| {
+        weeks(plan) <= defs.ai.industry.payback_weeks
+            && command::check(state, defs, plan.command).is_ok()
+    });
     plans
         .into_iter()
         .min_by(|a, b| weeks(a).total_cmp(&weeks(b)))

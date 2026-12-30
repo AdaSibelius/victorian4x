@@ -101,7 +101,7 @@ fn shortcut_for(key: Key, modifiers: Modifiers) -> Option<Shortcut> {
     }
     match key {
         Key::Space => Some(Shortcut::Sim(Command::TogglePause)),
-        Key::F2 => Some(Shortcut::MapFocus),
+        Key::M => Some(Shortcut::MapFocus),
         Key::F12 => Some(Shortcut::ToggleOverlay),
         Key::Escape => Some(Shortcut::CloseInspector),
         _ => speed_for(key)

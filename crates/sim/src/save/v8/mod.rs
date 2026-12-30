@@ -7,11 +7,11 @@ mod state;
 use std::sync::Arc;
 
 use defs::{
-    AiDef, ArmamentRules, BuildingDef, BuildingTypeId, CampaignRules, ColonialPlans, ComponentDef,
-    ComponentId, Control, CountryId, Date, Defs, DiplomacyDef, GoodDef, GoodId, IdVec, IgId,
-    InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId,
-    MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario, StartBuilding,
-    StatecraftRules, TechDef, TechId,
+    AiDef, ArmamentRules, BuildingDef, BuildingTypeId, CampaignRules, ColonialPlans, CompaniesDef,
+    ComponentDef, ComponentId, Control, CountryId, Date, Defs, DiplomacyDef, GoodDef, GoodId,
+    IdVec, IgId, InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef,
+    MethodDef, MethodId, MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario,
+    StartBuilding, StatecraftRules, TechDef, TechId,
 };
 use serde::Deserialize;
 
@@ -97,6 +97,12 @@ impl DefsV8 {
         let scenario = self.scenario.migrate(&self.economy);
         let (economy, budget) = self.economy.migrate();
         Defs {
+            companies: CompaniesDef::standard(
+                &self.goods,
+                &self.buildings,
+                &self.link_modes,
+                &self.techs,
+            ),
             economy,
             budget,
             governance,

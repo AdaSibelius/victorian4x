@@ -23,10 +23,14 @@ pub enum Rate {
     Schools,
     /// How much prices are to rise in a year, as a share. The bank follows it.
     PriceGoal,
+    /// Share of what private businesses pass on to those they belong to.
+    ProfitTax,
+    /// Share of the cost of what companies build that the state pays.
+    Subsidy,
 }
 
 impl Rate {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::IncomeTax,
         Self::LandTax,
         Self::Comforts,
@@ -35,6 +39,8 @@ impl Rate {
         Self::PoorRelief,
         Self::Schools,
         Self::PriceGoal,
+        Self::ProfitTax,
+        Self::Subsidy,
     ];
 }
 
@@ -50,6 +56,8 @@ pub struct Rates<T = f64> {
     pub poor_relief: T,
     pub schools: T,
     pub price_goal: T,
+    pub profit_tax: T,
+    pub subsidy: T,
 }
 
 impl<T> Index<Rate> for Rates<T> {
@@ -65,6 +73,8 @@ impl<T> Index<Rate> for Rates<T> {
             Rate::PoorRelief => &self.poor_relief,
             Rate::Schools => &self.schools,
             Rate::PriceGoal => &self.price_goal,
+            Rate::ProfitTax => &self.profit_tax,
+            Rate::Subsidy => &self.subsidy,
         }
     }
 }
@@ -80,6 +90,8 @@ impl<T> IndexMut<Rate> for Rates<T> {
             Rate::PoorRelief => &mut self.poor_relief,
             Rate::Schools => &mut self.schools,
             Rate::PriceGoal => &mut self.price_goal,
+            Rate::ProfitTax => &mut self.profit_tax,
+            Rate::Subsidy => &mut self.subsidy,
         }
     }
 }

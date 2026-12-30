@@ -19,6 +19,10 @@
         schools: (start: 0.5, least: 0.0, most: 5.0),
         // How much prices are to rise in a year.
         price_goal: (start: 0.0, least: -0.01, most: 0.03),
+        // Share of what private businesses pass on to those they belong to.
+        profit_tax: (start: 0.0, least: 0.0, most: 1.0),
+        // Share of the cost of what companies build.
+        subsidy: (start: 0.0, least: 0.0, most: 0.5),
     ),
     // How the treasury of a country sets its own rates, once a month.
     automation: (
@@ -37,6 +41,7 @@
             (rate: LandTax, least: 0.0, most: 0.25, step: 0.01),
             (rate: Comforts, least: 0.0, most: 0.25, step: 0.01),
             (rate: PortDues, least: 0.0, most: 0.6, step: 0.02),
+            (rate: ProfitTax, least: 0.0, most: 0.25, step: 0.01),
         ],
         // Once all of them are at their ends, it gives more to the poor, or less. What it gives
         // less than usual comes back before any tax falls.

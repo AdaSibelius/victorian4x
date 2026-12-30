@@ -2,6 +2,7 @@
 
 mod budget_panel;
 mod cabinet;
+mod companies;
 mod diplomacy;
 mod forces;
 mod logistics;
@@ -19,6 +20,7 @@ use crate::shell::Screen;
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, screen: Screen) {
     match screen {
         Screen::Cabinet => cabinet::show(ui, view),
+        Screen::Companies => companies::show(ui, view),
         Screen::Markets => markets::show(ui, view),
         Screen::Production => production::show(ui, view),
         Screen::Logistics => logistics::show(ui, view),

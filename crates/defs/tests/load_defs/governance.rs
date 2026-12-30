@@ -15,7 +15,7 @@ fn laws_and_rules_refer_to_the_other_files() {
         .expect("the fixture is valid")
         .governance;
     let laws = governance.starting_laws;
-    assert_eq!(laws.each(), [0, 2, 4, 6, 9].map(LawId));
+    assert_eq!(laws.each(), [0, 2, 4, 6, 9, 11].map(LawId));
     let closed_ports = &governance.laws[LawId(1)];
     let (least, most) = (0.5, 10.0);
     assert_eq!(closed_ports.effect, LawEffect::Trade { least, most });
@@ -71,6 +71,8 @@ fn numbers_outside_their_range_are_rejected() {
         ("growth: 1.0", "growth: -1.0", "growth"),
         ("bureaucracy: 2.0", "bureaucracy: 0.0", "bureaucracy"),
         ("rent: 0.25", "rent: 1.0", "rent"),
+        ("sites: Some(2)", "sites: Some(0)", "sites"),
+        ("state_share: 0.5", "state_share: 1.0", "state_share"),
         (
             "bondage_unrest: 0.5",
             "bondage_unrest: -0.5",
@@ -173,6 +175,12 @@ fn a_directory_without_governance_uses_the_built_in_one() {
             bound: false,
         },
         LawEffect::Labor { slavery: false },
+        // Partners who know each other, until companies may sell shares to anyone.
+        LawEffect::Business {
+            sites: Some(3),
+            holds_back: true,
+            state_share: 0.0,
+        },
     ];
     assert_eq!(effects, expected);
     assert!(governance.laws.iter().any(|law| law.unlocked_by.is_some()));

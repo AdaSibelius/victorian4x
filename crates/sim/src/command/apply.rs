@@ -77,6 +77,12 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
         WorldCommand::Repay { country, pounds } => {
             economy::repay(state, defs, country, pounds.into());
         }
+        // Another command of the same day may have changed what it needs.
+        WorldCommand::GrantCharter { country, company } => {
+            if check(state, defs, command).is_ok() {
+                economy::companies::grant(state, defs, country, company);
+            }
+        }
         WorldCommand::EnactLaw { country, law } => enact(state, defs, country, law),
         WorldCommand::SetResearchShares {
             country,

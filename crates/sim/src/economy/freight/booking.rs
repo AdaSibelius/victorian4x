@@ -7,6 +7,7 @@ use super::super::settlement::spend;
 use super::outlook::Outlook;
 use super::passage::Passage;
 use super::trades::Trade;
+use super::Takings;
 use crate::state::{Duty, Parcel, Shipment, State};
 
 /// Everything a booking needs and changes.
@@ -15,8 +16,8 @@ pub(super) struct Desk<'a> {
     pub(super) defs: &'a Defs,
     pub(super) roster: &'a Roster,
     pub(super) outlook: Outlook,
-    /// Pounds paid for the use of each link, not handed out yet.
-    pub(super) earned: IdVec<LinkId, f64>,
+    /// What each link took in, not handed out yet.
+    pub(super) takings: IdVec<LinkId, Takings>,
 }
 
 /// What became of a trade.
@@ -76,7 +77,7 @@ impl Desk<'_> {
             let pounds = parcel.amount * (freight + trade.duty);
             spend(&mut self.state.buildings.cash[parcel.owner], pounds);
         }
-        passage.reserve(self.state, self.defs, amount * weight, &mut self.earned);
+        passage.reserve(self.state, self.defs, amount * weight, &mut self.takings);
         let today = self.state.days_elapsed;
         let shipment = Shipment {
             good,

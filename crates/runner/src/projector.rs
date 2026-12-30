@@ -9,7 +9,7 @@ use defs::{
 use sim::World;
 
 use crate::figures::{self, Detail};
-use crate::standing;
+use crate::{companies, standing};
 
 /// Remembers the weeks it has seen. History is not saved with a campaign.
 #[derive(Default)]
@@ -54,6 +54,7 @@ impl Projector {
                 work: project.work,
                 place,
                 is_private: project.purse.is_some(),
+                company: state.companies.projects.get(&project.id).copied(),
             }));
         }
         let unlocked_components = state
@@ -151,10 +152,12 @@ impl Projector {
                     building_type: buildings.building_type[id],
                     method: buildings.method[id],
                     pending: buildings.pending[id],
+                    company: state.companies.sites.get(&id).map(|site| site.company),
                 })
                 .collect(),
             projects,
-            links: state.links.priority.clone(),
+            links: companies::links(world),
+            companies: companies::rows(world),
             pops: pops
                 .node
                 .ids()

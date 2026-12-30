@@ -8,7 +8,7 @@ use crate::shell::Scope;
 use crate::ui::orders;
 use crate::ui::view::View;
 
-const COLUMNS: [Column<LinkId>; 10] = [
+const COLUMNS: [Column<LinkId>; 13] = [
     Column::new(
         "Link",
         205.0,
@@ -52,6 +52,32 @@ const COLUMNS: [Column<LinkId>; 10] = [
         "Days",
         40.0,
         Cell::Number(|_, id| Some(Measure::TransitDays(*id))),
+    ),
+    Column::new(
+        "Carrier",
+        130.0,
+        Cell::Name(|facts, id| {
+            let carriers = facts.carriers_of(*id);
+            let names: Vec<_> = carriers.iter().map(|id| facts.company(*id)).collect();
+            let first = Subject::Company(*carriers.first()?);
+            Some((names.join(" / "), first))
+        }),
+    ),
+    Column::new(
+        "Earned",
+        60.0,
+        Cell::Number(|facts, id| {
+            facts.carriers_of(*id).first()?;
+            Some(Measure::LinkEarnings(*id))
+        }),
+    ),
+    Column::new(
+        "Condition",
+        70.0,
+        Cell::Number(|facts, id| {
+            facts.carriers_of(*id).first()?;
+            Some(Measure::LinkCondition(*id))
+        }),
     ),
     Column::new(
         "Carries first",

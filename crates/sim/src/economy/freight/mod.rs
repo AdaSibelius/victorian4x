@@ -57,9 +57,18 @@ pub(super) fn travel(state: &mut State) {
     state.shipments = shipments;
 }
 
-/// Send what the markets left over to where it earns more. The best trades book first. Returns the
-/// pounds that each link earned.
-pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) -> IdVec<LinkId, f64> {
+/// What a link carried and took in during a week.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Takings {
+    pub(super) tons: f64,
+    /// Pounds, without dues and without what a full link charges on top.
+    pub(super) fares: f64,
+    pub(super) surcharges: f64,
+}
+
+/// Send what the markets left over to where it earns more. The best trades book first. Returns what
+/// each link took in.
+pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) -> IdVec<LinkId, Takings> {
     // What arrived in the last seven days still counts as this week's trade. The rest is dropped
     // only once a week, because the list can be long.
     let today = state.days_elapsed;
@@ -68,7 +77,12 @@ pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) -> IdVec
         .retain(|shipment| shipment.arrives + 7 > today);
     let mut desk = Desk {
         outlook: Outlook::new(state, defs, roster),
-        earned: state.links.level.iter().map(|_| 0.0).collect(),
+        takings: state
+            .links
+            .level
+            .iter()
+            .map(|_| Takings::default())
+            .collect(),
         state,
         defs,
         roster,
@@ -81,7 +95,7 @@ pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) -> IdVec
         exchange.raise(&desk, ceiling);
         exchange.trade(&mut desk, ceiling);
     }
-    desk.earned
+    desk.takings
 }
 
 #[cfg(test)]
@@ -151,18 +165,19 @@ mod tests {
         let mut world = World::new(Arc::new(defs), SEED);
         trades(&mut world, 20);
         let tons = |world: &World, link: LinkId| world.state.links.traffic[link].this_week();
-        let full = world
-            .state
-            .links
-            .level
-            .ids()
-            .find(|link| tons(&world, *link) > 0.99 * world.explain_link_capacity(*link, None));
+        // The materials for one building fill a link for a single week, so it has to stay full.
+        let mut narrow = world.clone();
+        trades(&mut narrow, 1);
+        let is_full = |world: &World, link: LinkId| {
+            tons(world, link) > 0.99 * world.explain_link_capacity(link, None)
+        };
+        let mut links = world.state.links.level.ids();
+        let full = links.find(|link| is_full(&world, *link) && is_full(&narrow, *link));
         let full = full.expect("a tenth of the capacity is too little somewhere");
-        let before = tons(&world, full);
         world.state.links.level[full] += 1;
         trades(&mut world, 1);
-        let after = tons(&world, full);
-        assert!(after > 1.01 * before, "{after} after {before}");
+        let [wide, narrow] = [&world, &narrow].map(|world| tons(world, full));
+        assert!(wide > 1.01 * narrow, "{wide} instead of {narrow}");
     }
 
     #[test]
@@ -202,7 +217,9 @@ mod tests {
                 let levels = f64::from(world.state.links.level[link]);
                 let capacity = levels * mode.capacity_per_level * if mode.sea { open } else { 1.0 };
                 assert!(tons <= capacity + 1e-9, "day {day}: {tons} of {capacity}");
-                assert!((world.explain_link_capacity(link, None) - capacity).abs() < 1e-9);
+                // What the state of repair takes away is less than half.
+                let usable = world.explain_link_capacity(link, None);
+                assert!(usable <= capacity + 1e-9 && usable >= capacity / 2.0 - 1e-9);
                 if day % 7 == 0 {
                     *(if mode.sea { &mut sea } else { &mut land }) += tons;
                 }

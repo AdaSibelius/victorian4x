@@ -6,6 +6,7 @@ mod bondage;
 mod bonds;
 mod capital;
 mod census;
+pub(crate) mod companies;
 mod construction;
 mod crews;
 mod emigration;
@@ -43,6 +44,7 @@ pub(crate) use bonds::{
     borrow, explain_debt, explain_debt_years, explain_interest_asked, explain_reserve, has_credit,
     repay,
 };
+pub(crate) use capital::{owners_by_node, owners_of};
 pub(crate) use census::{
     explain_average_standard_of_living, explain_node_standard_of_living, explain_pop_size,
     explain_population, explain_price_index, explain_support, explain_wealth,
@@ -52,6 +54,7 @@ pub(crate) use construction::{
     reorder as move_project,
 };
 pub(crate) use equipment::explain_condition;
+pub(crate) use finance::has_owners;
 pub(crate) use freight::{
     connects, explain_congestion_surcharge, explain_link_capacity, explain_link_cost,
     explain_link_load, explain_national_freight_load, explain_net_flow, explain_tariff_revenue,
@@ -77,7 +80,8 @@ pub(crate) fn daily(state: &mut State, defs: &Defs) {
 /// A state first makes sure of its reserve. Then follow physical production, then clearing at new prices, then cash settlement at those prices.
 /// What local buyers left goes on its way before owners take out their profit. Whoever earned nothing
 /// so far then looks for another living, some of them with the links and building sites or from
-/// the state, and owners look after businesses without money.
+/// the state, and companies and owners look after businesses without money. Companies pay out what they
+/// do not need for that.
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     treasury::average(state, defs);
     state.countries.open_ledgers();
@@ -85,18 +89,23 @@ pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     bonds::balance(state, defs);
     bondage::abolish(state, defs);
     let roster = Roster::new(state);
+    companies::open_week(state, defs, &roster);
     let payroll = labor::hire(state, defs, &roster);
     production::produce(state, defs, &payroll);
     for node in state.nodes.owner.ids() {
         market::clear(state, defs, &roster, &payroll, node);
     }
+    companies::repair(state, defs);
     finance::pay_wages(state, defs, &payroll);
-    let earned = freight::dispatch(state, defs, &roster);
-    finance::pay_dividends(state, defs, &roster);
-    livings::find(state, defs, &roster, &earned);
+    let takings = freight::dispatch(state, defs, &roster);
+    let crews = companies::collect_fares(state, defs, &takings);
+    finance::pass_on(state, defs, &roster);
+    livings::find(state, defs, &roster, &crews);
     relief::relieve(state, defs, &roster);
     backing::rescue(state, defs, &roster);
+    companies::pay_out(state, defs, &roster);
     equipment::install(state, defs);
+    companies::close_week(state);
 }
 
 pub(crate) fn monthly(state: &mut State, defs: &Defs) {

@@ -1,5 +1,6 @@
 //! The collapsible drawer on the right that explains whatever is selected.
 
+mod company_links;
 mod derivation;
 mod details;
 mod diplomatic_links;

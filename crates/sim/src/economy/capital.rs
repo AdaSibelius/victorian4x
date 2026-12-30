@@ -1,7 +1,9 @@
 //! The savings of all owners of a country, taken together: businesses, states, and banks deal with
 //! them as one.
 
-use defs::{CountryId, Defs, IdVec, PopId};
+use std::collections::BTreeMap;
+
+use defs::{CountryId, Defs, IdVec, NodeId, PopId};
 
 use super::livings::is_owner;
 use crate::state::{Savings, State};
@@ -20,6 +22,27 @@ pub(super) fn owners(state: &State, defs: &Defs) -> IdVec<CountryId, Vec<PopId>>
         }
     }
     owners
+}
+
+/// How many people own businesses in each country, by where they live.
+pub(crate) fn owners_by_node(state: &State, defs: &Defs) -> BTreeMap<(CountryId, NodeId), f64> {
+    let owners = owners(state, defs);
+    let mut people = BTreeMap::new();
+    for country in owners.ids() {
+        for pop in owners[country]
+            .iter()
+            .filter(|pop| state.pops.size[**pop] > 0.0)
+        {
+            let place = (country, state.pops.node[*pop]);
+            *people.entry(place).or_insert(0.0) += state.pops.size[*pop];
+        }
+    }
+    people
+}
+
+/// How many people own businesses in a country.
+pub(crate) fn owners_of(state: &State, defs: &Defs, country: CountryId) -> f64 {
+    people(state, &owners(state, defs)[country])
 }
 
 pub(super) fn savings(state: &State, owners: &[PopId]) -> f64 {

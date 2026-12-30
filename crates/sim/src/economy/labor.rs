@@ -3,6 +3,7 @@
 use defs::{BuildingId, Cause, CountryId, Defs, IdVec, NodeId, PopId, ProfessionId, Term};
 
 use super::bondage::cost_of;
+use super::companies::Holdings;
 use super::land::at_liberty;
 use super::roster::Roster;
 use super::{basket_cost, equipment, is_public, production};
@@ -30,11 +31,12 @@ pub(super) struct Wages {
 /// Buildings hire toward the staff they can use, limited by local workers and by the money
 /// at hand, so wages can always be paid.
 pub(super) fn hire(state: &mut State, defs: &Defs, roster: &Roster) -> Payroll {
+    let holdings = Holdings::new(state, defs);
     let wanted: IdVec<BuildingId, f64> = state
         .buildings
         .node
         .ids()
-        .map(|building| wanted_staffing(state, defs, building))
+        .map(|building| wanted_staffing(state, defs, &holdings, building))
         .collect();
     count_jobs(state, defs, roster, &wanted);
 
@@ -105,14 +107,15 @@ pub(super) fn state_funds(state: &State, country: CountryId, payroll: &Payroll) 
 }
 
 /// Staffing moves gradually from last week's to what stores of inputs and room for output
-/// allow. Nobody is hired to stand in an empty hall or to work for a state that is not there.
-fn wanted_staffing(state: &State, defs: &Defs, building: BuildingId) -> f64 {
+/// allow, or to less if its company holds goods back. Nobody is hired to stand in an empty hall or to work for a state that is not there.
+fn wanted_staffing(state: &State, defs: &Defs, holdings: &Holdings, building: BuildingId) -> f64 {
     if funding(state, defs, building) == (true, None)
         || equipment::explain_condition(state, defs, building, None) <= 0.0
     {
         return 0.0;
     }
-    let target = production::usable_staffing(state, defs, building);
+    let most = 1.0 - holdings.held_back(state, defs, building);
+    let target = production::usable_staffing(state, defs, building).min(most);
     match &state.buildings.last_run[building] {
         Some(run) => run.staffing + defs.economy.industry.hiring_speed * (target - run.staffing),
         None => target,

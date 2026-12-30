@@ -174,6 +174,8 @@ impl Facts<'_> {
             Cause::RiskOfWar => "Risk of war",
             Cause::YearsOfPeace => "Years without a war",
             Cause::Pride => "Pride",
+            Cause::Company(id) => return self.company(id),
+            Cause::Corporate(cause) => return self.corporate(cause),
         };
         name.to_owned()
     }

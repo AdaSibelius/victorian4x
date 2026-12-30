@@ -1,6 +1,7 @@
-//! The end of serfdom and slavery in countries that nobody plays (ADR-059).
+//! The end of serfdom and slavery, and the laws about companies, in countries that nobody plays
+//! (ADR-059, ADR-068).
 
-use defs::{CountryId, Defs, LawId, WorldCommand};
+use defs::{CountryId, Defs, LawId, LawKind, WorldCommand};
 
 use super::order;
 use crate::command;
@@ -15,14 +16,17 @@ fn backing(state: &State, defs: &Defs, country: CountryId, law: LawId) -> f64 {
     points.sum()
 }
 
-/// Once those against it outweigh those for it, the law gives way to the one of its kind that has
-/// the most behind it.
-pub(super) fn end_bondage(state: &mut State, defs: &Defs, country: CountryId) {
+/// Once those against serfdom or slavery outweigh those for it, the law gives way to the one of its
+/// kind that has the most behind it. A law about companies does so as soon as another has more.
+pub(super) fn reform(state: &mut State, defs: &Defs, country: CountryId) {
     for law in state.countries.laws[country].each() {
         let effect = defs.governance.laws[law].effect;
-        if !effect.is_bondage() || backing(state, defs, country, law) >= 0.0 {
-            continue;
-        }
+        let present = backing(state, defs, country, law);
+        let least = match effect.kind() {
+            LawKind::Business => present,
+            _ if effect.is_bondage() && present < 0.0 => f64::NEG_INFINITY,
+            _ => continue,
+        };
         let enact = |law| WorldCommand::EnactLaw { country, law };
         let others = defs.governance.laws.ids().filter(|other| {
             defs.governance.laws[*other].effect.kind() == effect.kind()
@@ -30,7 +34,7 @@ pub(super) fn end_bondage(state: &mut State, defs: &Defs, country: CountryId) {
         });
         let backing = |law: LawId| backing(state, defs, country, law);
         let best = others.max_by(|a, b| backing(*a).total_cmp(&backing(*b)).then(b.cmp(a)));
-        if let Some(best) = best {
+        if let Some(best) = best.filter(|best| backing(*best) > least) {
             order(state, defs, enact(best));
         }
     }

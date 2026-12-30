@@ -34,6 +34,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
     let elsewhere = crate::figures_budget::figure(world, measure, detail);
     let elsewhere = elsewhere.or_else(|| crate::figures_forces::figure(world, measure, detail));
     let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::figure(world, measure, detail));
+    let elsewhere = elsewhere.or_else(|| crate::figures_companies::figure(world, measure, detail));
     if let Some(figure) = elsewhere {
         return figure;
     }
@@ -119,6 +120,17 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::PricesPaid(_)
         | Measure::PricesWanted(_)
         | Measure::Rate(..) => unreachable!("handled by figures_budget::figure"),
+        Measure::LinkEarnings(_)
+        | Measure::LinkCondition(_)
+        | Measure::Sites(_)
+        | Measure::CompanyCash(_)
+        | Measure::CompanyProfit(_)
+        | Measure::CompanyTax(_)
+        | Measure::CompanyWorth(_)
+        | Measure::MarketShare(..)
+        | Measure::HeldBack(..)
+        | Measure::CharterFee(_)
+        | Measure::CharterDays(_) => unreachable!("handled by figures_companies::figure"),
         Measure::YardWork(_)
         | Measure::DesignStat(..)
         | Measure::Readiness(_)

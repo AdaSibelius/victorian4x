@@ -22,8 +22,8 @@ fn a_country_starts_with_its_own_laws_and_otherwise_with_the_usual_ones() {
     let mut countries = defs.scenario.countries.iter();
     let laws = countries.by_ref().map(|def| defs.governance.laws_of(def));
     let laws: Vec<_> = laws.map(|laws| laws.each()).collect();
-    assert_eq!(laws[0], [0, 2, 4, 6, 9].map(LawId));
-    assert_eq!(laws[1], [0, 2, 4, 8, 10].map(LawId));
+    assert_eq!(laws[0], [0, 2, 4, 6, 9, 11].map(LawId));
+    assert_eq!(laws[1], [0, 2, 4, 8, 10, 11].map(LawId));
     let bondage = |law: u8| defs.governance.laws[LawId(law)].effect.is_bondage();
     assert!(bondage(8) && bondage(10));
     assert!(!bondage(6) && !bondage(7) && !bondage(9));

@@ -19,8 +19,8 @@ use super::v7::DefsV7;
 use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
 use super::v9::GovernanceDefV9;
 use crate::state::{
-    no_goods, Buildings, Designs, Diplomacy, Forces, Formations, Goods, Links, LoggedCommand,
-    Shipment, State, SupplyDay, UnitOrder, Voyage,
+    no_goods, Buildings, Companies, Designs, Diplomacy, Forces, Formations, Goods, Links,
+    LoggedCommand, Shipment, State, SupplyDay, UnitOrder, Voyage,
 };
 use crate::World;
 
@@ -101,6 +101,7 @@ impl ContentsV6 {
             pops: old.pops.migrate(),
             forces,
             diplomacy: Diplomacy::default(),
+            companies: Companies::default(),
         };
         World {
             defs: Arc::new(defs),

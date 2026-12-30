@@ -5,7 +5,7 @@ use defs::{
     NodeId, Posting, ProjectId, Term, Work,
 };
 
-use super::{backing, is_public, local_wage, materials, prospects, running_cost};
+use super::{backing, companies, is_public, local_wage, materials, prospects, running_cost};
 use crate::explain::Sum;
 use crate::state::{no_goods, Goods, Project, Source, State};
 
@@ -33,7 +33,9 @@ pub(crate) fn cancel(state: &mut State, defs: &Defs, project: ProjectId) {
     if let Some((node, at)) = state.find_project(project) {
         let project = state.nodes.projects[node].remove(at);
         if let Some(pounds) = project.purse {
-            backing::give_back(state, defs, node, pounds);
+            if !companies::give_back(state, project.id, pounds) {
+                backing::give_back(state, defs, node, pounds);
+            }
         }
     }
 }
@@ -140,15 +142,36 @@ pub(super) fn work(state: &mut State, defs: &Defs) {
         project.days_worked += 1;
         if project.days_worked == days {
             let done = state.nodes.projects[node].remove(0);
-            match done.work {
-                Work::Building {
-                    building_type,
-                    method,
-                } => {
-                    let building = open(state, defs, node, building_type, method);
-                    endow(state, defs, country, building, done.purse);
+            finish(state, defs, (node, country), done);
+        }
+    }
+}
+
+/// Open the new level, and hand over the money that is left of it.
+fn finish(state: &mut State, defs: &Defs, (node, country): (NodeId, CountryId), done: Project) {
+    let company = state.companies.projects.remove(&done.id);
+    let company = company.zip(done.purse);
+    match (done.work, company) {
+        (Work::Link(link), company) => {
+            state.links.level[link] += 1;
+            if let Some((company, pounds)) = company {
+                companies::finish_link(state, company, pounds);
+            }
+        }
+        (
+            Work::Building {
+                building_type,
+                method,
+            },
+            company,
+        ) => {
+            let is_new = state.building_at(node, building_type).is_none();
+            let building = open(state, defs, node, building_type, method);
+            match company {
+                Some((company, pounds)) => {
+                    companies::finish_building(state, company, (building, is_new), pounds);
                 }
-                Work::Link(link) => state.links.level[link] += 1,
+                None => endow(state, defs, country, building, done.purse),
             }
         }
     }
@@ -204,6 +227,10 @@ fn endow(
     let capital = working_capital(state, defs, node, state.buildings.method[building]);
     let capital = capital.min(state.countries.treasury[country].max(0.0));
     state.buildings.cash[building] += capital;
+    if let Some(site) = state.companies.sites.get_mut(&building) {
+        // A grant is no profit.
+        site.cash_before += capital;
+    }
     let source = Source::Building(building);
     state
         .countries

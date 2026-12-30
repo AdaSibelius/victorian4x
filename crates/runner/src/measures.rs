@@ -81,6 +81,7 @@ pub(crate) fn all(world: &Overview) -> Vec<Measure> {
     }
     tariffs(world, &mut all);
     crate::figures_budget::measures(world, &mut all);
+    crate::figures_companies::measures(world, &mut all);
     crate::figures_forces::measures(world, &mut all);
     crate::figures_diplomacy::measures(world, &mut all);
     all

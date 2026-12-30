@@ -1,10 +1,11 @@
 //! Fifty years for each of twenty seeds, checked every week: with a player who does nothing, and
-//! with one who never rests. And how well everyone lives until 1914, from what, and what states and
+//! with one who never rests. How companies grow, and what a tax on their profits does. And how well everyone lives until 1914, from what, and what states and
 //! banks owe by then. Each seed is a test of its own, so a failure names it.
 //!
 //! `cargo test --profile qa -p sim --test stability`
 
 mod budgets;
+mod companies;
 mod earth;
 mod earth_targets;
 mod occupations;

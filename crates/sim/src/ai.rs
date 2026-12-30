@@ -1,6 +1,6 @@
 //! The countries that nobody plays. Once a month, and for reforms once a year, each of them looks
 //! at the world and gives commands that have to pass the same checks as a player's. So do the
-//! owners in every country, who build with their own money. A treasury may set the rates of its
+//! companies and owners in every country, who build with their own money. A treasury may set the rates of its
 //! country even if somebody plays it. Nothing here is random, so a replay of
 //! the player's commands brings back theirs.
 
@@ -8,6 +8,7 @@ mod armament;
 mod budget;
 mod campaigns;
 mod colonies;
+mod companies;
 mod industry;
 mod owners;
 mod reforms;
@@ -22,7 +23,9 @@ use crate::state::State;
 pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     let countries: Vec<CountryId> = defs.scenario.countries.ids().collect();
     for country in &countries {
-        owners::invest(state, defs, *country);
+        let mut plans = industry::new_levels(state, defs, *country);
+        companies::grow(state, defs, *country, &mut plans);
+        owners::invest(state, defs, *country, plans);
         budget::set_rates(state, defs, *country);
     }
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
@@ -39,7 +42,7 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
 pub(crate) fn yearly(state: &mut State, defs: &Defs) {
     for country in defs.scenario.countries.ids() {
         if !is_played(defs, country) {
-            reforms::end_bondage(state, defs, country);
+            reforms::reform(state, defs, country);
         }
     }
 }
