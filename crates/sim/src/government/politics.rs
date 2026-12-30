@@ -23,6 +23,19 @@ pub(crate) fn count(state: &mut State, defs: &Defs) {
     state.countries.standing = standing.collect();
 }
 
+/// Whoever comes or goes with a piece of land has a say from that day on or no longer. What the
+/// groups think is left to the monthly count.
+pub(crate) fn recount_clout(state: &mut State, defs: &Defs) {
+    for country in state.countries.laws.ids() {
+        let mut recounted = clout(state, defs, country);
+        let before = &mut state.countries.standing[country];
+        for group in recounted.ids() {
+            recounted[group].mood = std::mem::take(&mut before[group].mood);
+        }
+        *before = recounted;
+    }
+}
+
 /// People who lean to a group, by pop.
 fn followers(
     state: &State,

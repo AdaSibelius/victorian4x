@@ -169,6 +169,26 @@ fn a_ceded_node_leaves_nothing_of_its_old_owner_behind() {
 }
 
 #[test]
+fn land_that_changes_hands_leaves_opinions_to_the_monthly_count() {
+    // By the end of January people live worse than on the first day, but nobody was asked yet.
+    let mut world = theater(|_| {});
+    weeks(&mut world, 1);
+    let opinions = |world: &World| {
+        let groups = world.defs().interest_groups.ids();
+        let approval = groups.map(|group| world.explain_approval(BRITAIN, group, None));
+        approval.collect::<Vec<_>>()
+    };
+    let before = opinions(&world);
+    order(&mut world, crises::play(BRITAIN, FRANCE, &CEDE_WIGAN));
+    let country = FRANCE;
+    order(&mut world, WorldCommand::Concede { country, war: WAR });
+    assert_eq!(world.state().nodes.owner[WIGAN], Some(BRITAIN));
+    assert_eq!(opinions(&world), before);
+    run(&mut world, 31);
+    assert_ne!(opinions(&world), before);
+}
+
+#[test]
 fn reparations_pass_a_tenth_of_the_income_tax_to_the_winner_for_five_years() {
     let mut world = theater(|_| {});
     order(

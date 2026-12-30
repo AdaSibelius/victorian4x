@@ -5,18 +5,13 @@ focus: "#50, the balance pass. #19, great-power diplomacy, landed with PR #62."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
 next_issue: "#50 — Balance Pass: Employment, Economies, Budgets, and Historical Shares"
-next_step: "#50 (Claude, high-reasoning): the operator first approves the historical numbers and the target ranges. The operator let #19 land before the checks below, so a failure there comes first."
+next_step: "#50 (Claude, high-reasoning): the operator first approves the historical numbers and the target ranges."
 awaiting_operator: |
-  #19, in one session of `cargo run --release -p app`; send a screenshot of step 2 and anything odd:
-  1. Load a save from before this change. It opens, and the date goes on.
-  2. New campaign, `F10`, "Concert": eight great powers with weights; "Crises" and "Partitions" say so when empty.
-  3. "Powers", pick a weak neighbor, tick a demand, "Make demands". "Concert" lists the crisis with both sides and what speaks for each power to join.
-  4. "Call a conference", tick a deal: both values change with each tick and open their terms. "Offer this deal" shows as ordered.
-  5. Save during the conference and load again: the same crisis, days, and offer.
-  From before: `F12` at or below 8.3 ms with `F2` open on World; and the decision on ADR-054 on-demand snapshots.
+  `F12` at or below 8.3 ms with `F2` open on World; and the decision on ADR-054 on-demand snapshots.
 
 ## Last Completed
-- #19: forces of 1836, crises between two sides with conferences and deals, spheres, customs unions, partitions, debt service, gunboats, exhaustion, naval rivalry, `F10` page Concert, save version 14 (ADR-074 to ADR-078; PR #62). The deep review stopped after two rounds with one open point, the first row on the small map below. A refused offer comes back only when something changed. A company rescued without end no longer turns money into NaN.
+- #19: forces of 1836, crises between two sides with conferences and deals, spheres, customs unions, partitions, debt service, gunboats, exhaustion, naval rivalry, `F10` page Concert, save version 14 (ADR-074 to ADR-078; PR #62). The deep review stopped after two rounds with one open point, the first row on the small map below. The operator saw the Concert page, a demand, a conference, and a deal work on macOS on 30 Dec 2026. The app cannot save or load yet, so save version 14 is proven by tests only.
+- After #19: land that changes hands no longer makes interest groups judge the first, empty market week, and great powers are ranked by their jobs until wages are paid. A refused offer comes back only when something changed. A company rescued without end no longer turns money into NaN.
 - 1-year Earth CLI hashes with #19: state `c75e355e63da3de8a785a6f595d5d46b44506eafc5e6180bd1cfdcfc3b8b8c5e`, data `c42f9dcc982ef8af502f8feac36cec4ebb431c16c72dc48157683a2a82637620`; both changed on purpose (new rules and forces).
 - #58: alerts by kind of problem on `F1`, in the top bar, in the event log, and for the sound; foreign pacts hidden unless asked for (ADR-073; PR #60). No change to saves or the state hash.
 - #18: 43-tech 4-era (1836–1914) tech tree (`TechDef.era` 1–4), 35-component naval/army catalog, 26 Era 2–4 Earth production methods, `data/governance.ron` era laws/schools/bonuses, save v13 migration + `save_v13.bin` fixture, 20-seed 78-year Era 4 & anti-deflation suite (ADR-072).

@@ -21,7 +21,7 @@ pub(crate) use laws::{
 };
 pub(crate) use politics::{
     count as count_politics, explain_approval, explain_clout, explain_group_living,
-    explain_group_real_wage, explain_unrest,
+    explain_group_real_wage, explain_unrest, recount_clout,
 };
 pub(crate) use research::{
     explain_branch_points, explain_points as explain_research_points,
