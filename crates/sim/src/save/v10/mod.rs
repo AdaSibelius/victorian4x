@@ -12,10 +12,11 @@ use defs::{
     BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, CountryDef, CountryId,
     Date, Defs, DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LawId, LinkDef,
     LinkId, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, NodeDef,
-    NodeId, ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, TechDef, TechId,
+    NodeId, ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, TechId,
 };
 use serde::Deserialize;
 
+use super::v12::{migrate_techs, TechDefV12};
 use crate::World;
 
 use rules::GovernanceDefV10;
@@ -36,7 +37,7 @@ struct DefsV10 {
     goods: IdVec<GoodId, GoodDef>,
     buildings: IdVec<BuildingTypeId, BuildingDef>,
     methods: IdVec<MethodId, MethodDef>,
-    techs: IdVec<TechId, TechDef>,
+    techs: IdVec<TechId, TechDefV12>,
     components: IdVec<ComponentId, ComponentDef>,
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,
@@ -84,11 +85,12 @@ impl ContentsV10 {
 impl DefsV10 {
     /// The campaign goes on with the built-in rules about budgets and banks.
     fn migrate(self) -> Defs {
+        let techs = migrate_techs(self.techs);
         let governance = self.governance.migrate(
             &self.goods,
             &self.professions,
             &self.methods,
-            &self.techs,
+            &techs,
             &self.interest_groups,
         );
         let (economy, budget) = self.economy.migrate();
@@ -107,7 +109,7 @@ impl DefsV10 {
                 &self.goods,
                 &self.buildings,
                 &self.link_modes,
-                &self.techs,
+                &techs,
             ),
             governance,
             economy,
@@ -125,7 +127,7 @@ impl DefsV10 {
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,
-            techs: self.techs,
+            techs,
             components: self.components,
             link_modes: self.link_modes,
             professions: self.professions,

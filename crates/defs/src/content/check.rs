@@ -206,6 +206,11 @@ impl Entry<'_> {
         self.number(field, value, value.is_finite(), "a finite number")
     }
 
+    pub(super) fn era(self, field: &'static str, value: u8, max: u8) -> Result<(), DefsError> {
+        let valid = (1..=max).contains(&value);
+        self.number(field, f64::from(value), valid, "an era from 1 to 4")
+    }
+
     fn number(
         self,
         field: &'static str,

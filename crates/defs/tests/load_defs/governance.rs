@@ -184,8 +184,23 @@ fn a_directory_without_governance_uses_the_built_in_one() {
     ];
     assert_eq!(effects, expected);
     assert!(governance.laws.iter().any(|law| law.unlocked_by.is_some()));
-    assert_eq!(governance.research.schools.len(), 2);
+    // data/ ships its own governance.ron with 4 university schools across eras 1-4 (#18).
+    assert_eq!(governance.research.schools.len(), 4);
     assert_eq!(governance.colonization.supplies.len(), 3);
+
+    // Built-in governance fallback when governance.ron is omitted from a directory.
+    let no_gov = std::env::temp_dir().join("iron_ledger_built_in_gov_fallback");
+    let _ = fs::remove_dir_all(&no_gov);
+    fs::create_dir_all(&no_gov).expect("create temp dir");
+    let slice = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
+    for entry in fs::read_dir(&slice).expect("north_atlantic exists") {
+        let entry = entry.expect("dir entry");
+        if entry.file_name() != FILE && entry.path().is_file() {
+            fs::copy(entry.path(), no_gov.join(entry.file_name())).expect("copy ron");
+        }
+    }
+    let built_in = load_defs(&no_gov).expect("fallback governance loads");
+    assert_eq!(built_in.governance.research.schools.len(), 2);
 
     // Like the built-in economy, it asks for the groups of the real data directory.
     let dir = copy_of_valid("missing_governance");

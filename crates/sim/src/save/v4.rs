@@ -8,13 +8,14 @@ use std::sync::Arc;
 use defs::{
     BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, GoodDef, GoodId,
     GovernanceDef, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef,
-    MethodId, NodeId, ProfessionDef, ProfessionId, TechDef, TechId,
+    MethodId, NodeId, ProfessionDef, ProfessionId, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
 use super::v10::{EconomyDefV10, MarketV10};
+use super::v12::{migrate_techs, TechDefV12};
 use super::v5::DefsV5;
 use super::v8::{LedgerV8, PopsV8, ProjectV8, ScenarioV8};
 use super::v9::GovernanceDefV9;
@@ -36,7 +37,7 @@ pub(super) struct DefsV4 {
     pub(super) goods: IdVec<GoodId, GoodDef>,
     pub(super) buildings: IdVec<BuildingTypeId, BuildingDef>,
     pub(super) methods: IdVec<MethodId, MethodDef>,
-    pub(super) techs: IdVec<TechId, TechDef>,
+    pub(super) techs: IdVec<TechId, TechDefV12>,
     pub(super) components: IdVec<ComponentId, ComponentDef>,
     pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
@@ -147,7 +148,7 @@ impl DefsV4 {
                 &self.goods,
                 &self.professions,
                 &self.methods,
-                &self.techs,
+                &migrate_techs(self.techs.clone()),
                 &self.interest_groups,
             )),
             goods: self.goods,

@@ -6,11 +6,12 @@ use std::sync::Arc;
 use defs::{
     AiDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
     DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
-    LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
+    LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechId,
 };
 use serde::Deserialize;
 
 use super::v10::EconomyDefV10;
+use super::v12::{migrate_techs, TechDefV12};
 use super::v8::{ScenarioV8, StateV8};
 use super::v9::GovernanceDefV9;
 use crate::World;
@@ -26,7 +27,7 @@ pub(super) struct DefsV7 {
     pub(super) goods: IdVec<GoodId, GoodDef>,
     pub(super) buildings: IdVec<BuildingTypeId, BuildingDef>,
     pub(super) methods: IdVec<MethodId, MethodDef>,
-    pub(super) techs: IdVec<TechId, TechDef>,
+    pub(super) techs: IdVec<TechId, TechDefV12>,
     pub(super) components: IdVec<ComponentId, ComponentDef>,
     pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
@@ -51,11 +52,12 @@ impl ContentsV7 {
 impl DefsV7 {
     /// The other countries wake up and act by the built-in rules.
     pub(super) fn migrate(self) -> Defs {
+        let techs = migrate_techs(self.techs);
         let governance = self.governance.migrate(
             &self.goods,
             &self.professions,
             &self.methods,
-            &self.techs,
+            &techs,
             &self.interest_groups,
         );
         let scenario = self.scenario.migrate(&self.economy);
@@ -65,7 +67,7 @@ impl DefsV7 {
                 &self.goods,
                 &self.buildings,
                 &self.link_modes,
-                &self.techs,
+                &techs,
             ),
             economy,
             budget,
@@ -75,7 +77,7 @@ impl DefsV7 {
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,
-            techs: self.techs,
+            techs,
             components: self.components,
             link_modes: self.link_modes,
             professions: self.professions,
