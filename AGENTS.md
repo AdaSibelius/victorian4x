@@ -41,6 +41,7 @@ If a doc and the code disagree, trust the code and fix the doc in the same commi
 - Mock only process edges (network, clock, filesystem). Mocking the unit under test proves nothing.
 - Prefer invariants and seeded simulations over snapshots for generated or emergent systems.
 - Tests are deterministic: fixed seeds, no sleeps, no live network.
+- No campaigns of 78 years on the full Earth map: three take two hours, and the operator finds that not worth it. Use the small map in `data/north_atlantic/` for long runs, and one to three years on Earth for what only Earth shows; bolder rivals (`risk_of_war` in `ai.ron`) bring crises and wars within that time.
 
 ## 5. Loop breaker
 Same failure means same gate stage and same root error, even if the line moved.

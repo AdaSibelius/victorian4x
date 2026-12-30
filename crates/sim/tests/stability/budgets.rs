@@ -116,11 +116,14 @@ impl Sums {
     }
 }
 
-/// Every target that is missed by more than a share of its bound.
-fn missed(results: &Results, leeway: f64) -> Vec<String> {
+/// Every target that a country with a `leeway` misses by more than that share of its bound.
+fn missed(results: &Results, leeway: impl Fn(&str) -> Option<f64>) -> Vec<String> {
     let mut missed = Vec::new();
     for (period, results) in PERIODS.windows(2).zip(results) {
         for (targets, results) in TARGETS.iter().zip(results) {
+            let Some(leeway) = leeway(targets.country) else {
+                continue;
+            };
             for ((what, bounds), value) in targets.bounds().iter().zip(results) {
                 let (least, most) = (bounds.start(), bounds.end());
                 if !(least * (1.0 - leeway)..=most * (1.0 + leeway)).contains(value) {
@@ -150,14 +153,17 @@ fn results(played: &str, seed: usize) -> &'static Results {
     CAMPAIGNS[row][seed].get_or_init(|| run(played, seed as u64))
 }
 
-/// No campaign misses a target by much.
+/// No campaign misses a target by much. A country that never acts may be down to one province by
+/// 1914, so its own results only count in [`check_all`].
 pub fn check(played: &str, seed: usize) {
-    let missed = missed(results(played, seed), LEEWAY);
+    let leeway = |country: &str| (country != played).then_some(LEEWAY);
+    let missed = missed(results(played, seed), leeway);
     assert!(missed.is_empty(), "seed {seed}: {}", missed.join("; "));
 }
 
 /// The average over all seeds meets every target, and so do all campaigns but a few.
 pub fn check_all() {
+    let exact = |_: &str| Some(0.0);
     let (mut failed, mut misses) = (Vec::new(), Vec::new());
     for played in PLAYED {
         let mut averages = Results::default();
@@ -167,12 +173,12 @@ pub fn check_all() {
             for (sum, value) in sums.zip(results.iter().flatten().flatten()) {
                 *sum += value / SEEDS as f64;
             }
-            let missed = missed(results, 0.0);
+            let missed = missed(results, exact);
             if !missed.is_empty() {
                 misses.push(format!("{played} {seed}: {}", missed.join("; ")));
             }
         }
-        let missed = missed(&averages, 0.0).into_iter();
+        let missed = missed(&averages, exact).into_iter();
         failed.extend(missed.map(|what| format!("{played} on average: {what}")));
     }
     println!("missed a target: {misses:#?}");
