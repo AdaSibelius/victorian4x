@@ -29,7 +29,7 @@ const PORTS: usize = 6;
 
 /// Rivals rest: this is about freight, and their wars would close half of it.
 pub fn world_scale_defs() -> Defs {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = load_defs(&data).expect("data/ is valid");
     defs.ai.enabled = false;
     let kinds = Kinds::new(&defs);

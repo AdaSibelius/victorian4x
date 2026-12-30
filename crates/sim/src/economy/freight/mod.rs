@@ -96,7 +96,7 @@ mod tests {
     const SEED: u64 = 42;
 
     fn shipped_defs() -> Defs {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
         defs::load_defs(&data).expect("data/ is valid")
     }
 

@@ -1,100 +1,52 @@
-// North Atlantic & Channel 1836 — Professions.
+// Full 1836-1914 Earth — Professions (8 locked by ADR-058).
 // Basic and luxury needs are per 1,000 people per week.
 [
     (
         key: "laborers",
         name: "Laborers",
-        basic_needs: [
-            (good: "grain", amount: 2.5),
-            (good: "clothing", amount: 0.25),
-        ],
-        luxury_needs: [
-            (good: "coal", amount: 0.4),
-        ],
+        basic_needs: [(good: "grain", amount: 2.50), (good: "clothing", amount: 0.25)],
+        luxury_needs: [(good: "coal", amount: 0.15), (good: "salt", amount: 0.04), (good: "fish", amount: 0.03), (good: "soap_candles", amount: 0.02), (good: "tobacco", amount: 0.02)],
     ),
     (
         key: "farmers",
         name: "Farmers",
-        basic_needs: [
-            (good: "grain", amount: 2.0),
-            (good: "timber", amount: 0.3),
-        ],
-        luxury_needs: [
-            (good: "clothing", amount: 0.35),
-        ],
+        basic_needs: [(good: "grain", amount: 2.00), (good: "timber", amount: 0.30)],
+        luxury_needs: [(good: "clothing", amount: 0.18), (good: "salt", amount: 0.08), (good: "tools", amount: 0.05), (good: "sugar", amount: 0.06), (good: "tea", amount: 0.04), (good: "leather_goods", amount: 0.04), (good: "soap_candles", amount: 0.04)],
     ),
     (
         key: "artisans",
         name: "Artisans",
-        basic_needs: [
-            (good: "grain", amount: 2.2),
-            (good: "clothing", amount: 0.4),
-            (good: "coal", amount: 0.5),
-        ],
-        luxury_needs: [
-            (good: "fine_goods", amount: 0.15),
-        ],
+        basic_needs: [(good: "grain", amount: 2.20), (good: "clothing", amount: 0.40), (good: "coal", amount: 0.50)],
+        luxury_needs: [(good: "fine_goods", amount: 0.04), (good: "livestock", amount: 0.08), (good: "wine_spirits", amount: 0.06), (good: "coffee", amount: 0.05), (good: "furniture", amount: 0.05), (good: "glass_ceramics", amount: 0.05), (good: "leather_goods", amount: 0.05), (good: "paper", amount: 0.04), (good: "processed_food", amount: 0.05)],
     ),
     (
         key: "machinists",
         name: "Machinists",
-        basic_needs: [
-            (good: "grain", amount: 2.4),
-            (good: "clothing", amount: 0.45),
-            (good: "coal", amount: 0.6),
-        ],
-        luxury_needs: [
-            (good: "fine_goods", amount: 0.2),
-        ],
+        basic_needs: [(good: "grain", amount: 2.40), (good: "clothing", amount: 0.45), (good: "coal", amount: 0.60)],
+        luxury_needs: [(good: "fine_goods", amount: 0.05), (good: "livestock", amount: 0.10), (good: "processed_food", amount: 0.10), (good: "sugar", amount: 0.08), (good: "coffee", amount: 0.06), (good: "tobacco", amount: 0.06), (good: "furniture", amount: 0.06), (good: "tools", amount: 0.06), (good: "soap_candles", amount: 0.08), (good: "paper", amount: 0.06)],
     ),
     (
         key: "clerks",
         name: "Clerks",
-        basic_needs: [
-            (good: "grain", amount: 2.0),
-            (good: "clothing", amount: 0.5),
-            (good: "coal", amount: 0.5),
-        ],
-        luxury_needs: [
-            (good: "fine_goods", amount: 0.25),
-        ],
+        basic_needs: [(good: "grain", amount: 2.00), (good: "clothing", amount: 0.50), (good: "coal", amount: 0.50)],
+        luxury_needs: [(good: "fine_goods", amount: 0.06), (good: "paper", amount: 0.14), (good: "tea", amount: 0.08), (good: "coffee", amount: 0.08), (good: "sugar", amount: 0.08), (good: "rice", amount: 0.08), (good: "furniture", amount: 0.08), (good: "glass_ceramics", amount: 0.08), (good: "leather_goods", amount: 0.06), (good: "wine_spirits", amount: 0.06)],
     ),
     (
         key: "officers",
         name: "Officers",
-        basic_needs: [
-            (good: "grain", amount: 2.0),
-            (good: "clothing", amount: 0.6),
-            (good: "coal", amount: 0.6),
-        ],
-        luxury_needs: [
-            (good: "fine_goods", amount: 0.45),
-        ],
+        basic_needs: [(good: "grain", amount: 2.00), (good: "clothing", amount: 0.60), (good: "coal", amount: 0.60)],
+        luxury_needs: [(good: "fine_goods", amount: 0.14), (good: "wine_spirits", amount: 0.20), (good: "tobacco", amount: 0.14), (good: "livestock", amount: 0.18), (good: "coffee", amount: 0.12), (good: "tea", amount: 0.10), (good: "silk_textiles", amount: 0.08), (good: "leather_goods", amount: 0.10), (good: "spices", amount: 0.08), (good: "paper", amount: 0.08)],
     ),
     (
         key: "capitalists",
         name: "Capitalists",
-        basic_needs: [
-            (good: "grain", amount: 2.0),
-            (good: "clothing", amount: 0.8),
-            (good: "coal", amount: 1.0),
-        ],
-        luxury_needs: [
-            (good: "fine_goods", amount: 2.0),
-            (good: "clothing", amount: 0.8),
-        ],
+        basic_needs: [(good: "grain", amount: 2.00), (good: "clothing", amount: 0.80), (good: "coal", amount: 1.00)],
+        luxury_needs: [(good: "fine_goods", amount: 0.85), (good: "clothing", amount: 0.45), (good: "silk_textiles", amount: 0.40), (good: "precious_metals", amount: 0.25), (good: "wine_spirits", amount: 0.45), (good: "furniture", amount: 0.40), (good: "glass_ceramics", amount: 0.35), (good: "tea", amount: 0.25), (good: "coffee", amount: 0.25), (good: "spices", amount: 0.25), (good: "opium", amount: 0.15), (good: "sugar", amount: 0.30), (good: "processed_food", amount: 0.30)],
     ),
     (
         key: "landowners",
         name: "Landowners",
-        basic_needs: [
-            (good: "grain", amount: 2.0),
-            (good: "clothing", amount: 0.7),
-            (good: "coal", amount: 0.9),
-        ],
-        luxury_needs: [
-            (good: "fine_goods", amount: 1.6),
-            (good: "clothing", amount: 0.6),
-        ],
+        basic_needs: [(good: "grain", amount: 2.00), (good: "clothing", amount: 0.70), (good: "coal", amount: 0.90)],
+        luxury_needs: [(good: "fine_goods", amount: 0.65), (good: "clothing", amount: 0.35), (good: "silk_textiles", amount: 0.35), (good: "precious_metals", amount: 0.20), (good: "wine_spirits", amount: 0.40), (good: "furniture", amount: 0.30), (good: "glass_ceramics", amount: 0.25), (good: "spices", amount: 0.20), (good: "opium", amount: 0.20), (good: "tea", amount: 0.20), (good: "tobacco", amount: 0.25), (good: "rice", amount: 0.25), (good: "livestock", amount: 0.30)],
     ),
 ]

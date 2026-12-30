@@ -1,0 +1,23 @@
+// North Atlantic & Channel 1836 — Starter tech tree across all three branches.
+// Unlocks are declared on methods, components, and link modes via `unlocked_by`.
+[
+    // Industry branch
+    (key: "puddling", name: "Puddling Furnace", branch: Industry, cost: 100.0, requires: []),
+    (key: "hot_blast", name: "Hot Blast Smelting", branch: Industry, cost: 180.0, requires: ["puddling"]),
+    (key: "steam_engine", name: "Condensing Steam Engine", branch: Industry, cost: 120.0, requires: []),
+    (key: "power_looms", name: "Power Looms", branch: Industry, cost: 160.0, requires: ["steam_engine"]),
+    (key: "locomotives", name: "Steam Locomotives", branch: Industry, cost: 200.0, requires: ["steam_engine", "puddling"]),
+    (key: "steam_turbines", name: "Steam Turbines", branch: Industry, cost: 420.0, requires: ["hot_blast", "steam_engine"]),
+
+    // Society branch
+    (key: "joint_stock_companies", name: "Joint-Stock Companies", branch: Society, cost: 120.0, requires: []),
+    (key: "railroad_charters", name: "Railroad Charters", branch: Society, cost: 180.0, requires: ["joint_stock_companies"]),
+    (key: "central_statistics", name: "Central Statistics Office", branch: Society, cost: 160.0, requires: ["joint_stock_companies"]),
+    (key: "quinine_prophylaxis", name: "Quinine Prophylaxis", branch: Society, cost: 200.0, requires: []),
+
+    // Military & Naval branch
+    (key: "percussion_caps", name: "Percussion Caps", branch: Military, cost: 120.0, requires: []),
+    (key: "rifled_muskets", name: "Rifled Muskets", branch: Military, cost: 220.0, requires: ["percussion_caps"]),
+    (key: "paddle_warships", name: "Paddle Steamers", branch: Military, cost: 180.0, requires: ["steam_engine"]),
+    (key: "ironclad_armor", name: "Ironclad Plating", branch: Military, cost: 320.0, requires: ["hot_blast", "paddle_warships"]),
+]

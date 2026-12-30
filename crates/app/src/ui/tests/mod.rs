@@ -3,6 +3,7 @@
 mod alerts;
 mod budget;
 mod diplomacy;
+mod earth_map;
 mod forces;
 mod inspector;
 mod ledgers;
@@ -29,7 +30,7 @@ use crate::facts::Facts;
 use crate::shell::{DockSide, ShellState};
 
 static CHANNEL_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     Arc::new(defs::load_defs(&data).expect("the shipped data is valid"))
 });
 

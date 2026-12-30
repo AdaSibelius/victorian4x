@@ -5,6 +5,8 @@
 //! `cargo test --profile qa -p sim --test stability`
 
 mod budgets;
+mod earth;
+mod earth_targets;
 mod occupations;
 mod player;
 mod prosperity;
@@ -21,7 +23,7 @@ use watch::Watch;
 const YEARS: u16 = 50;
 
 static CHANNEL_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     Arc::new(defs::load_defs(&data).expect("data/ is valid"))
 });
 

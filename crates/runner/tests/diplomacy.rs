@@ -17,7 +17,7 @@ const WAR: WarId = WarId(0);
 
 /// The real scenario with rivals who do not mind the risk of a war.
 fn reckless() -> World {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = load_defs(&dir).expect("data/ is valid");
     defs.ai.statecraft.risk_of_war = 10.0;
     World::new(Arc::new(defs), 42)

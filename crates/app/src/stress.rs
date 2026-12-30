@@ -114,7 +114,8 @@ mod tests {
 
     #[test]
     fn every_copy_belongs_to_whom_the_original_does_and_is_linked_within_itself() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
         let small = defs::load_defs(&data).expect("the shipped data is valid");
         let large = enlarge(small.clone());
         let (small, large) = (small.scenario, large.scenario);

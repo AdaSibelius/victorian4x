@@ -1,0 +1,124 @@
+// North Atlantic & Channel 1836 — Building types.
+[
+    (
+        key: "grain_farm",
+        name: "Grain Farm",
+        construction_cost: [(good: "timber", amount: 12.0)],
+        construction_days: 60,
+        methods: ["open_field_farming", "steam_threshing"],
+    ),
+    (
+        key: "coal_mine",
+        name: "Coal Mine",
+        construction_cost: [
+            (good: "timber", amount: 15.0),
+            (good: "iron", amount: 8.0),
+        ],
+        construction_days: 90,
+        methods: ["hand_mining", "atmospheric_pumping"],
+    ),
+    (
+        key: "logging_camp",
+        name: "Logging Camp",
+        construction_cost: [(good: "timber", amount: 8.0)],
+        construction_days: 45,
+        methods: ["hand_felling", "steam_sawmills"],
+    ),
+    (
+        key: "cotton_plantation",
+        name: "Cotton Plantation",
+        construction_cost: [(good: "timber", amount: 14.0)],
+        construction_days: 75,
+        methods: ["manual_harvest"],
+    ),
+    (
+        key: "textile_mill",
+        name: "Textile Mill",
+        construction_cost: [
+            (good: "timber", amount: 20.0),
+            (good: "iron", amount: 12.0),
+        ],
+        construction_days: 120,
+        methods: ["hand_looms", "power_looms_method"],
+    ),
+    (
+        key: "clothing_workshop",
+        name: "Clothing Workshop",
+        construction_cost: [
+            (good: "timber", amount: 16.0),
+            (good: "iron", amount: 6.0),
+        ],
+        construction_days: 90,
+        methods: ["tailoring_workshops", "steam_garment_works"],
+    ),
+    (
+        key: "ironworks",
+        name: "Ironworks",
+        construction_cost: [
+            (good: "timber", amount: 18.0),
+            (good: "iron", amount: 20.0),
+        ],
+        construction_days: 180,
+        methods: ["charcoal_smelting", "coke_smelting", "hot_blast_smelting"],
+    ),
+    (
+        key: "machine_works",
+        name: "Machine Works",
+        construction_cost: [
+            (good: "timber", amount: 20.0),
+            (good: "iron", amount: 25.0),
+        ],
+        construction_days: 180,
+        methods: ["artisan_foundry", "steam_machine_works"],
+    ),
+    (
+        key: "arsenal",
+        name: "Arsenal",
+        construction_cost: [
+            (good: "timber", amount: 18.0),
+            (good: "iron", amount: 22.0),
+        ],
+        construction_days: 150,
+        methods: ["musket_smithing", "precision_arsenal"],
+    ),
+    (
+        key: "luxury_works",
+        name: "Fine Goods Manufactory",
+        construction_cost: [
+            (good: "timber", amount: 16.0),
+            (good: "iron", amount: 10.0),
+        ],
+        construction_days: 120,
+        methods: ["guild_crafts"],
+    ),
+    (
+        key: "shipyard",
+        name: "Shipyard",
+        construction_cost: [
+            (good: "timber", amount: 35.0),
+            (good: "iron", amount: 18.0),
+        ],
+        construction_days: 210,
+        methods: ["wooden_slips", "steam_dockyard"],
+    ),
+    (
+        key: "port",
+        name: "Commercial Port",
+        construction_cost: [
+            (good: "timber", amount: 30.0),
+            (good: "iron", amount: 15.0),
+        ],
+        construction_days: 180,
+        methods: ["sail_quays", "coaling_wharf"],
+    ),
+    (
+        key: "university",
+        name: "University",
+        construction_cost: [
+            (good: "timber", amount: 25.0),
+            (good: "iron", amount: 10.0),
+        ],
+        construction_days: 240,
+        methods: ["classical_academy", "polytechnic_institute"],
+    ),
+]

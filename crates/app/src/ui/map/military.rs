@@ -33,8 +33,7 @@ pub(super) const LEGEND: [(Color32, &str); 6] = [
 pub(super) fn status(facts: Facts<'_>) -> String {
     let snapshot = facts.snapshot;
     let fronts = snapshot.fronts.iter().filter(|front| front.open).count();
-    let lanes = snapshot.links.ids();
-    let closed = lanes.filter(|lane| blockade(facts, *lane) > 0.0).count();
+    let closed = super::lens_cache::closed_sea_lanes_count(facts);
     if fronts + closed == 0 {
         return "No active fronts or blockades".to_owned();
     }
@@ -48,11 +47,17 @@ fn counted(count: usize, name: &str) -> String {
 }
 
 fn blockade(facts: Facts<'_>, lane: LinkId) -> f64 {
+    if facts.snapshot.wars.is_empty() && facts.defs.scenario.nodes.len() > 200 {
+        return 0.0;
+    }
     facts.value(Measure::Blockade(lane)).unwrap_or(0.0)
 }
 
 fn front_on(facts: Facts<'_>, link: LinkId) -> Option<FrontId> {
     let fronts = &facts.snapshot.fronts;
+    if fronts.is_empty() {
+        return None;
+    }
     let mut ids = fronts.ids();
     ids.find(|id| fronts[*id].open && fronts[*id].link == link)
 }
@@ -61,12 +66,12 @@ pub(super) fn link(facts: Facts<'_>, link: LinkId, style: StrokeKind) -> LinkVis
     let def = &facts.defs.scenario.links[link];
     let sea = facts.defs.link_modes[def.mode].sea;
     let closed = blockade(facts, link);
-    let closed_text = format!("Closed {}", rounded(Measure::Blockade(link), closed));
     if let Some(front) = front_on(facts, link) {
         let measure = Measure::FrontPosition(front);
         let position = facts.value(measure).unwrap_or(0.0);
         let mut badge = rounded(measure, position);
         if closed > 0.0 {
+            let closed_text = format!("Closed {}", rounded(Measure::Blockade(link), closed));
             badge = format!("{badge} · {closed_text}");
         }
         return LinkVisual {
@@ -84,9 +89,10 @@ pub(super) fn link(facts: Facts<'_>, link: LinkId, style: StrokeKind) -> LinkVis
         forces.any(|row| row.mission == Some(Mission::SeaLane(link)))
     };
     let (color, badge, measure) = if closed > 0.0 {
+        let closed_text = format!("Closed {}", rounded(Measure::Blockade(link), closed));
         (CLOSED, Some(closed_text), Measure::Blockade(link))
     } else {
-        let badge = patrolled().then(|| "Patrol".to_owned());
+        let badge = (sea && patrolled()).then(|| "Patrol".to_owned());
         (
             if sea { SEA } else { LAND },
             badge,
@@ -124,38 +130,46 @@ pub(super) fn node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
         .map(|country| format!("Held by {}", facts.country(*country)))
         .into_iter()
         .collect();
-    let works = [
-        ("arsenal", "Arsenal"),
-        ("shipyard", "Shipyard"),
-        ("port", "Port"),
-    ];
-    let works = works
-        .into_iter()
-        .filter(|&(key, _)| node_has_building(facts, meta.node, key));
-    let forces: Vec<_> = snapshot
-        .formations
-        .ids()
-        .filter(|id| {
-            let row = snapshot.formations[*id];
-            row.node == meta.node && row.voyage.is_none()
-        })
-        .collect();
-    let holder = occupier.copied().or(snapshot.owners[meta.node]);
-    for country in facts.defs.scenario.countries.ids() {
-        let theirs = forces.iter();
-        let theirs = theirs.filter(|id| snapshot.formations[**id].country == country);
-        match theirs.count() {
-            0 => {}
-            count if holder == Some(country) => tags.push(counted(count, "force")),
-            count => {
-                let name = facts.country(country);
-                tags.push(format!("{} of {name}", counted(count, "force")));
+    let forces: Vec<_> = if snapshot.formations.is_empty() {
+        Vec::new()
+    } else {
+        snapshot
+            .formations
+            .ids()
+            .filter(|id| {
+                let row = snapshot.formations[*id];
+                row.node == meta.node && row.voyage.is_none()
+            })
+            .collect()
+    };
+    if !forces.is_empty() {
+        let holder = occupier.copied().or(snapshot.owners[meta.node]);
+        for country in facts.defs.scenario.countries.ids() {
+            let count = forces
+                .iter()
+                .filter(|id| snapshot.formations[**id].country == country)
+                .count();
+            match count {
+                0 => {}
+                c if holder == Some(country) => tags.push(counted(c, "force")),
+                c => {
+                    let name = facts.country(country);
+                    tags.push(format!("{} of {name}", counted(c, "force")));
+                }
             }
         }
     }
     // Forces matter more, and a badge with everything would cover the nodes around it.
     if tags.is_empty() {
-        tags.extend(works.map(|(_, label)| label.to_owned()));
+        for &(key, label) in &[
+            ("arsenal", "Arsenal"),
+            ("shipyard", "Shipyard"),
+            ("port", "Port"),
+        ] {
+            if node_has_building(facts, meta.node, key) {
+                tags.push(label.to_owned());
+            }
+        }
     }
     let fill = if !forces.is_empty() {
         FORCES
@@ -173,8 +187,7 @@ pub(super) fn node(facts: Facts<'_>, meta: NodeMeta) -> NodeVisual {
         });
         names.collect::<Vec<_>>().join(", ")
     };
-    let mut goods = facts.defs.goods.ids();
-    let arms = goods.find(|id| facts.defs.goods[*id].key == "arms_munitions");
+    let arms = super::spatial::index_for(facts.defs).arms_good;
     meta.visual(
         fill,
         occupier.map_or(meta.owner_color, |country| country_color(Some(*country))),

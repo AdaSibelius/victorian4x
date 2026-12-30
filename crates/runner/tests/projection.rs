@@ -13,7 +13,7 @@ use sim::World;
 const BRITAIN: CountryId = CountryId(0);
 
 fn scenario() -> Arc<Defs> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     Arc::new(load_defs(&dir).expect("data/ is valid"))
 }
 

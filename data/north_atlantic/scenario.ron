@@ -1,0 +1,210 @@
+// North Atlantic & Channel 1836 — Vertical-slice scenario (12 nodes, 3 powers, 2 frontiers).
+(
+    start: (1836, 1, 1),
+    // The country that waits for commands. Leave this out, and every country governs itself.
+    player: "britain",
+    // `laws` are in force at the start instead of the usual ones of their kinds in `governance.ron`, and
+    // `rates` instead of the usual ones in `budget.ron`.
+    countries: [
+        (
+            key: "britain",
+            name: "Britain",
+            capital: "london",
+            treasury: 60000.0,
+            techs: ["puddling", "steam_engine", "locomotives", "power_looms", "joint_stock_companies"],
+            laws: ["tenancy"],
+            rates: [(LandTax, 0.03), (Comforts, 0.06)],
+        ),
+        (
+            key: "france",
+            name: "France",
+            capital: "paris",
+            treasury: 60000.0,
+            techs: ["puddling", "steam_engine", "joint_stock_companies", "percussion_caps"],
+        ),
+        (
+            key: "prussia",
+            name: "Prussia",
+            capital: "berlin",
+            treasury: 60000.0,
+            techs: ["puddling", "percussion_caps", "joint_stock_companies", "central_statistics"],
+            laws: ["tenancy"],
+        ),
+    ],
+    // `plots` is how many workers can live off a piece of land: 29% of those there at the start in
+    // Britain, 60% in France, 66% in Prussia, and 70% at the frontiers.
+    nodes: [
+        // Britain (4 nodes)
+        (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain"), plots: 2260),
+        (key: "manchester", name: "Manchester", position: (-14.0, -18.0), control: Country("britain"), plots: 1520),
+        (key: "liverpool", name: "Liverpool", position: (-22.0, -16.0), control: Country("britain"), plots: 1300),
+        (key: "wigan", name: "Wigan", position: (-18.0, -22.0), control: Country("britain"), plots: 1350),
+        // France (3 nodes)
+        (key: "paris", name: "Paris", position: (18.0, 24.0), control: Country("france"), plots: 5490),
+        (key: "le_havre", name: "Le Havre", position: (4.0, 18.0), control: Country("france"), plots: 1960),
+        (key: "lille", name: "Lille", position: (20.0, 10.0), control: Country("france"), plots: 3990),
+        // Prussia (3 nodes)
+        (key: "berlin", name: "Berlin", position: (68.0, -8.0), control: Country("prussia"), plots: 5680),
+        (key: "hamburg", name: "Hamburg", position: (48.0, -16.0), control: Country("prussia"), plots: 2150),
+        (key: "ruhr", name: "Ruhr", position: (40.0, 2.0), control: Country("prussia"), plots: 3310),
+        // Uncolonized Frontiers (2 nodes)
+        (key: "west_african_coast", name: "West African Coast", position: (-18.0, 72.0), control: Frontier, plots: 800),
+        (key: "cape_outpost", name: "Cape Outpost", position: (28.0, 118.0), control: Frontier, plots: 680),
+    ],
+    links: [
+        // Britain domestic
+        (from: "london", to: "manchester", mode: "canal", distance_km: 320.0, level: 2),
+        (from: "london", to: "manchester", mode: "road", distance_km: 315.0, level: 3),
+        (from: "manchester", to: "liverpool", mode: "rail", distance_km: 50.0, level: 2),
+        (from: "manchester", to: "wigan", mode: "canal", distance_km: 35.0, level: 2),
+        (from: "liverpool", to: "wigan", mode: "road", distance_km: 32.0, level: 2),
+        (from: "london", to: "liverpool", mode: "sea_lane", distance_km: 1100.0, level: 1),
+        // France domestic
+        (from: "paris", to: "le_havre", mode: "canal", distance_km: 220.0, level: 2),
+        (from: "paris", to: "le_havre", mode: "road", distance_km: 200.0, level: 2),
+        (from: "paris", to: "lille", mode: "road", distance_km: 225.0, level: 2),
+        (from: "lille", to: "le_havre", mode: "canal", distance_km: 260.0, level: 1),
+        // Prussia domestic
+        (from: "berlin", to: "hamburg", mode: "canal", distance_km: 290.0, level: 2),
+        (from: "berlin", to: "hamburg", mode: "road", distance_km: 285.0, level: 2),
+        (from: "berlin", to: "ruhr", mode: "road", distance_km: 480.0, level: 2),
+        (from: "hamburg", to: "ruhr", mode: "canal", distance_km: 360.0, level: 2),
+        // Cross-border land
+        (from: "lille", to: "ruhr", mode: "road", distance_km: 290.0, level: 1),
+        // Cross-Channel & North Sea ports
+        (from: "london", to: "le_havre", mode: "sea_lane", distance_km: 340.0, level: 2),
+        (from: "london", to: "hamburg", mode: "sea_lane", distance_km: 760.0, level: 2),
+        (from: "le_havre", to: "hamburg", mode: "sea_lane", distance_km: 880.0, level: 1),
+        (from: "liverpool", to: "le_havre", mode: "sea_lane", distance_km: 840.0, level: 1),
+        // Atlantic & Frontier sea lanes
+        (from: "liverpool", to: "west_african_coast", mode: "sea_lane", distance_km: 5800.0, level: 1),
+        (from: "london", to: "west_african_coast", mode: "sea_lane", distance_km: 5900.0, level: 1),
+        (from: "le_havre", to: "west_african_coast", mode: "sea_lane", distance_km: 5600.0, level: 1),
+        (from: "west_african_coast", to: "cape_outpost", mode: "sea_lane", distance_km: 4500.0, level: 1),
+        (from: "london", to: "cape_outpost", mode: "sea_lane", distance_km: 11200.0, level: 1),
+    ],
+    buildings: [
+        // Britain
+        (node: "london", building: "port", method: "sail_quays", level: 2),
+        (node: "london", building: "shipyard", method: "wooden_slips", level: 1),
+        (node: "london", building: "clothing_workshop", method: "tailoring_workshops", level: 2),
+        (node: "london", building: "luxury_works", method: "guild_crafts", level: 3),
+        (node: "london", building: "university", method: "classical_academy", level: 1),
+        (node: "london", building: "arsenal", method: "musket_smithing", level: 1),
+        (node: "manchester", building: "textile_mill", method: "power_looms_method", level: 4),
+        (node: "manchester", building: "machine_works", method: "steam_machine_works", level: 1),
+        (node: "manchester", building: "clothing_workshop", method: "steam_garment_works", level: 1),
+        (node: "liverpool", building: "port", method: "sail_quays", level: 2),
+        (node: "liverpool", building: "grain_farm", method: "open_field_farming", level: 1),
+        (node: "liverpool", building: "shipyard", method: "wooden_slips", level: 2),
+        (node: "wigan", building: "coal_mine", method: "atmospheric_pumping", level: 2),
+        (node: "wigan", building: "ironworks", method: "coke_smelting", level: 1),
+        (node: "wigan", building: "grain_farm", method: "open_field_farming", level: 1),
+        // France
+        (node: "paris", building: "clothing_workshop", method: "tailoring_workshops", level: 3),
+        (node: "paris", building: "luxury_works", method: "guild_crafts", level: 3),
+        (node: "paris", building: "university", method: "classical_academy", level: 1),
+        (node: "paris", building: "arsenal", method: "musket_smithing", level: 1),
+        (node: "paris", building: "grain_farm", method: "open_field_farming", level: 3),
+        (node: "le_havre", building: "port", method: "sail_quays", level: 2),
+        (node: "le_havre", building: "shipyard", method: "wooden_slips", level: 1),
+        (node: "le_havre", building: "logging_camp", method: "hand_felling", level: 1),
+        (node: "lille", building: "coal_mine", method: "hand_mining", level: 2),
+        (node: "lille", building: "textile_mill", method: "hand_looms", level: 3),
+        (node: "lille", building: "ironworks", method: "coke_smelting", level: 1),
+        (node: "lille", building: "grain_farm", method: "open_field_farming", level: 4),
+        // Prussia
+        (node: "berlin", building: "ironworks", method: "coke_smelting", level: 1),
+        (node: "berlin", building: "arsenal", method: "musket_smithing", level: 1),
+        (node: "berlin", building: "university", method: "classical_academy", level: 1),
+        (node: "berlin", building: "clothing_workshop", method: "tailoring_workshops", level: 2),
+        (node: "berlin", building: "grain_farm", method: "open_field_farming", level: 5),
+        (node: "hamburg", building: "port", method: "sail_quays", level: 2),
+        (node: "hamburg", building: "shipyard", method: "wooden_slips", level: 1),
+        (node: "hamburg", building: "logging_camp", method: "hand_felling", level: 2),
+        (node: "ruhr", building: "coal_mine", method: "hand_mining", level: 2),
+        (node: "ruhr", building: "machine_works", method: "artisan_foundry", level: 1),
+        (node: "ruhr", building: "ironworks", method: "coke_smelting", level: 1),
+        // Frontiers
+        (node: "west_african_coast", building: "logging_camp", method: "hand_felling", level: 2),
+        (node: "west_african_coast", building: "cotton_plantation", method: "manual_harvest", level: 2),
+        (node: "west_african_coast", building: "port", method: "sail_quays", level: 1),
+        (node: "cape_outpost", building: "port", method: "sail_quays", level: 1),
+        (node: "cape_outpost", building: "grain_farm", method: "open_field_farming", level: 1),
+    ],
+    pops: [
+        // London
+        (node: "london", profession: "farmers", size: 3000),
+        (node: "london", profession: "laborers", size: 22000),
+        (node: "london", profession: "artisans", size: 14000),
+        (node: "london", profession: "clerks", size: 18000),
+        (node: "london", profession: "officers", size: 4000),
+        (node: "london", profession: "capitalists", size: 3000),
+        (node: "london", profession: "landowners", size: 2500),
+        // Manchester
+        (node: "manchester", profession: "farmers", size: 2000),
+        (node: "manchester", profession: "laborers", size: 28000),
+        (node: "manchester", profession: "machinists", size: 8000),
+        (node: "manchester", profession: "clerks", size: 4500),
+        (node: "manchester", profession: "capitalists", size: 2000),
+        // Liverpool
+        (node: "liverpool", profession: "laborers", size: 16000),
+        (node: "liverpool", profession: "farmers", size: 9500),
+        (node: "liverpool", profession: "artisans", size: 4000),
+        (node: "liverpool", profession: "clerks", size: 5000),
+        (node: "liverpool", profession: "officers", size: 1500),
+        // Wigan
+        (node: "wigan", profession: "laborers", size: 24000),
+        (node: "wigan", profession: "machinists", size: 4500),
+        (node: "wigan", profession: "farmers", size: 7500),
+        (node: "wigan", profession: "clerks", size: 1500),
+        // Paris
+        (node: "paris", profession: "laborers", size: 18000),
+        (node: "paris", profession: "farmers", size: 22000),
+        (node: "paris", profession: "artisans", size: 16000),
+        (node: "paris", profession: "clerks", size: 14000),
+        (node: "paris", profession: "officers", size: 3500),
+        (node: "paris", profession: "capitalists", size: 2000),
+        (node: "paris", profession: "landowners", size: 3000),
+        // Le Havre
+        (node: "le_havre", profession: "farmers", size: 6000),
+        (node: "le_havre", profession: "laborers", size: 12000),
+        (node: "le_havre", profession: "artisans", size: 4500),
+        (node: "le_havre", profession: "clerks", size: 3000),
+        (node: "le_havre", profession: "officers", size: 1200),
+        // Lille
+        (node: "lille", profession: "laborers", size: 20000),
+        (node: "lille", profession: "farmers", size: 21500),
+        (node: "lille", profession: "artisans", size: 7500),
+        (node: "lille", profession: "machinists", size: 1800),
+        (node: "lille", profession: "clerks", size: 2200),
+        // Berlin
+        (node: "berlin", profession: "laborers", size: 15000),
+        (node: "berlin", profession: "farmers", size: 29000),
+        (node: "berlin", profession: "artisans", size: 9000),
+        (node: "berlin", profession: "machinists", size: 1600),
+        (node: "berlin", profession: "clerks", size: 10000),
+        (node: "berlin", profession: "officers", size: 4500),
+        (node: "berlin", profession: "landowners", size: 3000),
+        // Hamburg
+        (node: "hamburg", profession: "farmers", size: 6000),
+        (node: "hamburg", profession: "laborers", size: 11000),
+        (node: "hamburg", profession: "artisans", size: 4000),
+        (node: "hamburg", profession: "clerks", size: 4500),
+        (node: "hamburg", profession: "officers", size: 1000),
+        (node: "hamburg", profession: "capitalists", size: 1200),
+        // Ruhr
+        (node: "ruhr", profession: "farmers", size: 10500),
+        (node: "ruhr", profession: "laborers", size: 21000),
+        (node: "ruhr", profession: "artisans", size: 5500),
+        (node: "ruhr", profession: "machinists", size: 2500),
+        (node: "ruhr", profession: "clerks", size: 2000),
+        // West African Coast
+        (node: "west_african_coast", profession: "laborers", size: 9000),
+        (node: "west_african_coast", profession: "clerks", size: 500),
+        // Cape Outpost
+        (node: "cape_outpost", profession: "laborers", size: 4500),
+        (node: "cape_outpost", profession: "farmers", size: 3000),
+        (node: "cape_outpost", profession: "clerks", size: 600),
+    ],
+)

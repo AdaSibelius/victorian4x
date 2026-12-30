@@ -15,7 +15,7 @@ pub(super) fn below(dice: &mut ChaCha8Rng, end: usize) -> usize {
 
 /// The shipped nodes, joined at random over land.
 pub(super) fn random_defs(dice: &mut ChaCha8Rng) -> Defs {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = defs::load_defs(&data).expect("data/ is valid");
     let land = defs
         .link_modes

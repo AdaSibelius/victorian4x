@@ -1,5 +1,6 @@
 //! Camera projection, parallel-link Bezier curves, and map hit-testing.
 
+#[cfg(test)]
 use std::collections::BTreeMap;
 
 use defs::{LinkId, NodeId};
@@ -8,12 +9,10 @@ use egui::{pos2, vec2, Pos2, Rect};
 use crate::facts::Facts;
 use crate::shell::MapCamera;
 
-pub const MIN_ZOOM: f32 = 0.6;
+pub const MIN_ZOOM: f32 = 0.25;
 pub const MAX_ZOOM: f32 = 24.0;
 pub const CURVE_SAMPLES: usize = 12;
 const PARALLEL_SPREAD: f32 = 22.0;
-const NODE_HIT_RADIUS: f32 = 16.0;
-const LINK_HIT_DISTANCE: f32 = 9.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Hit {
@@ -87,6 +86,7 @@ pub fn zoom_at(camera: &mut MapCamera, rect: Rect, anchor_screen: Pos2, factor: 
 }
 
 /// Group parallel links between the same unordered node pair so curves fan apart cleanly.
+#[cfg(test)]
 pub fn parallel_slots(facts: Facts<'_>) -> BTreeMap<LinkId, (usize, usize)> {
     let mut groups: BTreeMap<(NodeId, NodeId), Vec<LinkId>> = BTreeMap::new();
     for id in facts.defs.scenario.links.ids() {
@@ -130,40 +130,7 @@ pub fn eval_quad(p0: Pos2, ctrl: Pos2, p1: Pos2, t: f32) -> Pos2 {
     )
 }
 
-/// Hit-test nodes first (higher priority), then curved links within screen pixel threshold.
-pub fn hit_test(
-    pos: Pos2,
-    facts: Facts<'_>,
-    camera: MapCamera,
-    rect: Rect,
-    slots: &BTreeMap<LinkId, (usize, usize)>,
-) -> Option<Hit> {
-    let mut best_node: Option<(NodeId, f32)> = None;
-    for node in facts.defs.scenario.nodes.ids() {
-        let center = world_to_screen(facts.defs.scenario.nodes[node].position, camera, rect);
-        let dist = pos.distance(center);
-        if dist <= NODE_HIT_RADIUS && best_node.is_none_or(|(_, d)| dist < d) {
-            best_node = Some((node, dist));
-        }
-    }
-    if let Some((node, _)) = best_node {
-        return Some(Hit::Node(node));
-    }
-    let mut best_link: Option<(LinkId, f32)> = None;
-    for link in facts.defs.scenario.links.ids() {
-        let def = &facts.defs.scenario.links[link];
-        let p0 = world_to_screen(facts.defs.scenario.nodes[def.from].position, camera, rect);
-        let p1 = world_to_screen(facts.defs.scenario.nodes[def.to].position, camera, rect);
-        let ctrl = curve_control(p0, p1, slots[&link]);
-        let dist = distance_to_curve(pos, p0, ctrl, p1);
-        if dist <= LINK_HIT_DISTANCE && best_link.is_none_or(|(_, d)| dist < d) {
-            best_link = Some((link, dist));
-        }
-    }
-    best_link.map(|(link, _)| Hit::Link(link))
-}
-
-fn distance_to_curve(point: Pos2, p0: Pos2, ctrl: Pos2, p1: Pos2) -> f32 {
+pub(super) fn distance_to_curve(point: Pos2, p0: Pos2, ctrl: Pos2, p1: Pos2) -> f32 {
     let mut best = f32::MAX;
     let mut prev = p0;
     for step in 1..=CURVE_SAMPLES {

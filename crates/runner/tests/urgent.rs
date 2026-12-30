@@ -14,7 +14,7 @@ const PATIENCE: Duration = Duration::from_secs(5);
 /// The day before the first event that `wanted` picks, among rivals who mind the risk of a
 /// war this much.
 fn eve_of(risk_of_war: f64, wanted: fn(&Interrupt) -> bool) -> World {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = defs::load_defs(&data).expect("the shipped data is valid");
     defs.ai.statecraft.risk_of_war = risk_of_war;
     let mut world = World::new(Arc::new(defs), 42);

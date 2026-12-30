@@ -1,0 +1,54 @@
+// North Atlantic & Channel 1836 — Interest groups.
+// Weights describe each profession's relative leaning toward an interest group.
+[
+    (
+        key: "workingmen",
+        name: "Workingmen",
+        support: [
+            (profession: "laborers", weight: 1.0),
+            (profession: "machinists", weight: 0.7),
+            (profession: "artisans", weight: 0.4),
+        ],
+    ),
+    (
+        key: "rural_folk",
+        name: "Rural Folk",
+        support: [
+            (profession: "farmers", weight: 1.0),
+            (profession: "laborers", weight: 0.2),
+        ],
+    ),
+    (
+        key: "industrialists",
+        name: "Industrialists",
+        support: [
+            (profession: "capitalists", weight: 1.0),
+            (profession: "machinists", weight: 0.3),
+        ],
+    ),
+    (
+        key: "landed_gentry",
+        name: "Landed Gentry",
+        support: [
+            (profession: "landowners", weight: 1.0),
+            (profession: "farmers", weight: 0.2),
+        ],
+    ),
+    (
+        key: "armed_forces",
+        name: "Armed Forces",
+        support: [
+            (profession: "officers", weight: 1.0),
+            (profession: "laborers", weight: 0.1),
+        ],
+    ),
+    (
+        key: "intelligentsia",
+        name: "Intelligentsia",
+        support: [
+            (profession: "clerks", weight: 1.0),
+            (profession: "artisans", weight: 0.5),
+            (profession: "officers", weight: 0.2),
+        ],
+    ),
+]

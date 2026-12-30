@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use common::{cli, state_hash, temp_file};
 use sim::World;
 
-const DATA: &str = "../../data";
+const DATA: &str = "../../data/north_atlantic";
 const LIMIT: Duration = Duration::from_secs(2);
 /// Speed 5 runs 240 days a second.
 const QUIET_DAY: Duration = Duration::from_micros(1_000_000 / 240);

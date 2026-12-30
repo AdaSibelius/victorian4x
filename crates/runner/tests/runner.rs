@@ -173,7 +173,8 @@ fn dropping_the_runner_ends_a_paused_thread() {
 
 #[test]
 fn a_world_command_waits_for_the_next_day_and_a_refusal_says_why() {
-    let defs = defs::load_defs(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"));
+    let defs =
+        defs::load_defs(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic"));
     let world = World::new(Arc::new(defs.expect("data/ is valid")), 42);
     let (notify, published) = crossbeam_channel::unbounded();
     let runner = Runner::spawn(world, move || {
