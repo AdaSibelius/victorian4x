@@ -1,6 +1,6 @@
 #!/bin/sh
 # Applies the full gate to main for every tool (Claude Code, Antigravity, terminal).
-# Enabled by: git config core.hooksPath .githooks
+# Enabled by scripts/verify.py and by the start of a Claude Code session.
 unset $(git rev-parse --local-env-vars)
 zero=0000000000000000000000000000000000000000
 reject() { echo "pre-push: $1" >&2; exit 1; }

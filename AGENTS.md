@@ -71,14 +71,15 @@ Everything else proceeds without asking.
 |---|---|
 | isolation | one agent per working tree; `git worktree add ../<repo>-<agent> -b <agent>/<topic>`; prefixes `claude/`, `agy/` |
 | who is active | `git worktree list` and `git branch -a --no-merged main`; if another branch touches the same module, pick other work or tell the operator |
-| commit | each unit that passes the fast gate; conventional message stating behavior and reason |
+| commit | each unit that passes the fast gate; conventional message stating behavior and reason. `.githooks/pre-commit` runs the gate if this content has not passed yet, and refuses a commit of only part of your changes |
 | push | the topic branch at end of session, so the other agent can see it |
-| land | when required review passed and no approval is pending; `python3 scripts/land.py` |
+| land | when required review passed and no approval is pending; `python3 scripts/land.py`, or a pull request if the operator asks for one |
 | ownership | edit, revert, and delete only your own branches and uncommitted changes |
 | crate locks | never edit the same crate across two agents concurrently; declare locked crates per GitHub issue (e.g., `crates/sim` locked by Claude while Antigravity works in `data/` or `docs/`) |
 | issue gate | work one GitHub issue at a time per agent; once Rust code exists, no issue closes or hands off until `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace` pass (enforced by `scripts/verify.py`) |
 
 Landing: update `docs/STATE.md`, commit, run `python3 scripts/land.py` from the topic checkout. It merges main in, runs the full gate, advances main without rewriting history, deletes the branch, and works with or without a remote. If it stops, do what its message says and run it again; do not finish the steps by hand.
+Pull request: no hook sees a merge on GitHub, so merge `origin/main` in, run the full gate on that exact commit, push it, and give its hash in the PR. When the operator says to merge, name the hash, so that GitHub refuses if the branch moved: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f sha=<hash>`. If main moved since, start again with the merge.
 Afterwards this checkout is on main or detached at it. Start the next task with `git switch -c <agent>/<topic>`; remove a worktree only from a session running elsewhere.
 
 ## 8. Local models (optional)

@@ -67,6 +67,19 @@ def check_push(args):
     return None
 
 
+def disables_hooks(flags, sub, args):
+    """True for `-c core.hooksPath=...` and for `config` that removes it or points it elsewhere."""
+    key = "core.hookspath"
+    values = [f.split("=", 1)[-1] for f in flags if f.lower().startswith(key + "=")]
+    if sub == "config":
+        at = next((i for i, a in enumerate(args) if a.lower() == key), None)
+        if at is not None:
+            if any(a.startswith("--unset") for a in args) or args[0] == "unset":
+                return True
+            values += args[at + 1:at + 2]
+    return any(v != ".githooks" for v in values)
+
+
 def check_git(tokens, cwd):
     i = 1
     while i < len(tokens) and tokens[i].startswith("-"):
@@ -78,9 +91,12 @@ def check_git(tokens, cwd):
     sub, args = tokens[i], tokens[i + 1:]
     stash_hint = "Uncommitted work would be lost and may belong to another agent. Commit it or run `git stash -u` first."
 
+    if disables_hooks(tokens[1:i], sub, args):
+        return "core.hooksPath has to stay .githooks: those hooks run the gate before commits and pushes to main."
     if sub == "push":
         return check_push(args)
-    if sub == "commit" and "--no-verify" in args:
+    # The letters before n are flags without a value, so `-m` with an attached message passes.
+    if sub == "commit" and ("--no-verify" in args or any(re.match(r"-[aeiopqsvz]*n", a) for a in args)):
         return "Commit without --no-verify and fix what the hook reports."
     if sub == "reset" and "--hard" in args and is_dirty(cwd):
         return stash_hint

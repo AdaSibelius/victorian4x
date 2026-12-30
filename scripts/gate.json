@@ -2,10 +2,13 @@
   "fast_budget_seconds": 30,
   "stages": [
     { "name": "fmt", "tier": "fast", "run": "cargo fmt --all -- --check" },
-    { "name": "clippy", "tier": "fast", "run": "cargo clippy --workspace --all-targets -- -D warnings" },
+    { "name": "clippy", "tier": "fast", "timeout": 180, "run": "cargo clippy --workspace --all-targets -- -D warnings" },
+    { "name": "test-build", "tier": "fast", "timeout": 300, "run": "cargo test --workspace --no-run" },
     { "name": "test", "tier": "fast", "run": "cargo test --workspace" },
     { "name": "build", "tier": "full", "run": "cargo build --workspace" },
-    { "name": "stability", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test stability --test ten_years --test full_size --test long_history" },
+    { "name": "qa-build", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test stability --test ten_years --test full_size --test long_history --no-run" },
+    { "name": "stability", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test stability" },
+    { "name": "full-size", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test ten_years --test full_size --test long_history" },
     { "name": "bench", "tier": "full", "run": "cargo bench --profile qa -p sim --bench tick -- --test" }
   ],
   "file_limits": {
