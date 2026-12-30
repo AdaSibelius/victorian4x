@@ -5,6 +5,7 @@ mod content;
 mod date;
 mod design;
 mod diplomacy;
+mod downsample;
 mod explain;
 mod history;
 mod id;
@@ -34,8 +35,9 @@ pub use content::{
 pub use date::{Date, NoSuchDate};
 pub use design::{Arm, DesignStat, Part, Parts};
 pub use diplomacy::{Demand, Demands, Mission, Pact, TreatyPhase, TreatyTerms, WarPhase};
+pub use downsample::Downsample;
 pub use explain::{Cause, Corporate, Term};
-pub use history::{History, Week};
+pub use history::{History, Quarter, Week};
 pub use id::{
     BuildingId, BuildingTypeId, CompanyId, ComponentId, CountryId, DesignId, FormationId, FrontId,
     GoodId, Id, IdVec, IgId, IndustryId, LawId, LinkId, LinkModeId, MethodId, NodeId, PopId,

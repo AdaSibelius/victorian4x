@@ -5,7 +5,7 @@
     { "name": "clippy", "tier": "fast", "run": "cargo clippy --workspace --all-targets -- -D warnings" },
     { "name": "test", "tier": "fast", "run": "cargo test --workspace" },
     { "name": "build", "tier": "full", "run": "cargo build --workspace" },
-    { "name": "stability", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test stability --test ten_years --test full_size" },
+    { "name": "stability", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test stability --test ten_years --test full_size --test long_history" },
     { "name": "bench", "tier": "full", "run": "cargo bench --profile qa -p sim --bench tick -- --test" }
   ],
   "file_limits": {

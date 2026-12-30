@@ -9,7 +9,6 @@ use crate::projector::week_of;
 use crate::{measures, parallel};
 
 const WEEKS_PER_YEAR: usize = 52;
-const WEEKS_PER_QUARTER: usize = 13;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Detail {
@@ -188,7 +187,7 @@ fn quarters(
         .chain(weeks)
         .take(WEEKS_PER_YEAR)
         .collect();
-    let quarters = weeks.chunks(WEEKS_PER_QUARTER).rev();
+    let quarters = weeks.chunks(History::WEEKS_PER_QUARTER).rev();
     quarters
         .map(|quarter| {
             let pounds = quarter.iter().map(|(_, pounds)| pounds).sum();
