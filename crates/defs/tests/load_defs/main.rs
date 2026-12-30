@@ -3,6 +3,7 @@
 mod ai;
 mod budget;
 mod diplomacy;
+mod earth;
 mod files;
 mod fixture;
 mod governance;

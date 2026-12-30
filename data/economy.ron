@@ -1,5 +1,4 @@
-// The numbers behind the economy's rules. A data directory can replace this whole file with
-// its own `economy.ron`.
+// The numbers behind the economy's rules. Locked ADR-006 constants preserved.
 (
     market: (
         // Locked by ADR-006: target = base * (1 + swing * ratio), price += speed * (target - price).
@@ -34,7 +33,7 @@
     ),
     harvest: (
         spread: 0.2,
-        crops: ["grain", "raw_cotton"],
+        crops: ["grain", "rice", "raw_cotton", "sugar", "tea", "coffee", "tobacco", "wool", "silk", "flax_hemp", "dyes_indigo", "spices", "opium"],
     ),
     freight: (
         // Locked by ADR-006: above 90% load, cost * (1 + 2 * (load - 0.9) / 0.1).
