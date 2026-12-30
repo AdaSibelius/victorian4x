@@ -119,6 +119,7 @@ impl Subject {
             | Measure::Strength(formation) => Self::Formation(formation),
             Measure::TreatyDays(treaty) => Self::Treaty(treaty),
             Measure::Crisis(measure) => Self::War(measure.war()),
+            Measure::Stake { war, .. } => Self::War(war),
             Measure::PlayDays(war)
             | Measure::WarScore { war, .. }
             | Measure::PeaceAcceptance { war, .. }

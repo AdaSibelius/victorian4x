@@ -45,9 +45,14 @@ fn stance(ui: &mut egui::Ui, view: &mut View<'_>, war: WarId, country: CountryId
     }
     for side in [0, 1] {
         line(ui, |ui| {
-            let worth = CrisisMeasure::Backing { war, side, country };
+            let leader = facts.leader(war, side);
+            let worth = CrisisMeasure::Backing {
+                war,
+                leader,
+                country,
+            };
             view.number(ui, Measure::Crisis(worth));
-            let leader = facts.country(facts.leader(war, side));
+            let leader = facts.country(leader);
             start(ui, |ui| ui.weak(format!("Joining {leader}")));
         });
     }

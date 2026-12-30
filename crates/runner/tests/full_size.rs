@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{assert_same_as_searched, assert_same_demands};
-use defs::{CountryId, History, Pact, TickSpeed, WorldCommand};
+use defs::{CountryId, History, Pact, TickSpeed, TreatyTerms, WorldCommand};
 use runner::Projector;
 use sim::World;
 
@@ -23,34 +23,54 @@ const TIMES: usize = 7;
 /// Of all figures. A search takes up to some milliseconds for each.
 const COMPARED_EVERY: usize = 997;
 
-/// Every country has pacts of all kinds with the next three.
+const FOR_ANYONE: [Pact; 4] = [Pact::Trade, Pact::Transit, Pact::Defense, Pact::Alliance];
+
+/// Every country has pacts for anyone with the next three, and leads those of them that it can.
 fn sign_pacts(world: &mut World) {
+    // Nobody is a great power before the first wages.
+    for _ in 0..7 {
+        world.tick_day();
+    }
     let count = world.state().countries.treasury.len() as u16;
-    for country in 0..count {
-        for ahead in 1..=3 {
+    for ahead in 1..=3 {
+        let pairs = (0..count).map(|country| {
+            let partner = CountryId((country + ahead) % count);
+            (CountryId(country), partner)
+        });
+        for (country, partner) in pairs {
             for pact in Pact::ALL {
                 let offer = WorldCommand::ProposePact {
-                    country: CountryId(country),
-                    partner: CountryId((country + ahead) % count),
+                    country,
+                    partner,
                     pact,
                 };
-                assert_eq!(world.submit(offer), Ok(()));
+                let offered = world.submit(offer).is_ok();
+                assert!(offered || !FOR_ANYONE.contains(&pact), "{offer:?}");
             }
         }
+        world.tick_day();
+        let treaties = &world.state().diplomacy.treaties;
+        let open = treaties.ids().filter(|id| !treaties[*id].is_in_force());
+        let answers = open.map(|treaty| (treaty, treaties[treaty].countries[1]));
+        for (treaty, country) in answers.collect::<Vec<_>>() {
+            // Someone else may lead that country by now.
+            let _ = world.submit(WorldCommand::AnswerPact {
+                country,
+                treaty,
+                accept: true,
+            });
+        }
+        world.tick_day();
     }
-    world.tick_day();
-    let treaties = &world.state().diplomacy.treaties;
-    let answers: Vec<_> = treaties
-        .ids()
-        .map(|treaty| WorldCommand::AnswerPact {
-            country: treaties[treaty].countries[1],
-            treaty,
-            accept: true,
-        })
-        .collect();
-    for answer in answers {
-        assert_eq!(world.submit(answer), Ok(()));
+    let in_force = |pact| {
+        let treaties = world.state().diplomacy.treaties.iter();
+        let of_kind = treaties.filter(|it| it.is_in_force() && it.terms == TreatyTerms::Pact(pact));
+        of_kind.count()
+    };
+    for pact in FOR_ANYONE {
+        assert_eq!(in_force(pact), 3 * usize::from(count), "{pact:?}");
     }
+    assert!(in_force(Pact::Protection) > 0 && in_force(Pact::CustomsUnion) > 0);
 }
 
 fn median(mut work: impl FnMut()) -> Duration {

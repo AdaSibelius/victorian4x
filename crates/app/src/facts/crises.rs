@@ -16,33 +16,31 @@ impl Facts<'_> {
     }
 
     pub fn crisis_measure(self, measure: CrisisMeasure) -> String {
-        let side_of = |war, side| self.country(self.leader(war, side));
         match measure {
             CrisisMeasure::PowerAt { country, .. } => {
                 format!("Power that {} can bring there", self.country(country))
             }
-            CrisisMeasure::PowerOfSide { war, side } => {
-                format!("Power of the side of {}", side_of(war, side))
+            CrisisMeasure::PowerOfSide { leader, .. } => {
+                format!("Power of the side of {}", self.country(leader))
             }
-            CrisisMeasure::Backing { war, side, country } => format!(
+            CrisisMeasure::Backing {
+                leader, country, ..
+            } => format!(
                 "{} for the side of {}: joins from 0 on",
                 self.country(country),
-                side_of(war, side)
+                self.country(leader)
             ),
-            CrisisMeasure::Settlement { war, side } => format!(
+            CrisisMeasure::Settlement { leader, .. } => format!(
                 "A deal without gains, for {}: signs from 0 on",
-                side_of(war, side)
+                self.country(leader)
             ),
-            CrisisMeasure::Offer { war, side } => format!(
+            CrisisMeasure::Offer { leader, .. } => format!(
                 "The deal offered to {}: signs from 0 on",
-                side_of(war, side)
+                self.country(leader)
             ),
-            CrisisMeasure::Stake { demand, .. } => {
-                format!("{}: worth in points", self.demand(demand))
-            }
             CrisisMeasure::AnswerDays { .. } => "Days to agree to the deal".to_owned(),
-            CrisisMeasure::Exhaustion { war, side } => {
-                format!("Exhaustion of the side of {}", side_of(war, side))
+            CrisisMeasure::Exhaustion { leader, .. } => {
+                format!("Exhaustion of the side of {}", self.country(leader))
             }
             CrisisMeasure::Agreement { country, .. } => format!(
                 "{} on what its leader signed away: agrees from 0 on",
@@ -98,9 +96,9 @@ impl Facts<'_> {
                     Some(Measure::Power(id))
                 }
                 (
-                    Measure::Crisis(CrisisMeasure::Backing { war, side, .. }),
+                    Measure::Crisis(CrisisMeasure::Backing { war, leader, .. }),
                     Cause::MilitaryStrength,
-                ) => Some(Measure::Crisis(CrisisMeasure::PowerOfSide { war, side })),
+                ) => Some(Measure::Crisis(CrisisMeasure::PowerOfSide { war, leader })),
                 (
                     Measure::Standing(country),
                     Cause::Concert(Concert::ShareOfArmies | Concert::ShareOfFleets),
@@ -113,20 +111,26 @@ impl Facts<'_> {
             (CrisisMeasure::PowerOfSide { .. }, Concert::PowerOf(country)) => {
                 Measure::Crisis(CrisisMeasure::PowerAt { war, country })
             }
-            (CrisisMeasure::Backing { side, .. }, Concert::BalanceOfPower) => {
-                Measure::Crisis(CrisisMeasure::PowerOfSide { war, side })
+            (CrisisMeasure::Backing { leader, .. }, Concert::BalanceOfPower) => {
+                Measure::Crisis(CrisisMeasure::PowerOfSide { war, leader })
             }
-            (CrisisMeasure::Backing { side, country, .. }, Concert::BetterRelations) => {
-                Measure::Relations(country, self.leader(war, side))
-            }
+            (
+                CrisisMeasure::Backing {
+                    leader, country, ..
+                },
+                Concert::BetterRelations,
+            ) => Measure::Relations(country, leader),
             (
                 CrisisMeasure::Settlement { .. } | CrisisMeasure::Offer { .. },
                 Concert::Signed(demand) | Concert::IfFought(demand),
             ) => {
-                let sides = &self.snapshot.wars[war].sides;
-                let mut sides = sides.iter();
-                let side = sides.position(|side| side.demands().contains(demand))?;
-                Measure::Crisis(CrisisMeasure::Stake { war, side, demand })
+                let mut sides = self.snapshot.wars[war].sides.iter();
+                let side = sides.find(|side| side.demands().contains(demand))?;
+                Measure::Stake {
+                    war,
+                    leader: side.members[0],
+                    demand,
+                }
             }
             _ => return None,
         })

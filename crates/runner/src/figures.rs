@@ -131,7 +131,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::HeldBack(..)
         | Measure::CharterFee(_)
         | Measure::CharterDays(_) => unreachable!("handled by figures_companies::figure"),
-        Measure::Standing(_) | Measure::Crisis(_) => {
+        Measure::Standing(_) | Measure::Crisis(_) | Measure::Stake { .. } => {
             unreachable!("handled by figures_crises::figure")
         }
         Measure::YardWork(_)

@@ -74,13 +74,13 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Submission { .. }
         | Measure::DemandCost { .. }
         | Measure::Standing(_)
+        | Measure::Stake { .. }
         | Measure::Crisis(
             CrisisMeasure::PowerAt { .. }
             | CrisisMeasure::PowerOfSide { .. }
             | CrisisMeasure::Backing { .. }
             | CrisisMeasure::Settlement { .. }
             | CrisisMeasure::Offer { .. }
-            | CrisisMeasure::Stake { .. }
             | CrisisMeasure::Exhaustion { .. }
             | CrisisMeasure::Agreement { .. },
         )

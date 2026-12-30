@@ -88,7 +88,11 @@ fn stand_by(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: War
             let hover = "We fight with them if it comes to war, and get what we demand if they win";
             let text = format!("Join {}", facts.country(leader));
             order(ui, view, &text, hover, command);
-            let worth = CrisisMeasure::Backing { war, side, country };
+            let worth = CrisisMeasure::Backing {
+                war,
+                leader,
+                country,
+            };
             view.number(ui, Measure::Crisis(worth));
             ui.weak("worth to us");
             start(ui, |ui| {

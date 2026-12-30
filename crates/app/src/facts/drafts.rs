@@ -82,7 +82,10 @@ impl Facts<'_> {
     /// The same number as for a deal without gains, with what each demand is worth.
     fn answer_to_deal(self, draft: DraftDeal) -> Option<(Measure, Figure)> {
         let (war, seen_by) = (draft.war, draft.seen_by);
-        let before = Measure::Crisis(CrisisMeasure::Settlement { war, side: seen_by });
+        let before = Measure::Crisis(CrisisMeasure::Settlement {
+            war,
+            leader: self.leader(war, seen_by),
+        });
         let mut answer = self.figure(before)?.clone();
         for (side, sign) in [(seen_by, 1.0), (1 - seen_by, -1.0)] {
             for demand in draft.gains[side].iter() {
@@ -95,7 +98,12 @@ impl Facts<'_> {
     }
 
     fn stake(self, war: WarId, side: usize, demand: Demand) -> Option<f64> {
-        self.value(Measure::Crisis(CrisisMeasure::Stake { war, side, demand }))
+        let leader = self.leader(war, side);
+        self.value(Measure::Stake {
+            war,
+            leader,
+            demand,
+        })
     }
 }
 

@@ -124,7 +124,10 @@ fn diplomatic(
         if snapshot.wars[war].asked.contains(&player) {
             report("Deal at our cost", answer_days, |_| true);
         }
-        let offer = Measure::Crisis(CrisisMeasure::Offer { war, side });
+        let offer = Measure::Crisis(CrisisMeasure::Offer {
+            war,
+            leader: facts.leader(war, side),
+        });
         report("Deal offered", offer, |_| true);
         if side == 1 {
             report("Ultimatum", Measure::PlayDays(war), |_| true);

@@ -62,14 +62,23 @@ fn party(ui: &mut egui::Ui, view: &mut View<'_>, war: WarId, side: usize) {
     let fought = facts.is_fought(war);
     line(ui, |ui| {
         if fought {
-            view.number(ui, Measure::Crisis(CrisisMeasure::Exhaustion { war, side }));
+            view.number(
+                ui,
+                Measure::Crisis(CrisisMeasure::Exhaustion {
+                    war,
+                    leader: ours.members[0],
+                }),
+            );
             ui.weak("exhausted");
             view.number(ui, Measure::WarScore { war, side });
             ui.weak("score");
         } else {
             view.number(
                 ui,
-                Measure::Crisis(CrisisMeasure::PowerOfSide { war, side }),
+                Measure::Crisis(CrisisMeasure::PowerOfSide {
+                    war,
+                    leader: ours.members[0],
+                }),
             );
             ui.weak("power there");
         }
@@ -88,7 +97,11 @@ fn party(ui: &mut egui::Ui, view: &mut View<'_>, war: WarId, side: usize) {
                 let demand = *demand;
                 view.number(
                     ui,
-                    Measure::Crisis(CrisisMeasure::Stake { war, side, demand }),
+                    Measure::Stake {
+                        war,
+                        leader: ours.members[0],
+                        demand,
+                    },
                 );
                 ui.weak("worth");
             }
@@ -102,7 +115,10 @@ fn party(ui: &mut egui::Ui, view: &mut View<'_>, war: WarId, side: usize) {
             let side = 1 - side;
             let worth = match fought {
                 true => Measure::OfferAcceptance { war, side },
-                false => Measure::Crisis(CrisisMeasure::Offer { war, side }),
+                false => Measure::Crisis(CrisisMeasure::Offer {
+                    war,
+                    leader: facts.leader(war, side),
+                }),
             };
             view.number(ui, worth);
             start(ui, |ui| ui.weak("Worth to the other side"));

@@ -67,6 +67,7 @@ impl Measure {
             | Self::DemandCost { .. }
             | Self::Standing(_)
             | Self::Crisis(_)
+            | Self::Stake { .. }
             | Self::PeaceAcceptance { .. }
             | Self::OfferAcceptance { .. }
             | Self::FrontAdvance(_)

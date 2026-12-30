@@ -229,6 +229,12 @@ pub enum Measure {
     Standing(CountryId),
     /// Numbers of a conflict that has not come to war.
     Crisis(CrisisMeasure),
+    /// Points that granting a demand of the side that `leader` leads costs the other one.
+    Stake {
+        war: WarId,
+        leader: CountryId,
+        demand: Demand,
+    },
     /// From -100 to 100: above 0, this side is winning. 0 made the demands.
     WarScore {
         war: WarId,
@@ -266,6 +272,9 @@ pub enum Measure {
     /// The part of it that the last month brought.
     ColonyGrowth(NodeId),
 }
+
+// The history holds millions of them (ADR-071).
+const _: () = assert!(size_of::<Measure>() == 16);
 
 /// A displayed number with the terms that sum to it.
 #[derive(Clone, Debug, PartialEq)]
