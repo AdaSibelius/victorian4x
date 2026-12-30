@@ -4,8 +4,8 @@ Snapshot, not a log. Overwrite fields; history is in git.
 focus: "#47 Companies, carriers, and taxes on profits complete on branch claude/wonderful-johnson-50pjwe (PR open, awaiting operator review)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: none (branch claude/wonderful-johnson-50pjwe open for review; merge gated on operator go-ahead)
-next_issue: "#18 — Full 1836–1914 Technology Tree, Industrial Eras & Hardware Components"
-next_step: "Operator reviews the PR for #47, decides on the two changed numbers (ADR-069), and runs the macOS checks below; then #18 (Gemini, balanced)."
+next_issue: "#54 — Tiered History: Bound the Memory of a Long Campaign (or #18 Tech Tree)"
+next_step: "Operator reviews the PR for #47, decides on the two changed numbers (ADR-069), and runs the macOS checks below; after the merge #54 (Claude, high-reasoning), then #18 (Gemini, balanced)."
 awaiting_operator: "#47 on macOS, `cargo run --release -p app`: (1) `F2` opens Companies, `M` closes the docked pane, `F2` again brings it back; (2) after some months at speed 5, British companies are listed beside the carriers, and a click on Profit or Market share opens terms that add up; (3) `Grant` a charter: the fee leaves the company, shows in `F8`, and the row counts the days; (4) set Tax on profits to 20% in `F8`: next week its line in the ledger is above zero; (5) `F12` stays at or below 8.3 ms with `F2` open on World. Send back a screenshot of (2) and (5). All but (5) were seen in a Linux container with a software renderer or are covered by tests. Also pending: ADR-054 time limits / on-demand snapshots."
 
 ## Last Completed
@@ -32,6 +32,7 @@ awaiting_operator: "#47 on macOS, `cargo run --release -p app`: (1) `F2` opens C
 | Most prices rest near 63%–80% of base with lump spikes | Two-week trader stock vs one-week price formula | Sales-weighted price telemetry |
 | Before first market day, pops show without a living | Opens ~95% idle until day 7 (`crates/app` display) | Operator screenshot of 1 Jan 1836 |
 | Untraded goods at a node show base price | Displays base price as if traded (`crates/app`) | Inspection of market ledger |
+| Country names and link badges just outside of the view may crowd its edge on small maps | Place names are left out there, these are not | Review of #47; `crates/app/src/ui/map/annotate.rs` |
 | Rivals never subsidize companies or grant charters | Only players use these two levers | `crates/sim/src/ai/`; belongs to the balance pass `#50` |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
@@ -43,3 +44,5 @@ awaiting_operator: "#47 on macOS, `cargo run --release -p app`: (1) `F2` opens C
 | On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
 | Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#16`/`#17` locks |
 | Full-Earth 1914 balance & historical 1836 debts | Deferred to `#50` per ADR-061 and ADR-066 |
+| #54 tiered history | Reviewed and ready once #47 is merged; the sparkline stays at ten years. Measured on the Earth map: 23.8 MB/week, so ~12 GB in ten years, not 4.9; more than half are copies of the list of measures. Does not block `#50`: batch runs keep no history |
+| Splitting `crates/sim` into crates | `cargo check` of it takes 11 s, and its parts share `State`, whose internals would become public. Worth it once checks slow the fast gate past its 30 s, or two agents often need the crate at once |
