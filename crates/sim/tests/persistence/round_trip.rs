@@ -149,7 +149,7 @@ fn campaigns_with_work_under_way_survive_saving_and_replay() {
 }
 
 /// Every version ever shipped, oldest first. Never regenerate one.
-const SHIPPED: [&[u8]; 12] = [
+const SHIPPED: [&[u8]; 13] = [
     include_bytes!("../fixtures/save_v1.bin"),
     include_bytes!("../fixtures/save_v2.bin"),
     include_bytes!("../fixtures/save_v3.bin"),
@@ -162,6 +162,7 @@ const SHIPPED: [&[u8]; 12] = [
     include_bytes!("../fixtures/save_v10.bin"),
     include_bytes!("../fixtures/save_v11.bin"),
     include_bytes!("../fixtures/save_v12.bin"),
+    include_bytes!("../fixtures/save_v13.bin"),
 ];
 
 #[test]
@@ -181,5 +182,5 @@ fn the_current_format_writes_the_bytes_that_were_shipped() {
     let shipped = SHIPPED[SHIPPED.len() - 1];
     let world = World::load(shipped).expect("the newest fixture is readable");
     // Otherwise the format changed, which takes a new version (ADR-015).
-    assert!(world.save() == shipped, "version 12 is written differently");
+    assert!(world.save() == shipped, "version 13 is written differently");
 }

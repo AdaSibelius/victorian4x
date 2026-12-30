@@ -963,12 +963,12 @@ METHODS: list[dict] = [
     },
     {
         "key": "bessemer_converter",
-        "name": "Hot-Blast Converter Steel",
+        "name": "Bessemer Converter Steel",
         "inputs": [("iron", 22.0), ("coal", 12.0)],
         "outputs": [("steel", 42.0)],
         "workforce": [("laborers", 580), ("machinists", 160), ("clerks", 50)],
         "equipment": [("machinery", 8.0), ("iron", 8.0)],
-        "unlocked_by": "hot_blast",
+        "unlocked_by": "bessemer_process",
     },
     {
         "key": "leblanc_soda",
@@ -1092,6 +1092,12 @@ METHODS: list[dict] = [
         "equipment": [("machinery", 6.0), ("iron", 6.0)],
     },
 ]
+
+from scripts.earth.era_methods import BUILDING_ERA_METHODS, ERA_METHODS
+
+for _b in BUILDINGS:
+    _b["methods"].extend(BUILDING_ERA_METHODS.get(_b["key"], []))
+METHODS.extend(ERA_METHODS)
 
 HARVEST_CROPS: list[str] = [
     "grain",

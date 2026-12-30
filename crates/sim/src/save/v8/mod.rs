@@ -11,11 +11,12 @@ use defs::{
     ComponentDef, ComponentId, Control, CountryId, Date, Defs, DiplomacyDef, GoodDef, GoodId,
     IdVec, IgId, InterestGroupDef, LinkDef, LinkId, LinkModeDef, LinkModeId, LivelihoodDef,
     MethodDef, MethodId, MilitaryDef, NodeDef, NodeId, ProfessionDef, ProfessionId, Scenario,
-    StartBuilding, StatecraftRules, TechDef, TechId,
+    StartBuilding, StatecraftRules, TechId,
 };
 use serde::Deserialize;
 
 use super::v10::{EconomyDefV10, IndustryPlansV10};
+use super::v12::{migrate_techs, TechDefV12};
 use super::v9::{CountryDefV9, GovernanceDefV9, StartPopV9};
 use crate::World;
 
@@ -32,7 +33,7 @@ struct DefsV8 {
     goods: IdVec<GoodId, GoodDef>,
     buildings: IdVec<BuildingTypeId, BuildingDef>,
     methods: IdVec<MethodId, MethodDef>,
-    techs: IdVec<TechId, TechDef>,
+    techs: IdVec<TechId, TechDefV12>,
     components: IdVec<ComponentId, ComponentDef>,
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,
@@ -87,11 +88,12 @@ impl ContentsV8 {
 impl DefsV8 {
     /// From now on people find other livings by the built-in rules, and by the built-in rules of a treasury.
     fn migrate(self) -> Defs {
+        let techs = migrate_techs(self.techs);
         let governance = self.governance.migrate(
             &self.goods,
             &self.professions,
             &self.methods,
-            &self.techs,
+            &techs,
             &self.interest_groups,
         );
         let scenario = self.scenario.migrate(&self.economy);
@@ -101,7 +103,7 @@ impl DefsV8 {
                 &self.goods,
                 &self.buildings,
                 &self.link_modes,
-                &self.techs,
+                &techs,
             ),
             economy,
             budget,
@@ -119,7 +121,7 @@ impl DefsV8 {
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,
-            techs: self.techs,
+            techs,
             components: self.components,
             link_modes: self.link_modes,
             professions: self.professions,

@@ -8,13 +8,14 @@ use defs::{
     BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs, GoodDef, GoodId,
     HarvestRules, IdVec, IgId, IndustryRules, InterestGroupDef, LaborRules, LinkId, LinkModeDef,
     LinkModeId, LogEntry, MarketRules, MethodDef, MethodId, NodeId, PopulationRules, ProfessionDef,
-    ProfessionId, TechDef, TechId, Work,
+    ProfessionId, TechId, Work,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
 use super::v10::{EconomyDefV10, StateRulesV10};
+use super::v12::TechDefV12;
 use super::v3::{MarketV3, PopsV3};
 use super::v4::DefsV4;
 use super::v8::ScenarioV8;
@@ -35,7 +36,7 @@ struct DefsV2 {
     goods: IdVec<GoodId, GoodDef>,
     buildings: IdVec<BuildingTypeId, BuildingDef>,
     methods: IdVec<MethodId, MethodDef>,
-    techs: IdVec<TechId, TechDef>,
+    techs: IdVec<TechId, TechDefV12>,
     components: IdVec<ComponentId, ComponentDef>,
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,

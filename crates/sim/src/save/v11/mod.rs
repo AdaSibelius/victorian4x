@@ -11,10 +11,11 @@ use defs::{
     AiDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
     DiplomacyDef, EconomyDef, GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef,
     LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef,
-    ProfessionId, Scenario, TechDef, TechId,
+    ProfessionId, Scenario, TechId,
 };
 use serde::Deserialize;
 
+use super::v12::{migrate_techs, TechDefV12};
 use crate::World;
 
 pub(super) use rules::{add_laws, LawSetV11};
@@ -32,7 +33,7 @@ struct DefsV11 {
     goods: IdVec<GoodId, GoodDef>,
     buildings: IdVec<BuildingTypeId, BuildingDef>,
     methods: IdVec<MethodId, MethodDef>,
-    techs: IdVec<TechId, TechDef>,
+    techs: IdVec<TechId, TechDefV12>,
     components: IdVec<ComponentId, ComponentDef>,
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,
@@ -60,15 +61,16 @@ impl ContentsV11 {
 impl DefsV11 {
     /// From now on owners found companies by the built-in rules.
     fn migrate(self) -> Defs {
+        let techs = migrate_techs(self.techs);
         let standard = GovernanceDef::standard(
             &self.goods,
             &self.professions,
             &self.methods,
-            &self.techs,
+            &techs,
             &self.interest_groups,
         );
         let (goods, buildings) = (&self.goods, &self.buildings);
-        let companies = CompaniesDef::standard(goods, buildings, &self.link_modes, &self.techs);
+        let companies = CompaniesDef::standard(goods, buildings, &self.link_modes, &techs);
         Defs {
             companies,
             governance: self.governance.migrate(&standard),
@@ -76,7 +78,7 @@ impl DefsV11 {
             goods: self.goods,
             buildings: self.buildings,
             methods: self.methods,
-            techs: self.techs,
+            techs,
             components: self.components,
             link_modes: self.link_modes,
             professions: self.professions,

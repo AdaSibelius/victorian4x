@@ -1,0 +1,83 @@
+// Full 1836-1914 Technology Tree across 4 Industrial Eras and 3 Branches (43 techs).
+// Era 1: Age of Steam & Rail (1836-1855)
+// Era 2: Age of Steel & Telegraph (1855-1875)
+// Era 3: Second Industrial Revolution (1875-1895)
+// Era 4: Age of Oil, Dreadnoughts & Modern War (1895-1914)
+// Unlocks are declared on methods, components, link modes, laws, and governance bonuses.
+[
+    // =========================================================================
+    // Industry Branch (16 techs)
+    // =========================================================================
+    // Era 1 (1836-1855)
+    (key: "puddling", name: "Puddling Furnace", branch: Industry, era: 1, cost: 80.0, requires: []),
+    (key: "steam_engine", name: "Condensing Steam Engine", branch: Industry, era: 1, cost: 100.0, requires: []),
+    (key: "power_looms", name: "Power Looms", branch: Industry, era: 1, cost: 140.0, requires: ["steam_engine"]),
+    (key: "locomotives", name: "Steam Locomotives", branch: Industry, era: 1, cost: 160.0, requires: ["steam_engine", "puddling"]),
+    (key: "hot_blast", name: "Hot Blast Smelting", branch: Industry, era: 1, cost: 160.0, requires: ["puddling"]),
+
+    // Era 2 (1855-1875)
+    (key: "bessemer_process", name: "Bessemer Steel Process", branch: Industry, era: 2, cost: 180.0, requires: ["hot_blast"]),
+    (key: "mechanical_reapers", name: "Mechanical Reapers", branch: Industry, era: 2, cost: 170.0, requires: ["steam_engine"]),
+    (key: "industrial_chemistry", name: "Industrial Chemistry", branch: Industry, era: 2, cost: 190.0, requires: ["hot_blast"]),
+    (key: "steel_rails", name: "Steel Rails & Heavy Gauge", branch: Industry, era: 2, cost: 200.0, requires: ["locomotives", "bessemer_process"]),
+
+    // Era 3 (1875-1895)
+    (key: "open_hearth_steel", name: "Open-Hearth Steelmaking", branch: Industry, era: 3, cost: 240.0, requires: ["bessemer_process"]),
+    (key: "dynamite_explosives", name: "Dynamite & High Explosives", branch: Industry, era: 3, cost: 220.0, requires: ["industrial_chemistry"]),
+    (key: "mechanical_refrigeration", name: "Mechanical Refrigeration", branch: Industry, era: 3, cost: 240.0, requires: ["industrial_chemistry", "steam_engine"]),
+    (key: "dynamo_electricity", name: "Dynamo & Electric Power", branch: Industry, era: 3, cost: 240.0, requires: ["bessemer_process", "electric_telegraphy"]),
+
+    // Era 4 (1895-1914)
+    (key: "steam_turbines", name: "Steam Turbines", branch: Industry, era: 4, cost: 300.0, requires: ["open_hearth_steel", "dynamo_electricity"]),
+    (key: "petroleum_refining", name: "Petroleum Refining", branch: Industry, era: 4, cost: 300.0, requires: ["industrial_chemistry", "dynamite_explosives"]),
+    (key: "electrical_grid", name: "Industrial Electrical Grid", branch: Industry, era: 4, cost: 340.0, requires: ["dynamo_electricity", "steam_turbines"]),
+
+    // =========================================================================
+    // Society Branch (12 techs)
+    // =========================================================================
+    // Era 1 (1836-1855)
+    (key: "joint_stock_companies", name: "Joint-Stock Companies", branch: Society, era: 1, cost: 90.0, requires: []),
+    (key: "central_statistics", name: "Central Statistics Office", branch: Society, era: 1, cost: 120.0, requires: ["joint_stock_companies"]),
+    (key: "railroad_charters", name: "Railroad Charters", branch: Society, era: 1, cost: 120.0, requires: ["joint_stock_companies"]),
+    (key: "quinine_prophylaxis", name: "Quinine Prophylaxis", branch: Society, era: 1, cost: 130.0, requires: []),
+
+    // Era 2 (1855-1875)
+    (key: "electric_telegraphy", name: "Electric Telegraphy", branch: Society, era: 2, cost: 170.0, requires: ["central_statistics"]),
+    (key: "civil_service_reform", name: "Civil Service Reform", branch: Society, era: 2, cost: 180.0, requires: ["central_statistics"]),
+    (key: "antiseptic_medicine", name: "Antiseptic Medicine", branch: Society, era: 2, cost: 180.0, requires: ["quinine_prophylaxis"]),
+
+    // Era 3 (1875-1895)
+    (key: "submarine_cables", name: "Submarine Telegraph Cables", branch: Society, era: 3, cost: 230.0, requires: ["electric_telegraphy"]),
+    (key: "germ_theory", name: "Germ Theory & Public Health", branch: Society, era: 3, cost: 240.0, requires: ["antiseptic_medicine"]),
+    (key: "antitrust_doctrine", name: "Antitrust & Fiscal Reform", branch: Society, era: 3, cost: 240.0, requires: ["civil_service_reform"]),
+
+    // Era 4 (1895-1914)
+    (key: "tropical_sanitation", name: "Tropical Sanitation", branch: Society, era: 4, cost: 300.0, requires: ["germ_theory", "submarine_cables"]),
+    (key: "social_insurance", name: "State Social Insurance", branch: Society, era: 4, cost: 340.0, requires: ["antitrust_doctrine", "germ_theory"]),
+
+    // =========================================================================
+    // Military & Naval Branch (15 techs)
+    // =========================================================================
+    // Era 1 (1836-1855)
+    (key: "percussion_caps", name: "Percussion Caps", branch: Military, era: 1, cost: 90.0, requires: []),
+    (key: "paddle_warships", name: "Paddle Steamers", branch: Military, era: 1, cost: 130.0, requires: ["steam_engine"]),
+    (key: "rifled_muskets", name: "Rifled Muskets", branch: Military, era: 1, cost: 150.0, requires: ["percussion_caps"]),
+    (key: "ironclad_armor", name: "Ironclad Plating", branch: Military, era: 1, cost: 170.0, requires: ["hot_blast", "paddle_warships"]),
+
+    // Era 2 (1855-1875)
+    (key: "breech_loading_rifles", name: "Breech-Loading Rifles", branch: Military, era: 2, cost: 160.0, requires: ["rifled_muskets"]),
+    (key: "steel_cruisers", name: "Steel Cruisers", branch: Military, era: 2, cost: 170.0, requires: ["ironclad_armor", "bessemer_process"]),
+    (key: "steel_breech_artillery", name: "Steel Breech Artillery", branch: Military, era: 2, cost: 170.0, requires: ["rifled_muskets", "bessemer_process"]),
+    (key: "general_staff", name: "General Staff & Rail Logistics", branch: Military, era: 2, cost: 170.0, requires: ["rifled_muskets", "electric_telegraphy"]),
+
+    // Era 3 (1875-1895)
+    (key: "smokeless_powder", name: "Smokeless Powder", branch: Military, era: 3, cost: 180.0, requires: ["breech_loading_rifles", "industrial_chemistry"]),
+    (key: "machine_guns", name: "Automatic Machine Guns", branch: Military, era: 3, cost: 190.0, requires: ["smokeless_powder"]),
+    (key: "pre_dreadnoughts", name: "Pre-Dreadnought Battleships", branch: Military, era: 3, cost: 190.0, requires: ["steel_cruisers", "open_hearth_steel"]),
+    (key: "quick_firing_artillery", name: "Quick-Firing Field Artillery", branch: Military, era: 3, cost: 180.0, requires: ["steel_breech_artillery", "smokeless_powder"]),
+
+    // Era 4 (1895-1914)
+    (key: "dreadnoughts", name: "All-Big-Gun Dreadnoughts", branch: Military, era: 4, cost: 200.0, requires: ["pre_dreadnoughts", "steam_turbines"]),
+    (key: "oil_fired_turbines", name: "Oil-Fired Naval Turbines", branch: Military, era: 4, cost: 190.0, requires: ["dreadnoughts", "petroleum_refining"]),
+    (key: "heavy_siege_artillery", name: "Heavy Siege Artillery", branch: Military, era: 4, cost: 180.0, requires: ["quick_firing_artillery", "dynamite_explosives"]),
+]

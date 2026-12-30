@@ -6,13 +6,14 @@ use std::sync::Arc;
 use defs::{
     BuildingDef, BuildingId, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs,
     GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LogEntry, MethodDef,
-    MethodId, NodeId, PopId, ProfessionDef, ProfessionId, TechDef, TechId,
+    MethodId, NodeId, PopId, ProfessionDef, ProfessionId, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::revive;
 use super::v10::EconomyDefV10;
+use super::v12::TechDefV12;
 use super::v2::LinksV2;
 use super::v4::DefsV4;
 use super::v8::ScenarioV8;
@@ -33,7 +34,7 @@ struct DefsV1 {
     goods: IdVec<GoodId, GoodDef>,
     buildings: IdVec<BuildingTypeId, BuildingDef>,
     methods: IdVec<MethodId, MethodDef>,
-    techs: IdVec<TechId, TechDef>,
+    techs: IdVec<TechId, TechDefV12>,
     components: IdVec<ComponentId, ComponentDef>,
     link_modes: IdVec<LinkModeId, LinkModeDef>,
     professions: IdVec<ProfessionId, ProfessionDef>,
