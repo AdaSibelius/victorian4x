@@ -1,15 +1,15 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#47 Companies, carriers, and taxes on profits complete on branch claude/wonderful-johnson-50pjwe (PR open, awaiting operator review)."
+focus: "#47 Companies, carriers, and taxes on profits complete and landed (PR #56)."
 phase: Phase 2 — World Scale & Depth (active)
-active_locks: none (branch claude/wonderful-johnson-50pjwe open for review; merge gated on operator go-ahead)
+active_locks: none
 next_issue: "#54 — Tiered History: Bound the Memory of a Long Campaign (or #18 Tech Tree)"
-next_step: "Operator reviews the PR for #47, decides on the two changed numbers (ADR-069), and runs the macOS checks below; after the merge #54 (Claude, high-reasoning), then #18 (Gemini, balanced)."
-awaiting_operator: "#47 on macOS, `cargo run --release -p app`: (1) `F2` opens Companies, `M` closes the docked pane, `F2` again brings it back; (2) after some months at speed 5, British companies are listed beside the carriers, and a click on Profit or Market share opens terms that add up; (3) `Grant` a charter: the fee leaves the company, shows in `F8`, and the row counts the days; (4) set Tax on profits to 20% in `F8`: next week its line in the ledger is above zero; (5) `F12` stays at or below 8.3 ms with `F2` open on World. Send back a screenshot of (2) and (5). All but (5) were seen in a Linux container with a software renderer or are covered by tests. Also pending: ADR-054 time limits / on-demand snapshots."
+next_step: "#54 (Claude, high-reasoning), then #18 (Gemini, balanced)."
+awaiting_operator: "The operator checked #47 and approved it, without a frame time. Still open: `F12` at or below 8.3 ms on macOS with `F2` open on World (`cargo run --release -p app`); ADR-054 time limits / on-demand snapshots."
 
 ## Last Completed
-- #47: companies over several nodes, national carriers, profit tax, subsidies, charters, law on business, `F2` Companies and `M` for the map (ADR-067 to ADR-070; save version 12). Crews get 92% of fares and rulers of a market hold back at most 4%, not the approved 85% and 15%, because those broke the target for French transport (ADR-069).
+- #47: companies over several nodes, national carriers, profit tax, subsidies, charters, law on business, `F2` Companies and `M` for the map (ADR-067 to ADR-070; PR #56; save version 12). Crews get 92% of fares and rulers of a market hold back at most 4%; 85% and 15% broke the target for French transport, and the operator approved the change (ADR-069).
 - 1-year Earth CLI hash (`--release --years 1 --seed 42`): `35ca18189a4b96f7784794186f53d058ac26ad41d8d575f7a733cb2f3956aa07` (`data hash: 27fd43f888b715218dc9d3669764ff26e03196ca6436bde17044167112abd800`, `49 s` on Linux).
 - #17: 2,500-node Earth map, 56 countries, 50 goods, coastlines, LOD renderer (ADR-066; PR #53).
 - #46: land tax, two excises, port dues, poor relief, schools, bonds, bankruptcy, autonomous treasuries, banks, price levels (ADR-061 to ADR-065; PR #52; save version 11).
@@ -44,5 +44,5 @@ awaiting_operator: "#47 on macOS, `cargo run --release -p app`: (1) `F2` opens C
 | On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
 | Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#16`/`#17` locks |
 | Full-Earth 1914 balance & historical 1836 debts | Deferred to `#50` per ADR-061 and ADR-066 |
-| #54 tiered history | Reviewed and ready once #47 is merged; the sparkline stays at ten years. Measured on the Earth map: 23.8 MB/week, so ~12 GB in ten years, not 4.9; more than half are copies of the list of measures. Does not block `#50`: batch runs keep no history |
+| #54 tiered history | Reviewed and ready; the sparkline stays at ten years. Measured on the Earth map: 23.8 MB/week, so ~12 GB in ten years, not 4.9; more than half are copies of the list of measures. Does not block `#50`: batch runs keep no history |
 | Splitting `crates/sim` into crates | `cargo check` of it takes 11 s, and its parts share `State`, whose internals would become public. Worth it once checks slow the fast gate past its 30 s, or two agents often need the crate at once |

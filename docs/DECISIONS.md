@@ -672,24 +672,24 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** On the small map every one of 20 seeds has a company with places at two nodes or more by 1914 (`crates/sim/tests/stability/companies.rs`). No rule creates money, and the conservation test counts the cash of companies.
 
 ## ADR-068: National Carriers Run Canals, Railways, and Sea Lanes
-- **Status:** Accepted (`#47`; the operator approved the rules, but the part of the crews differs from the approved number); amends ADR-058, by which crews got all fares
+- **Status:** Accepted (`#47`; the operator approved the rules, and later the part of the crews); amends ADR-058, by which crews got all fares
 - **Decision:**
   1. One carrier for each country runs the ends of links that its country governs and gets half of what a link earns for each. A frontier end belongs to the carrier of the other end, and a link between two frontiers to nobody. Roads stay with local carters.
-  2. Crews get 92% of the normal fares (85% was approved, see ADR-069), and the carrier the rest and all congestion surcharges. Fares themselves stay as in ADR-006.
+  2. Crews get 92% of the normal fares (85% in the proposal, see ADR-069), and the carrier the rest and all congestion surcharges. Fares themselves stay as in ADR-006.
   3. From that a carrier buys goods for repairs, by the tons and kilometers it moved, at the markets of its country. A link that lacks them carries less, slowly down to half and never below.
   4. A carrier widens its fullest link from a load of 90%, with its own money only. Rushes last a few weeks, so it keeps what it saved for one until the next. Railways need Railroad Charters. States can still widen links.
 - **Consequences:** In 12 of 20 seeds, carriers of the small map widen links before 1914; most links there never fill up. A blockade or war costs a carrier money and, in time, capacity.
 
 ## ADR-069: Taxes on Profits, Subsidies, Charters, and Ruling a Market
-- **Status:** Accepted (`#47`; the operator approved the rules, but item 5 differs from the approved numbers); closes item 9 of ADR-061 except for state land
+- **Status:** Accepted (`#47`; the operator approved the rules, and later the numbers of item 5); closes item 9 of ADR-061 except for state land
 - **Decision:**
   1. **Profit tax:** a share of what every private business and carrier passes on, taken by the state that governs the place. It starts at 0%, and treasuries that set their own rates go up to 25%.
   2. **Subsidy:** the state pays a share of what companies build, up to 50%. Only players use it.
   3. **Charter:** for 5% of its worth, a company alone may open new places of its industry in its country for ten years. One for each industry.
   4. **Law on business**, a sixth kind: Partnerships (at the start; three places at most), Joint-Stock Companies, Regulated Companies (nothing held back), and State Companies (nothing held back, half of the dividends to the state). Rivals adopt them like other laws.
-  5. **Ruling a market:** a company with more than 60% of what is offered of a good in its country holds back 0.1% of its output for each point above that, at most 4%. The approved numbers were 0.375% and 15%.
+  5. **Ruling a market:** a company with more than 60% of what is offered of a good in its country holds back 0.1% of its output for each point above that, at most 4%. The proposal had 0.375% and 15%.
   6. Players control laws, rates, subsidies, and charters, never a company.
-- **Why two numbers changed:** The approved ones broke a target of ADR-058, that at least 2% of French workers move goods from 1906 on: four of 20 seeds had 1.89% to 1.96%. Less output to carry and less pay for carrying it both cost jobs. With 92% for crews and at most 4% held back, all of 50 seeds keep it, at 2.2% or more. The targets did not change.
+- **Why two numbers changed:** Those of the proposal broke a target of ADR-058, that at least 2% of French workers move goods from 1906 on: four of 20 seeds had 1.89% to 1.96%. Less output to carry and less pay for carrying it both cost jobs. With 92% for crews and at most 4% held back, all of 50 seeds keep it, at 2.2% or more. The targets did not change, and the operator approved the new numbers.
 - **Consequences:** A tax of 40% instead of 5%, from 1846 on, brings about seven times as much in the first year in each of 20 seeds: £178,000 instead of £24,000 in Britain, £179,000 instead of £24,000 in France, and £113,000 instead of £15,000 in Prussia. Over five years, owners and companies then put 25%, 82%, and 84% less into buildings.
 
 ## ADR-070: The Companies Screen, and Save Version 12
