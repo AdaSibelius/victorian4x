@@ -12,7 +12,7 @@ use defs::{Arm, Defs, DesignId, FormationId};
 use crate::state::State;
 
 pub use design::explain_design;
-pub(crate) use movement::{explain_range, order_move, plan_move, plan_patrol};
+pub(crate) use movement::{explain_range, order_move, plan_move, plan_patrol, Ways};
 pub(crate) use power::{
     explain_national_power, explain_power, lose_strength, national_power, ship_power, soldiers,
 };

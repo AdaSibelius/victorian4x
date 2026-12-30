@@ -2,7 +2,8 @@
 
 use defs::{Bargain, CountryId, Defs, Demands, WarId, WarPhase, WorldCommand};
 
-use super::{demands, is_played, order};
+use super::demands::{self, Surroundings};
+use super::{is_played, order};
 use crate::diplomacy::{explain_relations, Standing};
 use crate::state::State;
 use crate::war::{self, Reach, Stakes};
@@ -57,7 +58,8 @@ fn take_side(state: &mut State, defs: &Defs, reach: &Reach, country: CountryId, 
     for (_, side) in sides.into_iter().filter(|(backing, _)| *backing >= 0.0) {
         let leaders = [side, 1 - side].map(|at| state.diplomacy.wars[war].sides[at].leader());
         let hostile = explain_relations(state, defs, country, leaders[1], None) < 0.0;
-        let aims = demands::aims(state, defs, country, leaders[1]).filter(|_| hostile);
+        let around = hostile.then(|| Surroundings::new(state, defs, country));
+        let aims = around.and_then(|around| demands::aims(state, defs, &around, leaders[1]));
         let aims: Vec<_> = aims.iter().flat_map(Demands::iter).map(Some).collect();
         for demand in aims.into_iter().chain([None]) {
             let join = WorldCommand::JoinSide {
@@ -101,7 +103,8 @@ fn strike_back(state: &mut State, defs: &Defs, reach: &Reach, war: WarId, side: 
     if ours <= theirs {
         return;
     }
-    let aims = demands::aims(state, defs, country, target);
+    let around = Surroundings::new(state, defs, country);
+    let aims = demands::aims(state, defs, &around, target);
     if let Some(demand) = aims.and_then(|aims| aims.iter().next()) {
         let add = WorldCommand::AddDemand {
             country,

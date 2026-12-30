@@ -16,7 +16,7 @@ use defs::Defs;
 
 use crate::state::State;
 
-pub(crate) use access::{admits, Borders};
+pub(crate) use access::{admits, open_to, Borders};
 pub(crate) use blocs::Blocs;
 pub(crate) use customs::{explain_tariff_rate, AllCustoms};
 pub(crate) use debts::is_in_default;

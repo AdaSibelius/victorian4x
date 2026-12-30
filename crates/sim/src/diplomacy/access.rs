@@ -1,6 +1,6 @@
 //! Whose goods, fleets, and armies may be where.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use defs::{CountryId, Defs, GoodId, IdVec, NodeId, Pact};
 
@@ -8,26 +8,49 @@ use super::customs::AllCustoms;
 use super::Blocs;
 use crate::state::{Goods, State, TreatyTerms};
 
-/// Whether the fleets and armies of a country may stay at a node and buy supplies there: its own,
-/// one held by its side in a war, one of a country that grants passage or that it protects, or its
-/// treaty port.
+/// Whether the fleets and armies of a country may stay at a node and buy supplies there.
 pub(crate) fn admits(state: &State, node: NodeId, country: CountryId) -> bool {
-    let Some(holder) = state.holder(node) else {
-        return false;
-    };
+    let blocs = Blocs::new(state);
+    let holder = state.holder(node);
+    holder.is_some_and(|holder| {
+        lets_in(state, &blocs, holder, country) || has_treaty_port(state, node, country)
+    })
+}
+
+/// The same for every node. Looked up once, because a search for a way asks for it at every link.
+pub(crate) fn open_to(state: &State, country: CountryId) -> IdVec<NodeId, bool> {
+    let blocs = Blocs::new(state);
+    let mut hosts: BTreeMap<CountryId, bool> = BTreeMap::new();
+    let mut ports = BTreeSet::new();
+    for (_, treaty) in state.diplomacy.in_force() {
+        if let TreatyTerms::TreatyPort(node) = treaty.terms {
+            if treaty.countries[0] == country {
+                ports.insert(node);
+            }
+        }
+    }
+    let nodes = state.nodes.owner.ids();
+    nodes
+        .map(|node| {
+            let Some(holder) = state.holder(node) else {
+                return false;
+            };
+            let host = hosts.entry(holder);
+            *host.or_insert_with(|| lets_in(state, &blocs, holder, country))
+                || ports.contains(&node)
+        })
+        .collect()
+}
+
+/// Whether fleets and armies of a country may stay with the holder of a node: at home, with those
+/// on its side of a war, with one that grants passage, or with one that it protects.
+fn lets_in(state: &State, blocs: &Blocs, holder: CountryId, country: CountryId) -> bool {
     let diplomacy = &state.diplomacy;
-    if holder == country || diplomacy.pact(holder, country, Pact::Transit).is_some() {
-        return true;
-    }
-    let patron = Blocs::new(state).patron(holder);
-    if patron.is_some_and(|(id, _)| id == country) {
-        return true;
-    }
     let ours = diplomacy.role_of(country);
-    if ours.is_some() && ours == diplomacy.role_of(holder) {
-        return true;
-    }
-    has_treaty_port(state, node, country)
+    holder == country
+        || diplomacy.pact(holder, country, Pact::Transit).is_some()
+        || blocs.patron(holder).is_some_and(|(id, _)| id == country)
+        || (ours.is_some() && ours == diplomacy.role_of(holder))
 }
 
 /// Whether a country won the right to trade freely at a node of another one.

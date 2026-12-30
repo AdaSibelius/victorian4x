@@ -1,5 +1,7 @@
 //! What a country demands of others, and when it gives in.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use defs::{Arm, CountryId, Defs, Demand, Demands, NodeId, TreatyTerms, WarId, WorldCommand};
 
 use super::order;
@@ -55,8 +57,12 @@ pub(super) fn demand(state: &mut State, defs: &Defs, reach: &Reach, country: Cou
     let threats = others.map(|id| (threat(state, defs, reach, country, id), id));
     let mut tempting: Vec<(f64, CountryId)> = threats.filter(|(t, _)| *t >= 0.0).collect();
     tempting.sort_by(|(a, _), (b, _)| b.total_cmp(a));
+    if tempting.is_empty() {
+        return;
+    }
+    let around = Surroundings::new(state, defs, country);
     for (_, target) in tempting {
-        let Some(demands) = aims(state, defs, country, target) else {
+        let Some(demands) = aims(state, defs, &around, target) else {
             continue;
         };
         let play = WorldCommand::StartPlay {
@@ -80,42 +86,64 @@ fn has_army(state: &State, defs: &Defs, country: CountryId) -> bool {
     })
 }
 
+/// What a country can reach with its demands. It is the same for every target.
+pub(super) struct Surroundings {
+    country: CountryId,
+    /// The far ends of its links, by road and by sea. Those by sea are ports.
+    across: [BTreeSet<NodeId>; 2],
+    people: BTreeMap<NodeId, f64>,
+}
+
+impl Surroundings {
+    pub(super) fn new(state: &State, defs: &Defs, country: CountryId) -> Self {
+        let mut across = [BTreeSet::new(), BTreeSet::new()];
+        for (link, sea) in economy::joined(defs, state) {
+            let def = &defs.scenario.links[link];
+            for (near, far) in [(def.from, def.to), (def.to, def.from)] {
+                if state.governor(near) == Some(country) {
+                    across[usize::from(sea)].insert(far);
+                }
+            }
+        }
+        let mut people = BTreeMap::new();
+        for pop in state.pops.node.ids() {
+            *people.entry(state.pops.node[pop]).or_default() += state.pops.size[pop];
+        }
+        Self {
+            country,
+            across,
+            people,
+        }
+    }
+}
+
 /// The service of its debts, if it no longer pays them. Or else the most populous node across the
 /// border. From a country overseas, a port and money instead, or money alone if it has no port to
 /// give. `None` when there is no way to it.
 pub(super) fn aims(
     state: &State,
     defs: &Defs,
-    country: CountryId,
+    around: &Surroundings,
     target: CountryId,
 ) -> Option<Demands> {
-    let possible = war::demandable(state, defs, [country, target]);
-    let links = economy::joined(defs, state);
-    let borders = |node: NodeId, by_sea: bool| {
-        links
-            .iter()
-            .filter(|(_, sea)| *sea == by_sea)
-            .any(|(link, _)| {
-                let def = &defs.scenario.links[*link];
-                let ours = |end| state.governor(end) == Some(country);
-                (def.from == node && ours(def.to)) || (def.to == node && ours(def.from))
-            })
-    };
-    let in_reach = || {
-        let theirs = |node: &NodeId| state.governor(*node) == Some(target);
-        let mut nodes = state.nodes.owner.ids().filter(theirs);
-        nodes.any(|node| borders(node, false) || borders(node, true))
-    };
+    let country = around.country;
+    let [by_road, by_sea] = &around.across;
+    let from = war::payers(state, [country, target]);
+    let nodes = by_road.union(by_sea).copied();
+    let is_port = |node| by_sea.contains(&node);
+    let possible = war::demands_on(state, defs, country, &from, nodes, is_port);
+    let mut near = by_road.union(by_sea);
+    let in_reach = near.any(|node| state.governor(*node) == Some(target));
+
     let people = |demand: &Demand| {
-        let at = |pop: &defs::PopId| Some(state.pops.node[*pop]) == demand.node();
-        let pops = state.pops.node.ids().filter(at);
-        pops.map(|pop| state.pops.size[pop]).sum::<f64>()
+        let people = demand.node().and_then(|node| around.people.get(&node));
+        people.copied().unwrap_or(0.0)
     };
     let largest = |wanted: &dyn Fn(&Demand) -> bool| {
         let found = possible.iter().copied().filter(|demand| wanted(demand));
         found.max_by(|a, b| people(a).total_cmp(&people(b)))
     };
-    let province = largest(&|demand| matches!(demand, Demand::Cession(n) if borders(*n, false)));
+    let province = largest(&|demand| matches!(demand, Demand::Cession(n) if by_road.contains(n)));
     let held = |node: NodeId| {
         let mut treaties = state.diplomacy.in_force();
         treaties.any(|(_, treaty)| {
@@ -123,15 +151,15 @@ pub(super) fn aims(
         })
     };
     let port = largest(
-        &|demand| matches!(demand, Demand::TreatyPort(n) if borders(*n, true) && !held(*n)),
+        &|demand| matches!(demand, Demand::TreatyPort(n) if by_sea.contains(n) && !held(*n)),
     );
-    if in_reach() && possible.contains(&Demand::DebtService) {
+    if in_reach && possible.contains(&Demand::DebtService) {
         return Demands::new(&[Demand::DebtService]);
     }
     let aims = match (province, port) {
         (Some(province), _) => vec![province],
         (None, Some(port)) => vec![port, Demand::Reparations],
-        (None, None) if in_reach() => vec![Demand::Reparations],
+        (None, None) if in_reach => vec![Demand::Reparations],
         (None, None) => return None,
     };
     Demands::new(&aims)
@@ -156,7 +184,10 @@ mod tests {
         let loans = &mut world.state.countries.debt[debtor].loans;
         loans.entry(lender).or_default().owed = 100.0;
         let threat = |world: &World| world.explain_threat(lender, debtor, None);
-        let aims = |world: &World| aims(&world.state, &world.defs, lender, debtor);
+        let aims = |world: &World| {
+            let around = Surroundings::new(&world.state, &world.defs, lender);
+            aims(&world.state, &world.defs, &around, debtor)
+        };
         let service = Demands::new(&[Demand::DebtService]).expect("one is not too many");
 
         let before = threat(&world);

@@ -49,11 +49,11 @@ fn call_home(state: &mut State, defs: &Defs, country: CountryId) {
         if is_home(&state.forces.formations.node[formation]) {
             continue;
         }
+        let Ok(ways) = forces::Ways::new(state, defs, formation) else {
+            continue;
+        };
         let homes = state.nodes.owner.ids().filter(is_home);
-        let ways = homes.filter_map(|node| {
-            let days = forces::plan_move(state, defs, formation, node).ok()?;
-            Some((days, node))
-        });
+        let ways = homes.filter_map(|node| Some((ways.days_to(node).ok()?, node)));
         if let Some((_, node)) = ways.min() {
             let command = WorldCommand::MoveFormation {
                 country,

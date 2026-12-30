@@ -4,8 +4,9 @@ use defs::{Arm, CountryId, Defs, FormationId, FrontId, LinkId, Mission, NodeId, 
 
 use super::{assign, fit, power};
 use crate::ai::order;
+use crate::forces::{self, Ways};
 use crate::state::{Role, State};
-use crate::{forces, war};
+use crate::war;
 
 /// An attack, and the armies set aside for it.
 pub(super) struct Attack {
@@ -22,13 +23,21 @@ fn fronts(state: &State, role: Role) -> Vec<FrontId> {
     fronts.ids().filter(ours).collect()
 }
 
-/// Days until an army is at a node, if it is there, on its way, or could set out for it today.
-fn days_to(state: &State, defs: &Defs, army: FormationId, node: NodeId) -> Option<u64> {
-    let formations = &state.forces.formations;
-    match formations.voyage[army] {
-        Some(voyage) => (voyage.to == node).then_some(0),
-        None if formations.node[army] == node => Some(0),
-        None => forces::plan_move(state, defs, army, node).ok(),
+/// An army without an attack, and its ways. One that is under way has none.
+struct Idle<'a> {
+    army: FormationId,
+    ways: Option<Ways<'a>>,
+}
+
+impl Idle<'_> {
+    /// Days until it is at a node, if it is there, on its way, or could set out for it today.
+    fn days_to(&self, state: &State, node: NodeId) -> Option<u64> {
+        let formations = &state.forces.formations;
+        match (formations.voyage[self.army], &self.ways) {
+            (Some(voyage), _) => (voyage.to == node).then_some(0),
+            _ if formations.node[self.army] == node => Some(0),
+            (None, ways) => ways.as_ref()?.days_to(node).ok(),
+        }
     }
 }
 
@@ -36,12 +45,18 @@ fn days_to(state: &State, defs: &Defs, army: FormationId, node: NodeId) -> Optio
 /// they have a good one anywhere. What the war is about comes first. Each takes the armies that need
 /// the least time to get there, and no more than it takes to win.
 pub(super) fn plan(state: &State, defs: &Defs, country: CountryId, role: Role) -> Vec<Attack> {
-    let mut armies = fit(state, defs, country, Arm::Armies);
+    let armies = fit(state, defs, country, Arm::Armies).into_iter();
+    let mut armies: Vec<Idle<'_>> = armies
+        .map(|army| Idle {
+            army,
+            ways: Ways::new(state, defs, army).ok(),
+        })
+        .collect();
     let mut fleets = power(state, defs, &fit(state, defs, country, Arm::Ships));
     let mut open = fronts(state, role);
     let mut attacks: Vec<Attack> = Vec::new();
     while let Some((attack, ships)) = best(state, defs, role, &open, &armies, fleets) {
-        armies.retain(|army| !attack.armies.contains(army));
+        armies.retain(|idle| !attack.armies.contains(&idle.army));
         open.retain(|front| *front != attack.front);
         fleets -= ships;
         attacks.push(attack);
@@ -55,7 +70,7 @@ fn best(
     defs: &Defs,
     role: Role,
     open: &[FrontId],
-    armies: &[FormationId],
+    armies: &[Idle<'_>],
     fleets: f64,
 ) -> Option<(Attack, f64)> {
     let demands = state.diplomacy.wars[role.war].sides[role.side].demands();
@@ -65,7 +80,7 @@ fn best(
         let base = found.ends[role.side];
         let mut near: Vec<(u64, FormationId)> = armies
             .iter()
-            .filter_map(|army| Some((days_to(state, defs, *army, base)?, *army)))
+            .filter_map(|idle| Some((idle.days_to(state, base)?, idle.army)))
             .collect();
         near.sort_unstable();
         let near: Vec<FormationId> = near.into_iter().map(|(_, army)| army).collect();
