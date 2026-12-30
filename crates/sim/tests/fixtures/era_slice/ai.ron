@@ -27,6 +27,9 @@
         // Threat, in points: from 0 on, a country makes demands of another. Being twice as strong
         // is worth a third of the first number, and as strong nothing.
         strength_weight: 40.0,
+        // More for demands of a country that no longer pays its lenders here, or is no great power.
+        unpaid_debts: 25.0,
+        small_target: 12.0,
         relations_weight: 1.5,
         risk_of_war: 60.0,
         // For each year since the last war of the country that makes them, up to so many years.
@@ -34,6 +37,8 @@
         peace_years: 5.0,
         // Points that superior strength must be worth before a country grants anything at all.
         pride: 20.0,
+        // Of the fleets of its strongest rival, a great power wants this share as far as it can pay.
+        naval_rivalry: 0.6,
     ),
     armament: (
         // Components of an army, and the most guns of a ship.

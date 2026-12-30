@@ -31,6 +31,8 @@ pub enum CrisisMeasure {
     AnswerDays { war: WarId },
     /// How ready `country` is to give up what the leader of its side signed away.
     Agreement { war: WarId, country: CountryId },
+    /// Points by which a war has worn out a side.
+    Exhaustion { war: WarId, side: usize },
 }
 
 impl CrisisMeasure {
@@ -43,6 +45,7 @@ impl CrisisMeasure {
             | Self::Offer { war, .. }
             | Self::Stake { war, .. }
             | Self::AnswerDays { war }
+            | Self::Exhaustion { war, .. }
             | Self::Agreement { war, .. } => war,
         }
     }

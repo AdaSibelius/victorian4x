@@ -58,8 +58,8 @@ fn answer(state: &mut State, defs: &Defs, nations: &Nations, country: CountryId)
     }
 }
 
-/// From time to time, offer everyone the first pact that both sides want and may sign. Countries take turns, so
-/// that they do not all ask on the same day.
+/// From time to time, offer everyone the first pact that both sides want and may sign. Countries
+/// take turns, so that they do not all ask on the same day.
 fn propose(state: &mut State, defs: &Defs, nations: &Nations, country: CountryId) {
     let turn = i64::from(state.date.months()) + i64::from(country.0);
     if turn % i64::from(defs.ai.statecraft.proposal_months) != 0 {
@@ -68,7 +68,9 @@ fn propose(state: &mut State, defs: &Defs, nations: &Nations, country: CountryId
     for partner in defs.scenario.countries.ids().filter(|id| *id != country) {
         let sides = [country, partner];
         let wanted = |state: &State, pact: &Pact| {
-            nations.can_lead(&Blocs::new(state), sides, *pact).is_ok()
+            nations
+                .could_agree(&Blocs::new(state), sides, *pact)
+                .is_ok()
                 && explain_acceptance(state, defs, nations, sides, *pact, None) >= 0.0
                 && explain_wish(state, defs, nations, sides, *pact, None) >= 0.0
         };

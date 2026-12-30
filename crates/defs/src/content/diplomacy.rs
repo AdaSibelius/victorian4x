@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::check::Entry;
 use super::error::DefsError;
+use super::PressureRules;
 use crate::Pact;
 
 pub(super) const FILE: &str = "diplomacy.ron";
@@ -22,6 +23,7 @@ pub struct DiplomacyDef {
     pub peace: PeaceRules,
     pub crises: CrisisRules,
     pub blocs: BlocRules,
+    pub pressure: PressureRules,
 }
 
 /// Points of relations lost. 0 is indifference.
@@ -196,6 +198,7 @@ impl DiplomacyDef {
             Pact::Alliance => self.pacts.alliance,
             Pact::Protection => self.blocs.protection,
             Pact::CustomsUnion => self.blocs.customs_union,
+            Pact::Partition => self.pressure.partition,
         }
     }
 
@@ -272,6 +275,7 @@ impl DiplomacyDef {
         blocs.not_negative("protected", rules.protected)?;
         blocs.not_negative("market_weight", rules.market_weight)?;
         blocs.not_negative("burden", rules.burden)?;
-        blocs.not_negative("per_follower", rules.per_follower)
+        blocs.not_negative("per_follower", rules.per_follower)?;
+        self.pressure.check(at("pressure"))
     }
 }

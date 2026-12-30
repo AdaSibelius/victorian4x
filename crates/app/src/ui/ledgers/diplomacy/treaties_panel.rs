@@ -64,6 +64,7 @@ fn proposal(
                 Pact::Protection => {
                     "Only a great power protects others, and only one of them the same country"
                 }
+                Pact::Partition => "Both must have a frontier within reach",
                 _ => "One of the two belongs to a customs union already",
             });
         } else {

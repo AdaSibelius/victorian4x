@@ -82,7 +82,7 @@ fn between(world: &Overview, country: CountryId, other: CountryId, all: &mut Vec
     all.push(Measure::Relations(country, other));
     let partner = other;
     let possible = Pact::ALL.into_iter();
-    for pact in possible.filter(|pact| world.can_lead(country, partner, *pact)) {
+    for pact in possible.filter(|pact| world.could_agree(country, partner, *pact)) {
         all.push(Measure::PactAcceptance {
             country,
             partner,

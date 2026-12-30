@@ -7,7 +7,7 @@ mod recovery;
 mod supply;
 mod yards;
 
-use defs::{Arm, Defs, FormationId};
+use defs::{Arm, Defs, DesignId, FormationId};
 
 use crate::state::State;
 
@@ -36,7 +36,10 @@ pub(crate) fn daily(state: &mut State, defs: &Defs) {
 }
 
 pub(crate) fn arm_of(state: &State, defs: &Defs, formation: FormationId) -> Arm {
-    let design = state.forces.formations.design[formation];
+    arm_of_design(state, defs, state.forces.formations.design[formation])
+}
+
+pub(crate) fn arm_of_design(state: &State, defs: &Defs, design: DesignId) -> Arm {
     state.forces.designs.parts[design]
         .check(&defs.components)
         .expect("I2: only sound designs are saved")

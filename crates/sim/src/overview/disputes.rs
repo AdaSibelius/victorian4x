@@ -34,10 +34,10 @@ impl Overview<'_> {
         diplomacy::explain_wish_from(state, defs, nations, countries, pact, relations, out)
     }
 
-    pub fn can_lead(&self, leader: CountryId, follower: CountryId, pact: Pact) -> bool {
+    pub fn could_agree(&self, leader: CountryId, follower: CountryId, pact: Pact) -> bool {
         let countries = [leader, follower];
         let blocs = self.customs.blocs();
-        leader != follower && self.nations.can_lead(blocs, countries, pact).is_ok()
+        leader != follower && self.nations.could_agree(blocs, countries, pact).is_ok()
     }
 
     pub fn explain_threat(
@@ -67,7 +67,14 @@ impl Overview<'_> {
         let mut nodes: Vec<NodeId> = nodes.copied().collect();
         nodes.sort_unstable();
         let is_port = |node| self.ports[node];
-        war::demands_on(&self.state, &self.defs, &from, nodes.into_iter(), is_port)
+        war::demands_on(
+            &self.state,
+            &self.defs,
+            country,
+            &from,
+            nodes.into_iter(),
+            is_port,
+        )
     }
 
     pub fn explain_demand_cost(

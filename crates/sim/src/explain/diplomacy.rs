@@ -46,12 +46,14 @@ impl World {
         diplomacy::explain_wish_from(state, defs, &nations, countries, pact, relations, out)
     }
 
-    /// Whether `leader` may lead `follower` by such a pact, if both sign it. Pacts between equals
-    /// ask for no leader.
-    pub fn can_lead(&self, leader: CountryId, follower: CountryId, pact: Pact) -> bool {
+    /// Whether two countries could make such a pact, if both sign it. In a bloc the first one leads.
+    pub fn could_agree(&self, leader: CountryId, follower: CountryId, pact: Pact) -> bool {
         let nations = Nations::new(&self.state, &self.defs);
         let blocs = Blocs::new(&self.state);
-        leader != follower && nations.can_lead(&blocs, [leader, follower], pact).is_ok()
+        leader != follower
+            && nations
+                .could_agree(&blocs, [leader, follower], pact)
+                .is_ok()
     }
 
     /// Points for or against making demands of `target`, as `country` sees it. From 0 on, a

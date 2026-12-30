@@ -105,3 +105,25 @@ fn a_colony_of_a_rival_is_news_and_a_claim_of_the_player_is_not() {
     assert_eq!(world.tick_day(), None);
     assert!(happened(&world, |event| is_claim(&event)));
 }
+
+#[test]
+fn a_rival_leaves_the_frontiers_of_a_partition_to_a_friend_and_not_to_an_enemy() {
+    for (pact_broken, claims) in [(0.0, false), (100.0, true)] {
+        let mut world = eager(0, |defs| {
+            defs.diplomacy.relations.pact_broken = pact_broken;
+            // London is nearer to the coast than Le Havre.
+            let nodes = &mut defs.scenario.nodes;
+            let london = nodes.ids().find(|id| nodes[*id].key == "london");
+            nodes[london.expect("it is in scenario.ron")].position = (-18.0, 70.0);
+        });
+        sign(&mut world, BRITAIN, FRANCE, Pact::Partition);
+        let trade = sign(&mut world, BRITAIN, FRANCE, Pact::Trade);
+        let country = BRITAIN;
+        let treaty = trade;
+        order(&mut world, WorldCommand::EndTreaty { country, treaty });
+        let relations = world.explain_relations(BRITAIN, FRANCE, None);
+        assert_eq!(relations < 0.0, claims, "{relations}");
+        run(&mut world, 60);
+        assert_eq!(!colonies(&world).is_empty(), claims);
+    }
+}

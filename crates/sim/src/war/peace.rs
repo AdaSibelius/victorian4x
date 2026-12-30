@@ -5,6 +5,7 @@ use defs::{Bargain, CountryId, Defs, Demand, Demands, Interrupt, NodeId, WarId};
 use super::plays::{can_demand, sign_truce};
 use super::score::explain_acceptance;
 use super::{deals, fronts, led_side, navy, score, sides};
+use crate::diplomacy::is_in_default;
 use crate::government;
 use crate::state::{State, Treaty, TreatyPhase, TreatyTerms, WarPhase};
 use crate::CommandRejection;
@@ -21,7 +22,8 @@ pub(crate) fn can_offer(
     if !matches!(war.phase, WarPhase::Fought { .. }) {
         return Err(CommandRejection::NotAtWar);
     }
-    can_demand(state, defs, &war.sides[1 - side].members, demands)
+    let by = |demand| war.sides[side].claimant(demand);
+    can_demand(state, defs, by, &war.sides[1 - side].members, demands)
 }
 
 pub(crate) fn offer(state: &mut State, side: usize, war: WarId, demands: Demands) {
@@ -103,8 +105,20 @@ pub(super) fn dictate(state: &mut State, defs: &Defs, war: WarId) {
 
 /// Who would have to give what the side that they are on is asked for.
 pub(super) fn payer(state: &State, war: WarId, side: usize, demand: Demand) -> CountryId {
-    let owner = demand.node().and_then(|node| state.nodes.owner[node]);
-    owner.unwrap_or(state.diplomacy.wars[war].sides[side].leader())
+    let sides = &state.diplomacy.wars[war].sides;
+    let leader = sides[side].leader();
+    match demand {
+        Demand::Cession(node) | Demand::TreatyPort(node) => {
+            state.nodes.owner[node].unwrap_or(leader)
+        }
+        Demand::DebtService => {
+            let lender = sides[1 - side].claimant(demand);
+            let mut members = sides[side].members.iter().copied();
+            let debtor = members.find(|member| is_in_default(state, *member, lender));
+            debtor.unwrap_or(leader)
+        }
+        Demand::Reparations => leader,
+    }
 }
 
 /// Each side `gains` something, and whoever demanded it receives it. Occupied nodes that nobody
@@ -130,6 +144,7 @@ pub(super) fn settle(
                 Demand::TreatyPort(node) => {
                     grant(state, TreatyTerms::TreatyPort(node), [to, from], None);
                 }
+                Demand::DebtService => grant(state, TreatyTerms::DebtService, [to, from], None),
                 Demand::Reparations => {
                     let days = u64::from(defs.diplomacy.peace.reparations_weeks) * 7;
                     let until = Some(state.days_elapsed + days);

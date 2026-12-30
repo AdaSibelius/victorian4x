@@ -35,6 +35,9 @@ impl Facts<'_> {
                 format!("{}: worth in points", self.demand(demand))
             }
             CrisisMeasure::AnswerDays { .. } => "Days to agree to the deal".to_owned(),
+            CrisisMeasure::Exhaustion { war, side } => {
+                format!("Exhaustion of the side of {}", side_of(war, side))
+            }
             CrisisMeasure::Agreement { country, .. } => format!(
                 "{} on what its leader signed away: agrees from 0 on",
                 self.country(country)
@@ -67,6 +70,14 @@ impl Facts<'_> {
             Concert::SelfReliance => "Its own weight against the protector's",
             Concert::Protected => "Under its protection already",
             Concert::MarketSize => "Size of its market",
+            Concert::Frontiers => "Frontiers it leaves to them",
+            Concert::NavalRace => "Naval race",
+            Concert::UnpaidDebts => "Unpaid debts",
+            Concert::NoGreatPower => "No great power",
+            Concert::Gunboats => "Fleets off the coast",
+            Concert::Exhaustion => "Exhaustion by the war",
+            Concert::OwnLosses => "Losses in battle",
+            Concert::OwnTradeStopped => "Own trade stopped",
             Concert::BurdenOfLeading => "Burden of leading",
             Concert::OtherFollowers => "Others it leads already",
         };

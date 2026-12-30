@@ -112,7 +112,7 @@ impl StateV13 {
 }
 
 impl DiplomacyV13 {
-    /// Nobody remembers which offers were refused.
+    /// Nobody remembers which offers were refused, divided any frontiers, or raced at sea.
     pub(in crate::save) fn migrate(self) -> Diplomacy {
         Diplomacy {
             treaties: self.treaties,
@@ -121,6 +121,8 @@ impl DiplomacyV13 {
             wars: self.wars.into_iter().map(WarV13::migrate).collect(),
             fronts: self.fronts,
             occupied: self.occupied,
+            partitions: BTreeMap::new(),
+            naval_races: BTreeSet::new(),
         }
     }
 }

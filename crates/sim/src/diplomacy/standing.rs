@@ -59,6 +59,10 @@ impl Standing {
         sum.total()
     }
 
+    pub(super) fn fleets(&self, country: CountryId) -> f64 {
+        self.fleets[country]
+    }
+
     /// Of the fighting power of two countries, what the first has. Nothing if neither has any.
     pub(super) fn share_of_power(&self, country: CountryId, other: CountryId) -> f64 {
         let power = |id: CountryId| self.armies[id] + self.fleets[id];

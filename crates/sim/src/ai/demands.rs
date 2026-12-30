@@ -80,8 +80,9 @@ fn has_army(state: &State, defs: &Defs, country: CountryId) -> bool {
     })
 }
 
-/// The most populous node across the border. From a country overseas, a port and money instead, or
-/// money alone if it has no port to give. `None` when there is no way to it.
+/// The service of its debts, if it no longer pays them. Or else the most populous node across the
+/// border. From a country overseas, a port and money instead, or money alone if it has no port to
+/// give. `None` when there is no way to it.
 pub(super) fn aims(
     state: &State,
     defs: &Defs,
@@ -124,6 +125,9 @@ pub(super) fn aims(
     let port = largest(
         &|demand| matches!(demand, Demand::TreatyPort(n) if borders(*n, true) && !held(*n)),
     );
+    if in_reach() && possible.contains(&Demand::DebtService) {
+        return Demands::new(&[Demand::DebtService]);
+    }
     let aims = match (province, port) {
         (Some(province), _) => vec![province],
         (None, Some(port)) => vec![port, Demand::Reparations],

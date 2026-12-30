@@ -92,21 +92,53 @@ pub(crate) fn repay(state: &mut State, defs: &Defs, country: CountryId, pounds: 
     let owners = capital::owners(state, defs);
     let loans = state.countries.debt[country].loans.clone();
     for (lender, loan) in loans {
-        // Where nobody owns anything any more, nobody holds the bonds.
-        if capital::people(state, &owners[lender]) <= 0.0 {
-            continue;
-        }
         let part = loan.owed * paid / owed;
-        hand_out(state, &owners[lender], part, |savings| &mut savings.lent);
-        let (posting, source) = (Posting::Repayment, Source::Country(lender));
-        state.countries.post(country, posting, source, -part);
-        let loans = &mut state.countries.debt[country].loans;
-        // Rounding may leave a trace of a debt that is paid off.
-        if loan.owed - part > TRACE {
-            loans.entry(lender).or_default().owed = loan.owed - part;
-        } else {
-            loans.remove(&lender);
-        }
+        pay_back(state, country, lender, &owners[lender], part);
+    }
+}
+
+/// Pay back up to `pounds` to the people of one country alone.
+pub(crate) fn repay_lender(
+    state: &mut State,
+    defs: &Defs,
+    country: CountryId,
+    lender: CountryId,
+    pounds: f64,
+) {
+    let loan = state.countries.debt[country].loans.get(&lender);
+    let owed = loan.map_or(0.0, |loan| loan.owed);
+    let treasury = state.countries.treasury[country].max(0.0);
+    let mut paid = pounds.min(owed).min(treasury);
+    if owed - paid < defs.budget.bonds.smallest {
+        paid = owed.min(treasury);
+    }
+    if paid > 0.0 {
+        let owners = capital::owners(state, defs);
+        pay_back(state, country, lender, &owners[lender], paid);
+    }
+}
+
+/// Where nobody owns anything any more, nobody holds the bonds.
+fn pay_back(
+    state: &mut State,
+    country: CountryId,
+    lender: CountryId,
+    owners: &[PopId],
+    pounds: f64,
+) {
+    if capital::people(state, owners) <= 0.0 {
+        return;
+    }
+    hand_out(state, owners, pounds, |savings| &mut savings.lent);
+    let (posting, source) = (Posting::Repayment, Source::Country(lender));
+    state.countries.post(country, posting, source, -pounds);
+    let loans = &mut state.countries.debt[country].loans;
+    let left = loans.get(&lender).map_or(0.0, |loan| loan.owed) - pounds;
+    // Rounding may leave a trace of a debt that is paid off.
+    if left > TRACE {
+        loans.entry(lender).or_default().owed = left;
+    } else {
+        loans.remove(&lender);
     }
 }
 

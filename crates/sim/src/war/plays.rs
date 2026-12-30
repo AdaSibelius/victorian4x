@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use defs::{Claim, CountryId, Defs, Demand, Demands, Interrupt, NodeId, Pact, WarId};
 
 use super::{deals, sides};
-use crate::diplomacy::remember;
+use crate::diplomacy::{is_in_default, remember};
 use crate::economy;
 use crate::state::{Side, State, Treaty, TreatyPhase, TreatyTerms, War, WarPhase};
 use crate::CommandRejection;
@@ -30,36 +30,47 @@ pub(crate) fn can_start(
     if demands.is_empty() {
         return Err(CommandRejection::NothingDemanded);
     }
-    can_demand(state, defs, &[target], demands)
+    can_demand(state, defs, |_| country, &[target], demands)
 }
 
-/// Whether all of this can be demanded of the countries `from`.
+/// Whether all of this can be demanded of the countries `from`, each by the country that `by` names.
 pub(super) fn can_demand(
     state: &State,
     defs: &Defs,
+    by: impl Fn(Demand) -> CountryId,
     from: &[CountryId],
     demands: &Demands,
 ) -> Result<(), CommandRejection> {
+    differ(demands)?;
+    let is_port = |node| economy::is_port(defs, state, node);
+    let mut each = demands.iter();
+    each.try_for_each(|demand| can_grant(state, defs, by(demand), from, demand, is_port))
+}
+
+/// Nothing may be demanded twice, and only one thing of each node.
+pub(super) fn differ(demands: &Demands) -> Result<(), CommandRejection> {
     let mut seen = Vec::new();
     for demand in demands.iter() {
         if seen.contains(&demand) || demand.node().is_some_and(|n| names(&seen, n)) {
             return Err(CommandRejection::DemandedTwice);
         }
         seen.push(demand);
-        let is_port = |node| economy::is_port(defs, state, node);
-        can_grant(state, defs, from, demand, is_port)?;
     }
     Ok(())
 }
 
-/// Whether the countries `from` have what is demanded, and can part with it.
+/// Whether the countries `from` have what one of the others demands, and can part with it.
 pub(super) fn can_grant(
     state: &State,
     defs: &Defs,
+    by: CountryId,
     from: &[CountryId],
     demand: Demand,
     is_port: impl Fn(NodeId) -> bool,
 ) -> Result<(), CommandRejection> {
+    if demand == Demand::DebtService && !from.iter().any(|id| is_in_default(state, *id, by)) {
+        return Err(CommandRejection::NothingOwed);
+    }
     let Some(node) = demand.node() else {
         return Ok(());
     };

@@ -81,6 +81,7 @@ fn unit(measure: Measure) -> Unit {
             | CrisisMeasure::Settlement { .. }
             | CrisisMeasure::Offer { .. }
             | CrisisMeasure::Stake { .. }
+            | CrisisMeasure::Exhaustion { .. }
             | CrisisMeasure::Agreement { .. },
         )
         | Measure::WarScore { .. }

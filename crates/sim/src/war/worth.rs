@@ -196,7 +196,7 @@ pub(crate) fn explain_agreement(
         .unwrap_or(defs.scenario.countries[country].capital);
     let sides = [vec![by], vec![country]];
     let relations = explain_relations(state, defs, by, country, None);
-    let standoff = Standoff::at(defs, reach, sides, theater, relations);
+    let standoff = Standoff::at(state, defs, reach, sides, theater, relations);
     let demands = Demands::new(&asked).expect("I2: a deal has no more demands than fit");
     explain_submission_in(state, defs, &standoff, &demands, out)
 }

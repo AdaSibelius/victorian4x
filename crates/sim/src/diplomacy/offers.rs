@@ -62,6 +62,11 @@ pub(crate) fn explain_acceptance_from(
         let points = defs.diplomacy.blocs.market_weight * share;
         sum.add(Cause::Concert(Concert::MarketSize), points);
     }
+    if pact == Pact::Partition {
+        let share = nations.frontiers.share(partner, country);
+        let points = defs.diplomacy.pressure.frontiers_weight * share;
+        sum.add(Cause::Concert(Concert::Frontiers), points);
+    }
     closeness(state, defs, nations, [country, partner], pact, &mut sum);
     sum.total()
 }

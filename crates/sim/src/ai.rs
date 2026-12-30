@@ -38,7 +38,7 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
         industry::invest(state, defs, country);
         colonies::claim(state, defs, country);
-        armament::arm(state, defs, country);
+        armament::arm(state, defs, &nations, country);
         statecraft::negotiate(state, defs, &reach, &nations, country);
         peace::seek_peace(state, defs, country);
         campaigns::deploy(state, defs, country);

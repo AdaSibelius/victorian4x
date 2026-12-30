@@ -2,7 +2,7 @@
 
 use defs::{Claim, CountryId, Defs, Demand, Demands, Interrupt, Pact, WarId};
 
-use super::plays::{bound, can_demand};
+use super::plays::{bound, can_demand, differ};
 use crate::diplomacy::{self, is_great_power, remember};
 use crate::state::{State, War};
 use crate::CommandRejection;
@@ -49,14 +49,15 @@ pub(crate) fn can_join(
         return Err(CommandRejection::BoundByTreaty);
     }
     demand.map_or(Ok(()), |demand| {
-        has_room(state, defs, conflict, side, demand)
+        has_room(state, defs, country, conflict, side, demand)
     })
 }
 
-/// Whether a side can demand one thing more.
+/// Whether a side can demand one thing more, for one of its members or whoever joins it.
 fn has_room(
     state: &State,
     defs: &Defs,
+    by: CountryId,
     conflict: &War,
     side: usize,
     demand: Demand,
@@ -64,7 +65,9 @@ fn has_room(
     let claims = conflict.sides[side].claims.iter().map(|claim| claim.demand);
     let all: Vec<Demand> = claims.chain([demand]).collect();
     let all = Demands::new(&all).ok_or(CommandRejection::NoRoom)?;
-    can_demand(state, defs, &conflict.sides[1 - side].members, &all)
+    differ(&all)?;
+    let new = Demands::new(&[demand]).ok_or(CommandRejection::NoRoom)?;
+    can_demand(state, defs, |_| by, &conflict.sides[1 - side].members, &new)
 }
 
 /// Whoever joins one side leaves the other one alone, even if both called.
@@ -138,7 +141,7 @@ pub(crate) fn can_add(
     if ours.leader() != country && ours.claims.iter().any(|claim| claim.by == country) {
         return Err(CommandRejection::NoRoom);
     }
-    has_room(state, defs, conflict, side, demand)
+    has_room(state, defs, country, conflict, side, demand)
 }
 
 pub(crate) fn add(state: &mut State, defs: &Defs, by: CountryId, war: WarId, demand: Demand) {

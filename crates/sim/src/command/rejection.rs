@@ -107,6 +107,10 @@ pub enum CommandRejection {
     HasPatron,
     #[error("one of the countries is in a customs union already")]
     InAUnion,
+    #[error("a partition is for two countries that can both claim frontiers")]
+    NothingToDivide,
+    #[error("no country here has stopped paying its lenders there")]
+    NothingOwed,
     #[error("the country has no such treaty")]
     UnknownTreaty,
     #[error("a treaty in force forbids this")]

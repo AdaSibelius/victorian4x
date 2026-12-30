@@ -36,7 +36,7 @@ fn a_country_has_one_protector_and_belongs_to_one_customs_union() {
         for &(country, partner) in list {
             let answer = world.clone().submit(propose(country, partner, pact));
             assert_eq!(answer, Err(reason), "{country:?} {partner:?}");
-            assert!(!world.can_lead(country, partner, pact));
+            assert!(!world.could_agree(country, partner, pact));
         }
     };
     let mut sphere = world.clone();

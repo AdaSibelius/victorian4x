@@ -23,16 +23,19 @@ pub enum Pact {
     /// Neither charges the other anything, goods pass through both, and the second charges others
     /// what the first does.
     CustomsUnion,
+    /// Each leaves the free frontiers that are nearer to the other alone.
+    Partition,
 }
 
 impl Pact {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Trade,
         Self::Transit,
         Self::Defense,
         Self::Alliance,
         Self::Protection,
         Self::CustomsUnion,
+        Self::Partition,
     ];
 
     /// Whether the first country leads the second, and the two are not equals.
@@ -50,13 +53,15 @@ pub enum Demand {
     TreatyPort(NodeId),
     /// A part of the income tax, for some years.
     Reparations,
+    /// The tariffs of a country that no longer pays its lenders, until they have their money back.
+    DebtService,
 }
 
 impl Demand {
     pub fn node(self) -> Option<NodeId> {
         match self {
             Self::Cession(node) | Self::TreatyPort(node) => Some(node),
-            Self::Reparations => None,
+            Self::Reparations | Self::DebtService => None,
         }
     }
 }
@@ -127,6 +132,8 @@ pub enum TreatyTerms {
     Reparations,
     /// Neither side may make demands of the other.
     Truce,
+    /// The tariffs of the second country pay what it owes to people of the first.
+    DebtService,
 }
 
 /// Days are counted from the start of the campaign.

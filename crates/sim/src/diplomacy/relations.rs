@@ -1,6 +1,6 @@
 //! What countries think of each other.
 
-use defs::{Cause, CountryId, Defs, Term};
+use defs::{Cause, Concert, CountryId, Defs, Term};
 
 use super::customs::average_rate;
 use crate::explain::Sum;
@@ -28,6 +28,11 @@ pub(crate) fn explain_relations(
     let grudge = state.diplomacy.grudges.get(&(a.min(b), a.max(b)));
     if let Some(points) = grudge {
         sum.add(Cause::PastDeeds, -points);
+    }
+    let pair = (a.min(b), a.max(b));
+    if state.diplomacy.naval_races.contains(&pair) {
+        let points = defs.diplomacy.pressure.naval_race;
+        sum.add(Cause::Concert(Concert::NavalRace), -points);
     }
     if state.diplomacy.war_between(a, b).is_some() {
         sum.add(Cause::AtWar, -rules.at_war);

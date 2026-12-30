@@ -48,6 +48,12 @@ impl World {
         war::explain_score(&self.state, &self.defs, war, out)
     }
 
+    /// Points by which a war has worn out one side. They make it readier for peace, and its people
+    /// restless.
+    pub fn explain_exhaustion(&self, war: WarId, side: usize, out: Option<&mut Vec<Term>>) -> f64 {
+        war::explain_exhaustion(&self.state, &self.defs, war, side, out)
+    }
+
     /// Points for or against a peace that grants `demands` to the enemy, as `side` sees it. From 0
     /// on, it is worth signing.
     pub fn explain_peace_acceptance(

@@ -97,6 +97,9 @@ pub(crate) fn apply(state: &mut State, defs: &Defs, command: WorldCommand) {
             };
         }
         WorldCommand::ClaimFrontier { country, node } => {
+            if state.nodes.colony[node].is_none() {
+                crate::diplomacy::break_partition(state, defs, country, node);
+            }
             government::claim(state, defs, country, node);
         }
         WorldCommand::AbandonColony { country, node } => {

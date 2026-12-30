@@ -6,13 +6,14 @@ use defs::{
 };
 
 use super::{budget, order};
+use crate::diplomacy::{rival_at_sea, Nations};
 use crate::economy;
 use crate::forces;
 use crate::state::State;
 
 /// Order one ship and one army at a time while some are missing and the money is there. A yard gets
 /// all materials of an order before it works, so a larger one would arm nobody for years.
-pub(super) fn arm(state: &mut State, defs: &Defs, country: CountryId) {
+pub(super) fn arm(state: &mut State, defs: &Defs, nations: &Nations, country: CountryId) {
     for arm in [Arm::Armies, Arm::Ships] {
         let Some(yard) = free_yard(state, defs, country, arm) else {
             continue;
@@ -22,7 +23,11 @@ pub(super) fn arm(state: &mut State, defs: &Defs, country: CountryId) {
             Arm::Ships => ship_class(state, defs, country),
         };
         let Some(parts) = parts else { continue };
-        let missing = wanted(state, defs, country, arm, &parts) - owned(state, defs, country, arm);
+        let mut missing =
+            wanted(state, defs, country, arm, &parts) - owned(state, defs, country, arm);
+        if arm == Arm::Ships {
+            missing = missing.max(behind_rival(state, defs, nations, country, &parts));
+        }
         if missing < 1.0 || budget(state, defs, country) < cost(defs, &parts) {
             continue;
         }
@@ -69,6 +74,20 @@ fn wanted(state: &State, defs: &Defs, country: CountryId, arm: Arm, parts: &Part
     } else {
         peace
     }
+}
+
+/// Ships of a class that a great power is short of to keep up with its strongest rival at sea.
+fn behind_rival(
+    state: &State,
+    defs: &Defs,
+    nations: &Nations,
+    country: CountryId,
+    parts: &Parts,
+) -> f64 {
+    let rival = rival_at_sea(state, nations, country);
+    let theirs = rival.map_or(0.0, |rival| nations.fleets(rival));
+    let wanted = defs.ai.statecraft.naval_rivalry * theirs;
+    (wanted - nations.fleets(country)) / forces::ship_power(defs, parts)
 }
 
 /// Ships or armies in service, whatever is left of them.

@@ -22,6 +22,11 @@ pub struct Diplomacy {
     pub refused: BTreeMap<(CountryId, CountryId, Pact), f64>,
     pub wars: IdVec<WarId, War>,
     pub fronts: IdVec<FrontId, Front>,
+    /// Frontiers that a partition in force leaves to one of the two who signed it.
+    pub partitions: BTreeMap<(TreatyId, NodeId), CountryId>,
+    /// Great powers that both build ships against each other this month. The one with the lower ID
+    /// comes first.
+    pub naval_races: BTreeSet<(CountryId, CountryId)>,
     /// Nodes that an army holds against their owner, and the country it belongs to.
     pub occupied: BTreeMap<NodeId, CountryId>,
 }
@@ -156,6 +161,19 @@ impl Diplomacy {
         let mut treaties = self.in_force();
         let found = treaties.find(|(_, t)| t.terms == TreatyTerms::Pact(pact) && t.binds(a, b));
         found.map(|(id, _)| id)
+    }
+
+    /// The partition that leaves a frontier to someone else than `country`, which signed it too.
+    pub fn reserved_from(&self, node: NodeId, country: CountryId) -> Option<TreatyId> {
+        let partitions = self.in_force().filter(|(_, treaty)| {
+            treaty.terms == TreatyTerms::Pact(Pact::Partition)
+                && treaty.countries.contains(&country)
+        });
+        let mut ids = partitions.map(|(id, _)| id);
+        ids.find(|id| {
+            let left_to = self.partitions.get(&(*id, node));
+            left_to.is_some_and(|other| *other != country)
+        })
     }
 
     /// The play or war that a country has a part in. There is never more than one.

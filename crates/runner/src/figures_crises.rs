@@ -1,6 +1,6 @@
-//! Figures of great powers and of conflicts that have not come to war.
+//! Figures of great powers and of conflicts.
 
-use defs::{CrisisMeasure, Demands, Figure, Measure};
+use defs::{CrisisMeasure, Demands, Figure, Measure, WarPhase};
 use sim::Overview;
 
 use crate::figures::Detail;
@@ -13,6 +13,10 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     let mut add = |measure| all.push(Measure::Crisis(measure));
     for war in state.diplomacy.wars.ids() {
         let conflict = &state.diplomacy.wars[war];
+        if matches!(conflict.phase, WarPhase::Fought { .. }) {
+            add(CrisisMeasure::Exhaustion { war, side: 0 });
+            add(CrisisMeasure::Exhaustion { war, side: 1 });
+        }
         if conflict.phase.war_on().is_none() {
             continue;
         }
@@ -76,6 +80,7 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
                 let deal = world.state().diplomacy.wars[war].deal.as_ref()?;
                 return Some(crate::figures_diplomacy::days_until(world, deal.until));
             }
+            CrisisMeasure::Exhaustion { war, side } => world.explain_exhaustion(war, side, out),
             CrisisMeasure::Agreement { war, country } => world.explain_agreement(war, country, out),
         },
         _ => return None,

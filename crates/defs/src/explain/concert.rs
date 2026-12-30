@@ -43,6 +43,22 @@ pub enum Concert {
     Protected,
     /// Share of the wages of both that the one who offers a customs union has, in points.
     MarketSize,
+    /// Free frontiers that a partition leaves to a country, in points.
+    Frontiers,
+    /// Two great powers build ships against each other.
+    NavalRace,
+    /// A country no longer pays its lenders here.
+    UnpaidDebts,
+    /// Demands are made of a country that is no great power.
+    NoGreatPower,
+    /// Fleets off the coast.
+    Gunboats,
+    /// How tired of a war a side is.
+    Exhaustion,
+    /// What a side has lost in the battles of a war, whoever won them.
+    OwnLosses,
+    /// Days on which the enemy closed its sea lanes.
+    OwnTradeStopped,
     /// What it costs to stand for another country.
     BurdenOfLeading,
     /// The same for each country that is led already.

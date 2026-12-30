@@ -42,7 +42,7 @@ pub(crate) use bank::{explain_money, explain_notes, explain_notes_share, explain
 pub(crate) use bondage::{explain_unpaid_work, in_bondage};
 pub(crate) use bonds::{
     borrow, explain_debt, explain_debt_years, explain_interest_asked, explain_reserve, has_credit,
-    repay,
+    repay, repay_lender,
 };
 pub(crate) use capital::{owners_by_node, owners_of};
 pub(crate) use census::{

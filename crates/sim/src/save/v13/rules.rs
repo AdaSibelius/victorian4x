@@ -95,6 +95,7 @@ impl DiplomacyDefV13 {
             peace: self.peace,
             crises: standard.crises,
             blocs: standard.blocs,
+            pressure: standard.pressure,
         }
     }
 }

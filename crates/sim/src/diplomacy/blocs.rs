@@ -87,7 +87,9 @@ impl Blocs {
                     false => Ok(()),
                 }
             }
-            Pact::Trade | Pact::Transit | Pact::Defense | Pact::Alliance => Ok(()),
+            Pact::Trade | Pact::Transit | Pact::Defense | Pact::Alliance | Pact::Partition => {
+                Ok(())
+            }
         }
     }
 }

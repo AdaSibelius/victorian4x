@@ -31,7 +31,8 @@ pub(crate) use pressure::{
 };
 pub(crate) use reach::Reach;
 pub(crate) use score::{
-    explain as explain_score, explain_acceptance, explain_cost, score_for, share_at,
+    explain as explain_score, explain_acceptance, explain_cost, explain_exhaustion, score_for,
+    share_at,
 };
 pub(crate) use sides::{add, can_add, can_join, can_refuse, join, refuse};
 pub(crate) use worth::{

@@ -24,6 +24,7 @@ pub fn pact_name(pact: Pact) -> &'static str {
         Pact::Alliance => "Alliance",
         Pact::Protection => "Protection",
         Pact::CustomsUnion => "Customs union",
+        Pact::Partition => "Partition",
     }
 }
 
@@ -144,6 +145,7 @@ impl<'a> Facts<'a> {
             Demand::Cession(node) => format!("Cession of {}", self.node(node)),
             Demand::TreatyPort(node) => format!("Treaty port at {}", self.node(node)),
             Demand::Reparations => "Reparations".to_owned(),
+            Demand::DebtService => "Tariffs for its debts".to_owned(),
         }
     }
 
@@ -160,6 +162,7 @@ impl<'a> Facts<'a> {
             TreatyTerms::Pact(pact) => format!("{} pact", pact_name(pact)),
             TreatyTerms::TreatyPort(node) => format!("Treaty port at {}", self.node(node)),
             TreatyTerms::Reparations => "Reparations".to_owned(),
+            TreatyTerms::DebtService => "Tariffs for debts".to_owned(),
             TreatyTerms::Truce => "Truce".to_owned(),
         }
     }
@@ -171,7 +174,9 @@ impl<'a> Facts<'a> {
         match row.terms {
             TreatyTerms::Pact(_) | TreatyTerms::Truce => format!("{terms}, {first} and {second}"),
             TreatyTerms::TreatyPort(_) => format!("{terms}, held by {first}"),
-            TreatyTerms::Reparations => format!("{terms}, paid by {second} to {first}"),
+            TreatyTerms::Reparations | TreatyTerms::DebtService => {
+                format!("{terms}, paid by {second} to {first}")
+            }
         }
     }
 

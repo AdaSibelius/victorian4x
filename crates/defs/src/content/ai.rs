@@ -53,6 +53,10 @@ pub struct StatecraftRules {
     pub repeat_offer_at: f64,
     /// For having all the power of both sides. Even sides count for nothing.
     pub strength_weight: f64,
+    /// Points of threat to a country that no longer pays its lenders here.
+    pub unpaid_debts: f64,
+    /// Points of threat to a country that is no great power.
+    pub small_target: f64,
     /// Points of threat for each point of relations below 0.
     pub relations_weight: f64,
     pub risk_of_war: f64,
@@ -60,6 +64,8 @@ pub struct StatecraftRules {
     pub peace_weight: f64,
     pub peace_years: f64,
     pub pride: f64,
+    /// Share of the fleets of its strongest rival at sea that a great power wants.
+    pub naval_rivalry: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -129,6 +135,9 @@ impl AiDef {
         statecraft.not_negative("peace_weight", rules.peace_weight)?;
         statecraft.not_negative("peace_years", rules.peace_years)?;
         statecraft.not_negative("pride", rules.pride)?;
+        statecraft.not_negative("small_target", rules.small_target)?;
+        statecraft.not_negative("unpaid_debts", rules.unpaid_debts)?;
+        statecraft.not_negative("naval_rivalry", rules.naval_rivalry)?;
 
         let (armament, rules) = (at("armament"), &self.armament);
         armament.positive("infantry", rules.infantry.into())?;

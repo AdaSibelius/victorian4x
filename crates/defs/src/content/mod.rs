@@ -11,6 +11,7 @@ mod error;
 mod governance;
 mod livelihoods;
 mod military;
+mod pressure;
 mod read;
 mod scenario;
 mod schema;
@@ -51,6 +52,7 @@ pub use livelihoods::{
     RetrainingRules, ServiceRules, SlaveryRules, SoldierRules, TransportRules,
 };
 pub use military::{ArmyRules, MilitaryDef, ShipRules, SupplyRules, Yard};
+pub use pressure::PressureRules;
 pub use scenario::{
     Control, CountryDef, LinkDef, NoSuchCountry, NodeDef, Scenario, StartBuilding, StartForce,
     StartPop,

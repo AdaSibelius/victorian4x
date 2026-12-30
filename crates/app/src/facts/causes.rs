@@ -171,6 +171,7 @@ impl Facts<'_> {
                 return format!("A treaty port at {}", self.node(node));
             }
             Cause::Demanded(Demand::Reparations) => "Reparations",
+            Cause::Demanded(Demand::DebtService) => "Tariffs for its debts",
             Cause::RiskOfWar => "Risk of war",
             Cause::YearsOfPeace => "Years without a war",
             Cause::Pride => "Pride",

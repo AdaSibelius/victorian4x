@@ -1,9 +1,9 @@
 //! How treaties come about and end, and what they pay.
 
-use defs::{CountryId, Defs, Interrupt, Pact, Posting, TreatyId};
+use defs::{CountryId, Defs, Interrupt, NodeId, Pact, Posting, TreatyId};
 
 use super::{explain_wish, remember, Blocs, Nations};
-use crate::state::{Source, State, Treaty, TreatyPhase, TreatyTerms};
+use crate::state::{Diplomacy, Source, State, Treaty, TreatyPhase, TreatyTerms};
 use crate::CommandRejection;
 
 /// Whether two countries could sign a pact today that the first one offers, and leads if it is a
@@ -26,8 +26,8 @@ fn can_agree(
     }
     match diplomacy.pact(a, b, pact) {
         Some(_) => Err(CommandRejection::AlreadyAgreed),
-        None if pact.has_leader() => {
-            Nations::new(state, defs).can_lead(&Blocs::new(state), [a, b], pact)
+        None if pact.has_leader() || pact == Pact::Partition => {
+            Nations::new(state, defs).could_agree(&Blocs::new(state), [a, b], pact)
         }
         None => Ok(()),
     }
@@ -127,6 +127,11 @@ pub(crate) fn answer(state: &mut State, defs: &Defs, treaty: TreatyId, accept: b
     if let TreatyTerms::Pact(pact) = terms {
         state.diplomacy.refused.remove(&(a, b, pact));
         state.diplomacy.refused.remove(&(b, a, pact));
+        if pact == Pact::Partition {
+            let divided = Nations::new(state, defs).frontiers.divide([a, b]);
+            let divided = divided.into_iter().map(|(node, to)| ((treaty, node), to));
+            state.diplomacy.partitions.extend(divided);
+        }
     }
     state.diplomacy.treaties[treaty].phase = TreatyPhase::InForce { until: None };
     state.report(Interrupt::PactSigned(treaty));
@@ -166,6 +171,13 @@ pub(crate) fn end(state: &mut State, defs: &Defs, treaty: TreatyId) {
     close(state, treaty);
 }
 
+/// Whoever claims a frontier that a partition leaves to the other breaks it.
+pub(crate) fn break_partition(state: &mut State, defs: &Defs, country: CountryId, node: NodeId) {
+    while let Some(treaty) = state.diplomacy.reserved_from(node, country) {
+        end(state, defs, treaty);
+    }
+}
+
 /// Proposals that nobody answered, and treaties whose time is up.
 pub(super) fn expire(state: &mut State, defs: &Defs) {
     let today = state.days_elapsed;
@@ -176,6 +188,12 @@ pub(super) fn expire(state: &mut State, defs: &Defs) {
             _ => {}
         }
     }
+    let Diplomacy {
+        partitions,
+        treaties,
+        ..
+    } = &mut state.diplomacy;
+    partitions.retain(|(treaty, _), _| treaties[*treaty].is_in_force());
 }
 
 /// A part of the income tax of the last weekly settlement goes to those who won a war, as far as the
