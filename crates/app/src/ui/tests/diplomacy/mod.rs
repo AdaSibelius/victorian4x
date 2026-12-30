@@ -135,7 +135,16 @@ fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
     // The Inspector stays closed, so that all numbers on screen are the console's own and those
     // of the top bar.
     let pages = [DiplomacyPage::Powers, DiplomacyPage::Concert];
-    let worlds = [&*THREATENED, &*INVADED];
+    // The attacker offers a peace, so that its worth to the player is among the numbers.
+    let mut invaded = INVADED.clone();
+    let offer = WorldCommand::OfferPeace {
+        country: enemy(&invaded),
+        war: WAR,
+        demands: invaded.state().diplomacy.wars[WAR].sides[0].demands(),
+    };
+    assert_eq!(invaded.submit(offer), Ok(()));
+    invaded.tick_day();
+    let worlds = [&*THREATENED, &invaded];
     for (world, page) in worlds.into_iter().flat_map(|w| pages.map(|page| (w, page))) {
         let mut window = console_against(world);
         window.shell.diplomacy_page = page;

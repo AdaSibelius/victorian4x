@@ -11,8 +11,8 @@ use sim::World;
 
 const PATIENCE: Duration = Duration::from_secs(5);
 
-/// The day before the player is first told of an event that `wanted` picks, among rivals who mind the risk of a
-/// war this much.
+/// The day before the player is first told of an event that `wanted` picks, with nothing to tell on the
+/// day after it, among rivals who mind the risk of a war this much.
 fn eve_of(risk_of_war: f64, wanted: fn(&Interrupt) -> bool) -> World {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = defs::load_defs(&data).expect("the shipped data is valid");
@@ -20,7 +20,8 @@ fn eve_of(risk_of_war: f64, wanted: fn(&Interrupt) -> bool) -> World {
     let mut world = World::new(Arc::new(defs), 42);
     for _ in 0..3 * 365 {
         let eve = world.clone();
-        if world.tick_day().is_some_and(|event| wanted(&event)) {
+        let told = world.tick_day().is_some_and(|event| wanted(&event));
+        if told && world.clone().tick_day().is_none() {
             return eve;
         }
     }
