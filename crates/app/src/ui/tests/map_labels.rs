@@ -39,6 +39,19 @@ fn the_legend_leaves_the_controls_alone_when_a_screen_is_docked_below() {
 }
 
 #[test]
+fn a_place_outside_of_the_map_has_no_name_at_its_edge() {
+    let mut window = Window::new(CAMPAIGN.clone(), ShellState::default());
+    let drawn = window.settled();
+    assert!(drawn.shows("Cape Outpost") && drawn.shows("London"));
+    let [cape, height] = [drawn.position("Cape Outpost").y, drawn.map.y];
+    // Down until the southernmost place is a bit below the edge.
+    let zoom = window.shell.map_camera.zoom;
+    window.shell.map_camera.center.y -= (height + 60.0 - cape) / zoom;
+    let drawn = window.settled();
+    assert!(!drawn.shows("Cape Outpost") && drawn.shows("London"));
+}
+
+#[test]
 fn what_the_pointer_was_on_before_does_not_squeeze_a_tooltip() {
     let mut window = Window::new(CAMPAIGN.clone(), ShellState::default());
     let drawn = window.settled();

@@ -55,7 +55,7 @@ pub fn annotate(
         if placed >= limit || (large_map && tried >= limit * 2) {
             break;
         }
-        if large_map && !rect.contains(node.at) {
+        if !rect.contains(node.at) {
             continue;
         }
         tried += 1;
@@ -86,7 +86,7 @@ pub fn annotate(
             if large_map && (badge_count >= 36 || badge_tries >= 60) {
                 break;
             }
-            if large_map && !rect.contains(node.at) {
+            if !rect.contains(node.at) {
                 continue;
             }
             let radius = node_radius_lod(&node.visual, lod);
