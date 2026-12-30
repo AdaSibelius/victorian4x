@@ -47,6 +47,12 @@ impl<'a> Facts<'a> {
         holders.any(ours) || self.ordered(ordered).is_some()
     }
 
+    /// Whether a company has a charter, or is one that we could grant it to.
+    pub fn may_have_charter(self, id: CompanyId) -> bool {
+        let row = self.snapshot.companies[id];
+        row.has_charter || row.industry.is_some() && self.is_our_company(id)
+    }
+
     /// What a term of a number about companies is called.
     pub fn corporate(self, cause: Corporate) -> String {
         let name = match cause {

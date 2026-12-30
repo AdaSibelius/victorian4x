@@ -66,8 +66,11 @@ fn actions(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
                 orders::priority(ui, view, id);
             });
         }
-        Subject::Company(id) => {
-            ui.horizontal(|ui| orders::charter(ui, view, id));
+        Subject::Company(id) if view.facts.may_have_charter(id) => {
+            ui.horizontal(|ui| {
+                ui.label("Charter");
+                orders::charter(ui, view, id);
+            });
         }
         Subject::Country(id) if view.facts.player() == Some(id) => {
             ui.horizontal(|ui| {
