@@ -204,7 +204,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** `save_v3.bin` joins the fixtures that must never be regenerated.
 
 ## ADR-024: Every Displayed Number Is a `Measure` With Its `Figure`
-- **Status:** Accepted (`#6`); amends ADR-012 item 1
+- **Status:** Accepted (`#6`); amends ADR-012 item 1; item 3 amended by ADR-071
 - **Context:** ADR-005 wants each number to explain itself, but `explain_*` functions need the world, which belongs to the simulation thread. The UI has only snapshots.
 - **Decision:**
   1. `Measure` names every number the UI can show. A `Snapshot` maps each to a `Figure`: its value and its terms. Tables and the Inspector name a measure and never bring a value of their own, so a number without a derivation cannot be shown.
@@ -490,7 +490,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - In the container, a snapshot takes 0.20 to 0.35 s and the weekly history 0.20 to 0.30 s. On the operator's Mac (Apple M5 Pro), they take 0.075 and 0.069 s, within the limits.
   - No figure of the shipped map changed: all 9.5 million of three campaigns of ten years are the same, bit by bit, as before. A test keeps comparing the index with a search, in peace and war, and at full size for a sample. The state hash and saves did not change.
   - Even within the limits, a full-size week at speed 3 takes longer than its 0.7 s: 0.41 s for the simulation, and 0.59 s for seven snapshots and the history, 1.0 s in all on the Mac. At speed 2 it fits into its 2.3 s. For more, snapshots have to hold fewer figures.
-  - Ten years of history would hold 522 values of each figure, 4.9 GB at full size. `docs/STATE.md` lists that as an open problem.
+  - Ten years of history would hold 522 values of each figure, 4.9 GB at full size. ADR-071 bounds that.
 
 ## ADR-055: A Living for Everyone, Not Only a Job
 - **Status:** Accepted (`#41`; the operator approved the model and the targets); a business that ran out of cash no longer stays closed, as item 4 of ADR-018 had it; ends item 4 of ADR-020 (nobody changes profession)
@@ -698,3 +698,33 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   1. `F2` opens Companies. The map is always open, so `M` closes the docked pane instead. `F5` says who runs a link, what it earned, and its state of repair; `F7` has the law on business, and `F8` the two rates and the new lines of the ledger.
   2. Version 12 adds `companies.ron` and the law on business to the embedded definitions, and companies, charters, rates, and new lines of ledgers to the state. A save of versions 1 to 11 gets carriers without cash, Partnerships, no tax on profits, and no companies; from then on its owners found them by the built-in rules. Its treasuries leave the new tax alone.
 - **Consequences:** `save_v12.bin` joins the fixtures that must never be regenerated.
+
+## ADR-071: History in Weeks, Then in Quarters
+- **Status:** Accepted (`#54`; the operator chose 52 weeks and 36 quarters); amends ADR-024 item 3
+- **Context:** ADR-054 left the memory of the history open. On the shipped Earth map it grew by 23.8 MB a week, about 12 GB in ten years. More than half was the list of measures, copied whole whenever anything was built or founded.
+- **Decision:**
+  1. The list of measures is kept in one part for each kind of measure. A new building changes the parts of buildings, and weeks and quarters share all others.
+  2. The last 52 weeks stay weekly, which is what sums over a year read. A week that leaves them joins the latest quarter at once, so there are never more than 52 + 36 = 88 slots. A quarter has 13 weeks. The 37th drops the oldest.
+  3. The latest quarter counts among the 36 while it grows, so a long campaign shows between 508 and 520 weeks. Always showing 520 would take an 89th slot.
+  4. `Measure::downsample` says what a quarter keeps, and the compiler asks for it with each new measure:
+     - **Sum:** what was made, moved, earned, or paid in a week.
+     - **Mean:** prices, shares of a workforce, loads, moods, and strengths of the day. Supply and demand too, because what is not sold or delivered comes back a week later and would count twice.
+     - **Last:** stocks, people, levels, debts, decisions, progress, and whatever already covers a year or a month.
+  5. A mean counts only the weeks in which there was something to measure, so each number of a quarter has a count beside it.
+  6. The sparkline divides a sum by its weeks: one line, one scale. A dotted line marks where quarters end, the text below gives the date, and the pointer reads the sum of the quarter too.
+- **Memory, worked out by hand:** for 1,333,280 figures, 175,600 of them of kinds that change every week, which is more than any week of the first half year on Earth.
+
+  | part | bytes |
+  |---|---|
+  | values: 1,333,280 × (52 × 8 + 36 × 9) | 986,627,200 |
+  | measures: 16 × (1,333,280 + 88 × 175,600) | 268,577,280 |
+  | the lists themselves | 1,000,000 |
+  | **bound** | **1,256,204,480** |
+  | **measured** by a counting allocator | **1,252,595,040** |
+
+  Without shared parts, the same history takes 2,864,096,736 bytes.
+- **Consequences:**
+  - On the shipped Earth map, the history grows by 11.0 MB a week in the first 26 weeks, 10.4 MB of it values.
+  - The limits of ADR-054 item 5 hold in the container. With a full year behind it, a snapshot takes 0.28 s, and a week of history 0.24 s, against 0.30 and 0.25 s before. The Mac has not measured it yet.
+  - A quarter hides what happened within it: a bad week in 1840 no longer shows in 1842.
+  - Saves, replays, and the state hash did not change. A loaded campaign still starts a new history.

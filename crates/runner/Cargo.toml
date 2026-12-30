@@ -11,8 +11,12 @@ defs.workspace = true
 sim.workspace = true
 thiserror.workspace = true
 
-# Too slow without optimization: the `stability` stage of the full gate runs it, `cargo test` does
+# Too slow without optimization: the `stability` stage of the full gate runs them, `cargo test` does
 # not.
 [[test]]
 name = "full_size"
+test = false
+
+[[test]]
+name = "long_history"
 test = false

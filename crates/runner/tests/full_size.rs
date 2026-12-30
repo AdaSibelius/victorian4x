@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{assert_same_as_searched, assert_same_demands};
-use defs::{CountryId, Pact, TickSpeed, WorldCommand};
+use defs::{CountryId, History, Pact, TickSpeed, WorldCommand};
 use runner::Projector;
 use sim::World;
 
@@ -76,6 +76,11 @@ fn the_figures_of_a_world_of_full_size_keep_to_their_budgets_and_add_up() {
     // Ends on the last day of a week, when the history grows.
     while world.state().days_elapsed < 7 * WEEKS + 6 {
         world.tick_day();
+        projector.day_passed(&world);
+    }
+    // Sums over a year then read all of its weeks, and each new week turns an old one into part of
+    // a quarter. That the same week comes again and again makes neither any faster.
+    for _ in 0..History::MOST_WEEKS {
         projector.day_passed(&world);
     }
 

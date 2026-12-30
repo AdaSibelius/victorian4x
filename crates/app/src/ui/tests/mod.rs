@@ -15,6 +15,7 @@ mod movement;
 mod orders;
 mod politics;
 mod shell;
+mod sparkline;
 mod stress;
 mod ux;
 

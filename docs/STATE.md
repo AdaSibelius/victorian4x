@@ -1,14 +1,15 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#47 Companies, carriers, and taxes on profits complete and landed (PR #56)."
+focus: "#54 Tiered history complete and landed (PR #57)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: none
-next_issue: "#54 — Tiered History: Bound the Memory of a Long Campaign (or #18 Tech Tree)"
-next_step: "#54 (Claude, high-reasoning), then #18 (Gemini, balanced)."
-awaiting_operator: "The operator checked #47 and approved it, without a frame time. Still open: `F12` at or below 8.3 ms on macOS with `F2` open on World (`cargo run --release -p app`); ADR-054 time limits / on-demand snapshots."
+next_issue: "#18 — Tech Tree"
+next_step: "#18 (Gemini, balanced)."
+awaiting_operator: "The operator checked #47 and approved it, without a frame time. Still open: `F12` at or below 8.3 ms on macOS with `F2` open on World (`cargo run --release -p app`); ADR-054 on-demand snapshots; and its limits with a full history: `cargo test --profile qa -p runner --test full_size -- --nocapture` should print at most 0.1 s for a snapshot and for a week of history."
 
 ## Last Completed
+- #54: history in 52 weeks and then 36 quarters, with lists of measures shared by kind. At most 1.26 GB at full size instead of ~12 GB; no change to saves or the state hash (ADR-071; PR #57).
 - #47: companies over several nodes, national carriers, profit tax, subsidies, charters, law on business, `F2` Companies and `M` for the map (ADR-067 to ADR-070; PR #56; save version 12). Crews get 92% of fares and rulers of a market hold back at most 4%; 85% and 15% broke the target for French transport, and the operator approved the change (ADR-069).
 - 1-year Earth CLI hash (`--release --years 1 --seed 42`): `35ca18189a4b96f7784794186f53d058ac26ad41d8d575f7a733cb2f3956aa07` (`data hash: 27fd43f888b715218dc9d3669764ff26e03196ca6436bde17044167112abd800`, `49 s` on Linux).
 - #17: 2,500-node Earth map, 56 countries, 50 goods, coastlines, LOD renderer (ADR-066; PR #53).
@@ -23,7 +24,6 @@ awaiting_operator: "The operator checked #47 and approved it, without a frame ti
 | F8 says nothing about a bankruptcy | Only event log does, and "Lenders ask for" shows a rate while nobody lends | Review of #46; `crates/app/src/ui/ledgers/budget_panel.rs` |
 | "Excise" in what people live on always opens comforts rate | Wrong for people who paid necessities excise | Review of #46; `crates/app/src/facts/behind.rs` |
 | A full-size week takes ~0.41 s on M5 Pro (~1.6 s on Linux) | Speeds 4–5 run slower than labeled on full Earth map | ADR-053; `cli --years 1` (86.7 s on Linux) |
-| History of a full-size world fills memory | 10 years of 1.18M figures ≈ 4.9 GB at 9.4 MB/week | `crates/defs/src/history.rs`; needs sparse/on-demand figures |
 | A full-size snapshot still holds ~1.18M figures | Speed 3 drops behind; dropping last Arc copy costs ~50 ms in container | ADR-054; awaits operator decision on on-demand snapshots |
 | Transit pacts double full-size market day time | 150 transit pacts lift market day from 1.4 s to 2.5 s in container | Benchmark comparison, weeks 5–6 |
 | A slow market day is not made up for | Pacer drops delay; quiet days still wait full interval | `Pacer::ticked` in `crates/runner/src/pacing.rs` |
@@ -44,5 +44,4 @@ awaiting_operator: "The operator checked #47 and approved it, without a frame ti
 | On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
 | Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#16`/`#17` locks |
 | Full-Earth 1914 balance & historical 1836 debts | Deferred to `#50` per ADR-061 and ADR-066 |
-| #54 tiered history | Reviewed and ready; the sparkline stays at ten years. Measured on the Earth map: 23.8 MB/week, so ~12 GB in ten years, not 4.9; more than half are copies of the list of measures. Does not block `#50`: batch runs keep no history |
 | Splitting `crates/sim` into crates | `cargo check` of it takes 11 s, and its parts share `State`, whose internals would become public. Worth it once checks slow the fast gate past its 30 s, or two agents often need the crate at once |
