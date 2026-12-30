@@ -76,6 +76,13 @@ impl TechBranch {
     pub const ALL: [Self; 3] = [Self::Industry, Self::Society, Self::Military];
 }
 
+/// Number of historical industrial eras (1836–1914).
+pub const MAX_ERA: u8 = 4;
+
+fn default_era() -> u8 {
+    1
+}
+
 /// What a tech unlocks is stated by the unlocked definition, in its `unlocked_by`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -83,6 +90,9 @@ pub struct TechDef<T = TechId> {
     pub key: String,
     pub name: String,
     pub branch: TechBranch,
+    /// Historical industrial era (1–4). Defaults to 1 when omitted in legacy files.
+    #[serde(default = "default_era")]
+    pub era: u8,
     /// Research points.
     pub cost: f64,
     /// Techs that must be known first.

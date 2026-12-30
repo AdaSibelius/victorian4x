@@ -1,0 +1,271 @@
+// Full 1836-1914 Governance: laws, politics, administration, research schools, and colonization.
+(
+    laws: [
+        // What a country may charge on imports, as a share of their price.
+        (key: "discretionary_tariffs", name: "Discretionary Tariffs", effect: Trade(least: 0.0, most: 5.0), stances: []),
+        (
+            key: "free_trade",
+            name: "Free Trade",
+            effect: Trade(least: 0.0, most: 0.1),
+            stances: [
+                (group: "industrialists", approval: 4.0, clout: 1.1),
+                (group: "intelligentsia", approval: 2.0, clout: 1.0),
+                (group: "landed_gentry", approval: -5.0, clout: 0.9),
+                (group: "rural_folk", approval: -3.0, clout: 1.0),
+            ],
+        ),
+        (
+            key: "protectionism",
+            name: "Protectionism",
+            effect: Trade(least: 0.25, most: 5.0),
+            stances: [
+                (group: "landed_gentry", approval: 4.0, clout: 1.1),
+                (group: "rural_folk", approval: 3.0, clout: 1.0),
+                (group: "industrialists", approval: -3.0, clout: 0.9),
+                (group: "intelligentsia", approval: -2.0, clout: 1.0),
+            ],
+        ),
+        (
+            key: "imperial_preference",
+            name: "Imperial Preference",
+            effect: Trade(least: 0.10, most: 0.50),
+            stances: [
+                (group: "industrialists", approval: 2.0, clout: 1.05),
+                (group: "armed_forces", approval: 2.0, clout: 1.05),
+                (group: "landed_gentry", approval: 1.0, clout: 1.0),
+                (group: "intelligentsia", approval: -1.0, clout: 1.0),
+            ],
+            unlocked_by: "civil_service_reform",
+        ),
+
+        // What a country may take of all income.
+        (key: "discretionary_taxation", name: "Discretionary Taxation", effect: Taxation(least: 0.0, most: 1.0), stances: []),
+        (
+            key: "light_taxation",
+            name: "Light Taxation",
+            effect: Taxation(least: 0.0, most: 0.1),
+            stances: [
+                (group: "industrialists", approval: 3.0, clout: 1.1),
+                (group: "landed_gentry", approval: 3.0, clout: 1.1),
+                (group: "armed_forces", approval: -3.0, clout: 0.9),
+            ],
+        ),
+        (
+            key: "assessed_income_tax",
+            name: "Assessed Income Tax",
+            effect: Taxation(least: 0.15, most: 1.0),
+            stances: [
+                (group: "workingmen", approval: 3.0, clout: 1.1),
+                (group: "intelligentsia", approval: 2.0, clout: 1.0),
+                (group: "industrialists", approval: -4.0, clout: 0.9),
+                (group: "landed_gentry", approval: -4.0, clout: 0.9),
+            ],
+            unlocked_by: "central_statistics",
+        ),
+        (
+            key: "graduated_income_tax",
+            name: "Graduated Income Tax",
+            effect: Taxation(least: 0.20, most: 1.0),
+            stances: [
+                (group: "workingmen", approval: 4.0, clout: 1.15),
+                (group: "intelligentsia", approval: 3.0, clout: 1.05),
+                (group: "industrialists", approval: -5.0, clout: 0.9),
+                (group: "landed_gentry", approval: -5.0, clout: 0.85),
+            ],
+            unlocked_by: "antitrust_doctrine",
+        ),
+
+        // How a country founds colonies.
+        (key: "chartered_companies", name: "Chartered Companies", effect: Colonial(growth: 1.0, bureaucracy: 1.0), stances: []),
+        (
+            key: "no_colonies",
+            name: "No Colonies",
+            effect: Colonial(growth: 0.0, bureaucracy: 1.0),
+            stances: [
+                (group: "workingmen", approval: 1.0, clout: 1.0),
+                (group: "intelligentsia", approval: 1.0, clout: 1.0),
+                (group: "industrialists", approval: -2.0, clout: 1.0),
+                (group: "armed_forces", approval: -3.0, clout: 0.9),
+            ],
+        ),
+        (
+            key: "colonial_office",
+            name: "Colonial Office",
+            effect: Colonial(growth: 1.5, bureaucracy: 1.5),
+            stances: [
+                (group: "armed_forces", approval: 3.0, clout: 1.1),
+                (group: "industrialists", approval: 1.0, clout: 1.0),
+                (group: "workingmen", approval: -1.0, clout: 1.0),
+            ],
+            unlocked_by: "central_statistics",
+        ),
+        (
+            key: "colonial_protectorates",
+            name: "Colonial Protectorates",
+            effect: Colonial(growth: 2.0, bureaucracy: 1.75),
+            stances: [
+                (group: "armed_forces", approval: 4.0, clout: 1.15),
+                (group: "industrialists", approval: 2.0, clout: 1.05),
+                (group: "intelligentsia", approval: -2.0, clout: 1.0),
+                (group: "workingmen", approval: -2.0, clout: 1.0),
+            ],
+            unlocked_by: "submarine_cables",
+        ),
+
+        // Who gets what a plot yields: the rent is a share of it. Whoever is bound to a plot cannot
+        // leave it for another place or trade. No country can bring back what binds people.
+        (key: "smallholding", name: "Smallholding", effect: Land(rent: 0.0, bound: false), stances: []),
+        (
+            key: "tenancy",
+            name: "Tenancy",
+            effect: Land(rent: 0.333, bound: false),
+            stances: [
+                (group: "landed_gentry", approval: 1.0, clout: 1.0),
+                (group: "rural_folk", approval: -1.0, clout: 1.0),
+            ],
+        ),
+        (
+            key: "serfdom",
+            name: "Serfdom",
+            effect: Land(rent: 0.5, bound: true),
+            stances: [
+                (group: "landed_gentry", approval: 5.0, clout: 1.2),
+                (group: "rural_folk", approval: -5.0, clout: 0.8),
+                (group: "intelligentsia", approval: -4.0, clout: 1.0),
+                (group: "workingmen", approval: -2.0, clout: 1.0),
+                (group: "industrialists", approval: -1.0, clout: 1.0),
+            ],
+        ),
+
+        // Whether people can be held in slavery.
+        (key: "free_labor", name: "Free Labor", effect: Labor(slavery: false), stances: []),
+        (
+            key: "slavery",
+            name: "Slavery",
+            effect: Labor(slavery: true),
+            stances: [
+                (group: "landed_gentry", approval: 5.0, clout: 1.2),
+                (group: "industrialists", approval: 2.0, clout: 1.0),
+                (group: "intelligentsia", approval: -5.0, clout: 1.0),
+                (group: "workingmen", approval: -3.0, clout: 1.0),
+                (group: "rural_folk", approval: -1.0, clout: 1.0),
+            ],
+        ),
+
+        // What companies may do: how many places of business one may add up to, whether one that
+        // rules a market may hold goods back, and which share of each belongs to the state.
+        (
+            key: "partnerships",
+            name: "Partnerships",
+            effect: Business(sites: Some(3), holds_back: true, state_share: 0.0),
+            stances: [],
+        ),
+        (
+            key: "joint_stock_law",
+            name: "Joint-Stock Companies",
+            effect: Business(sites: None, holds_back: true, state_share: 0.0),
+            stances: [
+                (group: "industrialists", approval: 4.0, clout: 1.1),
+                (group: "intelligentsia", approval: 1.0, clout: 1.0),
+                (group: "landed_gentry", approval: -1.0, clout: 1.0),
+                (group: "workingmen", approval: -1.0, clout: 1.0),
+            ],
+            unlocked_by: "joint_stock_companies",
+        ),
+        (
+            key: "regulated_companies",
+            name: "Regulated Companies",
+            effect: Business(sites: None, holds_back: false, state_share: 0.0),
+            stances: [
+                (group: "intelligentsia", approval: 3.0, clout: 1.0),
+                (group: "workingmen", approval: 2.0, clout: 1.0),
+                (group: "rural_folk", approval: 2.0, clout: 1.0),
+                (group: "industrialists", approval: -2.0, clout: 1.0),
+            ],
+            unlocked_by: "central_statistics",
+        ),
+        (
+            key: "state_companies",
+            name: "State Companies",
+            effect: Business(sites: None, holds_back: false, state_share: 0.5),
+            stances: [
+                (group: "workingmen", approval: 3.0, clout: 1.1),
+                (group: "armed_forces", approval: 2.0, clout: 1.0),
+                (group: "landed_gentry", approval: -3.0, clout: 1.0),
+                (group: "industrialists", approval: -6.0, clout: 0.9),
+            ],
+            unlocked_by: "central_statistics",
+        ),
+    ],
+    starting_laws: (
+        trade: "discretionary_tariffs",
+        taxation: "discretionary_taxation",
+        colonial: "chartered_companies",
+        land: "smallholding",
+        labor: "free_labor",
+        business: "partnerships",
+    ),
+    politics: (
+        wealth_unit: 0.25,
+        expected_living: 5.0,
+        living_weight: 1.0,
+        wage_weight: 10.0,
+        tax_weight: 10.0,
+        unrest_at: 10.0,
+        bondage_unrest: 0.5,
+        tariff_interests: [
+            (group: "landed_gentry", good: "grain", approval: 8.0),
+            (group: "rural_folk", good: "grain", approval: 6.0),
+            (group: "industrialists", good: "grain", approval: -4.0),
+            (group: "industrialists", good: "raw_cotton", approval: -4.0),
+            (group: "industrialists", good: "cloth", approval: 4.0),
+            (group: "industrialists", good: "machinery", approval: 4.0),
+            (group: "armed_forces", good: "arms_munitions", approval: 4.0),
+        ],
+        creditors: [
+            (group: "landed_gentry", approval: -5.0),
+            (group: "industrialists", approval: -5.0),
+        ],
+    ),
+    administration: (
+        officials: [(profession: "clerks", amount: 4.0)],
+        per_thousand_governed: 0.3,
+        tech_bonuses: [
+            (tech: "central_statistics", bonus: 0.20),
+            (tech: "railroad_charters", bonus: 0.05),
+            (tech: "electric_telegraphy", bonus: 0.20),
+            (tech: "civil_service_reform", bonus: 0.25),
+            (tech: "general_staff", bonus: 0.10),
+            (tech: "submarine_cables", bonus: 0.20),
+            (tech: "antitrust_doctrine", bonus: 0.15),
+            (tech: "social_insurance", bonus: 0.25),
+        ],
+    ),
+    research: (
+        schools: [
+            (method: "classical_academy", points_per_level: 2.0),
+            (method: "polytechnic_institute", points_per_level: 4.0),
+            (method: "research_university", points_per_level: 6.0),
+            (method: "state_research_institute", points_per_level: 8.0),
+        ],
+        scholars: [(profession: "clerks", amount: 0.05)],
+        starting_shares: (industry: 0.4, society: 0.3, military: 0.3),
+    ),
+    colonization: (
+        growth_per_month: 0.04,
+        bureaucracy: 15.0,
+        supplies: [
+            (good: "timber", amount: 6.0),
+            (good: "clothing", amount: 3.0),
+            (good: "iron", amount: 2.0),
+        ],
+        tech_bonuses: [
+            (tech: "quinine_prophylaxis", bonus: 0.50),
+            (tech: "electric_telegraphy", bonus: 0.15),
+            (tech: "antiseptic_medicine", bonus: 0.35),
+            (tech: "submarine_cables", bonus: 0.25),
+            (tech: "germ_theory", bonus: 0.40),
+            (tech: "tropical_sanitation", bonus: 0.50),
+        ],
+    ),
+)

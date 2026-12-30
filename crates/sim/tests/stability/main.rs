@@ -11,6 +11,7 @@ mod earth_targets;
 mod occupations;
 mod player;
 mod prosperity;
+mod tech_eras;
 mod watch;
 mod world_scale;
 
@@ -99,6 +100,9 @@ macro_rules! seeds {
         }
         mod fifty_restless_years_stay_sound_and_repeat_exactly {
             $(#[test] fn $name() { super::restless($seed); })*
+        }
+        mod seventy_eight_years_reach_era_four_without_deflation {
+            $(#[test] fn $name() { crate::tech_eras::check_seed($seed); })*
         }
     };
 }

@@ -73,9 +73,11 @@ pub(super) fn method(
 }
 
 pub(super) fn tech(at: Entry, raw: RawTech, techs: &Keys<TechId>) -> Result<TechDef, DefsError> {
+    at.era("era", raw.era, super::schema::MAX_ERA)?;
     at.positive("cost", raw.cost)?;
     Ok(TechDef {
         branch: raw.branch,
+        era: raw.era,
         cost: raw.cost,
         requires: at.ids("requires", techs, &raw.requires)?,
         key: raw.key,
@@ -83,11 +85,30 @@ pub(super) fn tech(at: Entry, raw: RawTech, techs: &Keys<TechId>) -> Result<Tech
     })
 }
 
-/// Every tech must be reachable by researching its requirements first.
+/// Every tech must be reachable by researching its requirements first, and no tech may require
+/// a tech from a later era.
 pub(super) fn tech_order(
     file: &'static str,
     techs: &IdVec<TechId, TechDef>,
 ) -> Result<(), DefsError> {
+    for tech in techs.iter() {
+        for &req in &tech.requires {
+            let req_def = &techs[req];
+            if req_def.era > tech.era {
+                let site = Entry {
+                    file,
+                    entry: &tech.key,
+                }
+                .site();
+                return Err(DefsError::TechEraOrder {
+                    site,
+                    era: tech.era,
+                    requires: req_def.key.clone(),
+                    req_era: req_def.era,
+                });
+            }
+        }
+    }
     let mut reachable = vec![false; techs.len()];
     loop {
         let ready: Vec<usize> = techs

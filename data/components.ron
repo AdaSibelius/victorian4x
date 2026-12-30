@@ -1,7 +1,9 @@
-// North Atlantic & Channel 1836 — Ship and army components (1836–1860 pacing).
-// Every ComponentKind variant is represented with starting and tech-unlocked tiers.
+// Full 1836-1914 Earth — Aurora-style warship and army hardware components (36 components).
+// Spans wooden sail frigates to oil-fired super-dreadnoughts, and smoothbore line to 1914 assault/siege.
 [
-    // Hulls
+    // =========================================================================
+    // Naval Hulls (6 tiers: 1836 -> 1914)
+    // =========================================================================
     (
         key: "wooden_frigate_hull",
         name: "Wooden Frigate Hull",
@@ -9,6 +11,7 @@
         cost: [
             (good: "timber", amount: 55.0),
             (good: "iron", amount: 18.0),
+            (good: "naval_stores", amount: 10.0),
         ],
     ),
     (
@@ -22,8 +25,54 @@
         ],
         unlocked_by: "hot_blast",
     ),
+    (
+        key: "steel_cruiser_hull",
+        name: "Steel Cruiser Hull",
+        kind: Hull(capacity: 2400.0),
+        cost: [
+            (good: "steel", amount: 130.0),
+            (good: "iron", amount: 45.0),
+            (good: "machinery", amount: 28.0),
+        ],
+        unlocked_by: "open_hearth_steel",
+    ),
+    (
+        key: "pre_dreadnought_hull",
+        name: "Pre-Dreadnought Hull",
+        kind: Hull(capacity: 4200.0),
+        cost: [
+            (good: "steel", amount: 240.0),
+            (good: "machinery", amount: 45.0),
+            (good: "copper", amount: 16.0),
+        ],
+        unlocked_by: "pre_dreadnoughts",
+    ),
+    (
+        key: "dreadnought_hull",
+        name: "Dreadnought Battleship Hull",
+        kind: Hull(capacity: 7500.0),
+        cost: [
+            (good: "steel", amount: 420.0),
+            (good: "machinery", amount: 80.0),
+            (good: "copper", amount: 28.0),
+        ],
+        unlocked_by: "dreadnoughts",
+    ),
+    (
+        key: "super_dreadnought_hull",
+        name: "Super-Dreadnought Hull",
+        kind: Hull(capacity: 11000.0),
+        cost: [
+            (good: "steel", amount: 620.0),
+            (good: "machinery", amount: 115.0),
+            (good: "copper", amount: 40.0),
+        ],
+        unlocked_by: "oil_fired_turbines",
+    ),
 
-    // Engines & Propulsion (wood-and-sail -> paddle/screw steam -> compound turbine)
+    // =========================================================================
+    // Naval Propulsion (6 tiers: Sail -> Side-Lever -> Screw -> Triple-Expansion -> Turbine -> Oil-Fired)
+    // =========================================================================
     (
         key: "full_sail_rig",
         name: "Full Sail Rig",
@@ -54,17 +103,41 @@
         unlocked_by: "paddle_warships",
     ),
     (
-        key: "steam_turbine",
-        name: "Compound Steam Turbine",
-        kind: Engine(tons: 120.0, horsepower: 900.0, coal_tons_per_day: 16.0),
+        key: "triple_expansion_engine",
+        name: "Triple-Expansion Steam Engine",
+        kind: Engine(tons: 240.0, horsepower: 1800.0, coal_tons_per_day: 24.0),
         cost: [
-            (good: "iron", amount: 75.0),
-            (good: "machinery", amount: 32.0),
+            (good: "steel", amount: 70.0),
+            (good: "machinery", amount: 42.0),
+        ],
+        unlocked_by: "steel_cruisers",
+    ),
+    (
+        key: "steam_turbine",
+        name: "Parsons Steam Turbine",
+        kind: Engine(tons: 320.0, horsepower: 9000.0, coal_tons_per_day: 28.0),
+        cost: [
+            (good: "steel", amount: 120.0),
+            (good: "machinery", amount: 75.0),
+            (good: "copper", amount: 18.0),
         ],
         unlocked_by: "steam_turbines",
     ),
+    (
+        key: "oil_fired_turbine",
+        name: "Oil-Fired Geared Turbine",
+        kind: Engine(tons: 420.0, horsepower: 20000.0, coal_tons_per_day: 22.0),
+        cost: [
+            (good: "steel", amount: 160.0),
+            (good: "machinery", amount: 110.0),
+            (good: "oil", amount: 45.0),
+        ],
+        unlocked_by: "oil_fired_turbines",
+    ),
 
-    // Armor
+    // =========================================================================
+    // Naval Armor (5 tiers: Oak -> Wrought Iron -> Compound -> Harvey -> Krupp Cemented)
+    // =========================================================================
     (
         key: "oak_bulwarks",
         name: "Seasoned Oak Bulwarks",
@@ -84,8 +157,40 @@
         ],
         unlocked_by: "ironclad_armor",
     ),
+    (
+        key: "compound_armor",
+        name: "Compound Iron-Steel Belt",
+        kind: Armor(tons: 320.0, rating: 14.0),
+        cost: [
+            (good: "steel", amount: 95.0),
+            (good: "iron", amount: 60.0),
+        ],
+        unlocked_by: "steel_cruisers",
+    ),
+    (
+        key: "harvey_armor",
+        name: "Harvey Nickel-Steel Armor",
+        kind: Armor(tons: 700.0, rating: 22.0),
+        cost: [
+            (good: "steel", amount: 220.0),
+            (good: "machinery", amount: 24.0),
+        ],
+        unlocked_by: "pre_dreadnoughts",
+    ),
+    (
+        key: "krupp_armor",
+        name: "Krupp Cemented Steel Armor",
+        kind: Armor(tons: 1400.0, rating: 34.0),
+        cost: [
+            (good: "steel", amount: 420.0),
+            (good: "machinery", amount: 48.0),
+        ],
+        unlocked_by: "dreadnoughts",
+    ),
 
-    // Naval Guns
+    // =========================================================================
+    // Naval Guns (7 tiers: 32-pdr -> 68-pdr -> RML -> QF -> 12" Pre-Dread -> 12" Dread -> 15" Super)
+    // =========================================================================
     (
         key: "long_32_pounder",
         name: "Long 32-Pounder",
@@ -105,8 +210,64 @@
         ],
         unlocked_by: "rifled_muskets",
     ),
+    (
+        key: "rifled_naval_gun",
+        name: "Rifled Breech Cruiser Gun",
+        kind: Gun(tons: 10.0, firepower: 9.0),
+        cost: [
+            (good: "steel", amount: 14.0),
+            (good: "artillery", amount: 4.0),
+        ],
+        unlocked_by: "steel_cruisers",
+    ),
+    (
+        key: "quick_firing_naval_gun",
+        name: "6-Inch Quick-Firing Gun",
+        kind: Gun(tons: 14.0, firepower: 13.5),
+        cost: [
+            (good: "steel", amount: 20.0),
+            (good: "artillery", amount: 6.0),
+            (good: "explosives", amount: 4.0),
+        ],
+        unlocked_by: "quick_firing_artillery",
+    ),
+    (
+        key: "breech_12in_gun",
+        name: "12-Inch Twin Turret",
+        kind: Gun(tons: 30.0, firepower: 18.0),
+        cost: [
+            (good: "steel", amount: 36.0),
+            (good: "artillery", amount: 10.0),
+            (good: "machinery", amount: 6.0),
+        ],
+        unlocked_by: "pre_dreadnoughts",
+    ),
+    (
+        key: "dreadnought_12in_turret",
+        name: "All-Big-Gun 12-Inch Turret",
+        kind: Gun(tons: 55.0, firepower: 28.0),
+        cost: [
+            (good: "steel", amount: 60.0),
+            (good: "artillery", amount: 16.0),
+            (good: "machinery", amount: 12.0),
+        ],
+        unlocked_by: "dreadnoughts",
+    ),
+    (
+        key: "super_15in_turret",
+        name: "15-Inch Super-Dreadnought Turret",
+        kind: Gun(tons: 85.0, firepower: 42.0),
+        cost: [
+            (good: "steel", amount: 95.0),
+            (good: "artillery", amount: 24.0),
+            (good: "machinery", amount: 18.0),
+        ],
+        unlocked_by: "oil_fired_turbines",
+    ),
 
-    // Coal Bunkers
+    // =========================================================================
+    // Naval Fuel Bunkers (4 tiers)
+    // =========================================================================
     (
         key: "small_coal_bunker",
         name: "Coastal Coal Bunker",
@@ -123,8 +284,31 @@
         ],
         unlocked_by: "paddle_warships",
     ),
+    (
+        key: "double_bottom_bunker",
+        name: "Double-Bottom Coal Bunker",
+        kind: Bunker(tons: 520.0, coal_tons: 600.0),
+        cost: [
+            (good: "steel", amount: 34.0),
+            (good: "machinery", amount: 6.0),
+        ],
+        unlocked_by: "pre_dreadnoughts",
+    ),
+    (
+        key: "armored_fuel_bunker",
+        name: "Armored Fuel-Oil Tanks",
+        kind: Bunker(tons: 750.0, coal_tons: 950.0),
+        cost: [
+            (good: "steel", amount: 52.0),
+            (good: "machinery", amount: 12.0),
+            (good: "oil", amount: 20.0),
+        ],
+        unlocked_by: "oil_fired_turbines",
+    ),
 
-    // Army Infantry Patterns
+    // =========================================================================
+    // Army Infantry Patterns (7 tiers: Smoothbore -> Percussion -> Rifled -> Breech -> Magazine -> MG -> 1914)
+    // =========================================================================
     (
         key: "line_infantry",
         name: "Smoothbore Line Infantry",
@@ -144,8 +328,55 @@
         ],
         unlocked_by: "rifled_muskets",
     ),
+    (
+        key: "breech_infantry",
+        name: "Breech-Loading Infantry",
+        kind: Infantry(soldiers: 1000, firepower: 4.2),
+        cost: [
+            (good: "clothing", amount: 11.0),
+            (good: "arms_munitions", amount: 12.0),
+            (good: "steel", amount: 2.0),
+        ],
+        unlocked_by: "breech_loading_rifles",
+    ),
+    (
+        key: "magazine_infantry",
+        name: "Bolt-Action Magazine Infantry",
+        kind: Infantry(soldiers: 1000, firepower: 5.8),
+        cost: [
+            (good: "clothing", amount: 12.0),
+            (good: "arms_munitions", amount: 15.0),
+            (good: "explosives", amount: 3.0),
+        ],
+        unlocked_by: "smokeless_powder",
+    ),
+    (
+        key: "machine_gun_infantry",
+        name: "Machine-Gun Supported Infantry",
+        kind: Infantry(soldiers: 1000, firepower: 7.8),
+        cost: [
+            (good: "clothing", amount: 13.0),
+            (good: "arms_munitions", amount: 19.0),
+            (good: "machinery", amount: 3.0),
+        ],
+        unlocked_by: "machine_guns",
+    ),
+    (
+        key: "modern_assault_infantry",
+        name: "1914 Field-Grey Infantry",
+        kind: Infantry(soldiers: 1000, firepower: 10.0),
+        cost: [
+            (good: "clothing", amount: 15.0),
+            (good: "arms_munitions", amount: 24.0),
+            (good: "steel", amount: 5.0),
+            (good: "explosives", amount: 5.0),
+        ],
+        unlocked_by: "heavy_siege_artillery",
+    ),
 
-    // Army Artillery Patterns
+    // =========================================================================
+    // Army Artillery Patterns (5 tiers: Smoothbore -> Rifled -> Steel Breech -> Quick-Firing -> Heavy Siege)
+    // =========================================================================
     (
         key: "field_battery",
         name: "Smoothbore Field Battery",
@@ -166,5 +397,39 @@
             (good: "arms_munitions", amount: 10.0),
         ],
         unlocked_by: "rifled_muskets",
+    ),
+    (
+        key: "steel_field_battery",
+        name: "Steel Breech Field Battery",
+        kind: Artillery(soldiers: 120, firepower: 9.5),
+        cost: [
+            (good: "steel", amount: 16.0),
+            (good: "artillery", amount: 6.0),
+            (good: "arms_munitions", amount: 12.0),
+        ],
+        unlocked_by: "steel_breech_artillery",
+    ),
+    (
+        key: "quick_firing_battery",
+        name: "Quick-Firing 75mm Battery",
+        kind: Artillery(soldiers: 120, firepower: 13.5),
+        cost: [
+            (good: "steel", amount: 22.0),
+            (good: "artillery", amount: 10.0),
+            (good: "explosives", amount: 8.0),
+        ],
+        unlocked_by: "quick_firing_artillery",
+    ),
+    (
+        key: "heavy_siege_battery",
+        name: "Heavy Siege Howitzer Battery",
+        kind: Artillery(soldiers: 120, firepower: 19.0),
+        cost: [
+            (good: "steel", amount: 34.0),
+            (good: "artillery", amount: 16.0),
+            (good: "explosives", amount: 14.0),
+            (good: "machinery", amount: 8.0),
+        ],
+        unlocked_by: "heavy_siege_artillery",
     ),
 ]

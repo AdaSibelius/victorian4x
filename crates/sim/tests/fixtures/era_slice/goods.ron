@@ -1,0 +1,14 @@
+// North Atlantic & Channel 1836 — Trade goods (10).
+// Prices are pounds sterling per unit; weights are metric tons per unit.
+[
+    (key: "grain", name: "Grain", base_price: 18.0, tons_per_unit: 1.0),
+    (key: "coal", name: "Coal", base_price: 10.0, tons_per_unit: 2.0),
+    (key: "timber", name: "Timber", base_price: 12.0, tons_per_unit: 1.5),
+    (key: "raw_cotton", name: "Raw Cotton", base_price: 24.0, tons_per_unit: 0.8),
+    (key: "cloth", name: "Cloth", base_price: 40.0, tons_per_unit: 0.5),
+    (key: "clothing", name: "Clothing", base_price: 65.0, tons_per_unit: 0.4),
+    (key: "iron", name: "Iron", base_price: 36.0, tons_per_unit: 1.8),
+    (key: "machinery", name: "Machinery", base_price: 120.0, tons_per_unit: 2.5),
+    (key: "arms_munitions", name: "Arms & Munitions", base_price: 110.0, tons_per_unit: 1.2),
+    (key: "fine_goods", name: "Fine Goods", base_price: 150.0, tons_per_unit: 0.3),
+]

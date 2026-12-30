@@ -46,6 +46,13 @@ pub enum DefsError {
     },
     #[error("{site}: the tech requires itself, directly or through other techs")]
     TechCycle { site: Site },
+    #[error("{site}: era {era} tech cannot require later-era tech `{requires}` (era {req_era})")]
+    TechEraOrder {
+        site: Site,
+        era: u8,
+        requires: String,
+        req_era: u8,
+    },
     #[error("{site}: knows `{tech}` but not `{missing}`, which it requires")]
     MissingPrerequisite {
         site: Site,

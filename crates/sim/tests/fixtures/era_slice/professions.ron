@@ -1,0 +1,100 @@
+// North Atlantic & Channel 1836 — Professions.
+// Basic and luxury needs are per 1,000 people per week.
+[
+    (
+        key: "laborers",
+        name: "Laborers",
+        basic_needs: [
+            (good: "grain", amount: 2.5),
+            (good: "clothing", amount: 0.25),
+        ],
+        luxury_needs: [
+            (good: "coal", amount: 0.4),
+        ],
+    ),
+    (
+        key: "farmers",
+        name: "Farmers",
+        basic_needs: [
+            (good: "grain", amount: 2.0),
+            (good: "timber", amount: 0.3),
+        ],
+        luxury_needs: [
+            (good: "clothing", amount: 0.35),
+        ],
+    ),
+    (
+        key: "artisans",
+        name: "Artisans",
+        basic_needs: [
+            (good: "grain", amount: 2.2),
+            (good: "clothing", amount: 0.4),
+            (good: "coal", amount: 0.5),
+        ],
+        luxury_needs: [
+            (good: "fine_goods", amount: 0.15),
+        ],
+    ),
+    (
+        key: "machinists",
+        name: "Machinists",
+        basic_needs: [
+            (good: "grain", amount: 2.4),
+            (good: "clothing", amount: 0.45),
+            (good: "coal", amount: 0.6),
+        ],
+        luxury_needs: [
+            (good: "fine_goods", amount: 0.2),
+        ],
+    ),
+    (
+        key: "clerks",
+        name: "Clerks",
+        basic_needs: [
+            (good: "grain", amount: 2.0),
+            (good: "clothing", amount: 0.5),
+            (good: "coal", amount: 0.5),
+        ],
+        luxury_needs: [
+            (good: "fine_goods", amount: 0.25),
+        ],
+    ),
+    (
+        key: "officers",
+        name: "Officers",
+        basic_needs: [
+            (good: "grain", amount: 2.0),
+            (good: "clothing", amount: 0.6),
+            (good: "coal", amount: 0.6),
+        ],
+        luxury_needs: [
+            (good: "fine_goods", amount: 0.45),
+        ],
+    ),
+    (
+        key: "capitalists",
+        name: "Capitalists",
+        basic_needs: [
+            (good: "grain", amount: 2.0),
+            (good: "clothing", amount: 0.8),
+            (good: "coal", amount: 1.0),
+        ],
+        luxury_needs: [
+            (good: "fine_goods", amount: 2.0),
+            (good: "clothing", amount: 0.8),
+        ],
+    ),
+    (
+        key: "landowners",
+        name: "Landowners",
+        basic_needs: [
+            (good: "grain", amount: 2.0),
+            (good: "clothing", amount: 0.7),
+            (good: "coal", amount: 0.9),
+        ],
+        luxury_needs: [
+            (good: "fine_goods", amount: 1.6),
+            (good: "clothing", amount: 0.6),
+        ],
+    ),
+]

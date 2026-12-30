@@ -9,12 +9,13 @@ use defs::{
     BuildingDef, BuildingId, BuildingTypeId, ComponentDef, ComponentId, CountryId, Date, Defs,
     DesignId, DiplomacyDef, FormationId, GoodDef, GoodId, IdVec, IgId, InterestGroupDef,
     LinkModeDef, LinkModeId, LogEntry, MethodDef, MethodId, MilitaryDef, NodeId, ProfessionDef,
-    ProfessionId, TechDef, TechId,
+    ProfessionId, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::v10::EconomyDefV10;
+use super::v12::TechDefV12;
 use super::v7::DefsV7;
 use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
 use super::v9::GovernanceDefV9;
@@ -35,7 +36,7 @@ pub(super) struct DefsV6 {
     pub(super) goods: IdVec<GoodId, GoodDef>,
     pub(super) buildings: IdVec<BuildingTypeId, BuildingDef>,
     pub(super) methods: IdVec<MethodId, MethodDef>,
-    pub(super) techs: IdVec<TechId, TechDef>,
+    pub(super) techs: IdVec<TechId, TechDefV12>,
     pub(super) components: IdVec<ComponentId, ComponentDef>,
     pub(super) link_modes: IdVec<LinkModeId, LinkModeDef>,
     pub(super) professions: IdVec<ProfessionId, ProfessionDef>,
