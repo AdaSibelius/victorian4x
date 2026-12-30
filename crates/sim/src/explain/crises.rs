@@ -10,7 +10,7 @@ use crate::{war, World};
 impl World {
     /// Points from 0 to 100 for what a country has of the armies, fleets, and wages of the world.
     pub fn explain_standing(&self, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
-        Standing::new(&self.state, &self.defs).explain(country, out)
+        Standing::new(&self.state, &self.defs).explain(&self.defs, country, out)
     }
 
     /// The countries that may take a side in any crisis, the strongest first.

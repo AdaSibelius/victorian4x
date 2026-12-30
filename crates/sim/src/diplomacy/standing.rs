@@ -41,15 +41,20 @@ impl Standing {
         }
     }
 
-    /// Points from 0 to 100: half for its share of the wages of the world, and a quarter each for
-    /// its share of the power of all armies and of all fleets. A frigate has the guns of many
-    /// regiments, so the two are not added up.
-    pub(crate) fn explain(&self, country: CountryId, out: Option<&mut Vec<Term>>) -> f64 {
+    /// Points for its share of the power of all armies, of all fleets, and of the wages of the
+    /// world.
+    pub(crate) fn explain(
+        &self,
+        defs: &Defs,
+        country: CountryId,
+        out: Option<&mut Vec<Term>>,
+    ) -> f64 {
+        let rules = &defs.diplomacy.crises;
         let mut sum = Sum::new(out);
         for (cause, all, weight) in [
-            (Concert::ShareOfArmies, &self.armies, 25.0),
-            (Concert::ShareOfFleets, &self.fleets, 25.0),
-            (Concert::ShareOfWages, &self.wages, 50.0),
+            (Concert::ShareOfArmies, &self.armies, rules.armies_weight),
+            (Concert::ShareOfFleets, &self.fleets, rules.fleets_weight),
+            (Concert::ShareOfWages, &self.wages, rules.wages_weight),
         ] {
             let world: f64 = all.iter().sum();
             if world > 0.0 {
@@ -76,7 +81,10 @@ impl Standing {
 
     /// The strongest first. A country without anything is none of them.
     pub(crate) fn great_powers(&self, defs: &Defs) -> Vec<CountryId> {
-        let all = self.wages.ids().map(|id| (self.explain(id, None), id));
+        let all = self
+            .wages
+            .ids()
+            .map(|id| (self.explain(defs, id, None), id));
         let mut ranked: Vec<(f64, CountryId)> = all.filter(|(points, _)| *points > 0.0).collect();
         ranked.sort_by(|(a, first), (b, second)| b.total_cmp(a).then(first.cmp(second)));
         let most = defs.diplomacy.crises.great_powers as usize;

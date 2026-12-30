@@ -171,6 +171,10 @@ pub struct PeaceRules {
 pub struct CrisisRules {
     /// So many countries, the strongest by forces and wages, may join any crisis.
     pub great_powers: u32,
+    /// What all armies, all fleets, and all wages of the world count for in the weight of a power.
+    pub armies_weight: f64,
+    pub fleets_weight: f64,
+    pub wages_weight: f64,
     /// Days by which a conference puts the war off.
     pub conference_days: u32,
     /// Days that members have to agree to a deal their leader signed.
@@ -264,6 +268,9 @@ impl DiplomacyDef {
         crises.positive("deal_days", rules.deal_days.into())?;
         crises.not_negative("left_out", rules.left_out)?;
         crises.positive("days_for_half", rules.days_for_half)?;
+        crises.not_negative("armies_weight", rules.armies_weight)?;
+        crises.not_negative("fleets_weight", rules.fleets_weight)?;
+        crises.not_negative("wages_weight", rules.wages_weight)?;
         crises.positive("soldiers_per_ship", rules.soldiers_per_ship)?;
         crises.share("fleets_on_land", rules.fleets_on_land)?;
 

@@ -62,6 +62,10 @@
     crises: (
         // So many countries, the strongest by forces and wages, may take a side in any crisis.
         great_powers: 8,
+        // Out of 100. A frigate has the guns of many regiments, so the two count apart.
+        armies_weight: 25.0,
+        fleets_weight: 25.0,
+        wages_weight: 50.0,
         conference_days: 30,
         // To give up what the leader of a side signed away.
         deal_days: 14,

@@ -89,7 +89,7 @@ fn answer(state: &mut State, defs: &Defs, reach: &Reach, war: WarId) {
     }
 }
 
-/// The stronger side makes demands too, if there were none but of it.
+/// A side that has made no demands makes one if it is the stronger.
 fn strike_back(state: &mut State, defs: &Defs, reach: &Reach, war: WarId, side: usize) {
     let sides = &state.diplomacy.wars[war].sides;
     if !sides[side].claims.is_empty() {

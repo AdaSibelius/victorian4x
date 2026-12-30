@@ -1,8 +1,8 @@
-//! The countries that nobody plays. Once a month, once a week in a crisis, and for reforms once a year, each of them looks
-//! at the world and gives commands that have to pass the same checks as a player's. So do the
-//! companies and owners in every country, who build with their own money. A treasury may set the rates of its
-//! country even if somebody plays it. Nothing here is random, so a replay of
-//! the player's commands brings back theirs.
+//! The countries that nobody plays. Once a month, once a week in a crisis, and for reforms once a
+//! year, each of them looks at the world and gives commands that have to pass the same checks as a
+//! player's. So do the companies and owners in every country, who build with their own money. A
+//! treasury may set the rates of its country even if somebody plays it. Nothing here is random, so
+//! a replay of the player's commands brings back theirs.
 
 mod armament;
 mod budget;
