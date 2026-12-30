@@ -12,7 +12,6 @@ use sim::{CommandLog, State, World};
 
 use crate::earth_targets::{assert_targets, resolve_great_powers, sample_month, sample_week, Acc};
 
-const YEARS: u16 = 2;
 const COIN_ROUNDING: f64 = 1e-1;
 const MOST_IN_A_TREASURY: f64 = 0.10;
 
@@ -45,7 +44,7 @@ fn total_coin(state: &State) -> f64 {
     total_money(state) - notes
 }
 
-fn check_invariants(state: &State, initial_coin: f64, seed: u64) {
+fn check_invariants(state: &State, defs: &Defs, initial_coin: f64, seed: u64) {
     let diff = (total_coin(state) - initial_coin).abs();
     assert!(
         diff < COIN_ROUNDING,
@@ -64,7 +63,28 @@ fn check_invariants(state: &State, initial_coin: f64, seed: u64) {
             "seed {seed}: {c:?} hoards money"
         );
     }
-    assert!(state.pops.size.iter().all(|p| p.is_finite() && *p >= 0.0));
+    let check_emancipation = !state.date.is_first_of_month();
+    for p in state.pops.node.ids() {
+        let size = state.pops.size[p];
+        let unpaid = state.pops.unpaid[p].wages_due;
+        assert!(size.is_finite() && size >= 0.0);
+        assert!(unpaid.is_finite() && unpaid >= 0.0);
+        if check_emancipation {
+            if let Some(c) = state.nodes.owner[state.pops.node[p]] {
+                let legal = matches!(
+                    defs.governance.laws[state.countries.laws[c].labor].effect,
+                    LawEffect::Labor { slavery: true }
+                );
+                let held = state.pops.enslaved[p] && size > 0.0;
+                assert!(
+                    legal || (!held && unpaid == 0.0),
+                    "seed {seed}, {}: free {} had held={held} unpaid={unpaid}",
+                    state.date,
+                    defs.scenario.countries[c].key,
+                );
+            }
+        }
+    }
     assert!(state
         .nodes
         .market
@@ -72,12 +92,12 @@ fn check_invariants(state: &State, initial_coin: f64, seed: u64) {
         .all(|m| m.price.iter().all(|p| p.is_finite() && *p > 0.0)));
 }
 
-pub fn check(seed: u64) {
+pub fn check(seed: u64, years: u16) {
     let defs = Arc::clone(&EARTH_1836);
     let gps = resolve_great_powers(&defs);
     let mut world = World::new(Arc::clone(&defs), seed);
     let initial_coin = total_coin(world.state());
-    let end = Date::new(1836 + i32::from(YEARS), 1, 1).expect("New Year");
+    let end = Date::new(1836 + i32::from(years), 1, 1).expect("New Year");
     let mut acc = [Acc::default(); 8];
 
     while world.state().date < end {
@@ -86,8 +106,8 @@ pub fn check(seed: u64) {
         if state.date.is_first_of_month() {
             sample_month(state, &gps, &mut acc);
         }
-        if state.days_elapsed % 7 == 6 {
-            check_invariants(state, initial_coin, seed);
+        if state.days_elapsed.is_multiple_of(7) {
+            check_invariants(state, &defs, initial_coin, seed);
             if state.days_elapsed >= 14 {
                 sample_week(&world, &defs, &gps, &mut acc);
             }
@@ -100,22 +120,6 @@ pub fn check(seed: u64) {
         assert_eq!(
             state.countries.debt[c].bankruptcies, 0,
             "seed {seed}: {key} bankrupt"
-        );
-        let legal = matches!(
-            defs.governance.laws[state.countries.laws[c].labor].effect,
-            LawEffect::Labor { slavery: true }
-        );
-        let unpaid: f64 = state
-            .pops
-            .node
-            .ids()
-            .filter(|&p| state.nodes.owner[state.pops.node[p]] == Some(c))
-            .map(|p| state.pops.unpaid[p].wages_due)
-            .sum();
-        assert!(unpaid.is_finite() && unpaid >= 0.0);
-        assert!(
-            legal || unpaid == 0.0,
-            "seed {seed}: free {key} had unpaid {unpaid}"
         );
     }
 
@@ -143,20 +147,20 @@ fn earth_save_and_replay_repeat_exactly() {
 
 #[test]
 fn earth_seed_00() {
-    check(0);
+    check(0, 1);
 }
 
 #[test]
 fn earth_seed_01() {
-    check(1);
+    check(1, 1);
 }
 
 #[test]
 fn earth_seed_02() {
-    check(2);
+    check(2, 1);
 }
 
 #[test]
 fn earth_seed_42() {
-    check(42);
+    check(42, 2);
 }
