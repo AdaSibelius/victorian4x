@@ -85,11 +85,11 @@ ZONES: list[Zone] = [
     Zone("amsterdam", "Amsterdam", "west_europe", "netherlands", 52.37, 4.9, 19, 1.5, 1.8, True, True, False, 5.5, ("fish", "livestock", "grain", "flax_hemp", "brick_cement"), 0.0, 1.06, False, ("Rotterdam", "The Hague", "Utrecht", "Haarlem", "Leiden", "Groningen", "Maastricht", "Eindhoven", "Arnhem", "Nijmegen", "Breda", "Tilburg", "Dordrecht", "Delft", "Zwolle", "Leeuwarden", "Middelburg", "Alkmaar")),
     Zone("bern", "Bern", "west_europe", "switzerland", 46.95, 7.45, 18, 1.1, 2.0, False, True, False, 3.8, ("livestock", "timber", "silk", "salt"), 0.0, 1.06, False, ("Zurich", "Geneva", "Basel", "Lausanne", "Lucerne", "St Gallen", "Winterthur", "Lugano", "Fribourg", "Neuchatel", "Schaffhausen", "Chur", "Sion", "Aarau", "Solothurn", "Thun", "Bellinzona")),
     # Spain & Portugal metropoles (100)
-    Zone("madrid", "Madrid", "west_europe", "spain", 40.42, -3.7, 20, 2.0, 3.0, False, False, False, 5.2, ("wool", "grain", "wine_spirits", "tin_lead"), 0.0, 1.08, False, ("Toledo", "Valladolid", "Salamanca", "Burgos", "Segovia", "Avila", "Cuenca", "Guadalajara", "Soria", "Palencia", "Leon", "Zamora", "Ciudad Real", "Albacete", "Caceres", "Badajoz", "Talavera", "Aranjuez", "Medina")),
+    Zone("madrid", "Madrid", "west_europe", "spain", 40.42, -3.7, 20, 2.0, 3.0, False, False, False, 5.2, ("wool", "grain", "wine_spirits", "tin_lead"), 0.0, 1.08, False, ("Toledo", "Valladolid", "Salamanca", "Burgos", "Segovia", "Avila", "Cuenca", "Guadalajara", "Soria", "Palencia", "Leon", "Zamora", "Ciudad Real", "Albacete", "Caceres", "Badajoz", "Talavera", "Aranjuez", "Medina del Campo")),
     Zone("barcelona", "Barcelona", "west_europe", "spain", 41.38, 2.17, 20, 2.0, 2.6, True, True, False, 5.0, ("wine_spirits", "silk", "iron_ore", "salt"), 0.0, 1.08, False, ("Valencia", "Zaragoza", "Tarragona", "Girona", "Lleida", "Alicante", "Castellon", "Murcia", "Cartagena", "Palma", "Tortosa", "Reus", "Huesca", "Teruel", "Pamplona", "Logrono", "Elche", "Mahon", "Ibiza")),
     Zone("seville", "Seville", "west_europe", "spain", 37.39, -5.98, 20, 1.6, 3.0, True, True, False, 4.6, ("copper", "tin_lead", "wine_spirits", "grain", "wool"), 0.0, 1.08, False, ("Cadiz", "Malaga", "Granada", "Cordoba", "Almeria", "Huelva", "Jaen", "Jerez", "Algeciras", "Ronda", "Marbella", "Linares", "Ubeda", "Antequera", "Ecija", "Motril", "Lorca", "Tenerife", "Las Palmas")),
     Zone("bilbao", "Bilbao", "west_europe", "spain", 43.26, -2.93, 16, 1.4, 3.2, True, False, False, 4.0, ("iron_ore", "coal", "fish", "timber"), 0.0, 1.08, False, ("San Sebastian", "Santander", "Oviedo", "Gijon", "La Coruna", "Vigo", "Ferrol", "Santiago Compostela", "Lugo", "Ourense", "Pontevedra", "Vitoria", "Aviles", "Laredo", "Castro")),
-    Zone("lisbon", "Lisbon", "west_europe", "portugal", 38.72, -9.14, 24, 3.0, 1.6, True, True, False, 4.8, ("wine_spirits", "fish", "salt", "timber", "wool"), 0.0, 1.08, False, ("Porto", "Coimbra", "Braga", "Setubal", "Evora", "Faro", "Aveiro", "Viseu", "Leiria", "Santarem", "Guarda", "Beja", "Castelo Branco", "Viana", "Braganca", "Vila Real", "Portalegre", "Covilha", "Funchal", "Ponta Delgada", "Lagos", "Tavira", "Elvas")),
+    Zone("lisbon", "Lisbon", "west_europe", "portugal", 38.72, -9.14, 24, 3.0, 1.6, True, True, False, 4.8, ("wine_spirits", "fish", "salt", "timber", "wool"), 0.0, 1.08, False, ("Porto", "Coimbra", "Braga", "Setubal", "Evora", "Faro", "Aveiro", "Viseu", "Leiria", "Santarem", "Guarda", "Beja", "Castelo Branco", "Viana", "Braganca", "Vila Real", "Portalegre", "Covilha", "Funchal", "Ponta Delgada", "Lagos Algarve", "Tavira", "Elvas")),
     # === 2. CENTRAL & NORTHERN EUROPE (340 nodes) ===
     # Prussia (72)
     Zone("berlin", "Berlin", "central_europe", "prussia", 52.52, 13.4, 18, 1.8, 2.8, False, True, False, 7.0, ("grain", "timber", "brick_cement"), 0.0, 1.08, False, ("Potsdam", "Brandenburg", "Frankfurt Oder", "Magdeburg", "Halle", "Erfurt", "Stettin", "Stralsund", "Greifswald", "Cottbus", "Landsberg", "Stendal", "Halberstadt", "Wittenberg", "Torgau", "Kolberg", "Koslin")),
@@ -104,7 +104,7 @@ ZONES: list[Zone] = [
     # Austria / Habsburg Empire (92)
     Zone("vienna", "Vienna", "central_europe", "austria", 48.21, 16.37, 22, 1.8, 3.0, False, True, False, 7.2, ("grain", "iron_ore", "timber", "wine_spirits", "salt"), 0.0, 1.08, False, ("Graz", "Linz", "Salzburg", "Innsbruck", "Klagenfurt", "Steyr", "Wiener Neustadt", "St Polten", "Villach", "Bregenz", "Trento", "Bolzano", "Trieste", "Ljubljana", "Maribor", "Fiume", "Pula", "Zadar", "Split", "Dubrovnik", "Kotor")),
     Zone("prague", "Prague", "central_europe", "austria", 50.08, 14.44, 20, 1.5, 3.0, False, True, False, 5.2, ("coal", "iron_ore", "sugar", "flax_hemp"), 0.0, 1.06, False, ("Brno", "Pilsen", "Ostrava", "Olomouc", "Liberec", "Budweis", "Karlsbad", "Pardubice", "Jihlava", "Znojmo", "Teplice", "Usti", "Opava", "Teschen", "Hradec", "Kladno", "Kolin", "Cheb", "Tabor")),
-    Zone("budapest", "Budapest", "central_europe", "austria", 47.5, 19.04, 22, 2.2, 3.6, False, True, False, 5.5, ("grain", "livestock", "wine_spirits", "copper", "precious_metals"), 0.0, 1.12, False, ("Pressburg", "Debrecen", "Szeged", "Miskolc", "Pecs", "Gyor", "Kassa", "Temesvar", "Arad", "Nagyvarad", "Kolozsvar", "Hermannstadt", "Kronstadt", "Zagreb", "Osijek", "Novi Sad", "Subotica", "Szekesfehervar", "Sopron", "Eger", "Banska Bystrica")),
+    Zone("budapest", "Budapest", "central_europe", "austria", 47.5, 19.04, 22, 2.2, 3.6, False, True, False, 5.5, ("grain", "livestock", "wine_spirits", "copper", "precious_metals"), 0.0, 1.12, False, ("Pressburg", "Debrecen", "Szeged", "Miskolc", "Pecs", "Gyor", "Kassa", "Temesvar", "Arad", "Nagyvarad", "Kolozsvar", "Hermannstadt", "Brasov", "Zagreb", "Osijek", "Novi Sad", "Subotica", "Szekesfehervar", "Sopron", "Eger", "Banska Bystrica")),
     Zone("krakow", "Krakow", "central_europe", "austria", 50.06, 19.94, 14, 1.5, 3.6, False, True, False, 4.0, ("salt", "oil", "grain", "timber"), 0.0, 1.08, False, ("Lemberg", "Przemysl", "Tarnow", "Rzeszow", "Stanislawow", "Tarnopol", "Czernowitz", "Drohobycz", "Boryslaw", "Brody", "Wieliczka", "Nowy Sacz", "Kolomyia")),
     Zone("milan", "Milan", "central_europe", "austria", 45.46, 9.19, 14, 1.2, 2.6, True, True, False, 5.5, ("silk", "rice", "grain", "wine_spirits"), 0.0, 1.06, False, ("Venice", "Verona", "Brescia", "Bergamo", "Padua", "Vicenza", "Mantua", "Cremona", "Pavia", "Como", "Udine", "Treviso", "Piacenza")),
     # Italian states (60): Piedmont (16), Two Sicilies (22), Papal (11), Tuscany (11)
@@ -117,7 +117,7 @@ ZONES: list[Zone] = [
     Zone("stockholm", "Stockholm", "central_europe", "sweden_norway", 59.33, 18.07, 18, 4.5, 4.5, True, True, False, 4.6, ("iron_ore", "timber", "copper", "fish"), 0.0, 1.12, False, ("Gothenburg", "Malmo", "Uppsala", "Norrkoping", "Karlskrona", "Gefle", "Falun", "Orebro", "Linkoping", "Kalmar", "Sundsvall", "Umea", "Lulea", "Kiruna", "Visby", "Karlstad", "Jonkoping")),
     Zone("christiania", "Christiania", "central_europe", "sweden_norway", 59.91, 10.75, 12, 5.5, 4.5, True, False, False, 3.8, ("timber", "fish", "copper", "iron_ore"), 0.0, 1.12, False, ("Bergen", "Trondheim", "Stavanger", "Drammen", "Kristiansand", "Tromso", "Alesund", "Narvik", "Hammerfest", "Fredrikstad", "Skien")),
     # === 3. EASTERN EUROPE & RUSSIAN EMPIRE (280 nodes, 25 Frontiers) ===
-    Zone("st_petersburg", "St. Petersburg", "east_europe", "russia", 59.93, 30.33, 28, 3.2, 5.0, True, True, False, 7.5, ("timber", "flax_hemp", "fish", "grain"), 0.0, 1.12, False, ("Kronstadt", "Novgorod", "Pskov", "Narva", "Reval", "Riga", "Dorpat", "Libau", "Mitau", "Helsinki", "Abo", "Viborg", "Tampere", "Oulu", "Vaasa", "Petrozavodsk", "Arkhangelsk", "Vologda", "Tver", "Velikiye Luki", "Murmansk", "Kemi", "Kuopio", "Pori", "Cherepovets", "Rybinsk", "Kostroma")),
+    Zone("st_petersburg", "St. Petersburg", "east_europe", "russia", 59.93, 30.33, 28, 3.2, 5.0, True, True, False, 7.5, ("timber", "flax_hemp", "fish", "grain"), 0.0, 1.12, False, ("Kronstadt", "Novgorod", "Pskov", "Narva", "Reval", "Riga", "Dorpat", "Libau", "Mitau", "Helsinki", "Abo", "Vyborg", "Tampere", "Oulu", "Vaasa", "Petrozavodsk", "Arkhangelsk", "Vologda", "Tver", "Velikiye Luki", "Murmansk", "Kemi", "Kuopio", "Pori", "Cherepovets", "Rybinsk", "Kostroma")),
     Zone("moscow", "Moscow", "east_europe", "russia", 55.75, 37.62, 38, 3.5, 5.5, False, True, False, 7.8, ("flax_hemp", "grain", "timber", "iron_ore"), 0.0, 1.12, False, ("Tula", "Yaroslavl", "Nizhny Novgorod", "Vladimir", "Kaluga", "Ryazan", "Smolensk", "Orel", "Kursk", "Voronezh", "Tambov", "Penza", "Ivanovo", "Kolomna", "Serpukhov", "Bryansk", "Lipetsk", "Yelets", "Murom", "Arzamas", "Saransk", "Viazma", "Rzhev", "Kostroma South", "Kineshma", "Shuya", "Gorky", "Belgorod", "Michurinsk", "Borisoglebsk", "Stary Oskol", "Kaliningrad Steppe", "Torzhok", "Mozhaysk", "Zvenigorod", "Dmitrov", "Klin")),
     Zone("warsaw", "Warsaw", "east_europe", "russia", 52.23, 21.01, 26, 2.5, 4.5, False, True, False, 5.5, ("grain", "coal", "flax_hemp", "timber"), 0.0, 1.08, False, ("Lodz", "Lublin", "Vilna", "Minsk", "Kovno", "Grodno", "Bialystok", "Brest Litovsk", "Radom", "Kielce", "Plock", "Czestochowa", "Kalisz", "Siedlce", "Suwalki", "Vitebsk", "Mogilev", "Gomel", "Bobruisk", "Pinsk", "Daugavpils", "Slutsk", "Baranovichi", "Zamosc", "Lomza")),
     Zone("kiev", "Kiev", "east_europe", "russia", 50.45, 30.52, 34, 2.8, 5.5, False, True, False, 5.8, ("grain", "sugar", "coal", "iron_ore"), 0.0, 1.14, False, ("Kharkov", "Poltava", "Chernigov", "Zhitomir", "Vinnitsa", "Kamenets", "Kremenchug", "Ekaterinoslav", "Yuzovka", "Lugansk", "Sumy", "Kirovograd", "Cherkasy", "Bila Tserkva", "Uman", "Rovno", "Lutsk", "Berdichev", "Nezhin", "Konotop", "Izyum", "Slavyansk", "Kramatorsk", "Krivoi Rog", "Zaporozhye", "Melitopol", "Berdyansk", "Mariupol", "Taganrog", "Rostov Don", "Novocherkassk", "Bakhmut", "Pavlograd")),
@@ -177,7 +177,7 @@ ZONES: list[Zone] = [
     Zone("ezo_frontier", "Ezo & Northern Isles", "east_asia", None, 43.2, 143.0, 10, 3.0, 4.5, True, False, False, 1.2, ("fish", "timber", "coal"), 0.0, 2.00, True, ("Hakodate", "Matsumae", "Sapporo Plain", "Otaru", "Kushiro", "Nemuro", "Asahikawa", "Wakkanai", "Naha Ryukyu")),
     # === 7. SOUTHEAST ASIA (130 nodes, 25 Frontiers) ===
     # Dutch East Indies (40)
-    Zone("batavia", "Batavia", "se_asia", "netherlands", -6.2, 106.85, 40, 5.5, 16.0, True, False, False, 5.8, ("rice", "sugar", "coffee", "spices", "tin_lead", "oil", "rubber"), 0.04, 1.15, True, ("Surabaya", "Semarang", "Yogyakarta", "Surakarta", "Bandung", "Cirebon", "Banten", "Malang", "Kediri", "Madiun", "Pekalongan", "Tegal", "Banyuwangi", "Madura", "Bali", "Lombok", "Palembang", "Padang", "Bengkulu", "Lampung", "Jambi", "Bangka", "Belitung", "Medan", "Aceh", "Makassar", "Manado", "Ambon", "Ternate", "Banda", "Kupang", "Banjarmasin", "Pontianak", "Samarinda", "Riouw", "Sumbawa", "Flores", "Seram", "Buru")),
+    Zone("batavia", "Batavia", "se_asia", "netherlands", -6.2, 106.85, 40, 5.5, 16.0, True, False, False, 5.8, ("rice", "sugar", "coffee", "spices", "tin_lead", "oil", "rubber"), 0.04, 1.15, True, ("Surabaya", "Semarang", "Yogyakarta", "Surakarta", "Bandung", "Cirebon", "Banten", "Malang", "Kediri", "Madiun", "Pekalongan", "Tegal", "Banyuwangi", "Madura", "Bali", "Lombok", "Palembang", "Padang", "Bengkulu", "Lampung", "Jambi", "Bangka", "Belitung", "Medan", "Aceh", "Makassar", "Manado", "Ambon", "Ternate", "Banda Islands", "Kupang", "Banjarmasin", "Pontianak", "Samarinda", "Riouw", "Sumbawa", "Flores", "Seram", "Buru")),
     # Siam (18), Dai Nam (22), Spanish Philippines (18), British Malaya (7)
     Zone("bangkok", "Bangkok", "se_asia", "siam", 13.76, 100.5, 18, 5.5, 4.5, True, True, False, 4.8, ("rice", "timber", "sugar", "tin_lead", "spices"), 0.20, 1.18, False, ("Ayutthaya", "Chiang Mai", "Korat", "Phuket", "Songkhla", "Chanthaburi", "Nakhon Si Thammarat", "Phitsanulok", "Lampang", "Ubon", "Ratchaburi", "Phetchaburi", "Luang Prabang", "Vientiane", "Champasak", "Battambang", "Pattani")),
     Zone("hue", "Hue", "se_asia", "dai_nam", 16.46, 107.59, 22, 6.5, 3.8, True, True, False, 4.6, ("rice", "silk", "coal", "spices", "fish"), 0.0, 1.12, False, ("Hanoi", "Saigon", "Haiphong", "Da Nang", "Nam Dinh", "Vinh", "Quy Nhon", "Nha Trang", "Can Tho", "My Tho", "Bien Hoa", "Ha Tien", "Thanh Hoa", "Lang Son", "Lao Cai", "Thai Nguyen", "Hoi An", "Phan Thiet", "Phnom Penh", "Kampot", "Siem Reap")),
@@ -187,16 +187,16 @@ ZONES: list[Zone] = [
     Zone("borneo_frontier", "Borneo & New Guinea", "se_asia", None, -1.0, 126.0, 25, 7.0, 24.0, True, False, False, 1.2, ("timber", "rubber", "palm_oil", "oil", "spices"), 0.0, 2.00, True, ("Brunei", "Sarawak", "Kuching", "Sandakan", "Jesselton", "Balikpapan", "Tarakan", "Kapuas Interior", "Mahakam", "Barito", "Central Celebes", "Halmahera", "Vogelkop", "Sorong", "Jayapura", "Merauke", "Port Moresby", "Lae", "Madang", "Rabaul", "New Ireland", "Bougainville", "Guadalcanal", "Timor Dili")),
     # === 8. NORTH AMERICA & CARIBBEAN (270 nodes, 65 Frontiers) ===
     # United States (112)
-    Zone("new_york", "New York", "north_america", "united_states", 40.71, -74.01, 24, 2.5, 3.5, True, True, True, 7.8, ("grain", "iron_ore", "coal", "timber"), 0.0, 1.25, False, ("Brooklyn", "Albany", "Buffalo", "Rochester", "Syracuse", "Utica", "Troy", "Newark", "Trenton", "Jersey City", "Philadelphia", "Pittsburgh", "Harrisburg", "Lancaster PA", "Scranton", "Erie", "Reading", "Wilmington DE", "Allentown", "Binghamton", "Poughkeepsie", "Paterson", "Camden")),
-    Zone("boston", "Boston", "north_america", "united_states", 42.36, -71.06, 16, 2.8, 3.2, True, True, True, 6.0, ("timber", "fish", "wool", "grain"), 0.0, 1.20, False, ("Lowell", "Salem", "Worcester MA", "Springfield MA", "Providence", "Hartford", "New Haven", "Bridgeport", "Portland ME", "Bangor", "Portsmouth NH", "Concord NH", "Manchester NH", "Burlington VT", "New Bedford")),
-    Zone("washington_dc", "Washington D.C.", "north_america", "united_states", 38.91, -77.04, 18, 2.4, 3.2, True, True, True, 5.8, ("tobacco", "grain", "coal", "iron_ore"), 0.34, 1.25, False, ("Baltimore", "Richmond", "Norfolk", "Alexandria VA", "Petersburg VA", "Lynchburg", "Fredericksburg", "Charlottesville", "Staunton", "Wheeling", "Charleston WV", "Annapolis", "Cumberland", "Hagerstown", "Dover DE", "Roanoke", "Danville")),
-    Zone("charleston", "Charleston", "north_america", "united_states", 32.78, -79.93, 20, 3.2, 4.2, True, True, True, 5.0, ("raw_cotton", "rice", "tobacco", "timber"), 0.46, 1.35, False, ("Savannah", "Columbia SC", "Augusta GA", "Macon", "Milledgeville", "Columbus GA", "Wilmington NC", "Raleigh", "Fayetteville", "New Bern", "Charlotte", "Asheville", "Jacksonville", "Tallahassee", "Pensacola", "St Augustine", "Beaufort", "Georgetown SC", "Athens GA")),
+    Zone("new_york", "New York", "north_america", "united_states", 40.71, -74.01, 24, 2.5, 3.5, True, True, True, 7.8, ("grain", "iron_ore", "coal", "timber"), 0.0, 1.25, False, ("Brooklyn", "Albany", "Buffalo", "Rochester", "Syracuse NY", "Utica", "Troy", "Newark", "Trenton", "Jersey City", "Philadelphia", "Pittsburgh", "Harrisburg", "Lancaster PA", "Scranton", "Erie", "Reading", "Wilmington DE", "Allentown", "Binghamton", "Poughkeepsie", "Paterson", "Camden")),
+    Zone("boston", "Boston", "north_america", "united_states", 42.36, -71.06, 16, 2.8, 3.2, True, True, True, 6.0, ("timber", "fish", "wool", "grain"), 0.0, 1.20, False, ("Lowell", "Salem MA", "Worcester MA", "Springfield MA", "Providence", "Hartford", "New Haven", "Bridgeport", "Portland ME", "Bangor", "Portsmouth NH", "Concord NH", "Manchester NH", "Burlington VT", "New Bedford")),
+    Zone("washington_dc", "Washington D.C.", "north_america", "united_states", 38.91, -77.04, 18, 2.4, 3.2, True, True, True, 5.8, ("tobacco", "grain", "coal", "iron_ore"), 0.34, 1.25, False, ("Baltimore", "Richmond", "Norfolk VA", "Alexandria VA", "Petersburg VA", "Lynchburg", "Fredericksburg", "Charlottesville", "Staunton", "Wheeling", "Charleston WV", "Annapolis", "Cumberland", "Hagerstown", "Dover DE", "Roanoke", "Danville")),
+    Zone("charleston", "Charleston", "north_america", "united_states", 32.78, -79.93, 20, 3.2, 4.2, True, True, True, 5.0, ("raw_cotton", "rice", "tobacco", "timber"), 0.46, 1.35, False, ("Savannah", "Columbia SC", "Augusta GA", "Macon GA", "Milledgeville", "Columbus GA", "Wilmington NC", "Raleigh", "Fayetteville", "New Bern", "Charlotte", "Asheville", "Jacksonville", "Tallahassee", "Pensacola", "St Augustine", "Beaufort", "Georgetown SC", "Athens GA")),
     Zone("new_orleans", "New Orleans", "north_america", "united_states", 29.95, -90.07, 18, 3.4, 4.8, True, True, False, 5.8, ("raw_cotton", "sugar", "timber", "tobacco"), 0.44, 1.45, False, ("Mobile", "Natchez", "Vicksburg", "Jackson MS", "Baton Rouge", "Shreveport", "Montgomery", "Tuscaloosa", "Huntsville", "Selma", "Memphis", "Nashville", "Knoxville", "Chattanooga", "Little Rock", "Fort Smith", "Natchitoches")),
-    Zone("cincinnati", "Cincinnati", "north_america", "united_states", 39.1, -84.51, 16, 3.6, 5.5, False, True, False, 5.2, ("grain", "livestock", "coal", "timber", "copper"), 0.05, 1.65, False, ("Louisville", "Lexington KY", "St Louis", "Chicago", "Detroit", "Cleveland", "Columbus OH", "Toledo", "Dayton", "Indianapolis", "Evansville", "Vincennes", "Milwaukee", "Galena", "Peoria")),
+    Zone("cincinnati", "Cincinnati", "north_america", "united_states", 39.1, -84.51, 16, 3.6, 5.5, False, True, False, 5.2, ("grain", "livestock", "coal", "timber", "copper"), 0.05, 1.65, False, ("Louisville", "Lexington KY", "St Louis", "Chicago", "Detroit", "Cleveland", "Columbus OH", "Toledo OH", "Dayton", "Indianapolis", "Evansville", "Vincennes", "Milwaukee", "Galena", "Peoria")),
     # British North America / Canada (28)
-    Zone("montreal", "Montreal", "north_america", "britain", 45.5, -73.57, 28, 3.5, 9.5, True, True, False, 4.8, ("timber", "grain", "fish", "iron_ore", "coal"), 0.0, 1.85, True, ("Quebec City", "Toronto", "Kingston", "Ottawa", "Hamilton ON", "London ON", "Halifax", "St John NB", "Fredericton", "Charlottetown", "St Johns NL", "Sydney NS", "Trois Rivieres", "Sherbrooke", "Sorel", "Guelph", "Niagara", "Windsor ON", "Sault Ste Marie", "Thunder Bay", "Yarmouth", "Moncton", "Miramichi", "Gaspe", "Rimouski", "Chicoutimi", "Sudbury")),
+    Zone("montreal", "Montreal", "north_america", "britain", 45.5, -73.57, 28, 3.5, 9.5, True, True, False, 4.8, ("timber", "grain", "fish", "iron_ore", "coal"), 0.0, 1.85, True, ("Quebec City", "Toronto", "Kingston ON", "Ottawa", "Hamilton ON", "London ON", "Halifax NS", "St John NB", "Fredericton", "Charlottetown", "St Johns NL", "Sydney NS", "Trois Rivieres", "Sherbrooke", "Sorel", "Guelph", "Niagara", "Windsor ON", "Sault Ste Marie", "Thunder Bay", "Yarmouth", "Moncton", "Miramichi", "Gaspe", "Rimouski", "Chicoutimi", "Sudbury")),
     # Mexico (32), Central America (12), Caribbean (21: Spain Cuba/PR 9, Britain BWI 5, France FWI 3, Haiti 4)
-    Zone("mexico_city", "Mexico City", "north_america", "mexico", 19.43, -99.13, 32, 7.5, 9.5, True, False, False, 5.8, ("precious_metals", "grain", "livestock", "raw_cotton", "coffee", "sugar"), 0.0, 1.35, False, ("Veracruz", "Guadalajara", "Puebla", "Guanajuato", "Zacatecas", "San Luis Potosi", "Oaxaca", "Merida", "Campeche", "Acapulco", "Monterrey", "Saltillo", "Chihuahua", "Durango", "Morelia", "Queretaro", "Toluca", "Jalapa", "Tampico", "Mazatlan", "Hermosillo", "Culiacan", "San Antonio", "Galveston", "Austin", "Santa Fe NM", "Monterey CA", "Los Angeles", "San Diego", "Yerba Buena", "Tepic")),
+    Zone("mexico_city", "Mexico City", "north_america", "mexico", 19.43, -99.13, 32, 7.5, 9.5, True, False, False, 5.8, ("precious_metals", "grain", "livestock", "raw_cotton", "coffee", "sugar"), 0.0, 1.35, False, ("Veracruz", "Guadalajara MX", "Puebla", "Guanajuato", "Zacatecas", "San Luis Potosi", "Oaxaca", "Merida", "Campeche", "Acapulco", "Monterrey", "Saltillo", "Chihuahua", "Durango", "Morelia", "Queretaro", "Toluca", "Jalapa", "Tampico", "Mazatlan", "Hermosillo", "Culiacan", "San Antonio", "Galveston", "Austin", "Santa Fe NM", "Monterey CA", "Los Angeles", "San Diego", "Yerba Buena", "Tepic")),
     Zone("guatemala_city", "Guatemala City", "north_america", "central_america", 14.63, -90.51, 12, 4.0, 5.5, True, False, False, 3.8, ("coffee", "dyes_indigo", "sugar", "timber"), 0.0, 1.30, False, ("San Salvador", "Tegucigalpa", "Comayagua", "Leon NI", "Granada NI", "Managua", "San Jose CR", "Cartago", "Quetzaltenango", "Puerto Barrios", "Belize")),
     Zone("havana", "Havana", "north_america", "spain", 23.11, -82.37, 9, 2.2, 6.5, True, False, False, 5.0, ("sugar", "tobacco", "coffee", "copper"), 0.36, 1.25, True, ("Santiago de Cuba", "Matanzas", "Camaguey", "Trinidad Cuba", "Cienfuegos", "Holguin", "San Juan PR", "Ponce PR")),
     Zone("kingston_jm", "Kingston", "north_america", "britain", 17.97, -76.79, 5, 3.5, 6.0, True, False, False, 3.4, ("sugar", "coffee", "spices", "timber"), 0.0, 1.20, True, ("Bridgetown", "Port of Spain", "Nassau", "Georgetown BG")),
@@ -208,12 +208,12 @@ ZONES: list[Zone] = [
     # === 9. SOUTH AMERICA (150 nodes, 35 Frontiers) ===
     # Brazil (38)
     Zone("rio_de_janeiro", "Rio de Janeiro", "south_america", "brazil", -22.91, -43.17, 22, 5.0, 5.5, True, False, False, 6.2, ("coffee", "sugar", "precious_metals", "iron_ore", "raw_cotton"), 0.30, 1.55, False, ("Sao Paulo", "Santos", "Ouro Preto", "Belo Horizonte", "Campinas", "Niteroi", "Campos", "Vitoria ES", "Juiz de Fora", "Diamantina", "Curitiba", "Paranagua", "Porto Alegre", "Rio Grande", "Pelotas", "Desterro", "Goias", "Cuiaba", "Sorocaba", "Ribeirao Preto", "Sao Joao del Rei")),
-    Zone("salvador", "Salvador", "south_america", "brazil", -12.97, -38.51, 16, 6.5, 6.5, True, True, False, 5.2, ("sugar", "tobacco", "raw_cotton", "rubber", "timber"), 0.34, 1.45, False, ("Recife", "Olinda", "Fortaleza", "Sao Luis", "Belem", "Maceio", "Natal", "Paraiba", "Aracaju", "Teresina", "Ilheus", "Feira de Santana", "Santarem", "Manaus", "Parnaiba")),
+    Zone("salvador", "Salvador", "south_america", "brazil", -12.97, -38.51, 16, 6.5, 6.5, True, True, False, 5.2, ("sugar", "tobacco", "raw_cotton", "rubber", "timber"), 0.34, 1.45, False, ("Recife", "Olinda", "Fortaleza", "Sao Luis", "Belem", "Maceio", "Natal", "Paraiba", "Aracaju", "Teresina", "Ilheus", "Feira de Santana", "Santarem Para", "Manaus", "Parnaiba")),
     # Argentina (16), Peru-Bolivia (18), Chile (12), New Granada (12), Venezuela (8), Ecuador (5), Paraguay (3), Uruguay (2), Dutch Guiana (1)
     Zone("buenos_aires", "Buenos Aires", "south_america", "argentina", -34.6, -58.38, 16, 6.0, 5.5, True, True, False, 5.2, ("livestock", "hides_leather", "wool", "grain"), 0.02, 2.20, False, ("Rosario", "Cordoba AR", "Mendoza", "Tucuman", "Salta", "Santa Fe AR", "Corrientes", "Parana", "San Juan AR", "La Rioja", "Catamarca", "Santiago del Estero", "Jujuy", "Bahia Blanca", "San Luis")),
     Zone("lima", "Lima", "south_america", "peru_bolivia", -12.05, -77.04, 18, 6.5, 5.5, True, False, False, 4.8, ("precious_metals", "sulfur_nitrates", "tin_lead", "sugar", "wool", "raw_cotton"), 0.04, 1.25, False, ("Callao", "Cuzco", "Arequipa", "Trujillo", "Piura", "Chiclayo", "Ayacucho", "Puno", "Tacna", "Iquique", "La Paz", "Potosi", "Sucre", "Cochabamba", "Oruro", "Santa Cruz BO", "Tarija")),
     Zone("santiago", "Santiago", "south_america", "chile", -33.45, -70.67, 12, 5.5, 2.0, True, False, False, 4.6, ("copper", "grain", "wine_spirits", "coal", "sulfur_nitrates"), 0.0, 1.45, False, ("Valparaiso", "Concepcion", "La Serena", "Copiapo", "Coquimbo", "Talca", "Chillan", "Valdivia", "Talcahuano", "Rancagua", "Antofagasta")),
-    Zone("bogota", "Bogota", "south_america", "new_granada", 4.71, -74.07, 10, 4.5, 4.0, True, True, False, 4.4, ("coffee", "precious_metals", "tobacco", "sugar"), 0.03, 1.35, False, ("Cartagena", "Medellin", "Cali", "Popayan", "Santa Marta", "Barranquilla", "Bucaramanga", "Tunja", "Pasto")),
+    Zone("bogota", "Bogota", "south_america", "new_granada", 4.71, -74.07, 10, 4.5, 4.0, True, True, False, 4.4, ("coffee", "precious_metals", "tobacco", "sugar"), 0.03, 1.35, False, ("Cartagena Indies", "Medellin", "Cali", "Popayan", "Santa Marta", "Barranquilla", "Bucaramanga", "Tunja", "Pasto")),
     Zone("panama_city", "Panama City", "south_america", "new_granada", 8.98, -79.52, 2, 0.7, 0.7, True, False, False, 3.2, ("timber", "fish", "coffee"), 0.02, 1.30, False, ("Colon",)),
     Zone("caracas", "Caracas", "south_america", "venezuela", 10.48, -66.9, 8, 2.5, 4.5, True, False, False, 4.0, ("coffee", "sugar", "livestock", "oil"), 0.05, 1.40, False, ("Maracaibo", "Valencia VE", "La Guaira", "Puerto Cabello", "Barquisimeto", "Cumana", "Angostura")),
     Zone("quito", "Quito", "south_america", "ecuador", -0.18, -78.47, 5, 2.2, 2.0, True, False, False, 3.6, ("coffee", "sugar", "timber", "wool"), 0.02, 1.30, False, ("Guayaquil", "Cuenca EC", "Riobamba", "Esmeraldas")),
@@ -239,7 +239,7 @@ ZONES: list[Zone] = [
     Zone("kazakh_steppe", "Kazakh Steppe", "central_asia", None, 47.5, 68.0, 15, 6.0, 16.0, False, True, False, 1.1, ("livestock", "wool", "copper", "coal", "oil"), 0.0, 2.20, True, ("Verny", "Akmolinsk", "Karaganda", "Pavlodar", "Petropavl", "Kostanay", "Aktobe", "Atyrau", "Kyzylorda", "Shymkent", "Taraz", "Ust Kamenogorsk", "Zhezkazgan", "Balkhash")),
     # === 12. OCEANIA & PACIFIC (35 nodes, 35 Frontiers/Colonial) ===
     # Note: Australia settled colonies (10) under Britain, Hawaii (2) independent, Pacific/NZ/Interior Frontiers (23)
-    Zone("sydney", "Sydney", "oceania", "britain", -33.87, 151.21, 10, 6.0, 12.0, True, False, False, 4.2, ("wool", "coal", "precious_metals", "timber", "grain"), 0.0, 2.40, True, ("Melbourne", "Hobart", "Launceston", "Adelaide", "Perth", "Brisbane", "Newcastle NSW", "Geelong", "Bathurst")),
+    Zone("sydney", "Sydney", "oceania", "britain", -33.87, 151.21, 10, 6.0, 12.0, True, False, False, 4.2, ("wool", "coal", "precious_metals", "timber", "grain"), 0.0, 2.40, True, ("Melbourne", "Hobart", "Launceston", "Adelaide", "Perth", "Brisbane", "Newcastle NSW", "Geelong", "Bathurst NSW")),
     Zone("honolulu", "Honolulu", "oceania", "hawaii", 21.31, -157.86, 2, 1.2, 2.0, True, False, False, 3.2, ("sugar", "coffee", "fish"), 0.0, 1.40, False, ("Hilo",)),
     Zone("pacific_frontier", "New Zealand & Pacific", "oceania", None, -36.0, 172.0, 23, 24.0, 38.0, True, False, False, 1.2, ("wool", "timber", "fish", "sugar", "palm_oil", "precious_metals"), 0.0, 2.40, True, ("Auckland", "Wellington", "Christchurch", "Dunedin", "Bay of Islands", "Nelson NZ", "Napier", "Invercargill", "Townsville", "Cairns", "Darwin", "Alice Springs", "Kalgoorlie", "Broken Hill", "Suva Fiji", "Apia Samoa", "Nukualofa", "Papeete Tahiti", "Noumea", "Guam", "Ponape", "Midway")),
 ]
@@ -261,8 +261,56 @@ def _slugify(text: str) -> str:
     return slug
 
 
+def _place_on_land(
+    zone: Zone,
+    sub_key: str,
+    idx: int,
+    extra: int,
+    mask: object,
+    anchor_on_land: bool,
+) -> tuple[float, float]:
+    """Place a district sub-node organically within `zone`, snapped onto Natural Earth land."""
+    # Wider, non-circular spread fills regional landmass cleanly without circular blobs.
+    frac = math.sqrt((idx + 0.65) / max(extra, 1))
+    base_angle = idx * 2.399963229728653 + (_det_float(sub_key) - 0.5) * 0.9
+    jitter_r = 0.80 + 0.45 * _det_float(sub_key + "_j")
+    lat_r = zone.lat_span * 0.68
+    lon_r = zone.lon_span * 0.68
+
+    def candidate(scale: float, ang_off: float) -> tuple[float, float]:
+        ang = base_angle + ang_off
+        r = frac * jitter_r * scale
+        lat = max(-56.0, min(70.0, zone.lat + math.sin(ang) * r * lat_r))
+        lon = max(-178.0, min(178.0, zone.lon + math.cos(ang) * r * lon_r))
+        return (lat, lon)
+
+    lat, lon = candidate(1.0, 0.0)
+    if not anchor_on_land or mask is None or mask.is_land(lat, lon):
+        return (lat, lon)
+
+    # Search nearby angles & shrinking radii to keep every continental town on real land.
+    for scale in (1.0, 0.82, 0.65, 0.48, 0.32, 0.18):
+        for step in range(1, 13):
+            for sign in (1.0, -1.0):
+                clat, clon = candidate(scale, sign * step * 0.45)
+                if mask.is_land(clat, clon):
+                    return (clat, clon)
+    # Fallback tightly around anchor (guaranteed on land since anchor_on_land is True)
+    return (
+        max(-56.0, min(70.0, zone.lat + (math.sin(base_angle) * 0.12))),
+        max(-178.0, min(178.0, zone.lon + (math.cos(base_angle) * 0.12))),
+    )
+
+
 def build_nodes() -> list[NodeSpec]:
     """Expand ZONES into exactly 2,500 uniquely keyed and named Earth nodes."""
+    from pathlib import Path
+
+    from .city_coords import CITY_COORDS, LandMask
+
+    coast_bin = Path(__file__).resolve().parents[2] / "crates/app/src/ui/map/coastlines.bin"
+    mask = LandMask(coast_bin) if coast_bin.is_file() else None
+
     nodes: list[NodeSpec] = []
     used_keys: set[str] = set()
     used_names: set[str] = set()
@@ -290,10 +338,17 @@ def build_nodes() -> list[NodeSpec]:
         used_names.add(final)
         return final
 
+    fixed_flags: list[bool] = []
     for zone in ZONES:
-        # 1) Anchor node at exact historical coordinates & key
         anchor_key = register_key(zone.anchor_key)
         anchor_name = register_name(zone.anchor_name)
+        anchor_on_land = mask is not None and (
+            mask.is_land(zone.lat, zone.lon)
+            or any(
+                mask.is_land(zone.lat + dl, zone.lon + dn)
+                for dl, dn in ((0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5))
+            )
+        )
         nodes.append(
             NodeSpec(
                 key=anchor_key,
@@ -313,7 +368,8 @@ def build_nodes() -> list[NodeSpec]:
                 is_colony=zone.is_colony,
             )
         )
-        # 2) Sub-nodes arranged cleanly in a golden-angle spiral within the zone's footprint
+        fixed_flags.append(True)
+
         extra = zone.count - 1
         for i in range(extra):
             raw_name = (
@@ -323,24 +379,25 @@ def build_nodes() -> list[NodeSpec]:
             )
             sub_key = register_key(raw_name)
             sub_name = register_name(raw_name)
-            # Golden angle distribution avoids clustering/overlaps on the schematic map
-            frac = math.sqrt((i + 0.85) / max(extra, 1))
-            angle = i * 2.399963229728653 + _det_float(sub_key) * 0.35
-            dlat = math.sin(angle) * frac * (zone.lat_span * 0.5)
-            dlon = math.cos(angle) * frac * (zone.lon_span * 0.5)
-            lat = max(-56.0, min(70.0, zone.lat + dlat))
-            lon = max(-178.0, min(178.0, zone.lon + dlon))
-            sub_port = zone.is_port and (i == 0 or _det_float(sub_key + "_p") < zone.port_sub_fraction)
+            exact = CITY_COORDS.get(raw_name)
+            if exact is not None:
+                lat, lon = exact
+                fixed_flags.append(True)
+            else:
+                lat, lon = _place_on_land(zone, sub_key, i, extra, mask, anchor_on_land)
+                fixed_flags.append(False)
+
+            sub_port = zone.is_port and (
+                i == 0 or _det_float(sub_key + "_p") < zone.port_sub_fraction
+            )
             sub_canal = zone.is_canal and (i < max(1, extra // 3))
             sub_rail = zone.is_rail and i == 0
-            # Regional hub for the first 1-2 sub-cities of large zones
             is_hub = i < 2 and zone.count >= 12
             uw = (
                 zone.urban_weight * 0.55
                 if is_hub
                 else max(0.6, zone.urban_weight * (0.22 + 0.16 * _det_float(sub_key + "_u")))
             )
-            # Assign a subset of the zone's resource profile to each sub-node
             res = zone.resources
             if len(res) > 2:
                 pick = int(_det_float(sub_key + "_r") * len(res))
@@ -365,14 +422,47 @@ def build_nodes() -> list[NodeSpec]:
                 )
             )
 
+    # Gentle anti-stacking separation for procedural sub-nodes (keeping land nodes on land).
+    min_sep = 0.24
+    for _ in range(2):
+        # Spatial grid bucketing in 1-degree cells for O(N) separation
+        cells: dict[tuple[int, int], list[int]] = {}
+        for idx, n in enumerate(nodes):
+            cells.setdefault((int(math.floor(n.lat)), int(math.floor(n.lon))), []).append(idx)
+        for idx, n in enumerate(nodes):
+            if fixed_flags[idx]:
+                continue
+            was_land = mask is not None and mask.is_land(n.lat, n.lon)
+            cl, cn = int(math.floor(n.lat)), int(math.floor(n.lon))
+            dlat, dlon = 0.0, 0.0
+            for dl in (-1, 0, 1):
+                for dn in (-1, 0, 1):
+                    for other_idx in cells.get((cl + dl, cn + dn), ()):
+                        if other_idx == idx:
+                            continue
+                        o = nodes[other_idx]
+                        dy = n.lat - o.lat
+                        dx = n.lon - o.lon
+                        dist = math.hypot(dx, dy)
+                        if 1e-6 < dist < min_sep:
+                            push = (min_sep - dist) * 0.45
+                            dlat += (dy / dist) * push
+                            dlon += (dx / dist) * push
+            if dlat != 0.0 or dlon != 0.0:
+                nlat = max(-56.0, min(70.0, n.lat + dlat))
+                nlon = max(-178.0, min(178.0, n.lon + dlon))
+                if not was_land or mask is None or mask.is_land(nlat, nlon):
+                    n.lat = round(nlat, 3)
+                    n.lon = round(nlon, 3)
+
     strategic_ports = {
         "alexandria", "suez", "port_said", "colon", "panama_city", "yokohama", "zanzibar",
         "valparaiso", "callao", "antwerp", "rotterdam", "cadiz", "genoa", "venice", "trieste",
         "veracruz", "acapulco", "yerba_buena", "auckland", "melbourne", "adelaide", "perth",
         "durban", "mombasa", "aden", "jeddah", "basra", "karachi", "rangoon", "saigon",
         "hong_kong", "fuzhou", "amoy", "tianjin", "busan", "nagasaki", "kobe", "hakodate",
-        "guam", "suva_fiji", "papeete_tahiti", "sitka", "halifax", "quebec_city", "baltimore",
-        "savannah", "mobile", "recife", "santos", "cartagena", "guayaquil", "lagos", "dakar",
+        "guam", "suva_fiji", "papeete_tahiti", "sitka", "halifax_ns", "quebec_city", "baltimore",
+        "savannah", "mobile", "recife", "santos", "cartagena_indies", "guayaquil", "lagos", "dakar",
         "freetown", "dar_es_salaam", "beira", "djibouti", "massawa",
     }
     for n in nodes:

@@ -1,6 +1,7 @@
 //! Persistent schematic network map canvas with pan/zoom, 6 lenses, legends, and cross-highlighting.
 
 mod annotate;
+mod coastlines;
 mod colors;
 mod draw;
 pub mod geometry;
@@ -39,6 +40,9 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
             handle_navigation(ui, &response, &mut view.shell.map_camera, rect);
 
             let painter = ui.painter_at(rect);
+            if view.facts.defs.scenario.nodes.len() > 200 {
+                coastlines::draw_coastlines(&painter, view.shell.map_camera, rect, fill);
+            }
             draw::draw_grid(&painter, rect, view.shell.map_camera);
 
             if view.facts.defs.scenario.nodes.is_empty() {

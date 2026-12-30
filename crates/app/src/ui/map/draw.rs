@@ -22,7 +22,7 @@ pub fn draw_grid(painter: &Painter, rect: Rect, camera: MapCamera) {
     }
     let min_w = screen_to_world(rect.min, camera, rect);
     let max_w = screen_to_world(rect.max, camera, rect);
-    let stroke = Stroke::new(1.0_f32, Color32::from_rgb(28, 34, 44));
+    let stroke = Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(64, 78, 98, 42));
 
     let mut x = (min_w.x / step_world).floor() * step_world;
     while x <= max_w.x {
@@ -46,8 +46,9 @@ fn choose_grid_step(zoom: f32) -> f32 {
         .unwrap_or(500.0)
 }
 
-/// Draw soft national territory halos behind visible node clusters. Returns where the name of each
-/// visible country belongs.
+/// Draw soft national territory halos on small abstract slices; on full-Earth maps (`> 200` nodes),
+/// skip overlapping node blooms so borders stay crisp over the coastline backdrop. Returns where
+/// the name of each visible country belongs.
 pub fn draw_territories(
     painter: &Painter,
     facts: Facts<'_>,
@@ -57,6 +58,7 @@ pub fn draw_territories(
     visible_nodes: &[NodeId],
     lod: Lod,
 ) -> Vec<(CountryId, Pos2)> {
+    let large_map = facts.defs.scenario.nodes.len() > 200;
     let alpha = if lens == MapLens::Political { 28 } else { 14 };
     let mut centroids: BTreeMap<CountryId, (Vec2, f32)> = BTreeMap::new();
     let halo_r = match lod {
@@ -64,16 +66,15 @@ pub fn draw_territories(
         Lod::Regional => (18.0 * camera.zoom).clamp(18.0, 64.0),
         Lod::Local => (16.0 * camera.zoom).clamp(24.0, 84.0),
     };
-    let draw_border = lod == Lod::Local && facts.defs.scenario.nodes.len() <= 200;
     for &node in visible_nodes {
         let Some(country) = facts.snapshot.owners[node] else {
             continue;
         };
         let pos = world_to_screen(facts.defs.scenario.nodes[node].position, camera, rect);
-        let color = country_color(Some(country));
-        let fill = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha);
-        painter.circle_filled(pos, halo_r, fill);
-        if draw_border {
+        if !large_map {
+            let color = country_color(Some(country));
+            let fill = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha);
+            painter.circle_filled(pos, halo_r, fill);
             let border =
                 Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha + 26);
             painter.circle_stroke(pos, halo_r, Stroke::new(1.0_f32, border));
@@ -82,8 +83,9 @@ pub fn draw_territories(
         entry.0 += pos.to_vec2();
         entry.1 += 1.0;
     }
+    let label_shift = if large_map { -18.0 } else { -halo_r * 0.55 };
     let of_country = |(country, (sum, count)): (CountryId, (Vec2, f32))| {
-        let center = (sum / count).to_pos2() + vec2(0.0, -halo_r * 0.55);
+        let center = (sum / count).to_pos2() + vec2(0.0, label_shift);
         (country, center)
     };
     centroids.into_iter().map(of_country).collect()
