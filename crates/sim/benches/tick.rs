@@ -69,7 +69,7 @@ fn next_day(world: &World) -> Due {
 }
 
 fn warm_world() -> World {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let defs = defs::load_defs(&data).expect("data/ is valid");
     let end = defs.scenario.start.plus_years(WARM_UP_YEARS);
     let mut world = World::new(Arc::new(defs), SEED);

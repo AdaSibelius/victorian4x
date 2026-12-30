@@ -1,0 +1,387 @@
+// North Atlantic & Channel 1836 — Production methods.
+// Quantities are per building level per week; equipment is installed per level to switch.
+[
+    // Grain Farm
+    (
+        key: "open_field_farming",
+        name: "Open-Field Farming",
+        inputs: [],
+        outputs: [(good: "grain", amount: 60.0)],
+        workforce: [
+            (profession: "farmers", workers: 520),
+            (profession: "laborers", workers: 200),
+        ],
+        equipment: [],
+    ),
+    (
+        key: "steam_threshing",
+        name: "Steam Threshing",
+        inputs: [(good: "coal", amount: 4.0)],
+        outputs: [(good: "grain", amount: 95.0)],
+        workforce: [
+            (profession: "farmers", workers: 900),
+            (profession: "machinists", workers: 100),
+        ],
+        equipment: [(good: "machinery", amount: 4.0)],
+        unlocked_by: "steam_engine",
+    ),
+
+    // Coal Mine
+    (
+        key: "hand_mining",
+        name: "Hand-Hewn Mining",
+        inputs: [(good: "timber", amount: 4.0)],
+        outputs: [(good: "coal", amount: 50.0)],
+        workforce: [(profession: "laborers", workers: 1200)],
+        equipment: [],
+    ),
+    (
+        key: "atmospheric_pumping",
+        name: "Steam-Pumped Shafts",
+        inputs: [
+            (good: "timber", amount: 6.0),
+            (good: "coal", amount: 5.0),
+        ],
+        outputs: [(good: "coal", amount: 85.0)],
+        workforce: [
+            (profession: "laborers", workers: 1000),
+            (profession: "machinists", workers: 120),
+        ],
+        equipment: [
+            (good: "machinery", amount: 6.0),
+            (good: "iron", amount: 4.0),
+        ],
+        unlocked_by: "steam_engine",
+    ),
+
+    // Logging Camp
+    (
+        key: "hand_felling",
+        name: "Hand Felling",
+        inputs: [],
+        outputs: [(good: "timber", amount: 45.0)],
+        workforce: [(profession: "laborers", workers: 520)],
+        equipment: [],
+    ),
+    (
+        key: "steam_sawmills",
+        name: "Steam Sawmills",
+        inputs: [(good: "coal", amount: 4.0)],
+        outputs: [(good: "timber", amount: 75.0)],
+        workforce: [
+            (profession: "laborers", workers: 700),
+            (profession: "machinists", workers: 80),
+        ],
+        equipment: [(good: "machinery", amount: 5.0)],
+        unlocked_by: "steam_engine",
+    ),
+
+    // Cotton Plantation
+    (
+        key: "manual_harvest",
+        name: "Manual Harvest",
+        inputs: [],
+        outputs: [(good: "raw_cotton", amount: 115.0)],
+        workforce: [(profession: "laborers", workers: 640)],
+        equipment: [],
+    ),
+
+    // Textile Mill
+    (
+        key: "hand_looms",
+        name: "Hand Looms",
+        inputs: [(good: "raw_cotton", amount: 20.0)],
+        outputs: [(good: "cloth", amount: 24.0)],
+        workforce: [
+            (profession: "artisans", workers: 600),
+            (profession: "laborers", workers: 500),
+        ],
+        equipment: [(good: "timber", amount: 4.0)],
+    ),
+    (
+        key: "power_looms_method",
+        name: "Power Looms",
+        inputs: [
+            (good: "raw_cotton", amount: 36.0),
+            (good: "coal", amount: 6.0),
+        ],
+        outputs: [(good: "cloth", amount: 52.0)],
+        workforce: [
+            (profession: "laborers", workers: 600),
+            (profession: "machinists", workers: 120),
+        ],
+        equipment: [
+            (good: "machinery", amount: 8.0),
+            (good: "iron", amount: 3.0),
+        ],
+        unlocked_by: "power_looms",
+    ),
+
+    // Clothing Workshop
+    (
+        key: "tailoring_workshops",
+        name: "Tailoring Workshops",
+        inputs: [(good: "cloth", amount: 18.0)],
+        outputs: [(good: "clothing", amount: 22.0)],
+        workforce: [
+            (profession: "artisans", workers: 640),
+            (profession: "laborers", workers: 240),
+        ],
+        equipment: [(good: "timber", amount: 2.0)],
+    ),
+    (
+        key: "steam_garment_works",
+        name: "Steam Garment Works",
+        inputs: [
+            (good: "cloth", amount: 30.0),
+            (good: "coal", amount: 4.0),
+        ],
+        outputs: [(good: "clothing", amount: 40.0)],
+        workforce: [
+            (profession: "laborers", workers: 520),
+            (profession: "machinists", workers: 100),
+        ],
+        equipment: [(good: "machinery", amount: 6.0)],
+        unlocked_by: "power_looms",
+    ),
+
+    // Ironworks
+    (
+        key: "charcoal_smelting",
+        name: "Charcoal Smelting",
+        inputs: [(good: "timber", amount: 16.0)],
+        outputs: [(good: "iron", amount: 16.0)],
+        workforce: [
+            (profession: "laborers", workers: 900),
+            (profession: "artisans", workers: 160),
+        ],
+        equipment: [(good: "timber", amount: 4.0)],
+    ),
+    (
+        key: "coke_smelting",
+        name: "Coke Puddling",
+        inputs: [(good: "coal", amount: 20.0)],
+        outputs: [(good: "iron", amount: 30.0)],
+        workforce: [
+            (profession: "laborers", workers: 800),
+            (profession: "machinists", workers: 80),
+            (profession: "clerks", workers: 40),
+        ],
+        equipment: [
+            (good: "iron", amount: 6.0),
+            (good: "machinery", amount: 4.0),
+        ],
+        unlocked_by: "puddling",
+    ),
+    (
+        key: "hot_blast_smelting",
+        name: "Hot Blast Furnaces",
+        inputs: [(good: "coal", amount: 18.0)],
+        outputs: [(good: "iron", amount: 45.0)],
+        workforce: [
+            (profession: "laborers", workers: 700),
+            (profession: "machinists", workers: 140),
+            (profession: "clerks", workers: 50),
+        ],
+        equipment: [
+            (good: "iron", amount: 10.0),
+            (good: "machinery", amount: 8.0),
+        ],
+        unlocked_by: "hot_blast",
+    ),
+
+    // Machine Works
+    (
+        key: "artisan_foundry",
+        name: "Artisan Foundry",
+        inputs: [
+            (good: "iron", amount: 12.0),
+            (good: "timber", amount: 6.0),
+            (good: "coal", amount: 6.0),
+        ],
+        outputs: [(good: "machinery", amount: 8.0)],
+        workforce: [
+            (profession: "artisans", workers: 520),
+            (profession: "laborers", workers: 360),
+            (profession: "clerks", workers: 40),
+        ],
+        equipment: [(good: "iron", amount: 4.0)],
+    ),
+    (
+        key: "steam_machine_works",
+        name: "Steam Machine Works",
+        inputs: [
+            (good: "iron", amount: 20.0),
+            (good: "coal", amount: 12.0),
+        ],
+        outputs: [(good: "machinery", amount: 16.0)],
+        workforce: [
+            (profession: "machinists", workers: 320),
+            (profession: "laborers", workers: 440),
+            (profession: "clerks", workers: 60),
+        ],
+        equipment: [
+            (good: "machinery", amount: 6.0),
+            (good: "iron", amount: 6.0),
+        ],
+        unlocked_by: "steam_engine",
+    ),
+
+    // Arsenal
+    (
+        key: "musket_smithing",
+        name: "Musket Smithing",
+        inputs: [
+            (good: "iron", amount: 8.0),
+            (good: "timber", amount: 6.0),
+            (good: "coal", amount: 4.0),
+        ],
+        outputs: [(good: "arms_munitions", amount: 18.0)],
+        workforce: [
+            (profession: "artisans", workers: 480),
+            (profession: "laborers", workers: 320),
+            (profession: "officers", workers: 40),
+        ],
+        equipment: [(good: "iron", amount: 4.0)],
+    ),
+    (
+        key: "precision_arsenal",
+        name: "Precision Arsenal",
+        inputs: [
+            (good: "iron", amount: 14.0),
+            (good: "coal", amount: 8.0),
+            (good: "timber", amount: 5.0),
+        ],
+        outputs: [(good: "arms_munitions", amount: 32.0)],
+        workforce: [
+            (profession: "machinists", workers: 240),
+            (profession: "laborers", workers: 360),
+            (profession: "officers", workers: 50),
+        ],
+        equipment: [(good: "machinery", amount: 8.0)],
+        unlocked_by: "rifled_muskets",
+    ),
+
+    // Fine Goods Manufactory
+    (
+        key: "guild_crafts",
+        name: "Guild Crafts",
+        inputs: [
+            (good: "cloth", amount: 8.0),
+            (good: "timber", amount: 6.0),
+        ],
+        outputs: [(good: "fine_goods", amount: 14.0)],
+        workforce: [
+            (profession: "artisans", workers: 600),
+            (profession: "clerks", workers: 60),
+        ],
+        equipment: [(good: "timber", amount: 2.0)],
+    ),
+
+    // Shipyard (hull output is handled by the shipyard queue in M7)
+    (
+        key: "wooden_slips",
+        name: "Wooden Slipways",
+        inputs: [
+            (good: "timber", amount: 6.0),
+            (good: "iron", amount: 2.0),
+            (good: "cloth", amount: 2.0),
+        ],
+        outputs: [],
+        workforce: [
+            (profession: "artisans", workers: 100),
+            (profession: "laborers", workers: 140),
+            (profession: "officers", workers: 10),
+        ],
+        equipment: [
+            (good: "timber", amount: 10.0),
+            (good: "iron", amount: 4.0),
+        ],
+    ),
+    (
+        key: "steam_dockyard",
+        name: "Steam Dockyard",
+        inputs: [
+            (good: "timber", amount: 5.0),
+            (good: "iron", amount: 5.0),
+            (good: "coal", amount: 4.0),
+            (good: "machinery", amount: 2.0),
+        ],
+        outputs: [],
+        workforce: [
+            (profession: "machinists", workers: 60),
+            (profession: "laborers", workers: 120),
+            (profession: "clerks", workers: 20),
+            (profession: "officers", workers: 10),
+        ],
+        equipment: [
+            (good: "machinery", amount: 10.0),
+            (good: "iron", amount: 10.0),
+        ],
+        unlocked_by: "paddle_warships",
+    ),
+
+    // Commercial Port (berth capacity and coaling arrive in M3/M7)
+    (
+        key: "sail_quays",
+        name: "Sail Quays",
+        inputs: [(good: "timber", amount: 2.0)],
+        outputs: [],
+        workforce: [
+            (profession: "laborers", workers: 120),
+            (profession: "clerks", workers: 20),
+        ],
+        equipment: [(good: "timber", amount: 6.0)],
+    ),
+    (
+        key: "coaling_wharf",
+        name: "Coaling Wharf",
+        inputs: [
+            (good: "coal", amount: 2.0),
+            (good: "timber", amount: 2.0),
+        ],
+        outputs: [],
+        workforce: [
+            (profession: "laborers", workers: 140),
+            (profession: "clerks", workers: 25),
+            (profession: "machinists", workers: 15),
+        ],
+        equipment: [
+            (good: "iron", amount: 6.0),
+            (good: "machinery", amount: 4.0),
+        ],
+        unlocked_by: "paddle_warships",
+    ),
+
+    // University (research points arrive in M6)
+    (
+        key: "classical_academy",
+        name: "Classical Academy",
+        inputs: [
+            (good: "fine_goods", amount: 0.5),
+            (good: "coal", amount: 1.0),
+        ],
+        outputs: [],
+        workforce: [
+            (profession: "clerks", workers: 80),
+            (profession: "landowners", workers: 10),
+        ],
+        equipment: [(good: "timber", amount: 4.0)],
+    ),
+    (
+        key: "polytechnic_institute",
+        name: "Polytechnic Institute",
+        inputs: [
+            (good: "fine_goods", amount: 1.0),
+            (good: "coal", amount: 2.0),
+            (good: "iron", amount: 1.0),
+        ],
+        outputs: [],
+        workforce: [
+            (profession: "clerks", workers: 100),
+            (profession: "machinists", workers: 25),
+        ],
+        equipment: [(good: "machinery", amount: 4.0)],
+        unlocked_by: "central_statistics",
+    ),
+]

@@ -114,7 +114,7 @@ pub fn coal_for_london(freight: f64, change: impl FnOnce(&mut Defs)) -> World {
 
 /// The real scenario of `data/`, in which nobody acts on their own.
 pub fn scenario_defs() -> Defs {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = load_defs(&dir).expect("data/ is valid");
     defs.ai.enabled = false;
     defs.budget.automation.at_start = false;

@@ -224,7 +224,7 @@ mod tests {
 
     #[test]
     fn the_surcharge_starts_above_ninety_percent_and_triples_the_cost_of_a_full_link() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
         let defs = defs::load_defs(&data).expect("data/ is valid");
         let fare = Fare {
             distance: 2.0,

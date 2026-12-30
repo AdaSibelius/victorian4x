@@ -15,7 +15,7 @@ const YEARS: u32 = 5;
 /// The shipped map on days of all kinds. Rivals who do not mind a war fight one early on, with
 /// allies, occupied nodes, armies, pacts, and truces.
 fn assert_shipped_map_keeps_its_figures(seed: u64, risk_of_war: Option<f64>) {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = load_defs(&dir).expect("data/ is valid");
     if let Some(risk) = risk_of_war {
         defs.ai.statecraft.risk_of_war = risk;

@@ -16,7 +16,7 @@ const PRUSSIA: CountryId = CountryId(2);
 
 /// Every country gets its orders from the tests.
 fn scenario() -> Arc<Defs> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
     let mut defs = load_defs(&dir).expect("data/ is valid");
     defs.ai.enabled = false;
     Arc::new(defs)
