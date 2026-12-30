@@ -1,5 +1,5 @@
 //! The end of serfdom and slavery, and the laws about companies, in countries that nobody plays
-//! (ADR-059, ADR-068).
+//! (ADR-059, ADR-069).
 
 use defs::{CountryId, Defs, LawId, LawKind, WorldCommand};
 

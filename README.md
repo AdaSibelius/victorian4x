@@ -67,10 +67,11 @@ Urgent diplomatic events (demands made of the player, war declarations, peace of
 | Key | Screen / Action |
 |---|---|
 | `F1` | Cabinet Overview (summary, alerts, construction queue) |
-| `F2` | Map Focus (closes docked pane to full-screen schematic map) |
+| `F2` | Companies (places of business, cash, profit, tax, market share, charters) |
+| `M` | Map Focus (closes docked pane to full-screen schematic map) |
 | `F3` | Markets (prices, supply/demand, flows by node and good) |
 | `F4` | Production & Construction (buildings, method switching, queues) |
-| `F5` | Logistics (rail, canal, road, and sea links, load, upgrades, priority) |
+| `F5` | Logistics (rail, canal, road, and sea links, load, upgrades, priority, carriers) |
 | `F6` | Population (professions, wages, unemployment, standard of living) |
 | `F7` | Politics & Laws (interest groups, clout, approval, unrest, laws) |
 | `F8` | Treasury (weekly/52-week ledger, debt/credit limit, income tax, tariffs) |

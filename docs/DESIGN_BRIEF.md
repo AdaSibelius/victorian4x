@@ -63,7 +63,7 @@ The interface uses an **Aurora-inspired hybrid console**: a compact top bar sits
 
 * **Top bar:** Date & speed (`Space`, `1`–`5`, `⇧Space` run-to-interrupt), Treasury (cash & weekly net), Bureaucracy, Research (active tech & progress), Price Index, Standard of Living, Freight Load %, Military/Naval Readiness, and Unrest/Diplomatic alerts—plus one-click buttons for screens (`F1`–`F11`), Map Lens selector, and Watch List toggle.
 * **Main canvas (persistent):** Schematic Network Map showing national borders/ownership colors, transport links, sea lanes, colonial frontiers, and active fronts/fleets.
-* **Docked split-pane (toggleable):** Opens beside or below the map for active ledgers/designers (`F2` collapses to full-screen map).
+* **Docked split-pane (toggleable):** Opens beside or below the map for active ledgers/designers (`M` collapses to full-screen map).
 * **Right Inspector drawer (collapsible):** Entity details, clickable breakdown terms, 10-year sparkline, action buttons, and "used by / supplied by" links (`Esc` collapses).
 * **Bottom strip:** Collapsible, filterable Event Log.
 
@@ -72,7 +72,8 @@ The interface uses an **Aurora-inspired hybrid console**: a compact top bar sits
 | Key | Screen | Purpose |
 | --- | --- | --- |
 | `F1` | **Cabinet Overview** | National summary, active alerts, construction queue, and quick links to problems |
-| `F2` | **Map Focus** | Collapses docked pane to full-screen map; Lenses: Political/Ownership, Price of Good X, Shortage, Freight Load, Standard of Living, Military Supply/Fronts |
+| `F2` | **Companies** | Companies and national freight carriers: places of business, cash, profit, tax, market share, charters |
+| `M` | **Map Focus** | Collapses docked pane to full-screen map; Lenses: Political/Ownership, Price of Good X, Shortage, Freight Load, Standard of Living, Military Supply/Fronts |
 | `F3` | **Markets** | Goods by node: price, vs base, supply, demand, stock, net flow, top supplier |
 | `F4` | **Production & Construction** | Buildings by node, method switching, expansion/construction queue, equipment condition |
 | `F5` | **Logistics** | Rail, canal, road, and sea links: capacity, load %, freight cost, transit days, upgrades, priorities |

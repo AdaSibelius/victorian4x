@@ -1,16 +1,17 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#17 Full 1836–1914 Earth Map complete on branch agy/earth-map-17 (PR open, awaiting operator review & macOS check)."
+focus: "#47 Companies, carriers, and taxes on profits complete on branch claude/wonderful-johnson-50pjwe (PR open, awaiting operator review)."
 phase: Phase 2 — World Scale & Depth (active)
-active_locks: none (branch agy/earth-map-17 open for review; merge gated on operator go-ahead)
-next_issue: "#47 — Companies That Specialize, Freight and Shipping Included, and How Taxes Shape Them (or #18 Tech Tree)"
-next_step: "Operator reviews PR for #17 and runs macOS checklist below; then #47 (Claude, high-reasoning) or #18 (Gemini, balanced)."
-awaiting_operator: "PR #53 visual re-check & merge go-ahead for #17 (macOS Speed 5 F12 already verified <= 8.3 ms: 7.65 ms CPU / 3.66 ms GPU): (1) Pull agy/earth-map-17 and run `cargo run --release -p app` to confirm Natural Earth 110m coastlines, zero halo bloom bleed, and clean city names/placement; (2) Spot-check `Own country` F6 Population sorted by People on `--play united_states` / `--play spain` to confirm Enslaved farmers/laborers rows; (3) Give merge go-ahead for PR #53. Also pending: ADR-054 time limits / on-demand snapshots."
+active_locks: none (branch claude/wonderful-johnson-50pjwe open for review; merge gated on operator go-ahead)
+next_issue: "#18 — Full 1836–1914 Technology Tree, Industrial Eras & Hardware Components"
+next_step: "Operator reviews the PR for #47, decides on the two changed numbers (ADR-069), and runs the macOS checks below; then #18 (Gemini, balanced)."
+awaiting_operator: "#47 on macOS, `cargo run --release -p app`: (1) `F2` opens Companies, `M` closes the docked pane, `F2` again brings it back; (2) after some months at speed 5, British companies are listed beside the carriers, and a click on Profit or Market share opens terms that add up; (3) `Grant` a charter: the fee leaves the company, shows in `F8`, and the row counts the days; (4) set Tax on profits to 20% in `F8`: next week its line in the ledger is above zero; (5) `F12` stays at or below 8.3 ms with `F2` open on World. Send back a screenshot of (2) and (5). All but (5) were seen in a Linux container with a software renderer or are covered by tests. Also pending: ADR-054 time limits / on-demand snapshots."
 
 ## Last Completed
-- #17 (map data + scalable renderer, ADR-066): 2,500 uniquely named Earth nodes (0 numeric suffixes; 298 Frontiers; 350+ exact historical city coords + Natural Earth 110m land-mask snapping), 6,113 links (Suez/Panama overland portages), 56 historical 1836 countries, 50 goods, 40 buildings, 71 methods, 1:50 pop scale (~21.62M sim pops), zero starting debt with 13-week treasuries. Phase 1 12-node slice preserved in `data/north_atlantic/`. Embedded Natural Earth 110m landmass/lake meshes + coastline outlines (`coastlines.rs`), static `MapIndex` spatial grid + 3-tier LOD + frustum culling + non-bleeding Political link tinting + snapshot caches in `crates/app`: release p95 `3.61 ms` (`1.64 ms` median, `4.23 ms` max) across all 6 lenses × 3 zooms; macOS Metal Speed 5 observed `7.65 ms` CPU / `3.66 ms` GPU. Multi-seed Earth stability + save/replay pass; zero save fixture changes (save version 11).
-- 1-year Earth CLI hash (`--release --years 1 --seed 42`): `09be55dd452c3c46db43326510fcfb354f4e81b1922605d22e869c09f429e79d` (`data hash: c479725f60de57a337e69f09e3ab483645acd98ca541108cea21560e0a6655b8`, `76.82 s` on Linux).
+- #47: companies over several nodes, national carriers, profit tax, subsidies, charters, law on business, `F2` Companies and `M` for the map (ADR-067 to ADR-070; save version 12). Crews get 92% of fares and rulers of a market hold back at most 4%, not the approved 85% and 15%, because those broke the target for French transport (ADR-069).
+- 1-year Earth CLI hash (`--release --years 1 --seed 42`): `35ca18189a4b96f7784794186f53d058ac26ad41d8d575f7a733cb2f3956aa07` (`data hash: 27fd43f888b715218dc9d3669764ff26e03196ca6436bde17044167112abd800`, `49 s` on Linux).
+- #17: 2,500-node Earth map, 56 countries, 50 goods, coastlines, LOD renderer (ADR-066; PR #53).
 - #46: land tax, two excises, port dues, poor relief, schools, bonds, bankruptcy, autonomous treasuries, banks, price levels (ADR-061 to ADR-065; PR #52; save version 11).
 - #45: transport/builders/tenants/serfs/slavery/emigration (ADR-058 to ADR-060; save version 10).
 - #41: livings, owner rescue/building, trade learning, rival taxes, `--play` (ADR-055 to ADR-057).
@@ -31,6 +32,7 @@ awaiting_operator: "PR #53 visual re-check & merge go-ahead for #17 (macOS Speed
 | Most prices rest near 63%–80% of base with lump spikes | Two-week trader stock vs one-week price formula | Sales-weighted price telemetry |
 | Before first market day, pops show without a living | Opens ~95% idle until day 7 (`crates/app` display) | Operator screenshot of 1 Jan 1836 |
 | Untraded goods at a node show base price | Displays base price as if traded (`crates/app`) | Inspection of market ledger |
+| Rivals never subsidize companies or grant charters | Only players use these two levers | `crates/sim/src/ai/`; belongs to the balance pass `#50` |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
 
