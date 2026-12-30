@@ -41,6 +41,20 @@ ron = "0.12"
 serde = { version = "1.0", features = ["derive"] }
 thiserror = "2.0"
 
+# What takes the time in tests runs three to four times as fast with light optimization, which keeps
+# every check of a debug build. So the fast gate can run all tests in its budget (ADR-080). Compiling
+# all dependencies like this takes too long in a fresh clone.
+[profile.dev.package]
+sim.opt-level = 1
+defs.opt-level = 1
+runner.opt-level = 1
+ron.opt-level = 1
+egui.opt-level = 1
+epaint.opt-level = 1
+emath.opt-level = 1
+ecolor.opt-level = 1
+ab_glyph.opt-level = 1
+
 # Release speed with the checks of a debug build: long simulations and benchmarks in the gate
 # (ADR-049). An integer that overflows panics here instead of wrapping around.
 [profile.qa]
