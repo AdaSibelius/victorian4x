@@ -107,6 +107,12 @@ macro_rules! seeds {
     };
 }
 
+/// Shares its campaigns with the tests of each seed.
+#[test]
+fn budgets_hold_until_1914_on_average() {
+    budgets::check_all();
+}
+
 seeds! {
     seed_00 = 0,
     seed_01 = 1,

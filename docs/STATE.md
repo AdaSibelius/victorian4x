@@ -1,11 +1,11 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#19 great-power diplomacy is built; the full gate fails in 2 of 80 budget campaigns, and the operator decides how to go on."
+focus: "#19 great-power diplomacy is built; deep review and full gate come before its PR."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "#19 (Claude): crates/defs, sim, runner, app, data/, scripts/earth, until its PR lands"
 next_issue: "#50 — Balance Pass: Employment, Economies, Budgets, and Historical Shares"
-next_step: "Decide on the budget campaigns (first open problem), then deep review, full gate, PR of #19, the checks below, #50."
+next_step: "Land the PR of #19 after the checks below, then #50 (Claude, high-reasoning)."
 awaiting_operator: |
   #19, in one session of `cargo run --release -p app`; send a screenshot of step 2 and anything odd:
   1. Load a save from before this change. It opens, and the date goes on.
@@ -41,7 +41,7 @@ awaiting_operator: |
 | Country names and link badges just outside of the view may crowd its edge on small maps | Place names are left out there, these are not | Review of #47; `crates/app/src/ui/map/annotate.rs` |
 | Rivals never subsidize companies or grant charters | Only players use these two levers | `crates/sim/src/ai/`; belongs to the balance pass `#50` |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |
-| `budgets_hold` misses 2 of 80: idle Britain seed 19 (Prussia owes 1.506 years, limit 1.5), idle Prussia seed 14 (pays 0.587 of base prices, limit 0.6) | The full gate is red, so #19 cannot land | Seeds 0–59 with an idle country: 3 of 180 miss, before #19 1 of 180. It starts with `901f665`. Smaller and larger arms orders, all armies in one attack, and fewer patrols before a war each only move the misses to other seeds |
+| Prussia ends deeper in debt since #19: 1.26 instead of 1.20 years of revenue with an idle Britain | 2 of 80 campaigns miss a target by a little, which the rule now allows; belongs to `#50` | ADR-064; seeds 0–59, 1866–1905 |
 | Yards and arsenals on Earth are staffed at 3–10%, and arms are scarce | Rivals want more forces than they can build; orders wait for materials | #19, `data/`; belongs to `#50` |
 | First demands on Earth come only in winter 1841 | Rivals need years of peace, and trade pacts with nearly everyone keep relations good | Three seeds, 1836 to 1844; the runs to 1914 are not finished |
 | Forces of 1836 are rounded from common knowledge, without a source for each country | Weights of great powers are approximate (Japan is one, Prussia is not) | `scripts/earth/forces.py`; belongs to `#50` |

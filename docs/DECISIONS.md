@@ -623,17 +623,18 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** All money less all notes is constant, which the conservation tests and the long runs check. The limit on notes ends what a goal can do: with 3% from the start, notes reach half of all money around 1850, and by 1906 people pay 1.1 to 1.3 times base prices instead of 0.8. Raising them further takes a higher `most_notes`: prices rose about sevenfold in a prototype with 90%. Screens compare a price with its normal price; the index in the top bar compares with base prices.
 
 ## ADR-064: Targets for Budgets
-- **Status:** Accepted (`#46`; the operator approved the targets).
-- **Decision:** For each of 20 seeds, with Britain, France, or Prussia idle or nobody played, on average over 1836–65, 1866–1905, and 1906–13. Behind each target is the range of all of these:
+- **Status:** Accepted (`#46`; the operator approved the targets). Amended in `#19` with the operator's approval: every target holds for the average of the seeds, no longer for each seed.
+- **Decision:** With Britain, France, or Prussia idle or nobody played, on average over 1836–65, 1866–1905, and 1906–13. The average of 20 seeds meets every target. At most 2 of the 80 campaigns may miss one, by no more than 10% of its bound. Behind each target is the range of all campaigns in `#46`, and then in `#19`:
 
   | | Britain | France | Prussia |
   |---|---|---|---|
-  | Treasury, weeks of regular spending | 6–20: 8.6–18.8 | 6–20: 7.8–18.8 | 6–20: 7.7–16.2 |
-  | Debt, years of revenue | 0.3–1.5: 0.6–1.2 | 0.3–3.5: 0.4–1.6 | 0.3–1.5: 0.4–1.4 |
-  | Interest, share of revenue | ≤ 6%: up to 3.8% | ≤ 12%: up to 5.7% | ≤ 6%: up to 4.5% |
-  | Prices, share of base | 0.6–1.0: 0.70–0.86 | 0.6–1.35: 0.64–1.22 | 0.6–1.0: 0.67–0.97 |
+  | Treasury, weeks of regular spending | 6–20: 8.6–18.8, 8.1–18.9 | 6–20: 7.8–18.8, 7.7–18.6 | 6–20: 7.7–16.2, 7.8–16.5 |
+  | Debt, years of revenue | 0.3–1.5: 0.6–1.2, 0.6–1.4 | 0.3–3.5: 0.4–1.6, 0.4–1.6 | 0.3–1.5: 0.4–1.4, 0.4–1.51 |
+  | Interest, share of revenue | ≤ 6%: up to 3.8%, 4.4% | ≤ 12%: up to 5.7%, 5.2% | ≤ 6%: up to 4.5%, 4.9% |
+  | Prices, share of base | 0.6–1.0: 0.70–0.86, 0.64–0.82 | 0.6–1.35: 0.64–1.22, 0.65–1.22 | 0.6–1.0: 0.67–0.97, 0.587–0.91 |
 
-  No treasury holds more than 10% of all money (up to 9.6%), none goes below zero, and nobody goes bankrupt while treasuries set the rates.
+  No treasury holds more than 10% of all money (up to 9.6%), none goes below zero, and nobody goes bankrupt while treasuries set the rates. These three hold in every campaign.
+- **Why the rule changed:** Wars differ more between campaigns since `#19`. With an idle Britain and seed 19 Prussia owes 1.506 years of revenue, and with an idle Prussia and seed 14 it pays 0.587 of base prices. With seeds 0 to 59 and an idle country, 3 of 180 campaigns miss a target, and 1 of 180 did before `#19`, so 80 out of 80 was partly luck. Three changes to how rivals arm and fight only moved the misses to other seeds. Prussia's average debt with an idle Britain did rise, from 1.20 to 1.26 years in 1866–1905 over 60 seeds; the balance pass `#50` may tighten the rule again.
 - **Consequences:**
   - `crates/sim/tests/stability/budgets.rs` holds them. Those of ADR-055 and ADR-058 still hold with an idle Britain: needs met from 1906 at 77% (70–85), 84% (80–91), and 85% (80–90).
   - The operator let relief fall below 25% after one of the 80 runs missed its debt. An idle France loses two of three provinces, and in 2 of 60 seeds a third of its workers then lose their living. Relief cost more than £700 a week with every tax at its ceiling, and the debt grew to 4.6 years of revenue. Now it is at most 1.6 in all 60. Relief is below 25% in 2% of the years of an idle France, and never in any other run.
