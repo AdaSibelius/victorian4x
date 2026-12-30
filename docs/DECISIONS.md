@@ -816,3 +816,12 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   4. **Save version 14** adds starting forces, refused offers, claims of both sides, conferences, deals, calls, partitions, naval races, and the new numbers of `diplomacy.ron` and `ai.ron`. Saves of versions 1 to 13 go on without starting forces, with the demands of their open plays as claims of the first side. `ai.ron` of `era_slice` keeps five years of peace, the number of its time.
   5. The issue names `crates/defs`, `crates/sim`, and `crates/app`. With the operator's consent its lock also covered `crates/runner`, which lists the new figures, `data/`, and `scripts/earth`.
 - **Consequences:** A snapshot of the Earth map has 1.312 million figures instead of 1.304 million, and takes 0.33 s in the container instead of 0.26 s.
+
+## ADR-079: Hooks That Turn Themselves On, and Room for Every Gate Stage
+- **Status:** Accepted (`#64` part A; the operator approved the plan and declined a GitHub Actions workflow); amends the stages named in ADR-049, ADR-053, and ADR-054
+- **Context:** A fresh clone had its hooks off. A commit went in although the gate had failed. The `stability` stage took 473 to 507 s of its 540 s, and in a fresh clone the fast `test` stage spent its 90 s on compiling and failed.
+- **Decision:**
+  1. A Claude Code session turns `.githooks` on when it starts, and every run of `scripts/verify.py` does so for other tools.
+  2. `pre-commit` compares the tree of the commit with the last content that passed. If that is what lies in the folder but has not passed, it runs the fast gate. If the folder holds anything else, it refuses, because the gate would test something other than the commit.
+  3. Compiling is a stage of its own in both tiers (`test-build`, `qa-build`), so that a time limit on tests measures tests. `stability` keeps all its tests, seeds, and years. The budgets at full size and the long history move to the stage `full-size`.
+- **Consequences:** Git cannot turn on hooks in a clone by itself: until a session or the gate has run there, nothing is refused. Merges on GitHub are not checked by a machine, only by the procedure in `AGENTS.md` section 7. A commit of docs costs a fast gate until part B of `#64`.

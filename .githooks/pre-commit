@@ -1,0 +1,9 @@
+#!/bin/sh
+# Refuses a commit unless its exact content passed the fast gate; runs the gate if that is still open.
+# Enabled by scripts/verify.py and by the start of a Claude Code session.
+tree=$(git write-tree) || exit 1
+unset $(git rev-parse --local-env-vars)
+python3 scripts/verify.py --fast --tree "$tree" >&2 </dev/null
+code=$?
+[ "$code" -eq 0 ] || [ "$code" -eq 3 ] || { echo "pre-commit: gate failed; nothing was committed" >&2; exit 1; }
+exit 0

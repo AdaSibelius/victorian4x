@@ -4,6 +4,9 @@
   verify.py               full tier: static checks and every stage
   verify.py --fast        static checks and stages with "tier": "fast" (Stop hook)
   --if-changed            skip when this exact content already passed this tier or the full tier
+  --tree TREE             the same for the tree of a commit (pre-commit hook); fails if other content is here
+
+Every run turns on .githooks in this clone, because git never does so by itself.
 
 Exit codes: 0 pass, 1 fail, 3 checks pass but the project is not fully configured.
 Waive one line for one boundary: gate-allow: <boundary-id> <reason>
@@ -44,6 +47,16 @@ def content_id():
             shutil.copy(current, index)
         env = {**os.environ, "GIT_INDEX_FILE": str(index)}
         return git("write-tree", env=env) if git("add", "-A", env=env) is not None else None
+
+
+def enable_hooks():
+    """The hooks that guard commits and main; a fresh clone has them off."""
+    current = git("config", "--get", "core.hooksPath")
+    if not current:
+        git("config", "core.hooksPath", ".githooks")
+    elif current != ".githooks":
+        print(f"warn core.hooksPath is {current}; commits and pushes to main skip the gate. "
+              "Run `git config core.hooksPath .githooks`")
 
 
 def stamp(tier):
@@ -160,6 +173,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fast", action="store_true")
     parser.add_argument("--if-changed", action="store_true")
+    parser.add_argument("--tree")
     options = parser.parse_args()
     tier = "fast" if options.fast else "full"
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
@@ -169,10 +183,19 @@ def main():
         return 1
     if git("rev-parse", "--git-dir") is None:
         sys.exit("gate: not a git repository; run `git init` first")
+    enable_hooks()
     content = content_id()
-    if options.if_changed and content and already_passed(tier, content):
+    wanted = options.tree or content
+    if (options.if_changed or options.tree) and wanted and already_passed(tier, wanted):
         print(f"gate: pass ({tier} tier, unchanged since last pass)")
         return 0
+    if wanted != content:
+        others = (git("diff", "--name-only", wanted, content) or "").splitlines()
+        print(f"fail the gate can only test what is in the folder, and these files differ from the commit: "
+              f"{', '.join(others[:10])}{', ...' if len(others) > 10 else ''}\n"
+              "Stage them too, or put them away with `git stash push --keep-index --include-untracked`")
+        print(f"gate: fail ({tier} tier)")
+        return 1
     files, failures, warnings = project_files(), [], []
     check_limits(files, config["file_limits"], failures, warnings)
     check_boundaries(files, config["boundaries"], failures)
