@@ -1,15 +1,15 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#54 Tiered history complete, in a pull request that waits for the operator to merge."
+focus: "#54 Tiered history complete and landed (PR #57)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: none
 next_issue: "#18 — Tech Tree"
-next_step: "Merge the pull request of #54, then #18 (Gemini, balanced)."
+next_step: "#18 (Gemini, balanced)."
 awaiting_operator: "The operator checked #47 and approved it, without a frame time. Still open: `F12` at or below 8.3 ms on macOS with `F2` open on World (`cargo run --release -p app`); ADR-054 on-demand snapshots; and its limits with a full history: `cargo test --profile qa -p runner --test full_size -- --nocapture` should print at most 0.1 s for a snapshot and for a week of history."
 
 ## Last Completed
-- #54: history in 52 weeks and then 36 quarters, with lists of measures shared by kind. At most 1.26 GB at full size instead of ~12 GB; no change to saves or the state hash (ADR-071).
+- #54: history in 52 weeks and then 36 quarters, with lists of measures shared by kind. At most 1.26 GB at full size instead of ~12 GB; no change to saves or the state hash (ADR-071; PR #57).
 - #47: companies over several nodes, national carriers, profit tax, subsidies, charters, law on business, `F2` Companies and `M` for the map (ADR-067 to ADR-070; PR #56; save version 12). Crews get 92% of fares and rulers of a market hold back at most 4%; 85% and 15% broke the target for French transport, and the operator approved the change (ADR-069).
 - 1-year Earth CLI hash (`--release --years 1 --seed 42`): `35ca18189a4b96f7784794186f53d058ac26ad41d8d575f7a733cb2f3956aa07` (`data hash: 27fd43f888b715218dc9d3669764ff26e03196ca6436bde17044167112abd800`, `49 s` on Linux).
 - #17: 2,500-node Earth map, 56 countries, 50 goods, coastlines, LOD renderer (ADR-066; PR #53).
