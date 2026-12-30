@@ -11,9 +11,9 @@ use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
 use super::{
-    Averages, Bank, Buildings, Census, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links,
-    Livings, Market, Nodes, Pops, PublicDebt, Research, Savings, Shipments, Standing, State,
-    Traffic, Unpaid,
+    Averages, Bank, Buildings, Census, Companies, Countries, Depot, Diplomacy, Forces, Goods,
+    Ledger, Links, Livings, Market, Nodes, Pops, PublicDebt, Research, Savings, Shipments,
+    Standing, State, Traffic, Unpaid,
 };
 use crate::{economy, government};
 
@@ -60,6 +60,7 @@ impl State {
             pops: Pops::default(),
             forces: Forces::default(),
             diplomacy: Diplomacy::default(),
+            companies: Companies::default(),
         };
         for start in buildings {
             state.buildings.add_running(
@@ -78,6 +79,7 @@ impl State {
                 *state.pops.enslaved.iter_mut().last().expect("just added") = true;
             }
         }
+        state.companies = Companies::start(defs, &economy::owners_by_node(&state, defs));
         government::count_politics(&mut state, defs);
         state
     }

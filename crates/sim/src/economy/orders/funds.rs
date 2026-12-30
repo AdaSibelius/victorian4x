@@ -44,6 +44,7 @@ fn spendable(state: &State, payroll: &Payroll, payer: Payer) -> f64 {
         Payer::Pop(pop) => state.pops.wealth[pop],
         Payer::Building(building) => state.buildings.cash[building] - payroll.due[building],
         Payer::State(country) => state_funds(state, country, payroll),
+        Payer::Company(company) => state.companies.cash[company],
         Payer::Site(node) => {
             let project = state.nodes.projects[node].first();
             project.and_then(|project| project.purse).unwrap_or(0.0)

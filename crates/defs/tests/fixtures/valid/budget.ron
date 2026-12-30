@@ -10,6 +10,8 @@
         poor_relief: (start: 0.0, least: 0.0, most: 1.0),
         schools: (start: 0.0, least: 0.0, most: 5.0),
         price_goal: (start: 0.0, least: -0.01, most: 0.03),
+        profit_tax: (start: 0.0, least: 0.0, most: 1.0),
+        subsidy: (start: 0.0, least: 0.0, most: 0.5),
     ),
     automation: (
         at_start: false,

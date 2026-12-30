@@ -1,7 +1,8 @@
 //! What links and ports can carry, and at what price.
 
-use defs::{Cause, CountryId, Defs, FreightRules, IdVec, LinkId, NodeId, Term};
+use defs::{Cause, Corporate, CountryId, Defs, FreightRules, IdVec, LinkId, NodeId, Term};
 
+use super::super::companies;
 use super::super::roster::Roster;
 use crate::explain::Sum;
 use crate::state::State;
@@ -21,6 +22,10 @@ pub(crate) fn explain_link_capacity(
     );
     if mode.sea {
         sum.scale(Cause::Blockade, state.links.open[link]);
+    }
+    if companies::is_carried(defs, link) {
+        let condition = companies::explain_link_condition(state, defs, link, None);
+        sum.scale(Cause::Corporate(Corporate::Repair), condition);
     }
     sum.total()
 }
@@ -60,6 +65,11 @@ impl Fare {
 
     pub(super) fn dues(&self) -> f64 {
         self.dues.iter().map(|(_, pounds)| pounds).sum()
+    }
+
+    /// Pounds for the way on a link with room to spare, without dues.
+    pub(super) fn way(&self) -> f64 {
+        self.distance * self.level
     }
 
     /// ADR-006: above 90% load, `cost * (1.0 + 2.0 * (load - 0.9) / 0.1)`. Dues come on top.

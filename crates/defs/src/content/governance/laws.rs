@@ -24,6 +24,7 @@ pub enum LawKind {
     Colonial,
     Land,
     Labor,
+    Business,
 }
 
 /// Tariffs and taxes are shares of a price or income.
@@ -42,6 +43,15 @@ pub enum LawEffect {
     Land { rent: f64, bound: bool },
     /// Whether people can be held in slavery.
     Labor { slavery: bool },
+    /// What companies may do.
+    Business {
+        /// How many places of business a company may add up to. Without a number, as many as it can.
+        sites: Option<u32>,
+        /// Whether one that rules a market may hold goods back.
+        holds_back: bool,
+        /// Share of every company that belongs to the state.
+        state_share: f64,
+    },
 }
 
 impl LawEffect {
@@ -52,6 +62,7 @@ impl LawEffect {
             Self::Colonial { .. } => LawKind::Colonial,
             Self::Land { .. } => LawKind::Land,
             Self::Labor { .. } => LawKind::Labor,
+            Self::Business { .. } => LawKind::Business,
         }
     }
 
@@ -60,7 +71,10 @@ impl LawEffect {
         match self {
             Self::Land { bound, .. } => bound,
             Self::Labor { slavery } => slavery,
-            Self::Trade { .. } | Self::Taxation { .. } | Self::Colonial { .. } => false,
+            Self::Trade { .. }
+            | Self::Taxation { .. }
+            | Self::Colonial { .. }
+            | Self::Business { .. } => false,
         }
     }
 }
@@ -85,16 +99,18 @@ pub struct LawSet<L = LawId> {
     pub colonial: L,
     pub land: L,
     pub labor: L,
+    pub business: L,
 }
 
 impl LawSet {
-    pub fn each(self) -> [LawId; 5] {
+    pub fn each(self) -> [LawId; 6] {
         [
             self.trade,
             self.taxation,
             self.colonial,
             self.land,
             self.labor,
+            self.business,
         ]
     }
 
@@ -106,6 +122,7 @@ impl LawSet {
             LawKind::Colonial => self.colonial = law,
             LawKind::Land => self.land = law,
             LawKind::Labor => self.labor = law,
+            LawKind::Business => self.business = law,
         }
     }
 }

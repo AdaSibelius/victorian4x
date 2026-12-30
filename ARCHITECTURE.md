@@ -26,7 +26,7 @@ input -> app -> Command (crossbeam-channel) -> runner -> sim (daily/weekly/month
 |---|---|
 | source of truth | `sim::World` owned exclusively by the simulation thread (`crates/runner`) or headless driver (`crates/cli`) |
 | only way to change it | `WorldCommand` values, checked by `World::submit` and applied at the start of the next tick; the UI sends them as `Command::World`. Pacing `Command`s (speed, pause, step) stop at `crates/runner`, so they cannot reach the replay log |
-| what rivals do | `crates/sim/src/ai.rs` gives the same `WorldCommand`s through the same checks, inside the tick, for every country but the one that `Scenario::player` names; they follow from the state, so the replay log leaves them out. So do the projects of private owners, which start in every country without a command |
+| what rivals do | `crates/sim/src/ai.rs` gives the same `WorldCommand`s through the same checks, inside the tick, for every country but the one that `Scenario::player` names; they follow from the state, so the replay log leaves them out. So do the projects of private owners and companies and the founding of companies, which happen in every country without a command |
 | derived state | recomputed, not stored; exceptions: immutable `Arc<Snapshot>` published via `arc-swap` per UI frame and weekly `Arc<History>`, which is not saved, and the calendar of arrivals that `Shipments` keeps in step with its list and rebuilds on load |
 | how a snapshot gets its figures | `crates/runner` takes one `sim::Overview` of the world, an index of who and what is where, lists every `Measure`, and shares the figures among the cores; the index is dropped with the last figure and never kept until the next day (ADR-054) |
 | persistence | versioned, checksummed `postcard` saves and command logs, encoded in `crates/sim` as bytes and written to disk by the driver; a save contains its definitions, a command log only their hash; loader migrates every shipped version |
@@ -42,7 +42,7 @@ An invariant without a reason gets broken by the next agent; one without enforce
 | I3 | same seed and inputs give the same result | bugs reproduce, balance runs compare | deterministic `blake3` hash and replay test in `crates/cli`; fifty years for each of twenty seeds in the `stability` stage of the full gate |
 | I4 | old saves load | user progress is not recoverable by us | save fixture per shipped version in `crates/sim/tests/fixtures/` |
 | I5 | every number on screen has a derivation that adds up to it | `D4`: nothing is opaque | tables accept only a `Measure`; projection test in `crates/runner` and click test in `crates/app` |
-| I6 | all money less the notes of the banks stays the same | a leak would look like growth or a slump, and balance runs would measure it | conservation test in `crates/sim/tests/economy`, and every week of the `stability` runs |
+| I6 | all money, that of companies included, less the notes of the banks stays the same | a leak would look like growth or a slump, and balance runs would measure it | conservation test in `crates/sim/tests/economy`, and every week of the `stability` runs |
 
 ## 4. Adding a feature
 1. Find the owning boundary in section 1. If two fit, the rule goes in core and its display in shell.
@@ -56,6 +56,7 @@ An invariant without a reason gets broken by the next agent; one without enforce
 ## 5. Decisions that look wrong but are deliberate
 | decision | reason | revisit when |
 |---|---|---|
+| The first companies are the carriers, one for each country and with the same number, whether or not they run anything (ADR-068) | Links find their carrier from who governs their ends, so nothing has to follow a border that moves | A country may have several carriers |
 | Single-window docked split-pane UI (no multi-viewport OS windows) | Avoids macOS Metal multi-viewport glitches while keeping persistent map spatial context | `egui`/`eframe` macOS multi-viewport stabilizes and operator asks for floating OS windows |
 | Freight routes are searched anew every week and never cached (ADR-053) | A cache would need word of every blockade, upgrade, war, pact, and occupation, and one missed notice would send goods along a closed way. One search per good from all its sellers at once is cheap enough | Weekly trade has to keep up with speeds 4 and 5 on the full map |
 | A market hears only of its cheapest supplier at home, at frontiers, and abroad, not of every seller | Matching every seller with every market grows with the square of the map | Players miss trades that would have paid |

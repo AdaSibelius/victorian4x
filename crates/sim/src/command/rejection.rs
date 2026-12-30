@@ -45,6 +45,12 @@ pub enum CommandRejection {
     NoCredit,
     #[error("the country owes nothing")]
     NoDebt,
+    #[error("there is no such company in the country")]
+    UnknownCompany,
+    #[error("a charter for this industry is in force")]
+    Chartered,
+    #[error("the company cannot pay for a charter")]
+    CannotPay,
     #[error("there is no such law")]
     UnknownLaw,
     #[error("this law is already in force")]

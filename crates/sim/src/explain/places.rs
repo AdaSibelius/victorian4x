@@ -15,7 +15,10 @@ impl World {
         out: Option<&mut Vec<Term>>,
     ) -> f64 {
         match &self.state.buildings.last_run[building] {
-            Some(run) => economy::explain_output(&self.defs, run, good, out),
+            Some(run) => {
+                let skill = self.state.companies.skill_of(building);
+                economy::explain_output(&self.defs, run, skill, good, out)
+            }
             None => 0.0,
         }
     }

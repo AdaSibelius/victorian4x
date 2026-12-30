@@ -28,6 +28,8 @@ const OWN_LAND: LawId = LawId(6);
 const SERFDOM: LawId = LawId(8);
 const FREE_LABOR: LawId = LawId(9);
 const SLAVERY: LawId = LawId(10);
+const PARTNERS: LawId = LawId(11);
+const HALF_STATE: LawId = LawId(14);
 
 fn order(world: &mut World, command: WorldCommand) {
     assert_eq!(world.submit(command), Ok(()), "{command:?}");

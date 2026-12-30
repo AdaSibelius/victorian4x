@@ -3,7 +3,7 @@
 use egui::Event;
 
 use super::{Window, CAMPAIGN};
-use crate::shell::ShellState;
+use crate::shell::{DockSide, Screen, ShellState};
 use crate::ui::map::legend;
 
 #[test]
@@ -20,6 +20,35 @@ fn names_on_the_map_keep_out_from_under_the_controls_and_the_legend() {
         assert!(!overlay.contains(after), "{after} is under {overlay}");
         window.shell.map_camera = fitted;
     }
+}
+
+#[test]
+fn the_legend_leaves_the_controls_alone_when_a_screen_is_docked_below() {
+    let shell = ShellState {
+        docked: Some(Screen::Logistics),
+        dock_side: DockSide::Below,
+        ..ShellState::default()
+    };
+    let mut window = Window::new(CAMPAIGN.clone(), shell);
+    window.size = egui::vec2(1600.0, 1000.0);
+    window.settled();
+    let [controls, legend] = legend::overlays(&window.ctx)[..] else {
+        panic!("the lens controls and the legend");
+    };
+    assert!(!controls.intersects(legend), "{controls} and {legend}");
+}
+
+#[test]
+fn a_place_outside_of_the_map_has_no_name_at_its_edge() {
+    let mut window = Window::new(CAMPAIGN.clone(), ShellState::default());
+    let drawn = window.settled();
+    assert!(drawn.shows("Cape Outpost") && drawn.shows("London"));
+    let [cape, height] = [drawn.position("Cape Outpost").y, drawn.map.y];
+    // Down until the southernmost place is a bit below the edge.
+    let zoom = window.shell.map_camera.zoom;
+    window.shell.map_camera.center.y -= (height + 60.0 - cape) / zoom;
+    let drawn = window.settled();
+    assert!(!drawn.shows("Cape Outpost") && drawn.shows("London"));
 }
 
 #[test]

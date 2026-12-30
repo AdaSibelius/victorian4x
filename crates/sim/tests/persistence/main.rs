@@ -6,6 +6,7 @@ mod budgets;
 mod campaign;
 #[path = "../common/mod.rs"]
 mod common;
+mod companies;
 mod livings;
 mod old_versions;
 mod reforms;

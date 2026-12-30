@@ -12,8 +12,12 @@ use crate::conservation::{assert_goods_kept, money};
 
 const SEEDS: std::ops::Range<u64> = 0..6;
 
+/// Companies build nothing, because the materials for one place of business outweigh what a border
+/// does to the trade of a port.
 fn scenario(seed: u64) -> World {
-    World::new(Arc::new(scenario_defs()), seed)
+    let mut defs = scenario_defs();
+    defs.companies.growth.payback_weeks = 0.0;
+    World::new(Arc::new(defs), seed)
 }
 
 fn place(world: &World, key: &str) -> NodeId {

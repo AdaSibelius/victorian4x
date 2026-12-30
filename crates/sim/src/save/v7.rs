@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use defs::{
-    AiDef, BuildingDef, BuildingTypeId, ComponentDef, ComponentId, Defs, DiplomacyDef, GoodDef,
-    GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef,
-    MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
+    AiDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
+    DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LinkModeDef, LinkModeId,
+    LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef, ProfessionId, TechDef, TechId,
 };
 use serde::Deserialize;
 
@@ -61,6 +61,12 @@ impl DefsV7 {
         let scenario = self.scenario.migrate(&self.economy);
         let (economy, budget) = self.economy.migrate();
         Defs {
+            companies: CompaniesDef::standard(
+                &self.goods,
+                &self.buildings,
+                &self.link_modes,
+                &self.techs,
+            ),
             economy,
             budget,
             governance,

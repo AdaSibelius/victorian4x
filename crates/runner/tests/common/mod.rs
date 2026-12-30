@@ -27,6 +27,8 @@ pub fn searched(world: &World, measure: Measure) -> Option<Figure> {
             good,
         } => world.explain_tariff_rate(importer, partner, good, out),
         Measure::AverageTariff(country, good) => world.explain_average_tariff(country, good, out),
+        Measure::MarketShare(company, good) => world.explain_market_share(company, good, out),
+        Measure::HeldBack(company, good) => world.explain_held_back(company, good, out),
         Measure::PactAcceptance {
             country,
             partner,

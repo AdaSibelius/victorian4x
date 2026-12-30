@@ -1,13 +1,13 @@
 //! What owners do with their savings: they keep the businesses of their country going, and pay for
 //! new ones.
 
-use defs::{BuildingId, CountryId, Defs, IdVec, NodeId, Work};
+use defs::{BuildingId, CompanyId, CountryId, Defs, IdVec, NodeId, Work};
 
 use super::capital::{collect, hand_out, owners, savings};
-use super::construction;
 use super::is_public;
 use super::orders::weekly_cost;
 use super::roster::Roster;
+use super::{companies, construction};
 use crate::state::State;
 
 /// Something that owners started and that ran out of money.
@@ -19,7 +19,8 @@ enum Needy {
 }
 
 /// Without this, a business that cannot pay its next wages would never open again, and a project
-/// whose goods became dearer would block its queue forever (ADR-055).
+/// whose goods became dearer would block its queue forever (ADR-055). Companies look after their own
+/// first, and pay for further help with shares.
 pub(super) fn rescue(state: &mut State, defs: &Defs, roster: &Roster) {
     let rules = &defs.livelihoods.owners;
     let mut missing: IdVec<CountryId, Vec<_>> = state
@@ -39,17 +40,22 @@ pub(super) fn rescue(state: &mut State, defs: &Defs, roster: &Roster) {
         let cash = state.buildings.cash[building];
         if cash < rules.rescue_below_weeks * cost {
             let pounds = rules.rescue_to_weeks * cost - cash;
-            missing[country].push((Needy::Business(building), pounds));
+            let needy = Needy::Business(building);
+            let pounds = needy.after_company(state, pounds);
+            missing[country].push((needy, pounds));
         }
     }
     for node in state.nodes.projects.ids() {
         let first = state.nodes.projects[node].first();
-        let private = first.and_then(|project| Some((project, project.purse?)));
-        if let Some(((project, purse), country)) = private.zip(state.governor(node)) {
-            let short = construction::cost_to_finish(state, defs, node, project) - purse;
-            if short > 0.0 {
-                missing[country].push((Needy::Site(node), short));
-            }
+        let short = first.and_then(|project| {
+            let needed = construction::cost_to_finish(state, defs, node, project);
+            Some(needed - project.purse?)
+        });
+        let short = short.filter(|pounds| *pounds > 0.0);
+        if let Some((pounds, country)) = short.zip(state.governor(node)) {
+            let needy = Needy::Site(node);
+            let pounds = needy.after_company(state, pounds);
+            missing[country].push((needy, pounds));
         }
     }
     let owners = owners(state, defs);
@@ -60,21 +66,60 @@ pub(super) fn rescue(state: &mut State, defs: &Defs, roster: &Roster) {
         if given <= 0.0 {
             continue;
         }
-        collect(state, &owners[country], given, |savings| {
-            &mut savings.backing
-        });
         for (needy, pounds) in missing {
             let pounds = pounds * given / needed;
-            match *needy {
-                Needy::Business(building) => state.buildings.cash[building] += pounds,
-                Needy::Site(node) => {
-                    let purse = state.nodes.projects[node]
-                        .first_mut()
-                        .and_then(|project| project.purse.as_mut());
-                    *purse.expect("it was there above") += pounds;
+            match needy.company(state) {
+                Some(company) => {
+                    companies::sell(state, company, &owners[country], pounds);
+                    companies::support(state, company, pounds);
                 }
+                None => collect(state, &owners[country], pounds, |savings| {
+                    &mut savings.backing
+                }),
+            }
+            needy.receive(state, pounds);
+        }
+    }
+}
+
+impl Needy {
+    fn company(self, state: &State) -> Option<CompanyId> {
+        let companies = &state.companies;
+        match self {
+            Self::Business(building) => companies.sites.get(&building).map(|site| site.company),
+            Self::Site(node) => {
+                let project = state.nodes.projects[node].first()?;
+                companies.projects.get(&project.id).copied()
             }
         }
+    }
+
+    fn receive(self, state: &mut State, pounds: f64) {
+        match self {
+            Self::Business(building) => {
+                state.buildings.cash[building] += pounds;
+                if let Some(site) = state.companies.sites.get_mut(&building) {
+                    // Aid is no profit.
+                    site.cash_before += pounds;
+                }
+            }
+            Self::Site(node) => {
+                let first = state.nodes.projects[node].first_mut();
+                let purse = first.and_then(|project| project.purse.as_mut());
+                *purse.expect("only private projects need owners") += pounds;
+            }
+        }
+    }
+
+    /// What it still misses after its company gave what it can.
+    fn after_company(self, state: &mut State, pounds: f64) -> f64 {
+        let Some(company) = self.company(state) else {
+            return pounds;
+        };
+        let given = pounds.min(state.companies.cash[company]).max(0.0);
+        companies::support(state, company, given);
+        self.receive(state, given);
+        pounds - given
     }
 }
 

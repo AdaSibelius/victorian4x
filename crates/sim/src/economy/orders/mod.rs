@@ -2,13 +2,13 @@
 
 mod funds;
 
-use defs::{BuildingId, Cause, CountryId, Defs, FormationId, GoodId, NodeId, PopId};
+use defs::{BuildingId, Cause, CompanyId, CountryId, Defs, FormationId, GoodId, NodeId, PopId};
 
 use super::bondage::cost_of;
 use super::labor::{funding, Payroll};
 use super::land::own_harvest;
 use super::roster::Roster;
-use super::{basket_cost, construction, equipment, production, running_cost};
+use super::{basket_cost, companies, construction, equipment, production, running_cost};
 use crate::state::State;
 use crate::{forces, government};
 
@@ -53,6 +53,8 @@ pub(super) enum Payer {
     State(CountryId),
     /// The purse of the first project at a node.
     Site(NodeId),
+    /// One that carries freight.
+    Company(CompanyId),
 }
 
 /// `need` is a position in the list of the pop's profession.
@@ -67,6 +69,8 @@ pub(super) enum Purpose {
         need: usize,
     },
     Input(BuildingId),
+    /// What keeps the links of a carrier in repair.
+    Upkeep(CompanyId),
     Spare(BuildingId),
     Upgrade(BuildingId),
     Project,
@@ -91,7 +95,7 @@ impl Order {
         match self.purpose {
             Purpose::BasicNeed { .. } => Priority::BasicNeeds,
             Purpose::Supplies(_) | Purpose::Refit(_) => Priority::Military,
-            Purpose::Input(_) => Priority::Inputs,
+            Purpose::Input(_) | Purpose::Upkeep(_) => Priority::Inputs,
             Purpose::Spare(_)
             | Purpose::Upgrade(_)
             | Purpose::Project
@@ -118,6 +122,13 @@ pub(super) fn collect(
         building_orders(state, defs, roster, payroll, *building, &mut orders);
     }
     public_orders(state, defs, roster, node, &mut orders);
+    let supplies = companies::supplies(state, node);
+    orders.extend(supplies.map(|(carrier, good, amount)| Order {
+        payer: Payer::Company(carrier),
+        purpose: Purpose::Upkeep(carrier),
+        good,
+        amount,
+    }));
     orders
 }
 

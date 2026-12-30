@@ -29,6 +29,21 @@ impl Facts<'_> {
             Measure::FreightCost(_) => "Freight cost per ton",
             Measure::CongestionSurcharge(_) => "Congestion surcharge per ton",
             Measure::TransitDays(_) => "Transit days",
+            Measure::LinkEarnings(_) => "Earned by carriers last week",
+            Measure::LinkCondition(_) => "State of repair",
+            Measure::Sites(_) => "Places of business",
+            Measure::CompanyCash(_) => "Cash",
+            Measure::CompanyProfit(_) => "Profit last week, before tax",
+            Measure::CompanyTax(_) => "Profit tax last week",
+            Measure::CompanyWorth(_) => "Worth",
+            Measure::MarketShare(_, good) => {
+                return format!("Share of the market for {}", self.good(good));
+            }
+            Measure::HeldBack(_, good) => {
+                return format!("Output of {} held back", self.good(good));
+            }
+            Measure::CharterFee(_) => "Fee for a charter",
+            Measure::CharterDays(_) => "Days left of its charter",
             Measure::PopSize(_) => "People",
             Measure::Wealth(_) => "Savings",
             Measure::StandardOfLiving(_) | Measure::NodeStandardOfLiving(_) => {

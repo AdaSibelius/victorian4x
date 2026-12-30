@@ -1,0 +1,92 @@
+//! Version 11 (#46): businesses that belong to the owners of their node, links that pay their crews
+//! everything, and no tax on profits. Types whose shape has not changed since are used as they are;
+//! whoever changes one must copy the old shape here first.
+
+mod rules;
+mod state;
+
+use std::sync::Arc;
+
+use defs::{
+    AiDef, BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, Defs,
+    DiplomacyDef, EconomyDef, GoodDef, GoodId, GovernanceDef, IdVec, IgId, InterestGroupDef,
+    LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, ProfessionDef,
+    ProfessionId, Scenario, TechDef, TechId,
+};
+use serde::Deserialize;
+
+use crate::World;
+
+pub(super) use rules::{add_laws, LawSetV11};
+use rules::{BudgetDefV11, GovernanceDefV11};
+use state::StateV11;
+
+#[derive(Deserialize)]
+pub(super) struct ContentsV11 {
+    defs: DefsV11,
+    state: StateV11,
+}
+
+#[derive(Deserialize)]
+struct DefsV11 {
+    goods: IdVec<GoodId, GoodDef>,
+    buildings: IdVec<BuildingTypeId, BuildingDef>,
+    methods: IdVec<MethodId, MethodDef>,
+    techs: IdVec<TechId, TechDef>,
+    components: IdVec<ComponentId, ComponentDef>,
+    link_modes: IdVec<LinkModeId, LinkModeDef>,
+    professions: IdVec<ProfessionId, ProfessionDef>,
+    interest_groups: IdVec<IgId, InterestGroupDef>,
+    scenario: Scenario,
+    economy: EconomyDef,
+    governance: GovernanceDefV11,
+    military: MilitaryDef,
+    diplomacy: DiplomacyDef,
+    ai: AiDef,
+    livelihoods: LivelihoodDef,
+    budget: BudgetDefV11,
+}
+
+impl ContentsV11 {
+    pub(super) fn migrate(self) -> World {
+        let defs = self.defs.migrate();
+        World {
+            state: self.state.migrate(&defs),
+            defs: Arc::new(defs),
+        }
+    }
+}
+
+impl DefsV11 {
+    /// From now on owners found companies by the built-in rules.
+    fn migrate(self) -> Defs {
+        let standard = GovernanceDef::standard(
+            &self.goods,
+            &self.professions,
+            &self.methods,
+            &self.techs,
+            &self.interest_groups,
+        );
+        let (goods, buildings) = (&self.goods, &self.buildings);
+        let companies = CompaniesDef::standard(goods, buildings, &self.link_modes, &self.techs);
+        Defs {
+            companies,
+            governance: self.governance.migrate(&standard),
+            budget: self.budget.migrate(),
+            goods: self.goods,
+            buildings: self.buildings,
+            methods: self.methods,
+            techs: self.techs,
+            components: self.components,
+            link_modes: self.link_modes,
+            professions: self.professions,
+            interest_groups: self.interest_groups,
+            scenario: self.scenario,
+            economy: self.economy,
+            military: self.military,
+            diplomacy: self.diplomacy,
+            ai: self.ai,
+            livelihoods: self.livelihoods,
+        }
+    }
+}

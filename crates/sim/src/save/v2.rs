@@ -19,8 +19,8 @@ use super::v3::{MarketV3, PopsV3};
 use super::v4::DefsV4;
 use super::v8::ScenarioV8;
 use crate::state::{
-    Buildings, Countries, Diplomacy, Forces, Goods, Ledger, Links, LoggedCommand, Nodes, Shipments,
-    State,
+    Buildings, Companies, Countries, Diplomacy, Forces, Goods, Ledger, Links, LoggedCommand, Nodes,
+    Shipments, State,
 };
 use crate::World;
 
@@ -140,6 +140,7 @@ impl ContentsV2 {
             pops: old.pops.migrate(),
             forces: Forces::default(),
             diplomacy: Diplomacy::default(),
+            companies: Companies::default(),
         };
         revive(defs, state)
     }

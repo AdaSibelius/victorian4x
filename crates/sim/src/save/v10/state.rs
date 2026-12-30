@@ -4,16 +4,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    BuildingId, CountryId, Date, Defs, GoodId, IdVec, IgId, LawId, LawSet, LogEntry, NodeId, PopId,
+    BuildingId, CountryId, Date, Defs, GoodId, IdVec, IgId, LawId, LogEntry, NodeId, PopId,
     Posting, TechId,
 };
 use rand_chacha::ChaCha8Rng;
 use serde::Deserialize;
 
 use super::people::PopsV10;
+use crate::save::v11::LawSetV11;
 use crate::state::{
-    Buildings, Colony, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links, LoggedCommand,
-    Market, Mood, Nodes, Project, Research, Shipments, Source, Standing, State, Traffic,
+    Buildings, Colony, Companies, Countries, Depot, Diplomacy, Forces, Goods, Ledger, Links,
+    LoggedCommand, Market, Mood, Nodes, Project, Research, Shipments, Source, Standing, State,
+    Traffic,
 };
 
 #[derive(Deserialize)]
@@ -39,7 +41,7 @@ pub(in crate::save) struct CountriesV10 {
     pub(in crate::save) treasury: IdVec<CountryId, f64>,
     pub(in crate::save) techs: IdVec<CountryId, BTreeSet<TechId>>,
     pub(in crate::save) research: IdVec<CountryId, Research>,
-    pub(in crate::save) laws: IdVec<CountryId, LawSet>,
+    pub(in crate::save) laws: IdVec<CountryId, LawSetV11>,
     pub(in crate::save) standing: IdVec<CountryId, IdVec<IgId, StandingV10>>,
     pub(in crate::save) tariffs: IdVec<CountryId, IdVec<CountryId, Goods>>,
     pub(in crate::save) income_tax: IdVec<CountryId, f64>,
@@ -128,6 +130,7 @@ impl StateV10 {
             pops: self.pops.migrate(),
             forces: self.forces,
             diplomacy: self.diplomacy,
+            companies: Companies::default(),
         }
     }
 }
@@ -138,7 +141,7 @@ impl CountriesV10 {
         let idle: IdVec<CountryId, Option<TechId>> = self.techs.iter().map(|_| None).collect();
         let mut countries = Countries::new(defs, self.treasury, self.techs, idle);
         countries.research = self.research;
-        countries.laws = self.laws;
+        countries.laws = LawSetV11::migrate_all(self.laws, defs);
         let standing = self.standing.into_iter();
         let standing = standing.map(|groups| groups.into_iter().map(StandingV10::migrate));
         countries.standing = standing.map(Iterator::collect).collect();

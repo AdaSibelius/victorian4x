@@ -2,6 +2,7 @@
 
 mod ai;
 mod budget;
+mod companies;
 mod diplomacy;
 mod earth;
 mod files;

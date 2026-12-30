@@ -35,7 +35,7 @@ fn contents(ui: &mut egui::Ui, view: &mut View<'_>, screen: Screen) {
     ui.horizontal(|ui| {
         ui.heading(screen.title());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("Close").on_hover_text("Map Focus (F2)").clicked() {
+            if ui.button("Close").on_hover_text("Map Focus (M)").clicked() {
                 view.shell.docked = None;
             }
             ui.selectable_value(&mut view.shell.dock_side, DockSide::Below, "Below");

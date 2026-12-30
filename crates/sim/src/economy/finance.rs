@@ -1,4 +1,4 @@
-//! Wages, dividends, and the tax on every income.
+//! Wages, dividends, and the taxes on profits and on every income.
 
 use defs::{BuildingId, Defs, NodeId, PopId, Posting};
 
@@ -7,7 +7,7 @@ use super::livings::is_owner;
 use super::orders::weekly_cost;
 use super::roster::Roster;
 use super::settlement::spend;
-use super::{bondage, equipment, is_public};
+use super::{bondage, companies, equipment, is_public};
 use crate::state::{Savings, Source, State};
 
 #[derive(Clone, Copy)]
@@ -59,24 +59,67 @@ pub(super) fn pay_wages(state: &mut State, defs: &Defs, payroll: &Payroll) {
 }
 
 /// Buildings keep their working capital and the price of the equipment they still need, and
-/// pay out part of the rest.
-pub(super) fn pay_dividends(state: &mut State, defs: &Defs, roster: &Roster) {
+/// pass on part of the rest to their owners or their company, after the tax of the state they are in.
+pub(super) fn pass_on(state: &mut State, defs: &Defs, roster: &Roster) {
     for building in state.buildings.node.ids() {
         if is_public(defs, state.buildings.method[building]) {
             continue;
         }
+        companies::record_earnings(state, defs, building);
         let reserve = reserve(state, defs, roster, building);
         let profit = state.buildings.cash[building] - reserve;
         let node = state.buildings.node[building];
-        let owners = owners(state, defs, roster, node);
-        let people: f64 = owners.iter().map(|pop| state.pops.size[*pop]).sum();
-        if profit <= 0.0 || people <= 0.0 {
+        if profit <= 0.0 {
             continue;
         }
         let paid = profit * defs.economy.industry.dividend_share;
-        state.buildings.cash[building] -= paid;
-        pay_by_size(state, node, &owners, paid, Income::Dividends);
+        if state.companies.sites.contains_key(&building) {
+            pass_on_to_company(state, building, paid);
+            continue;
+        }
+        let owners = owners(state, defs, roster, node);
+        let people: f64 = owners.iter().map(|pop| state.pops.size[*pop]).sum();
+        if people > 0.0 {
+            state.buildings.cash[building] -= paid;
+            let kept = paid - tax_profit(state, building, paid);
+            pay_by_size(state, node, &owners, kept, Income::Dividends);
+        }
     }
+}
+
+/// Whether somebody at a node could own a business there.
+pub(crate) fn has_owners(state: &State, defs: &Defs, roster: &Roster, node: NodeId) -> bool {
+    let owners = owners(state, defs, roster, node);
+    owners.iter().any(|pop| state.pops.size[*pop] > 0.0)
+}
+
+fn pass_on_to_company(state: &mut State, building: BuildingId, pounds: f64) {
+    state.buildings.cash[building] -= pounds;
+    let tax = tax_profit(state, building, pounds);
+    let site = state.companies.sites.get_mut(&building);
+    let site = site.expect("only the places of a company pass anything on to it");
+    (site.passed_on, site.profit_tax) = (pounds, tax);
+    let company = site.company;
+    state
+        .companies
+        .post(company, |accounts| &mut accounts.passed_on, pounds);
+    state
+        .companies
+        .post(company, |accounts| &mut accounts.profit_tax, -tax);
+}
+
+/// The state that a business is in takes its part of what it passes on.
+fn tax_profit(state: &mut State, building: BuildingId, pounds: f64) -> f64 {
+    let Some(country) = state.governor(state.buildings.node[building]) else {
+        return 0.0;
+    };
+    let tax = pounds * state.countries.rates[country].profit_tax;
+    if tax > 0.0 {
+        let source = Source::Building(building);
+        let posting = Posting::ProfitTax;
+        state.countries.post(country, posting, source, tax);
+    }
+    tax
 }
 
 /// Everyone in these pops, who are not empty, gets the same part of money earned at a node.

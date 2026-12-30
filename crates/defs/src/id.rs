@@ -50,6 +50,8 @@ define_ids! {
     WarId(u32);
     /// A project in a construction queue. Never used twice.
     ProjectId(u32);
+    /// The first ones are the carriers of the countries, in their order.
+    CompanyId(u32);
 
     // Static definitions that ADR-004 does not name (ADR-014).
     BuildingTypeId(u16);
@@ -58,6 +60,7 @@ define_ids! {
     LinkModeId(u8);
     ProfessionId(u8);
     LawId(u8);
+    IndustryId(u8);
 }
 
 /// A column with one `T` per `I`, readable as a slice.

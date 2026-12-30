@@ -26,8 +26,17 @@
             effect: Labor(slavery: true),
             stances: [(group: "workingmen", approval: -4.0, clout: 1.0)],
         ),
+        (key: "partners", name: "Partners", effect: Business(sites: Some(2), holds_back: true, state_share: 0.0), stances: []),
+        (key: "stock", name: "Stock", effect: Business(sites: None, holds_back: true, state_share: 0.0), stances: []),
+        (key: "regulated", name: "Regulated", effect: Business(sites: None, holds_back: false, state_share: 0.0), stances: []),
+        (
+            key: "half_state",
+            name: "Half State",
+            effect: Business(sites: None, holds_back: false, state_share: 0.5),
+            stances: [(group: "workingmen", approval: 2.0, clout: 1.0)],
+        ),
     ],
-    starting_laws: (trade: "open_ports", taxation: "any_tax", colonial: "companies", land: "own_land", labor: "free_labor"),
+    starting_laws: (trade: "open_ports", taxation: "any_tax", colonial: "companies", land: "own_land", labor: "free_labor", business: "partners"),
     politics: (
         wealth_unit: 0.5,
         expected_living: 7.0,

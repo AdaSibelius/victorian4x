@@ -10,7 +10,7 @@ use crate::ui::rates;
 use crate::ui::view::View;
 
 /// In rows of two.
-const RATES: [Rate; 8] = [
+const RATES: [Rate; 10] = [
     Rate::IncomeTax,
     Rate::PortDues,
     Rate::LandTax,
@@ -19,6 +19,8 @@ const RATES: [Rate; 8] = [
     Rate::Schools,
     Rate::Necessities,
     Rate::PriceGoal,
+    Rate::ProfitTax,
+    Rate::Subsidy,
 ];
 
 /// Pounds in the field for bonds before the player changes it.
@@ -63,6 +65,8 @@ fn purpose(rate: Rate) -> &'static str {
         Rate::PortDues => "For each ton that a ship loads or lands. It makes sea freight dearer",
         Rate::PoorRelief => "Share of the basic needs of people without a living",
         Rate::Schools => "Teachers for every 1,000 people. They help people learn other trades",
+        Rate::ProfitTax => "Share of what businesses pass on to their owners. It slows investment",
+        Rate::Subsidy => "Share of the cost of what companies build that the state pays",
         Rate::PriceGoal => "How much prices are to rise in a year. The bank lends notes for it",
     }
 }

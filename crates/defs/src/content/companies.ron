@@ -1,0 +1,108 @@
+// Companies: which businesses they run, how they grow, what they carry, and what ruling a market
+// brings them. A data directory can replace this whole file with its own `companies.ron`.
+(
+    // A company keeps to one of these. Whatever makes other things belongs to its local owners.
+    industries: [
+        (
+            key: "mining",
+            name: "Mining",
+            company: "Mining Company",
+            buildings: ["coal_mine", "iron_mine", "metal_mine", "precious_mine", "salt_mineral_works", "oil_well"],
+        ),
+        (key: "iron", name: "Iron & Steel", company: "Iron Company", buildings: ["ironworks", "steelworks"]),
+        (
+            key: "textiles",
+            name: "Textiles",
+            company: "Textile Company",
+            buildings: ["textile_mill", "clothing_workshop", "silk_mill"],
+        ),
+        (
+            key: "engineering",
+            name: "Engineering",
+            company: "Engineering Company",
+            buildings: ["machine_works", "tooling_smithy", "arsenal", "ropewalk_ordnance"],
+        ),
+        (key: "chemicals", name: "Chemicals", company: "Chemical Company", buildings: ["chemical_works", "glass_brick_kiln"]),
+        (
+            key: "consumer_goods",
+            name: "Consumer Goods",
+            company: "Manufacturing Company",
+            buildings: ["luxury_works", "furniture_paper_mill", "tannery_soapworks", "food_cannery"],
+        ),
+        (
+            key: "plantations",
+            name: "Plantations",
+            company: "Plantation Company",
+            buildings: [
+                "cotton_plantation",
+                "sugar_plantation",
+                "tea_estate",
+                "coffee_plantation",
+                "tobacco_plantation",
+                "silk_plantation",
+                "dye_plantation",
+                "palm_rubber_estate",
+                "spice_opium_estate",
+            ],
+        ),
+    ],
+    founding: (
+        // For every so many people who own businesses in a country, there is room for one company.
+        owners_per_company: 4000.0,
+        // The most companies of one industry in a country.
+        rivals: 4,
+    ),
+    growth: (
+        // A company builds or buys what pays for itself within so many weeks, after tax.
+        payback_weeks: 104.0,
+        // What the owners of a business ask for it above its cash and equipment: so many weeks of what
+        // it earns.
+        premium_weeks: 52.0,
+        // Weeks of all its running costs that a company keeps at hand.
+        reserve_weeks: 1.0,
+        // Added output of every place of business for each one after the first, and the most of it.
+        bonus_per_site: 0.01,
+        most_bonus: 0.1,
+        // Weeks over which the earnings of a place are averaged, and how many of them in a row may
+        // bring losses before it shrinks by a level.
+        average_weeks: 26.0,
+        losing_weeks: 26,
+    ),
+    monopoly: (
+        // Once a company offers more than this share of a good in a country, it holds back so much of
+        // its output for each share above that, up to the last number.
+        free_share: 0.6,
+        held_per_share: 0.1,
+        most_held: 0.04,
+    ),
+    carriers: (
+        // Share of the normal fare that goes to the crews.
+        crew_share: 0.92,
+        // The load from which on a link is widened.
+        widen_at: 0.9,
+        // Share of the way to what the last supplies allow that the condition of a link moves in a
+        // week, and the share of its capacity that is left without any supplies.
+        condition_speed: 0.1,
+        least_condition: 0.5,
+        // The links that companies run, and what they use up for a million tons moved a kilometer.
+        // Local people run the others.
+        modes: [
+            (mode: "canal", supplies: [(good: "timber", amount: 40.0)]),
+            (
+                mode: "rail",
+                supplies: [(good: "coal", amount: 20.0), (good: "iron", amount: 8.0)],
+                widened_with: "railroad_charters",
+            ),
+            (
+                mode: "sea_lane",
+                supplies: [(good: "timber", amount: 4.0), (good: "cloth", amount: 1.0)],
+            ),
+        ],
+    ),
+    charters: (
+        // How long a company alone may open new places of its industry in a country, and what that
+        // costs it once, as a share of what it is worth.
+        years: 10,
+        fee_share: 0.05,
+    ),
+)

@@ -115,7 +115,8 @@ fn money(state: &State) -> f64 {
     let pops: f64 = state.pops.wealth.iter().sum();
     let projects = state.nodes.projects.iter().flatten();
     let owners: f64 = projects.filter_map(|project| project.purse).sum();
-    treasuries + firms + pops + owners
+    let companies: f64 = state.companies.cash.iter().sum();
+    treasuries + firms + companies + pops + owners
 }
 
 /// `played` is a country whose player does nothing, or nobody.

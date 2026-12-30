@@ -199,7 +199,7 @@ fn screen_buttons(ui: &mut egui::Ui, shell: &mut ShellState) {
 }
 
 fn map_focus_button(ui: &mut egui::Ui, shell: &mut ShellState) {
-    let text = format!("{} Map", egui::Key::F2.name());
+    let text = format!("{} Map", egui::Key::M.name());
     let hover = "Map Focus: close the docked pane";
     if ui
         .selectable_label(shell.docked.is_none(), text)

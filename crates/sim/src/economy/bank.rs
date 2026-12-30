@@ -2,7 +2,7 @@
 //! notes to owners and calls them in again; everything else is coin, of which there is always the
 //! same amount.
 
-use defs::{Cause, CountryId, Defs, NodeId, Posting, Term};
+use defs::{Cause, Corporate, CountryId, Defs, NodeId, Posting, Term};
 
 use super::capital::{self, collect, hand_out, savings};
 use crate::explain::Sum;
@@ -119,6 +119,10 @@ pub(crate) fn explain_money(state: &State, country: CountryId, out: Option<&mut 
     sum.add(Cause::Businesses, cash.sum());
     let funds = projects.filter_map(|project| project.purse);
     sum.add(Cause::BuildingFunds, funds.sum());
+    let companies = state.companies.cash.ids();
+    let companies = companies.filter(|company| state.country_of(*company) == Some(country));
+    let cash = companies.map(|company| state.companies.cash[company]);
+    sum.add(Cause::Corporate(Corporate::Companies), cash.sum());
     sum.total()
 }
 

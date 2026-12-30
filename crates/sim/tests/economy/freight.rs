@@ -128,6 +128,10 @@ fn every_shipment_pays_and_no_link_or_port_exceeds_its_capacity() {
         mode.capacity_per_level /= 10.0;
     }
     defs.economy.freight.berths[0].tons_per_level /= 10.0;
+    // No link falls into disrepair, so the capacity stays the same all the time.
+    for mode in &mut defs.companies.carriers.modes {
+        mode.supplies.clear();
+    }
     let port = defs.economy.freight.berths[0].building;
     let defs = Arc::new(defs);
     let mut full_links = 0;

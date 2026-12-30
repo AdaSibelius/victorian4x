@@ -1,6 +1,6 @@
 //! Controls that give orders to the simulation, except for those in `rates`. All of them only write a [`WorldCommand`].
 
-use defs::{BuildingId, LinkId, LinkPriority, NodeId, ProjectId, WorldCommand};
+use defs::{BuildingId, CompanyId, LinkId, LinkPriority, Measure, NodeId, ProjectId, WorldCommand};
 use egui::{Button, ComboBox};
 
 use super::view::View;
@@ -194,7 +194,7 @@ pub fn priority(ui: &mut egui::Ui, view: &mut View<'_>, id: LinkId) {
         WorldCommand::SetLinkPriority { link, priority, .. } if *link == id => Some(*priority),
         _ => None,
     });
-    let now = ordered.unwrap_or(facts.snapshot.links[id]);
+    let now = ordered.unwrap_or(facts.snapshot.links[id].priority);
     let def = &facts.defs.scenario.links[id];
     let ours = facts.is_ours(def.from) || facts.is_ours(def.to);
     let Some(country) = facts.player().filter(|_| ours) else {
@@ -216,4 +216,30 @@ pub fn priority(ui: &mut egui::Ui, view: &mut View<'_>, id: LinkId) {
                 }
             }
         });
+}
+
+/// The days left of the charter of a company. For one of ours that has none, the fee and a button to
+/// grant it one.
+pub fn charter(ui: &mut egui::Ui, view: &mut View<'_>, company: CompanyId) {
+    let facts = view.facts;
+    let row = facts.snapshot.companies[company];
+    if row.has_charter {
+        view.number(ui, Measure::CharterDays(company));
+        ui.weak("days left");
+        return;
+    }
+    let country = facts.player().filter(|_| facts.is_our_company(company));
+    let Some((country, industry)) = country.zip(row.industry) else {
+        return;
+    };
+    view.number(ui, Measure::CharterFee(company));
+    let years = facts.defs.companies.charters.years;
+    let hover = format!(
+        "For this fee, only it may open new places of its industry in our country for {years} years"
+    );
+    let button = ui.add_enabled(!facts.is_chartered(industry), Button::new("Grant"));
+    let button = button.on_disabled_hover_text("A company in this industry has a charter");
+    if button.on_hover_text(hover).clicked() {
+        view.order(WorldCommand::GrantCharter { country, company });
+    }
 }

@@ -9,10 +9,10 @@ mod state;
 use std::sync::Arc;
 
 use defs::{
-    BuildingDef, BuildingTypeId, ComponentDef, ComponentId, CountryDef, CountryId, Date, Defs,
-    DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LawId, LinkDef, LinkId,
-    LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, NodeDef, NodeId,
-    ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, TechDef, TechId,
+    BuildingDef, BuildingTypeId, CompaniesDef, ComponentDef, ComponentId, CountryDef, CountryId,
+    Date, Defs, DiplomacyDef, GoodDef, GoodId, IdVec, IgId, InterestGroupDef, LawId, LinkDef,
+    LinkId, LinkModeDef, LinkModeId, LivelihoodDef, MethodDef, MethodId, MilitaryDef, NodeDef,
+    NodeId, ProfessionDef, ProfessionId, Scenario, StartBuilding, StartPop, TechDef, TechId,
 };
 use serde::Deserialize;
 
@@ -103,6 +103,12 @@ impl DefsV10 {
             rates: Vec::new(),
         });
         Defs {
+            companies: CompaniesDef::standard(
+                &self.goods,
+                &self.buildings,
+                &self.link_modes,
+                &self.techs,
+            ),
             governance,
             economy,
             budget,

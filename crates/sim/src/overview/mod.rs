@@ -1,18 +1,22 @@
 //! The derivations that have to search the whole world, for whoever wants all of them at once
 //! (ADR-054).
 
+mod companies;
+mod disputes;
+
 use std::collections::BTreeMap;
 use std::ops::Deref;
 
 use defs::{
-    CountryId, Demand, Demands, GoodId, IdVec, IgId, LinkId, Livelihood, NodeId, Pact, PopId,
-    Posting, Term, TreatyId,
+    CountryId, GoodId, IdVec, IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, Term,
+    TreatyId,
 };
 
+use crate::economy::companies::Holdings;
 use crate::economy::{self, Flows, Roster};
 use crate::state::State;
 use crate::war::Standoff;
-use crate::{diplomacy, government, war, World};
+use crate::{diplomacy, government, World};
 
 /// A world, and an index of who and what is where, whose it is, and what moved this week. Its own
 /// `explain_*` give the same as those of [`World`], and all others are those of the world.
@@ -20,6 +24,7 @@ pub struct Overview<'w> {
     world: &'w World,
     roster: Roster,
     flows: Flows,
+    holdings: Holdings,
     ports: IdVec<NodeId, bool>,
     nodes: IdVec<CountryId, Vec<NodeId>>,
     citizens: IdVec<CountryId, Vec<PopId>>,
@@ -93,6 +98,7 @@ impl<'w> Overview<'w> {
         Self {
             world,
             flows: Flows::new(state, defs),
+            holdings: Holdings::new(state, defs),
             ports: economy::ports(defs, state, &roster),
             roster,
             nodes,
@@ -211,66 +217,6 @@ impl<'w> Overview<'w> {
     ) -> f64 {
         let rate = |partner| self.explain_tariff_rate(country, partner, good, None);
         government::explain_average_tariff(&self.state, country, good, rate, out)
-    }
-
-    pub fn explain_treaty_acceptance(
-        &self,
-        country: CountryId,
-        partner: CountryId,
-        pact: Pact,
-        out: Option<&mut Vec<Term>>,
-    ) -> f64 {
-        let (countries, power) = ([country, partner], |of| self.power[of]);
-        let relations = self.pairs[country][partner].relations;
-        let (state, defs) = (&self.state, &self.defs);
-        diplomacy::explain_acceptance_from(state, defs, countries, pact, relations, power, out)
-    }
-
-    pub fn explain_threat(
-        &self,
-        country: CountryId,
-        target: CountryId,
-        out: Option<&mut Vec<Term>>,
-    ) -> f64 {
-        let standoff = &self.pairs[country][target].standoff;
-        war::explain_threat_in(&self.state, &self.defs, country, standoff, out)
-    }
-
-    pub fn explain_submission(
-        &self,
-        country: CountryId,
-        target: CountryId,
-        demands: &Demands,
-        out: Option<&mut Vec<Term>>,
-    ) -> f64 {
-        let standoff = &self.pairs[country][target].standoff;
-        war::explain_submission_in(&self.state, &self.defs, standoff, demands, out)
-    }
-
-    pub fn demandable(&self, country: CountryId, target: CountryId) -> Vec<Demand> {
-        let from = war::payers(&self.state, [country, target]);
-        let nodes = from.iter().flat_map(|payer| &self.nodes[*payer]);
-        let mut nodes: Vec<NodeId> = nodes.copied().collect();
-        nodes.sort_unstable();
-        let is_port = |node| self.ports[node];
-        war::demands_on(&self.state, &self.defs, &from, nodes.into_iter(), is_port)
-    }
-
-    pub fn explain_demand_cost(
-        &self,
-        country: CountryId,
-        target: CountryId,
-        demand: Demand,
-        out: Option<&mut Vec<Term>>,
-    ) -> f64 {
-        let Pair {
-            standoff, people, ..
-        } = &self.pairs[country][target];
-        let share = |node: NodeId| {
-            let local = self.roster.pops[node].iter().copied();
-            war::share_at(&self.state, node, local, &standoff.sides[1], *people)
-        };
-        war::explain_cost(&self.defs, demand, share, out)
     }
 }
 

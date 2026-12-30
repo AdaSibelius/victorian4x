@@ -1,0 +1,20 @@
+// Nobody founds a company here, and local people run every link. Tests switch on what they are about.
+(
+    industries: [
+        (key: "mining", name: "Mining", company: "Mining Company", buildings: ["coal_mine"]),
+        (key: "iron", name: "Iron", company: "Iron Company", buildings: ["ironworks"]),
+    ],
+    founding: (owners_per_company: 500.0, rivals: 0),
+    growth: (
+        payback_weeks: 104.0,
+        premium_weeks: 50.0,
+        reserve_weeks: 1.0,
+        bonus_per_site: 0.02,
+        most_bonus: 0.05,
+        average_weeks: 4.0,
+        losing_weeks: 8,
+    ),
+    monopoly: (free_share: 0.6, held_per_share: 0.375, most_held: 0.12),
+    carriers: (crew_share: 0.8, widen_at: 0.9, condition_speed: 0.25, least_condition: 0.5, modes: []),
+    charters: (years: 10, fee_share: 0.05),
+)

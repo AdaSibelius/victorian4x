@@ -32,6 +32,13 @@ pub(super) fn pay(state: &mut State, node: NodeId, order: &Order) {
                 spend(purse, pounds);
             }
         }
+        Payer::Company(company) => {
+            // The same rounding as in `spend`.
+            let pounds = pounds.min(state.companies.cash[company]);
+            state
+                .companies
+                .post(company, |accounts| &mut accounts.supplies, -pounds);
+        }
         Payer::State(country) => {
             let (posting, source) = match order.purpose {
                 Purpose::Input(building)
@@ -65,6 +72,11 @@ pub(super) fn deliver(state: &mut State, defs: &Defs, node: NodeId, order: &Orde
             state.pops.luxury[pop][need] = amount / basket;
         }
         Purpose::Input(building) => state.buildings.inputs[building][good] += amount,
+        Purpose::Upkeep(carrier) => {
+            if let Some(supply) = state.companies.supplies.get_mut(&(carrier, good)) {
+                supply.used += amount;
+            }
+        }
         Purpose::Spare(building) => state.buildings.equipment[building][good] += amount,
         Purpose::Upgrade(building) => state.buildings.buffer[building][good] += amount,
         Purpose::Colony => {

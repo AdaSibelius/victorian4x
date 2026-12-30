@@ -37,7 +37,13 @@ fn unit(measure: Measure) -> Unit {
         | Measure::BondCost { .. }
         | Measure::Money(_)
         | Measure::Notes(_)
-        | Measure::UnpaidWork(_) => Unit::Pounds,
+        | Measure::UnpaidWork(_)
+        | Measure::LinkEarnings(_)
+        | Measure::CompanyCash(_)
+        | Measure::CompanyProfit(_)
+        | Measure::CompanyTax(_)
+        | Measure::CompanyWorth(_)
+        | Measure::CharterFee(_) => Unit::Pounds,
         Measure::Price(..)
         | Measure::FreightCost(_)
         | Measure::CongestionSurcharge(_)
@@ -87,6 +93,8 @@ fn unit(measure: Measure) -> Unit {
         | Measure::PopSize(_)
         | Measure::TreatyDays(_)
         | Measure::PlayDays(_)
+        | Measure::Sites(_)
+        | Measure::CharterDays(_)
         | Measure::Population(_) => Unit::Count,
         Measure::PriceOverNormal(..)
         | Measure::PriceIndex(_)
@@ -117,6 +125,9 @@ fn unit(measure: Measure) -> Unit {
         | Measure::Blockade(_)
         | Measure::ColonyProgress(_)
         | Measure::ColonyGrowth(_)
+        | Measure::LinkCondition(_)
+        | Measure::MarketShare(..)
+        | Measure::HeldBack(..)
         | Measure::Stores(..) => Unit::Share,
     }
 }

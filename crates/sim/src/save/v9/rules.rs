@@ -8,6 +8,8 @@ use defs::{
 };
 use serde::Deserialize;
 
+use crate::save::v11::{add_laws, LawSetV11};
+
 #[derive(Deserialize)]
 pub(in crate::save) struct GovernanceDefV9 {
     laws: IdVec<LawId, LawDef>,
@@ -51,12 +53,11 @@ struct LandRulesV9 {
     share_of_needs: f64,
 }
 
-fn is_new(law: &LawDef) -> bool {
-    matches!(law.effect.kind(), LawKind::Land | LawKind::Labor)
-}
+/// Kinds of laws that came later.
+const NEW: [LawKind; 3] = [LawKind::Land, LawKind::Labor, LawKind::Business];
 
 impl GovernanceDefV9 {
-    /// The laws of a campaign, and after them the built-in ones about land and labor.
+    /// The laws of a campaign, and after them the built-in ones about land, labor, and companies.
     pub(in crate::save) fn migrate(
         self,
         goods: &IdVec<GoodId, GoodDef>,
@@ -73,15 +74,7 @@ impl GovernanceDefV9 {
             colonial: self.starting_laws.colonial,
             ..standard.starting_laws
         };
-        for id in standard.laws.ids() {
-            let law = &standard.laws[id];
-            if is_new(law) {
-                let added = laws.push(law.clone());
-                if standard.starting_laws.each().contains(&id) {
-                    starting_laws.enact(law.effect.kind(), added);
-                }
-            }
-        }
+        add_laws(&mut laws, &mut starting_laws, &standard, &NEW);
         GovernanceDef {
             laws,
             starting_laws,
@@ -108,7 +101,9 @@ impl From<GovernanceDef> for GovernanceDefV9 {
     fn from(standard: GovernanceDef) -> Self {
         let laws = standard.laws.into_iter();
         Self {
-            laws: laws.filter(|law| !is_new(law)).collect(),
+            laws: laws
+                .filter(|law| !NEW.contains(&law.effect.kind()))
+                .collect(),
             starting_laws: LawSetV9 {
                 trade: standard.starting_laws.trade,
                 taxation: standard.starting_laws.taxation,
@@ -131,16 +126,18 @@ impl From<GovernanceDef> for GovernanceDefV9 {
 }
 
 impl LawSetV9 {
-    /// Every country gets the usual laws about land and labor.
+    /// The same with the usual laws about land and labor.
     pub(in crate::save) fn migrate_all(
         old: IdVec<CountryId, Self>,
         defs: &Defs,
-    ) -> IdVec<CountryId, LawSet> {
-        let migrate = |old: Self| LawSet {
+    ) -> IdVec<CountryId, LawSetV11> {
+        let usual = defs.governance.starting_laws;
+        let migrate = |old: Self| LawSetV11 {
             trade: old.trade,
             taxation: old.taxation,
             colonial: old.colonial,
-            ..defs.governance.starting_laws
+            land: usual.land,
+            labor: usual.labor,
         };
         old.into_iter().map(migrate).collect()
     }

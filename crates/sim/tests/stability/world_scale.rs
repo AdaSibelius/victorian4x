@@ -49,10 +49,13 @@ fn run(world: &mut World, weeks: u64) {
     }
 }
 
+/// Space on the later links of a way is booked weeks ahead, and a link may be in worse repair by then.
+/// So what counts is the capacity that it has now when in full repair.
 fn check_links(world: &World) {
     for link in world.state().links.level.ids() {
         let tons = world.state().links.traffic[link].this_week();
-        let capacity = world.explain_link_capacity(link, None);
+        let repair = world.explain_link_condition(link, None);
+        let capacity = world.explain_link_capacity(link, None) / repair;
         assert!(tons <= capacity + 1e-6, "{link:?}: {tons} of {capacity}");
     }
 }

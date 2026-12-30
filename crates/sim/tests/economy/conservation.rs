@@ -56,10 +56,11 @@ fn expected(before: &World, after: &World) -> Goods {
             * run.staffing
             * run.input_fill
             * run.equipment_factor;
+        let skill = new.companies.skill.get(&id).copied().unwrap_or(0.0);
         add(&mut total, listed(&method.inputs), -work);
         for (good, amount) in listed(&method.outputs) {
             let crop = defs.economy.harvest.crops.contains(&good);
-            total[good] += amount * work * if crop { run.harvest } else { 1.0 };
+            total[good] += amount * work * (1.0 + skill) * if crop { run.harvest } else { 1.0 };
         }
         let old_level = old.buildings.level.get(id).copied().unwrap_or(0);
         if new.buildings.level[id] > old_level {
@@ -89,6 +90,10 @@ fn expected(before: &World, after: &World) -> Goods {
             add(&mut total, listed(&mode.upgrade_cost), -1.0);
         }
     }
+    // Carriers used it up to keep their links in repair.
+    let supplies = new.companies.supplies.iter();
+    let used = supplies.map(|((_, good), supply)| (*good, supply.used));
+    add(&mut total, used, -1.0);
     for pop in new.pops.node.ids() {
         let def = &defs.professions[new.pops.profession[pop]];
         let thousands = new.pops.size[pop] / 1000.0;
@@ -213,7 +218,8 @@ pub fn money(state: &State) -> f64 {
     let notes: f64 = banks
         .map(|bank| bank.notes_before + bank.notes_issued)
         .sum();
-    treasuries + firms + pops + owners - notes
+    let companies: f64 = state.companies.cash.iter().sum();
+    treasuries + firms + companies + pops + owners - notes
 }
 
 #[test]

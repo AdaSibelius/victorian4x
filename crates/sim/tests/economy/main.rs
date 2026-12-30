@@ -4,6 +4,7 @@
 mod common;
 
 mod budget;
+mod companies;
 mod conservation;
 mod construction;
 mod crews;

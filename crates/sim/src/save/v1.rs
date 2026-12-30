@@ -17,7 +17,8 @@ use super::v2::LinksV2;
 use super::v4::DefsV4;
 use super::v8::ScenarioV8;
 use crate::state::{
-    Buildings, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops, Shipments, State,
+    Buildings, Companies, Countries, Diplomacy, Forces, Links, LoggedCommand, Nodes, Pops,
+    Shipments, State,
 };
 use crate::World;
 
@@ -126,6 +127,7 @@ impl ContentsV1 {
             pops,
             forces: Forces::default(),
             diplomacy: Diplomacy::default(),
+            companies: Companies::default(),
         };
         revive(defs, state)
     }

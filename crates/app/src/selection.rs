@@ -1,8 +1,8 @@
 //! The one thing the player is looking at, whichever screen they picked it on.
 
 use defs::{
-    BuildingId, CountryId, DesignId, DesignStat, FormationId, FrontId, GoodId, IgId, LinkId,
-    Measure, NodeId, Parts, PopId, ProjectId, TechId, TreatyId, TreatyTerms, WarId, Work,
+    BuildingId, CompanyId, CountryId, DesignId, DesignStat, FormationId, FrontId, GoodId, IgId,
+    LinkId, Measure, NodeId, Parts, PopId, ProjectId, TechId, TreatyId, TreatyTerms, WarId, Work,
 };
 
 use crate::facts::diplomacy::DraftDemands;
@@ -19,6 +19,7 @@ pub enum Subject {
     Building(BuildingId),
     Project(ProjectId),
     Link(LinkId),
+    Company(CompanyId),
     Pop(PopId),
     InterestGroup(IgId),
     Tech(TechId),
@@ -84,7 +85,18 @@ impl Subject {
             | Measure::FreightCost(link)
             | Measure::CongestionSurcharge(link)
             | Measure::TransitDays(link)
+            | Measure::LinkEarnings(link)
+            | Measure::LinkCondition(link)
             | Measure::Blockade(link) => Self::Link(link),
+            Measure::Sites(company)
+            | Measure::CompanyCash(company)
+            | Measure::CompanyProfit(company)
+            | Measure::CompanyTax(company)
+            | Measure::CompanyWorth(company)
+            | Measure::MarketShare(company, _)
+            | Measure::HeldBack(company, _)
+            | Measure::CharterFee(company)
+            | Measure::CharterDays(company) => Self::Company(company),
             Measure::PopSize(pop)
             | Measure::Wealth(pop)
             | Measure::StandardOfLiving(pop)
@@ -174,6 +186,10 @@ impl Subject {
                 let def = &facts.defs.scenario.links[id];
                 def.from == node || def.to == node
             }
+            Self::Company(id) => {
+                let mut buildings = facts.snapshot.buildings.iter();
+                buildings.any(|row| row.node == node && row.company == Some(id))
+            }
             Self::Country(id) => facts.snapshot.owners[node] == Some(id),
             Self::Good(good) => facts.snapshot.buildings.ids().any(|id| {
                 let row = facts.snapshot.buildings[id];
@@ -215,6 +231,7 @@ impl Subject {
     pub fn highlights_link(self, facts: Facts<'_>, link: LinkId) -> bool {
         match self {
             Self::Link(id) => id == link,
+            Self::Company(id) => facts.snapshot.links[link].carriers.contains(&Some(id)),
             Self::Front(id) => facts.snapshot.fronts[id].link == link,
             Self::War(id) => {
                 let mut fronts = facts.snapshot.fronts.iter();
@@ -254,7 +271,13 @@ impl Subject {
                 _ => false,
             },
             Self::Good(good) => matches!(row, Self::Market(_, rg) if rg == good),
+            Self::Company(company) => match row {
+                Self::Building(id) => facts.snapshot.buildings[id].company == Some(company),
+                Self::Link(id) => facts.snapshot.links[id].carriers.contains(&Some(company)),
+                _ => false,
+            },
             Self::Country(country) => match row {
+                Self::Company(id) => facts.snapshot.companies[id].country == Some(country),
                 Self::Node(node) => facts.snapshot.owners[node] == Some(country),
                 _ => false,
             },

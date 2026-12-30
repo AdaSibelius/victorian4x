@@ -1,13 +1,14 @@
 //! Turning inputs into outputs.
 
-use defs::{BuildingId, Cause, Defs, GoodId, Term};
+use defs::{BuildingId, Cause, Corporate, Defs, GoodId, Term};
 
-use super::equipment;
 use super::labor::Payroll;
+use super::{companies, equipment};
 use crate::explain::Sum;
 use crate::state::{Run, State};
 
 pub(super) fn produce(state: &mut State, defs: &Defs, payroll: &Payroll) {
+    state.companies.skill = companies::skill(state, defs);
     for building in state.buildings.node.ids() {
         let method = state.buildings.method[building];
         let mut run = Run {
@@ -31,19 +32,22 @@ pub(super) fn produce(state: &mut State, defs: &Defs, payroll: &Payroll) {
             // Rounding may ask for a trace more than the store holds.
             inputs[input.good] = (inputs[input.good] - input.amount * done).max(0.0);
         }
+        let skill = state.companies.skill_of(building);
         for output in &defs.methods[method].outputs {
             state.buildings.outputs[building][output.good] +=
-                explain_output(defs, &run, output.good, None);
+                explain_output(defs, &run, skill, output.good, None);
         }
         state.buildings.last_run[building] = Some(run);
     }
 }
 
 /// ADR-006: `level * base_output * throughput * staffing * input_fill * equipment_factor`.
-/// For crops, the harvest scales `base_output`.
+/// For crops, the harvest scales `base_output`. `skill` is what a company with several businesses gets
+/// out of each on top.
 pub(crate) fn explain_output(
     defs: &Defs,
     run: &Run,
+    skill: f64,
     good: GoodId,
     out: Option<&mut Vec<Term>>,
 ) -> f64 {
@@ -57,6 +61,9 @@ pub(crate) fn explain_output(
         sum.scale(Cause::Harvest, run.harvest);
     }
     scale_by_run(&mut sum, defs, run);
+    if skill > 0.0 {
+        sum.scale(Cause::Corporate(Corporate::Specialization), 1.0 + skill);
+    }
     sum.total()
 }
 

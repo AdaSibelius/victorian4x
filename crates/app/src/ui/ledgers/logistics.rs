@@ -1,6 +1,6 @@
 //! F5: roads, canals, railways, and sea lanes.
 
-use defs::{LinkId, Measure};
+use defs::{CompanyId, LinkId, Measure};
 
 use super::table::{self, Cell, Column};
 use crate::selection::Subject;
@@ -8,7 +8,7 @@ use crate::shell::Scope;
 use crate::ui::orders;
 use crate::ui::view::View;
 
-const COLUMNS: [Column<LinkId>; 10] = [
+const COLUMNS: [Column<LinkId>; 13] = [
     Column::new(
         "Link",
         205.0,
@@ -52,6 +52,34 @@ const COLUMNS: [Column<LinkId>; 10] = [
         "Days",
         40.0,
         Cell::Number(|_, id| Some(Measure::TransitDays(*id))),
+    ),
+    Column::new(
+        "Carrier",
+        170.0,
+        Cell::Name(|facts, id| {
+            let carriers = facts.carriers_of(*id);
+            let home = |id: &CompanyId| facts.snapshot.companies[*id].country;
+            let homes = carriers.iter().filter_map(home);
+            let names: Vec<_> = homes.map(|country| facts.country(country)).collect();
+            let first = Subject::Company(*carriers.first()?);
+            Some((names.join(" / "), first))
+        }),
+    ),
+    Column::new(
+        "Earned",
+        60.0,
+        Cell::Number(|facts, id| {
+            facts.carriers_of(*id).first()?;
+            Some(Measure::LinkEarnings(*id))
+        }),
+    ),
+    Column::new(
+        "Condition",
+        70.0,
+        Cell::Number(|facts, id| {
+            facts.carriers_of(*id).first()?;
+            Some(Measure::LinkCondition(*id))
+        }),
     ),
     Column::new(
         "Carries first",

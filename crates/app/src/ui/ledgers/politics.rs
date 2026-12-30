@@ -99,6 +99,7 @@ fn laws_panel(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
                 (LawKind::Colonial, "Colonial Policy", active.colonial),
                 (LawKind::Land, "Land", active.land),
                 (LawKind::Labor, "Labor", active.labor),
+                (LawKind::Business, "Companies", active.business),
             ];
             for (kind, heading, current) in kinds {
                 law_group(ui, view, country, kind, heading, current);
@@ -211,6 +212,26 @@ fn effect_text(effect: LawEffect) -> String {
         }
         LawEffect::Labor { slavery: true } => "Slavery allowed".to_owned(),
         LawEffect::Labor { slavery: false } => "Slavery forbidden".to_owned(),
+        LawEffect::Business {
+            sites,
+            holds_back,
+            state_share,
+        } => {
+            let sites = sites.map_or("Any number of places".to_owned(), |most| {
+                format!("At most {most} places each")
+            });
+            let monopolies = if holds_back {
+                "monopolies may hold back output"
+            } else {
+                "no holding back of output"
+            };
+            if state_share > 0.0 {
+                let share = state_share * 100.0;
+                format!("{sites}, {monopolies}, {share:.0}% of dividends go to the state")
+            } else {
+                format!("{sites}, {monopolies}")
+            }
+        }
     }
 }
 

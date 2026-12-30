@@ -2,6 +2,7 @@
 
 mod alerts;
 mod budget;
+mod companies;
 mod diplomacy;
 mod earth_map;
 mod forces;

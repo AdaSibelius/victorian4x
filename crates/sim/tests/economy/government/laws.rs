@@ -88,7 +88,7 @@ fn a_law_needs_its_tech_and_can_be_enacted_once() {
         (BRITAIN, OPEN_PORTS, CommandRejection::LawInForce),
         (BRITAIN, SERFDOM, CommandRejection::BringsBackBondage),
         (BRITAIN, SLAVERY, CommandRejection::BringsBackBondage),
-        (BRITAIN, LawId(11), CommandRejection::UnknownLaw),
+        (BRITAIN, LawId(15), CommandRejection::UnknownLaw),
         (CountryId(2), CLOSED_PORTS, CommandRejection::UnknownCountry),
     ];
     for (country, law, rejection) in cases {

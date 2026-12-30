@@ -48,9 +48,9 @@ fn screen_keys_open_switch_and_close_the_docked_pane() {
     assert_eq!(shell.docked, Some(Screen::Markets));
     press(&mut shell, Key::F11, Modifiers::NONE);
     assert_eq!(shell.docked, Some(Screen::Research));
-    press(&mut shell, Key::F2, Modifiers::NONE);
+    press(&mut shell, Key::M, Modifiers::NONE);
     assert_eq!(shell.docked, None);
-    press(&mut shell, Key::F2, Modifiers::NONE);
+    press(&mut shell, Key::M, Modifiers::NONE);
     assert_eq!(shell.docked, None, "map focus never reopens a screen");
     press(&mut shell, Key::F1, Modifiers::NONE);
     press(&mut shell, Key::F1, Modifiers::NONE);

@@ -3,6 +3,7 @@
 mod ai;
 mod budget;
 mod check;
+mod companies;
 mod definitions;
 mod diplomacy;
 mod economy;
@@ -26,6 +27,10 @@ pub use ai::{AiDef, ArmamentRules, CampaignRules, ColonialPlans, IndustryPlans, 
 pub use budget::{
     AutomationRules, BankRules, BondRules, BudgetDef, RateRules, RateSteps, ReserveRules,
     SchoolRules,
+};
+pub use companies::{
+    CarriedMode, CarrierRules, CharterRules, CompaniesDef, FoundingRules, GrowthRules, IndustryDef,
+    MonopolyRules,
 };
 pub use diplomacy::{
     DiplomacyDef, FrontRules, PactRules, PactTerms, PeaceRules, PlayRules, RecoveryRules,
@@ -88,6 +93,7 @@ pub struct Defs {
     pub ai: AiDef,
     pub livelihoods: LivelihoodDef,
     pub budget: BudgetDef,
+    pub companies: CompaniesDef,
 }
 
 impl Defs {
@@ -96,6 +102,7 @@ impl Defs {
         let (goods, professions) = (IdVec::default(), IdVec::default());
         let (buildings, methods) = (IdVec::default(), IdVec::default());
         let (techs, groups) = (IdVec::default(), IdVec::default());
+        let link_modes = IdVec::default();
         Self {
             economy: EconomyDef::standard(&goods, &professions, &buildings),
             governance: GovernanceDef::standard(&goods, &professions, &methods, &techs, &groups),
@@ -104,12 +111,13 @@ impl Defs {
             ai: AiDef::standard(),
             livelihoods: LivelihoodDef::standard(&professions),
             budget: BudgetDef::standard(),
+            companies: CompaniesDef::standard(&goods, &buildings, &link_modes, &techs),
             goods,
             buildings,
             methods,
             techs,
             components: IdVec::default(),
-            link_modes: IdVec::default(),
+            link_modes,
             professions,
             interest_groups: groups,
             scenario: Scenario {
@@ -201,6 +209,13 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
     let governance = governance::link(governance, &refs)?;
     let military = military::link(military, &good_keys, &building_keys)?;
     let livelihoods = livelihoods::link(livelihoods, &profession_keys)?;
+    let refs = companies::Refs {
+        goods: &good_keys,
+        buildings: &building_keys,
+        modes: &link_mode_keys,
+        techs: &tech_keys,
+    };
+    let companies = companies::read(dir, &refs)?;
 
     let refs = start::Refs {
         buildings: &building_keys,
@@ -232,6 +247,7 @@ pub fn load_defs(dir: &Path) -> Result<Defs, DefsError> {
         ai,
         livelihoods,
         budget,
+        companies,
     })
 }
 

@@ -6,6 +6,7 @@ use defs::{Defs, IdVec, LinkId, NodeId, Posting};
 use super::super::roster::Roster;
 use super::links::{self, Fare};
 use super::suppliers::Hop;
+use super::Takings;
 use crate::state::{Leg, Source, State};
 
 pub(super) struct Passage {
@@ -92,16 +93,21 @@ impl Passage {
         costs.sum()
     }
 
-    /// Book the space, note what each link earns, and pay the dues to the states of the ports.
+    /// Book the space, note what each link takes in, and pay the dues to the states of the ports.
     pub(super) fn reserve(
         &self,
         state: &mut State,
         defs: &Defs,
         tons: f64,
-        earned: &mut IdVec<LinkId, f64>,
+        takings: &mut IdVec<LinkId, Takings>,
     ) {
         for stage in &self.stages {
-            earned[stage.link] += tons * (stage.cost(defs, tons) - stage.fare.dues());
+            let fare = stage.fare.way();
+            let surcharge = stage.cost(defs, tons) - stage.fare.dues() - fare;
+            let taken = &mut takings[stage.link];
+            taken.tons += tons;
+            taken.fares += tons * fare;
+            taken.surcharges += tons * surcharge;
             state.links.traffic[stage.link].book(stage.enters, tons);
         }
         for call in &self.calls {

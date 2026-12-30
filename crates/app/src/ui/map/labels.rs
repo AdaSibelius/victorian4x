@@ -10,6 +10,8 @@ const CELL: f32 = 64.0;
 
 /// Space that is taken on the map. What is added first gets the better place.
 pub struct Labels {
+    /// What lies outside of it is cut off.
+    map: Rect,
     taken: Vec<Rect>,
     grid: BTreeMap<(i32, i32), Vec<usize>>,
 }
@@ -22,8 +24,9 @@ pub struct Style {
 
 impl Labels {
     /// `nodes` are the centers and radii of all markers, `covered` is what lies on top of the map.
-    pub fn around(nodes: impl Iterator<Item = (Pos2, f32)>, covered: Vec<Rect>) -> Self {
+    pub fn around(map: Rect, nodes: impl Iterator<Item = (Pos2, f32)>, covered: Vec<Rect>) -> Self {
         let mut labels = Self {
+            map,
             taken: Vec::new(),
             grid: BTreeMap::new(),
         };
@@ -36,7 +39,8 @@ impl Labels {
         labels
     }
 
-    /// Draw a text at the first of `places` that is free, or else where it covers the least.
+    /// Draw a text at the first of `places` that is free and on the map, or else where the least of
+    /// anything is hidden.
     /// `places` gives the centers that a label of some size could have.
     pub fn add<P: Iterator<Item = Pos2>>(
         &mut self,
@@ -92,7 +96,7 @@ impl Labels {
         let mut best: Option<(f32, Rect)> = None;
         for center in places {
             let rect = Rect::from_center_size(center, size);
-            let covered = self.covered_by(rect);
+            let covered = self.covered_by(rect) + self.cut_off(rect);
             if best.is_none_or(|(least, _)| covered < least) {
                 best = Some((covered, rect));
             }
@@ -120,6 +124,16 @@ impl Labels {
             }
         }
         false
+    }
+
+    /// The area of it that is not on the map.
+    fn cut_off(&self, rect: Rect) -> f32 {
+        let shown = self.map.intersect(rect);
+        if shown.is_positive() {
+            rect.area() - shown.area()
+        } else {
+            rect.area()
+        }
     }
 
     fn covered_by(&self, rect: Rect) -> f32 {
@@ -186,7 +200,11 @@ mod tests {
     fn crowded_labels_cover_neither_each_other_nor_a_node() {
         // Three nodes as close together as Liverpool, Manchester, and Wigan are.
         let nodes = [pos2(100.0, 100.0), pos2(118.0, 92.0), pos2(108.0, 80.0)];
-        let mut labels = Labels::around(nodes.into_iter().map(|node| (node, 8.5)), Vec::new());
+        let mut labels = Labels::around(
+            Rect::EVERYTHING,
+            nodes.into_iter().map(|node| (node, 8.5)),
+            Vec::new(),
+        );
         let size = vec2(70.0, 18.0);
         for above in [true, false] {
             for node in nodes {
@@ -205,7 +223,7 @@ mod tests {
     #[test]
     fn a_label_with_room_stays_right_above_its_node() {
         let node = pos2(50.0, 50.0);
-        let mut labels = Labels::around([(node, 10.0)].into_iter(), Vec::new());
+        let mut labels = Labels::around(Rect::EVERYTHING, [(node, 10.0)].into_iter(), Vec::new());
         let size = vec2(40.0, 16.0);
         let rect = labels.place(size, beside_node(node, 10.0, true, size));
         assert_eq!(rect.center(), pos2(50.0, 30.0));

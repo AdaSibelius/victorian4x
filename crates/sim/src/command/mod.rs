@@ -2,6 +2,7 @@
 
 mod apply;
 mod budget;
+mod companies;
 mod diplomacy;
 mod forces;
 mod government;
@@ -38,7 +39,8 @@ pub(crate) fn check(
             if defs.buildings.get(building).is_none() {
                 return Err(CommandRejection::UnknownBuildingType);
             }
-            method_to_build(state, defs, country, node, building).map(|_| ())
+            method_to_build(state, defs, country, node, building)?;
+            companies::may_open(state, defs, country, node, building)
         }
         WorldCommand::SetMethod {
             country,
@@ -109,6 +111,9 @@ pub(crate) fn check(
         WorldCommand::AutomateRates { country, .. } => known_country(defs, country),
         WorldCommand::Borrow { country, .. } => budget::borrow(state, defs, country),
         WorldCommand::Repay { country, .. } => budget::repay(state, defs, country),
+        WorldCommand::GrantCharter { country, company } => {
+            companies::charter(state, defs, country, company)
+        }
         WorldCommand::EnactLaw { country, law } => government::law(state, defs, country, law),
         WorldCommand::SetResearchShares {
             country,

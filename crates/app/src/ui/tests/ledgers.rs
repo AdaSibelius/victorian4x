@@ -4,8 +4,9 @@ use super::{Drawn, Text, Window, CAMPAIGN};
 use crate::facts::numbers::rounded;
 use crate::shell::{DockSide, Scope, Screen, ShellState};
 
-const LEDGERS: [Screen; 6] = [
+const LEDGERS: [Screen; 7] = [
     Screen::Cabinet,
+    Screen::Companies,
     Screen::Markets,
     Screen::Production,
     Screen::Logistics,

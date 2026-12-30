@@ -1,16 +1,17 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#17 Full 1836–1914 Earth Map complete on branch agy/earth-map-17 (PR open, awaiting operator review & macOS check)."
+focus: "#47 Companies, carriers, and taxes on profits complete and landed (PR #56)."
 phase: Phase 2 — World Scale & Depth (active)
-active_locks: none (branch agy/earth-map-17 open for review; merge gated on operator go-ahead)
-next_issue: "#47 — Companies That Specialize, Freight and Shipping Included, and How Taxes Shape Them (or #18 Tech Tree)"
-next_step: "Operator reviews PR for #17 and runs macOS checklist below; then #47 (Claude, high-reasoning) or #18 (Gemini, balanced)."
-awaiting_operator: "PR #53 visual re-check & merge go-ahead for #17 (macOS Speed 5 F12 already verified <= 8.3 ms: 7.65 ms CPU / 3.66 ms GPU): (1) Pull agy/earth-map-17 and run `cargo run --release -p app` to confirm Natural Earth 110m coastlines, zero halo bloom bleed, and clean city names/placement; (2) Spot-check `Own country` F6 Population sorted by People on `--play united_states` / `--play spain` to confirm Enslaved farmers/laborers rows; (3) Give merge go-ahead for PR #53. Also pending: ADR-054 time limits / on-demand snapshots; #54: sparkline stays at ten years (recommended, ~0.9 GB) or covers the whole campaign (~3.8 GB)?"
+active_locks: none
+next_issue: "#54 — Tiered History: Bound the Memory of a Long Campaign (or #18 Tech Tree)"
+next_step: "#54 (Claude, high-reasoning), then #18 (Gemini, balanced)."
+awaiting_operator: "The operator checked #47 and approved it, without a frame time. Still open: `F12` at or below 8.3 ms on macOS with `F2` open on World (`cargo run --release -p app`); ADR-054 time limits / on-demand snapshots."
 
 ## Last Completed
-- #17 (map data + scalable renderer, ADR-066): 2,500 uniquely named Earth nodes (0 numeric suffixes; 298 Frontiers; 350+ exact historical city coords + Natural Earth 110m land-mask snapping), 6,113 links (Suez/Panama overland portages), 56 historical 1836 countries, 50 goods, 40 buildings, 71 methods, 1:50 pop scale (~21.62M sim pops), zero starting debt with 13-week treasuries. Phase 1 12-node slice preserved in `data/north_atlantic/`. Embedded Natural Earth 110m landmass/lake meshes + coastline outlines (`coastlines.rs`), static `MapIndex` spatial grid + 3-tier LOD + frustum culling + non-bleeding Political link tinting + snapshot caches in `crates/app`: release p95 `3.61 ms` (`1.64 ms` median, `4.23 ms` max) across all 6 lenses × 3 zooms; macOS Metal Speed 5 observed `7.65 ms` CPU / `3.66 ms` GPU. Multi-seed Earth stability + save/replay pass; zero save fixture changes (save version 11).
-- 1-year Earth CLI hash (`--release --years 1 --seed 42`): `09be55dd452c3c46db43326510fcfb354f4e81b1922605d22e869c09f429e79d` (`data hash: c479725f60de57a337e69f09e3ab483645acd98ca541108cea21560e0a6655b8`, `76.82 s` on Linux).
+- #47: companies over several nodes, national carriers, profit tax, subsidies, charters, law on business, `F2` Companies and `M` for the map (ADR-067 to ADR-070; PR #56; save version 12). Crews get 92% of fares and rulers of a market hold back at most 4%; 85% and 15% broke the target for French transport, and the operator approved the change (ADR-069).
+- 1-year Earth CLI hash (`--release --years 1 --seed 42`): `35ca18189a4b96f7784794186f53d058ac26ad41d8d575f7a733cb2f3956aa07` (`data hash: 27fd43f888b715218dc9d3669764ff26e03196ca6436bde17044167112abd800`, `49 s` on Linux).
+- #17: 2,500-node Earth map, 56 countries, 50 goods, coastlines, LOD renderer (ADR-066; PR #53).
 - #46: land tax, two excises, port dues, poor relief, schools, bonds, bankruptcy, autonomous treasuries, banks, price levels (ADR-061 to ADR-065; PR #52; save version 11).
 - #45: transport/builders/tenants/serfs/slavery/emigration (ADR-058 to ADR-060; save version 10).
 - #41: livings, owner rescue/building, trade learning, rival taxes, `--play` (ADR-055 to ADR-057).
@@ -31,6 +32,8 @@ awaiting_operator: "PR #53 visual re-check & merge go-ahead for #17 (macOS Speed
 | Most prices rest near 63%–80% of base with lump spikes | Two-week trader stock vs one-week price formula | Sales-weighted price telemetry |
 | Before first market day, pops show without a living | Opens ~95% idle until day 7 (`crates/app` display) | Operator screenshot of 1 Jan 1836 |
 | Untraded goods at a node show base price | Displays base price as if traded (`crates/app`) | Inspection of market ledger |
+| Country names and link badges just outside of the view may crowd its edge on small maps | Place names are left out there, these are not | Review of #47; `crates/app/src/ui/map/annotate.rs` |
+| Rivals never subsidize companies or grant charters | Only players use these two levers | `crates/sim/src/ai/`; belongs to the balance pass `#50` |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
 
@@ -41,5 +44,5 @@ awaiting_operator: "PR #53 visual re-check & merge go-ahead for #17 (macOS Speed
 | On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
 | Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#16`/`#17` locks |
 | Full-Earth 1914 balance & historical 1836 debts | Deferred to `#50` per ADR-061 and ADR-066 |
-| #54 tiered history | Reviewed and ready; waits for #47's lock on `crates/defs` and `crates/app`. Measured on the Earth map: 23.8 MB/week, so ~12 GB in ten years, not 4.9; more than half are copies of the list of measures. Does not block `#50`: batch runs keep no history |
+| #54 tiered history | Reviewed and ready; the sparkline stays at ten years. Measured on the Earth map: 23.8 MB/week, so ~12 GB in ten years, not 4.9; more than half are copies of the list of measures. Does not block `#50`: batch runs keep no history |
 | Splitting `crates/sim` into crates | `cargo check` of it takes 11 s, and its parts share `State`, whose internals would become public. Worth it once checks slow the fast gate past its 30 s, or two agents often need the crate at once |

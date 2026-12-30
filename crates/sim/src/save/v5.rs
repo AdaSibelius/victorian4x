@@ -15,7 +15,9 @@ use super::v10::EconomyDefV10;
 use super::v6::DefsV6;
 use super::v8::{CountriesV8, NodesV8, PopsV8, ScenarioV8};
 use super::v9::GovernanceDefV9;
-use crate::state::{Buildings, Diplomacy, Forces, Links, LoggedCommand, Shipment, State};
+use crate::state::{
+    Buildings, Companies, Diplomacy, Forces, Links, LoggedCommand, Shipment, State,
+};
 use crate::World;
 
 #[derive(Deserialize)]
@@ -73,6 +75,7 @@ impl ContentsV5 {
             pops: old.pops.migrate(),
             forces: Forces::default(),
             diplomacy: Diplomacy::default(),
+            companies: Companies::default(),
         };
         World {
             defs: Arc::new(defs),
