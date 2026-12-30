@@ -38,7 +38,7 @@ pub fn annotate(
     let markers = nodes
         .iter()
         .map(|node| (node.at, node_radius_lod(&node.visual, lod)));
-    let mut labels = Labels::around(markers, legend::overlays(painter.ctx()));
+    let mut labels = Labels::around(rect, markers, legend::overlays(painter.ctx()));
 
     let mut ordered: Vec<&DrawnNode<'_>> = nodes.iter().collect();
     if large_map {

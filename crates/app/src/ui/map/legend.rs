@@ -183,9 +183,9 @@ pub fn show_controls_overlay(ctx: &egui::Context, rect: Rect, view: &mut View<'_
 
 pub fn show_legend_overlay(ctx: &egui::Context, rect: Rect, view: &View<'_>) {
     let report = lens_report(view.facts, view.shell.lens, view.shell.price_good);
-    let bottom_margin = (ctx.content_rect().height() - rect.max.y) + 10.0;
     egui::Area::new(Id::new(LEGEND))
-        .anchor(Align2::LEFT_BOTTOM, vec2(rect.min.x + 10.0, -bottom_margin))
+        // Within `rect`, not the window.
+        .anchor(Align2::LEFT_BOTTOM, vec2(10.0, -10.0))
         .constrain_to(rect)
         .show(ctx, |ui| {
             overlay_frame().show(ui, |ui| {
