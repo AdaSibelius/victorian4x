@@ -83,12 +83,14 @@ impl eframe::App for IronLedgerApp {
             defs: &self.defs,
             snapshot: &snapshot,
         };
-        self.audio.update(facts, self.shell.audio_muted);
         for command in ui::show(ctx, &mut self.shell, facts) {
             if self.runner.send(command).is_err() {
                 self.shell.sim_stopped = true;
             }
         }
+        // After the shell has noticed new problems.
+        let started = self.shell.problems.started();
+        self.audio.update(facts, started, self.shell.audio_muted);
         self.overlay
             .show(ctx, self.shell.overlay_open, frame.info().cpu_usage);
     }

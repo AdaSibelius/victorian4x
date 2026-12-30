@@ -209,6 +209,11 @@ fn write(unit: Unit, value: f64, decimals: usize, signed: bool) -> String {
     format!("{sign}{pound}{}{percent}", with_thousands(&digits))
 }
 
+/// A total that is no [`Measure`], such as how many alerts there are.
+pub fn count(total: f64) -> String {
+    with_thousands(&format!("{total:.0}"))
+}
+
 fn with_thousands(digits: &str) -> String {
     let whole = digits.find('.').unwrap_or(digits.len());
     let mut text = String::with_capacity(digits.len() + whole / 3);

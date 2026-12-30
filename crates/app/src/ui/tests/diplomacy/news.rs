@@ -9,7 +9,7 @@ use sim::World;
 
 use super::super::watched;
 use super::{console, console_against, run_until, BRITAIN, CAMPAIGN, FRANCE, THREATENED, WAR};
-use crate::alerts::alerts;
+use crate::alerts::{alerts, problems};
 use crate::audio::{AudioCue, CueTracker};
 use crate::facts::Facts;
 use crate::selection::Subject;
@@ -99,8 +99,8 @@ fn a_closed_sea_lane_stands_out_on_the_military_lens() {
 fn the_top_bar_counts_diplomatic_alerts_and_opens_the_console() {
     let mut window = console_against(&THREATENED);
     window.shell.docked = None;
-    let found = alerts(window.facts());
-    let diplomatic = found.iter().filter(|alert| alert.is_diplomatic());
+    let found = problems(window.facts());
+    let diplomatic = found.iter().filter(|problem| problem.is_diplomatic());
     let count = diplomatic.count();
     assert!(count > 0 && count < found.len());
     window.click(&format!("Diplomatic: {count}"));
@@ -141,8 +141,8 @@ fn a_pact_makes_a_sound_only_if_it_is_ours() {
             snapshot,
         };
         let mut tracker = CueTracker::default();
-        tracker.observe(facts(&*CAMPAIGN), false);
-        tracker.observe(facts(next), false)
+        tracker.observe(facts(&*CAMPAIGN), 0, false);
+        tracker.observe(facts(next), 0, false)
     };
     let prussia = defs::CountryId(2);
     assert_eq!(cues(&signed([FRANCE, prussia])), []);
@@ -166,4 +166,34 @@ fn a_colony_of_a_rival_is_told_in_the_log_and_leads_to_the_console() {
     assert_eq!(window.shell.docked, Some(Screen::Diplomacy));
     let selected = window.shell.selection.expect("it was clicked");
     assert_eq!(selected.subject, Subject::Node(node));
+}
+
+#[test]
+fn pacts_between_other_countries_are_in_the_log_only_when_asked_for() {
+    let mut window = console(CAMPAIGN.clone());
+    window.shell.docked = None;
+    window.shell.event_log_open = true;
+    let pact = |countries| TreatyRow {
+        terms: TreatyTerms::Pact(Pact::Trade),
+        countries,
+        phase: TreatyPhase::InForce { until: None },
+    };
+    let known = window.snapshot.treaties.iter().copied();
+    let pacts = [[FRANCE, defs::CountryId(2)], [FRANCE, BRITAIN]].map(pact);
+    window.snapshot.treaties = known.chain(pacts).collect();
+    let ids: Vec<_> = window.snapshot.treaties.ids().collect();
+    let [.., foreign, ours] = ids[..] else {
+        panic!("two were just added");
+    };
+    let date = window.snapshot.date;
+    let signed = [foreign, ours].map(Interrupt::PactSigned);
+    let entries = signed.map(|interrupt| LogEntry { date, interrupt });
+    window.snapshot.log = Arc::new(entries.to_vec());
+    let [foreign, ours] = signed.map(|event| window.facts().event(event));
+
+    let drawn = window.settled();
+    assert!(drawn.shows(&ours) && !drawn.shows(&foreign));
+    window.click("Foreign pacts");
+    let drawn = window.settled();
+    assert!(drawn.shows(&ours) && drawn.shows(&foreign));
 }

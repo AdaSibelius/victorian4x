@@ -3,14 +3,13 @@
 //! Cue detection is pure and deterministic. On macOS, cues synthesize tiny soft-envelope WAV
 //! buffers played asynchronously via `afplay` on a background thread so the UI frame never stalls.
 
-use crate::alerts;
 use crate::facts::Facts;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioCue {
     /// The log has something new that concerns the player.
     Interrupt,
-    /// New critical domestic alert (entering debt or alert count increase after week 1).
+    /// A new kind of problem, after the first week.
     Alert,
     /// A player command was refused by the simulation.
     Refusal,
@@ -22,25 +21,21 @@ pub struct CueTracker {
     initialized: bool,
     last_log_len: usize,
     last_refusal: Option<String>,
-    last_alert_count: usize,
-    last_in_debt: bool,
+    last_started: usize,
 }
 
 impl CueTracker {
     /// Inspect `facts` and return any newly triggered cues. When `muted` is true, state still
     /// advances so unmuting later does not replay stale cues.
-    pub fn observe(&mut self, facts: Facts<'_>, muted: bool) -> Vec<AudioCue> {
+    /// `started` counts the problems that have started so far.
+    pub fn observe(&mut self, facts: Facts<'_>, started: usize, muted: bool) -> Vec<AudioCue> {
         let snapshot = facts.snapshot;
-        let current_alerts = alerts::alerts(facts);
-        let in_debt = current_alerts.iter().any(|alert| alert.kind == "In debt");
-        let alert_count = current_alerts.len();
 
         if !self.initialized {
             self.initialized = true;
             self.last_log_len = snapshot.log.len();
             self.last_refusal = snapshot.refusal.clone();
-            self.last_alert_count = alert_count;
-            self.last_in_debt = in_debt;
+            self.last_started = started;
             return Vec::new();
         }
 
@@ -52,16 +47,13 @@ impl CueTracker {
         if snapshot.refusal.is_some() && snapshot.refusal != self.last_refusal {
             cues.push(AudioCue::Refusal);
         }
-        let debt_started = in_debt && !self.last_in_debt;
-        let more_alerts = snapshot.days_elapsed >= 7 && alert_count > self.last_alert_count;
-        if debt_started || more_alerts {
+        if snapshot.days_elapsed >= 7 && started > self.last_started {
             cues.push(AudioCue::Alert);
         }
 
         self.last_log_len = snapshot.log.len();
         self.last_refusal = snapshot.refusal.clone();
-        self.last_alert_count = alert_count;
-        self.last_in_debt = in_debt;
+        self.last_started = started;
 
         if muted {
             Vec::new()
@@ -144,8 +136,8 @@ impl AudioEngine {
         }
     }
 
-    pub fn update(&mut self, facts: Facts<'_>, muted: bool) {
-        let cues = self.tracker.observe(facts, muted);
+    pub fn update(&mut self, facts: Facts<'_>, started: usize, muted: bool) {
+        let cues = self.tracker.observe(facts, started, muted);
         for cue in cues {
             self.play(cue);
         }

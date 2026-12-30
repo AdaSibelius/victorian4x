@@ -53,6 +53,7 @@ pub fn show(ctx: &egui::Context, shell: &mut ShellState, facts: Facts<'_>) -> Ve
     let mut commands = Vec::new();
     // Before any widget, so a focused button does not also react to Space.
     shortcuts::handle(ctx, shell, &mut commands);
+    shell.problems.observe(facts);
 
     let mut view = View {
         facts,

@@ -14,6 +14,7 @@ mod map_labels;
 mod movement;
 mod orders;
 mod politics;
+mod problems;
 mod shell;
 mod sparkline;
 mod stress;

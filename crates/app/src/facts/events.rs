@@ -93,6 +93,12 @@ impl Facts<'_> {
         })
     }
 
+    /// A pact, or the offer or end of one, in which the player has no part.
+    pub fn is_foreign_pact(self, event: Interrupt) -> bool {
+        let is_pact = matches!(self.event_subject(event), Some(Subject::Treaty(_)));
+        is_pact && self.player().is_some() && !self.concerns_us(event)
+    }
+
     /// Whether the player has a part in it. What concerns nothing in particular concerns everyone.
     pub fn concerns_us(self, event: Interrupt) -> bool {
         let Some(player) = self.player() else {

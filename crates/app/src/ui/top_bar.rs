@@ -158,12 +158,12 @@ fn live_indicator(
     ui.add_space(4.0);
 }
 
-/// All alerts, and next to them those that other countries are behind.
+/// How many kinds of problems there are, and next to them those that other countries are behind.
 fn alert_badges(ui: &mut egui::Ui, view: &mut View<'_>) {
-    let alerts = alerts::alerts(view.facts);
-    let diplomatic = alerts.iter().filter(|alert| alert.is_diplomatic()).count();
+    let problems = alerts::problems(view.facts);
+    let diplomatic = problems.iter().filter(|p| p.is_diplomatic()).count();
     let badges = [
-        ("Alerts", alerts.len(), Screen::Cabinet),
+        ("Alerts", problems.len(), Screen::Cabinet),
         ("Diplomatic", diplomatic, Screen::Diplomacy),
     ];
     for (name, count, screen) in badges {
