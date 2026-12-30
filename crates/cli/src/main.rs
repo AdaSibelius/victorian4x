@@ -1,6 +1,7 @@
-//! Headless batch simulation, deterministic hashing, and replay CLI.
+//! Headless batch simulation, deterministic hashing, replay, and measuring CLI.
 
 mod args;
+mod measure;
 
 use std::fs;
 use std::path::Path;
@@ -14,14 +15,21 @@ use defs::Defs;
 use sim::{defs_hash, CommandLog, World};
 
 fn main() -> ExitCode {
-    let args = match args::parse(std::env::args_os().skip(1)) {
-        Ok(args) => args,
+    let mut args = std::env::args_os().skip(1).peekable();
+    let done = if args.next_if(|arg| arg == "--measure").is_some() {
+        measure::options::parse(args)
+            .map(|options| measure::run(&options).map(|json| println!("{json}")))
+    } else {
+        args::parse(args).map(|args| execute(&args))
+    };
+    let done = match done {
+        Ok(done) => done,
         Err(error) => {
             eprintln!("error: {error}\n\n{}", args::USAGE);
             return ExitCode::from(2);
         }
     };
-    match execute(&args) {
+    match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("error: {error:#}");

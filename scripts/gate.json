@@ -38,6 +38,12 @@
       "why": "suppressing clippy or compiler warnings hides bugs; fix the code instead"
     },
     {
+      "id": "code-reads-no-docs",
+      "files": ["crates/**/*.rs"],
+      "forbid": "\\.md\\b",
+      "why": "stages keep their pass when only Markdown changed (scripts/verify.py), so no code or test may read any"
+    },
+    {
       "id": "architecture-is-not-an-inventory",
       "files": ["ARCHITECTURE.md"],
       "forbid": "\\b\\d+\\s*(lines|LOC|files|modules|systems|exports)\\b",

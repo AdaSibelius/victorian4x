@@ -39,8 +39,8 @@ def main():
                                   "Ask Claude to run `python3 scripts/verify.py` and finish the todo list.")
     if gate.returncode == 0:
         slow = [line for line in gate.stdout.splitlines() if line.startswith("slow ")]
-        return emit(systemMessage="End-of-turn checks are over their time budget. Ask Claude to move the slowest "
-                                  "check to the full tier. " + slow[0]) if slow else 0
+        return emit(systemMessage="End-of-turn checks are over their time budget. If this repeats, ask Claude to "
+                                  "find the slow tests. " + slow[0]) if slow else 0
     if event.get("stop_hook_active"):
         return emit(systemMessage="Fast checks still fail after one repair attempt. "
                                   "This work is not finished; ask Claude for the escalation report.")

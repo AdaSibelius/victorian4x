@@ -13,7 +13,7 @@ Doc contract (checked by the gate):
 | core | `crates/sim/` | deterministic simulation rules, state transitions, pure `explain_*` derivations | `defs` | UI, threads, network, clock, storage, unseeded RNG | `crates/sim/src/lib.rs` |
 | runner | `crates/runner/` | dedicated simulation thread and its short-lived helpers, command channel, snapshot projection, history, atomic snapshot swap | `sim`, `defs` | UI widgets, rendering, direct shell state | `crates/runner/src/lib.rs` |
 | shell | `crates/app/` | native `egui`/`eframe` Metal UI, persistent schematic map, docked ledgers, inspector, audio cues, save I/O | `runner`, `sim`, `defs` | direct mutation of `sim` state | `crates/app/src/main.rs` |
-| cli | `crates/cli/` | headless batch simulation, deterministic `blake3` hashing, replay | `sim`, `defs` | UI, rendering, `runner` | `crates/cli/src/main.rs` |
+| cli | `crates/cli/` | headless batch simulation, deterministic `blake3` hashing, replay, measuring many campaigns | `sim`, `defs` | UI, rendering, `runner` | `crates/cli/src/main.rs` |
 | content | `data/` | declarative `.ron` scenario, goods, buildings, methods, techs, and component definitions | nothing | code | validated by `crates/defs` |
 
 Enforced by `boundaries` in `scripts/gate.json`. A new boundary needs a row here and an entry there in the same commit.

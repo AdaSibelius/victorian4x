@@ -3,9 +3,11 @@
 
   verify.py               full tier: static checks and every stage
   verify.py --fast        static checks and stages with "tier": "fast" (Stop hook)
-  --if-changed            skip when this exact content already passed this tier or the full tier
+  --if-changed            skip when this exact content already passed this tier or the full tier;
+                          if only Markdown changed since, skip the stages but not the static checks
   --tree TREE             the same for the tree of a commit (pre-commit hook); fails if other content is here
 
+Without these two, every stage runs. No stage reads Markdown: boundary `code-reads-no-docs`.
 Every run turns on .githooks in this clone, because git never does so by itself.
 
 Exit codes: 0 pass, 1 fail, 3 checks pass but the project is not fully configured.
@@ -16,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -38,15 +41,19 @@ def git(*args, env=None):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
-def content_id():
-    """Hash of all non-ignored content; unchanged by committing."""
+def content_ids():
+    """Hashes of all non-ignored content and of all but Markdown; unchanged by committing."""
     with tempfile.TemporaryDirectory() as tmp:
         index = Path(tmp) / "index"
         current = ROOT / git("rev-parse", "--git-path", "index")
         if current.is_file():
             shutil.copy(current, index)
         env = {**os.environ, "GIT_INDEX_FILE": str(index)}
-        return git("write-tree", env=env) if git("add", "-A", env=env) is not None else None
+        if git("add", "-A", env=env) is None:
+            return None, None
+        content = git("write-tree", env=env)
+        removed = git("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ":(top,glob)**/*.md", env=env)
+        return content, git("write-tree", env=env) if removed is not None else None
 
 
 def enable_hooks():
@@ -59,12 +66,14 @@ def enable_hooks():
               "Run `git config core.hooksPath .githooks`")
 
 
-def stamp(tier):
-    return ROOT / git("rev-parse", "--git-path", f"gate-pass-{tier}")
+def stamp(kind, tier):
+    """File with the hash that last passed: kind `pass` of all content, `stages` of all but Markdown."""
+    return ROOT / git("rev-parse", "--git-path", f"gate-{kind}-{tier}")
 
 
-def already_passed(tier, content):
-    return any(stamp(t).is_file() and stamp(t).read_text() == content for t in {tier, "full"})
+def already_passed(kind, tier, content):
+    return bool(content) and any(
+        stamp(kind, t).is_file() and stamp(kind, t).read_text() == content for t in {tier, "full"})
 
 
 def expand_braces(pattern):
@@ -135,15 +144,30 @@ def check_doc_budgets(budgets, failures):
                             "delete or move detail to a scoped rule or skill")
 
 
+def run_command(command, timeout):
+    """Exit code, or None when the time ran out, and output. Leaves none of its programs running."""
+    with tempfile.TemporaryFile() as log:
+        # A group of its own, so that what the shell started can be ended with it.
+        shell = subprocess.Popen(command, shell=True, cwd=ROOT, stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            code = shell.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            code = None
+        finally:  # also when the gate itself is interrupted
+            try:
+                os.killpg(shell.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass  # all of them have ended; macOS answers with the second error
+            shell.wait()
+        log.seek(0)
+        return code, log.read().decode("utf-8", errors="replace")
+
+
 def run_stage(stage, tier):
     started = time.time()
-    try:
-        done = subprocess.run(stage["run"], shell=True, cwd=ROOT, text=True, errors="replace",
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              stdin=subprocess.DEVNULL, timeout=stage.get("timeout", STAGE_TIMEOUT_S[tier]))
-        code, output = done.returncode, done.stdout
-    except subprocess.TimeoutExpired:
-        code, output = 124, f"timed out in the {tier} tier"
+    timeout = stage.get("timeout", STAGE_TIMEOUT_S[tier])
+    code, output = run_command(stage["run"], timeout)
     print(f"{'pass' if code == 0 else 'fail'} stage {stage['name']} ({time.time() - started:.1f}s)")
     if code == 0:
         return True
@@ -151,6 +175,10 @@ def run_stage(stage, tier):
     if len(lines) > TAIL_LINES:
         print(f"... {len(lines) - TAIL_LINES} earlier lines cut; run `{stage['run']}` for all")
     print("\n".join(lines[-TAIL_LINES:]))
+    if code is None:
+        print(f"out of time: stage {stage['name']} was ended after its limit of {timeout}s; above is what it had "
+              "printed. That is no failed test: look for other programs that keep the machine busy and run the "
+              "gate again. If it runs out of time on an idle machine, something became slow or hangs.")
     return False
 
 
@@ -183,10 +211,13 @@ def main():
         return 1
     if git("rev-parse", "--git-dir") is None:
         sys.exit("gate: not a git repository; run `git init` first")
+    for number in (signal.SIGTERM, signal.SIGHUP):  # so that a stage ends with the gate
+        signal.signal(number, lambda got, _: sys.exit(128 + got))
     enable_hooks()
-    content = content_id()
+    content, code_content = content_ids()
     wanted = options.tree or content
-    if (options.if_changed or options.tree) and wanted and already_passed(tier, wanted):
+    reuse = options.if_changed or options.tree
+    if reuse and already_passed("pass", tier, wanted):
         print(f"gate: pass ({tier} tier, unchanged since last pass)")
         return 0
     if wanted != content:
@@ -206,9 +237,11 @@ def main():
         print(f"fail {line}")
     ok = not failures
     started = time.time()
-    for stage in config["stages"]:
-        if tier == "fast" and stage["tier"] != "fast":
-            continue
+    stages = [s for s in config["stages"] if tier == "full" or s["tier"] == "fast"]
+    if reuse and already_passed("stages", tier, code_content):
+        print(f"keep the pass of {', '.join(s['name'] for s in stages)}: only Markdown changed since")
+        stages = []
+    for stage in stages:
         if not run_stage(stage, tier):
             ok = False
             break
@@ -217,14 +250,17 @@ def main():
         return 1
     elapsed, budget = time.time() - started, config["fast_budget_seconds"]
     if tier == "fast" and elapsed > budget:
-        print(f"slow fast tier took {elapsed:.0f}s, budget {budget}s; set the slowest stage to \"tier\": \"full\"")
+        print(f"slow fast tier took {elapsed:.0f}s, budget {budget}s. "
+              "If the machine was idle and little had to be compiled, find the slow tests (.claude/rules/tests.md)")
     gaps = unconfigured(config)
     if gaps:
         print("gate: static checks pass, project not fully configured")
         print("\n".join(f"todo {g}" for g in gaps))
         return 3
-    if content and content == content_id():  # a stage that rewrote files was not testing this content
-        stamp(tier).write_text(content)
+    # Only what is still here was tested: a stage may have rewritten files, or someone edited them.
+    for kind, before, now in zip(("pass", "stages"), (content, code_content), content_ids()):
+        if before and before == now:
+            stamp(kind, tier).write_text(before)
     print(f"gate: pass ({tier} tier)")
     return 0
 

@@ -3,7 +3,7 @@
 project: Iron Ledger | purpose: 1836–1914 Earth grand strategy, economic, and naval/military simulation for macOS with inspectable physical bookkeeping | stack: Rust stable Cargo workspace (defs, sim, runner, app, cli) + egui/eframe on macOS Metal + RON data
 run: `cargo run -p app` | fast gate: `python3 scripts/verify.py --fast` | full gate: `python3 scripts/verify.py` | gate config: `scripts/gate.json`
 
-The gate enforces file size, import boundaries, banned patterns, doc budgets, types, and tests. Those rules live in `gate.json`, not here; read its failure output for the reason and fix. Use the fast tier while working; the full tier (builds, browser suites, long simulations) runs at landing and before any push to main.
+The gate enforces file size, import boundaries, banned patterns, doc budgets, types, and tests. Those rules live in `gate.json`, not here; read its failure output for the reason and fix. Use the fast tier while working; the full tier (builds, browser suites, long simulations) runs at landing and before any push to main. With `--if-changed`, stages keep their pass while only Markdown changed.
 
 ## 1. On-demand docs
 Do not load these at session start; each costs context on every turn.
@@ -79,7 +79,7 @@ Everything else proceeds without asking.
 | issue gate | work one GitHub issue at a time per agent; once Rust code exists, no issue closes or hands off until `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace` pass (enforced by `scripts/verify.py`) |
 
 Landing: update `docs/STATE.md`, commit, run `python3 scripts/land.py` from the topic checkout. It merges main in, runs the full gate, advances main without rewriting history, deletes the branch, and works with or without a remote. If it stops, do what its message says and run it again; do not finish the steps by hand.
-Pull request: no hook sees a merge on GitHub, so merge `origin/main` in, run the full gate on that exact commit, push it, and give its hash in the PR. When the operator says to merge, name the hash, so that GitHub refuses if the branch moved: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f sha=<hash>`. If main moved since, start again with the merge.
+Pull request: no hook sees a merge on GitHub, so merge `origin/main` in, run the full gate on that exact commit (`python3 scripts/verify.py --if-changed`), push it, and give its hash in the PR. When the operator says to merge, name the hash, so that GitHub refuses if the branch moved: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f sha=<hash>`. If main moved since, start again with the merge.
 Afterwards this checkout is on main or detached at it. Start the next task with `git switch -c <agent>/<topic>`; remove a worktree only from a session running elsewhere.
 
 ## 8. Local models (optional)
