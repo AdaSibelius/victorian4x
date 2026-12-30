@@ -13,7 +13,7 @@ Do not load these at session start; each costs context on every turn.
 | `docs/STATE.md` | current focus, open problems, next step | resuming work, "what's next", planning | last commit before landing; overwrite, do not append (git log is the history) |
 | `docs/ROADMAP.md` | ordered phases with exit criteria | choosing or scoping a phase | phase finished or operator changes priorities |
 | `docs/DESIGN_INTENT.md` | locked creative and product decisions | work changes anything the user sees, reads, hears, or plays | only after operator approval |
-| `docs/DECISIONS.md` | locked ADRs and spec judgment calls | before architecture or spec decisions | whenever a spec/architecture judgment call is made |
+| `docs/DECISIONS.md` | locked ADRs and spec judgment calls | before architecture or spec decisions; read its first 20 lines, then only the ADRs that its search commands find | whenever a spec/architecture judgment call is made |
 | `docs/DESIGN_BRIEF.md` | full product, math, and vertical-slice spec (v3) | scoping milestones or checking formulas | only after operator approval |
 | `ARCHITECTURE.md` | boundaries, state flow, invariants, feature recipe | adding a module, crossing a boundary, touching saved data | a boundary, invariant, or flow changes |
 

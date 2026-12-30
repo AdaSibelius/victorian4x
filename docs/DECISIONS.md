@@ -2,6 +2,19 @@
 
 Core architectural and spec judgment calls for **Iron Ledger**, grounded in `docs/DESIGN_BRIEF.md` (v3), `docs/DESIGN_INTENT.md` (`D1`–`D7`), and `ARCHITECTURE.md`. Append new entries whenever a spec or architecture judgment call is made; mark superseded decisions rather than deleting them.
 
+Do not read this file whole. These commands are its index, and stay current as entries are added:
+
+```bash
+# Every ADR with its status
+grep -E '^(## ADR|- \*\*Status)' docs/DECISIONS.md
+# Which ADRs mention a topic
+awk -v t='snapshot' '/^## ADR/{h=$0} h && index(tolower($0), t) {print h; h=""}' docs/DECISIONS.md
+# One ADR in full
+awk '/^## ADR/{on=/ADR-054:/} on' docs/DECISIONS.md
+# What later ADRs changed about it: its own status line may not say
+grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
+```
+
 ## ADR-001: Rust Stable + Pinned `egui` Family Single-Window macOS Metal Shell
 - **Status:** Accepted
 - **Context:** Iron Ledger needs dense, virtualized tabular consoles, sub-second cold start, `<= 8.3 ms` p95 frame work time on Apple Silicon macOS, and strict compile-time safety across multi-agent edits.
