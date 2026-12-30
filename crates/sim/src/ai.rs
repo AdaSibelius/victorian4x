@@ -40,14 +40,18 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
         colonies::claim(state, defs, country);
         armament::arm(state, defs, &nations, country);
         statecraft::negotiate(state, defs, &reach, &nations, country);
-        peace::seek_peace(state, defs, country);
         campaigns::deploy(state, defs, country);
     }
 }
 
-/// What cannot wait for the next month: conflicts that may come to war.
+/// What cannot wait for the next month: conflicts that may come to war, and wars that may end.
 pub(crate) fn weekly(state: &mut State, defs: &Defs) {
     crises::react(state, defs);
+    for country in defs.scenario.countries.ids() {
+        if !is_played(defs, country) {
+            peace::seek_peace(state, defs, country);
+        }
+    }
 }
 
 /// Every New Year, after the interest groups were asked.

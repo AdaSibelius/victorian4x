@@ -803,7 +803,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   3. **Gunboats:** fleets on patrol off a port of the other side add up to 15 points to its submission, by how much of the lane they could close. Rivals send them in a crisis.
   4. **Exhaustion:** each side has its own, from months of war, its losses, and its stopped trade. It adds to how ready it is for peace, and 50 points of it turn a quarter of the country against its government.
   5. **Naval rivalry:** a great power wants 60% of the strongest fleet of any other great power that is no ally, as far as it can pay. Two rivals that both build lose 10 points of relations while they do.
-  6. **Several theaters:** armies attack in as many places at once as they can win, and the others defend.
+  6. **Several theaters:** armies attack in as many places at once as they can win, and the others defend. Rivals think about peace every week instead of every month, since an offer of a conference ends when the war begins and no longer stands ready for the day of defeat.
   7. **When rivals make demands:** threat gets 25 points against a country that owes them, and 12 for a great power against one that is none. Years of peace count for up to eight instead of five. Trade pacts everywhere had kept all threats on the Earth map below zero for good.
 - **Consequences:** The first demands on the Earth map come in the winter of 1841, by great powers on their neighbors. With 20 points instead of 12, or with the 12 for everyone, dozens of countries attacked on the same day.
 

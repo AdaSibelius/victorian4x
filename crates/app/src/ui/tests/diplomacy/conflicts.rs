@@ -143,7 +143,7 @@ fn giving_in_names_its_price_and_stands_apart_from_the_offer() {
     });
     assert!(offer < price && price < give_in);
 
-    let answer = "They decide on the first of the month.";
+    let answer = "They decide within a week.";
     assert!(!drawn.shows(answer));
     let offer = WorldCommand::OfferPeace {
         country: BRITAIN,

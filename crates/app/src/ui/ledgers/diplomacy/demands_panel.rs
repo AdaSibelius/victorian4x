@@ -190,7 +190,7 @@ fn peace(
     answer(ui, view, power, Some(war), demands, "Would sign");
     if let Some(offer) = row.sides[side].offer {
         ui.weak(format!("Our offer stands: {}", view.facts.bargain(&offer)));
-        ui.weak("They decide on the first of the month.");
+        ui.weak("They decide within a week.");
     }
     line(ui, |ui| {
         let hover = "They sign from 0 points on. Without demands, everything returns to its owner.";

@@ -120,15 +120,15 @@ fn a_war_that_nobody_wins_ends_when_both_are_tired_of_it() {
         war: WAR,
         by: FRANCE,
     };
-    let months = |world: &World| {
+    let days = |world: &World| {
         let WarPhase::Fought { since } = world.state().diplomacy.wars[WAR].phase else {
             panic!("the war goes on");
         };
-        (world.state().days_elapsed - since) / 30
+        world.state().days_elapsed - since
     };
     await_event(&mut world, 400, |e| e == offer);
-    // Not before its patience of six months is at an end.
-    assert!((6..=7).contains(&months(&world)), "{}", months(&world));
+    // Within a week after its patience of six months is at an end.
+    assert!((180..=187).contains(&days(&world)), "{}", days(&world));
     let country = BRITAIN;
     order(&mut world, WorldCommand::AcceptPeace { country, war: WAR });
     assert!(!at_war(&world));
