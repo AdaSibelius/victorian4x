@@ -1,16 +1,17 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#50, the balance pass, and beside it #61, the long lists on Earth: #69 (F1, F3) is done, #70 and #71 are left."
+focus: "#50, the balance pass, and beside it #61, the long lists on Earth: #69 and #70 (F1 to F6) are done, #71 is left."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#70 — Grouped Tables, Part B: F2, F4, F5, and F6; beside it #50 — Balance Pass: Employment, Economies, Budgets, and Historical Shares"
-next_step: "#70 (Claude, high-reasoning): give the four screens groups of `ledgers/grouped.rs` and pass `list` to their tables; groupings are approved, ADR-082 has the rules. #50 (Claude, high-reasoning): before any change to data, the operator approves the historical numbers with their sources and the target ranges, and settles two conflicts found with AGENTS.md section 2: #50 wants targets to hold for each of 20 seeds, ADR-064 for their average; and it wants each country checked until 1914 in the stability stage, but ADR-066 item 7 rules out 78 years on Earth (about 2 hours a campaign, a stage has 9 minutes). Check also whether it has to be split."
+next_issue: "#71 — Look and Top Bar; beside it #50 — Balance Pass: Employment, Economies, Budgets, and Historical Shares"
+next_step: "#71 (Claude, high-reasoning): before building, the operator approves a mockup of the top bar and of every screen whose layout changes. #50 (Claude, high-reasoning): before any change to data, the operator approves the historical numbers with their sources and the target ranges, and settles two conflicts found with AGENTS.md section 2: #50 wants targets to hold for each of 20 seeds, ADR-064 for their average; and it wants each country checked until 1914 in the stability stage, but ADR-066 item 7 rules out 78 years on Earth (about 2 hours a campaign, a stage has 9 minutes). Check also whether it has to be split."
 awaiting_operator: |
-  `F12` at or below 8.3 ms with `F2` open on World, and with `F3` on World, "Nothing" under "Group by", sorted by price (built, not yet seen running on macOS); and the decision on ADR-054 on-demand snapshots.
+  `F12` at or below 8.3 ms with `F2` open on World (built, not yet seen running on macOS); and the decision on ADR-054 on-demand snapshots.
 
 ## Last Completed
-- #69, first part of #61: `F1` and `F3` open with one row for each group through one shared table; `F3` groups by good, place, or nothing; a sorted table keeps its order until the next snapshot, so `F3` on World sorted by price takes 1 ms a frame instead of 390 (ADR-082). No change to saves or hashes.
+- #70, second part of #61: `F2` (on World), `F4`, `F5`, and `F6` open with one row for each group too, through one flow shared with `F3`; "Nothing" keeps the flat list; sorted lists keep their order until the next snapshot, and no column is cut off at 1440×900 (ADR-083). No change to saves or hashes.
+- #69, first part of #61: `F1` and `F3` open with one row for each group through one shared table; `F3` groups by good, place, or nothing; a sorted table keeps its order until the next snapshot, so `F3` on World sorted by price takes 1 ms a frame instead of 390 (ADR-082). The operator saw it on macOS on 30 Dec 2026, on World too, well under 8.3 ms. No change to saves or hashes.
 - #64 part D: before an issue starts, its acceptance criteria are compared with the ADRs and the time of their proof is estimated; an issue with more than about three systems is split first; the operator decides on conflicts and splits (`AGENTS.md` sections 2 and 6; PR #68). Text only.
 - #64 part C: the full gate has a war of seven countries on Earth with no day of 12 s or more, and the first five weeks as the operator played them, day by day; `capture_screens` writes any screen at 1440×900 and 1280×720; rules for operator steps and numeric review criteria (ADR-081; PR #67). No change to rules, saves, or hashes.
 - #64 part B: with `--if-changed`, a change to docs keeps the pass of all stages; all fast tests take 15 s instead of 56 s and none moved; stages out of time leave nothing running; `cli --measure` and `scripts/compare.py` measure campaigns and compare commits (ADR-080; PR #66). No change to saves or hashes.
@@ -19,7 +20,6 @@ awaiting_operator: |
 - After #19: land that changes hands no longer makes interest groups judge the first, empty market week, and great powers are ranked by their jobs until wages are paid.
 - 1-year Earth CLI hashes with #19: state `c75e355e63da3de8a785a6f595d5d46b44506eafc5e6180bd1cfdcfc3b8b8c5e`, data `c42f9dcc982ef8af502f8feac36cec4ebb431c16c72dc48157683a2a82637620`; both changed on purpose (new rules and forces).
 - #58: alerts by kind of problem on `F1`, in the top bar, in the event log, and for the sound; foreign pacts hidden unless asked for (ADR-073; PR #60). No change to saves or the state hash.
-- #18: 43-tech 4-era (1836–1914) tech tree (`TechDef.era` 1–4), 35-component naval/army catalog, 26 Era 2–4 Earth production methods, `data/governance.ron` era laws/schools/bonuses, save v13 migration + `save_v13.bin` fixture, 20-seed 78-year Era 4 & anti-deflation suite (ADR-072).
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
@@ -46,7 +46,7 @@ awaiting_operator: |
 | Forces of 1836 are rounded from common knowledge, without a source for each country | Weights of great powers are approximate (Japan is one, Prussia is not) | `scripts/earth/forces.py`; belongs to `#50` |
 | The small map has no crises with nobody played | Its three rivals sign pacts and stand about as strong as each other; crises show on Earth, or with an idle Britain | 20 seeds, 1836–1914, same before #19; belongs to `#50` |
 | The side that made the first demands can give in by the rules, but has no button for it | A player who started a crisis can only offer a deal | Review of #19; `demands_panel.rs` in `crates/app` |
-| `F3` on World, grouped by nothing and sorted, takes 25 ms in the first frame of each game day; `F2` and `F4`–`F6` still sort in every frame | One late frame a day in the first case; the second belongs to `#70` | ADR-082; release build in the container |
+| `F3` on World, grouped by nothing and sorted, takes 25 ms in the first frame of each game day | One late frame a day | ADR-082; release build in the container |
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
 
 ## Deferred
