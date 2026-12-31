@@ -1,16 +1,81 @@
 {
   "fast_budget_seconds": 30,
   "stages": [
-    { "name": "fmt", "tier": "fast", "run": "cargo fmt --all -- --check" },
-    { "name": "clippy", "tier": "fast", "timeout": 180, "run": "cargo clippy --workspace --all-targets -- -D warnings" },
-    { "name": "test-build", "tier": "fast", "timeout": 300, "run": "cargo test --workspace --no-run" },
-    { "name": "test", "tier": "fast", "run": "cargo test --workspace" },
-    { "name": "build", "tier": "full", "run": "cargo build --workspace" },
-    { "name": "qa-build", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test stability --test ten_years --test earth_war --test full_size --test long_history --no-run" },
-    { "name": "stability", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test stability" },
-    { "name": "full-size", "tier": "full", "run": "cargo test --profile qa -p sim -p cli -p runner --test ten_years --test earth_war --test full_size --test long_history" },
-    { "name": "app-ignored", "tier": "full", "run": "cargo test -p app -- --ignored" },
-    { "name": "bench", "tier": "full", "run": "cargo bench --profile qa -p sim --bench tick -- --test" }
+    {
+      "name": "fmt",
+      "tier": "fast",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/runner", "crates/cli", "crates/app"],
+      "run": "cargo fmt --all -- --check"
+    },
+    {
+      "name": "clippy",
+      "tier": "fast",
+      "timeout": 180,
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/runner", "crates/cli", "crates/app"],
+      "run": "cargo clippy --workspace --all-targets -- -D warnings"
+    },
+    {
+      "name": "test-build",
+      "tier": "fast",
+      "timeout": 300,
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/runner", "crates/cli", "crates/app", "data"],
+      "run": "cargo test --workspace --no-run"
+    },
+    {
+      "name": "test",
+      "tier": "fast",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/runner", "crates/cli", "crates/app", "data"],
+      "run": "cargo test --workspace"
+    },
+    {
+      "name": "qa-build",
+      "tier": "full",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/cli", "crates/runner", "data"],
+      "run": "cargo test --profile qa -p sim -p cli -p runner --test stability --test ten_years --test earth_war --test full_size --test long_history --no-run"
+    },
+    {
+      "name": "stability",
+      "tier": "full",
+      "timeout": 900,
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "data"],
+      "run": "cargo test --profile qa -p sim --test stability"
+    },
+    {
+      "name": "full-size",
+      "tier": "full",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/cli", "crates/runner", "data"],
+      "run": "cargo test --profile qa -p cli -p runner --test ten_years --test earth_war --test full_size --test long_history"
+    },
+    {
+      "name": "app-ignored",
+      "tier": "full",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/runner", "crates/app", "data"],
+      "run": "cargo test --workspace --bin app -- --ignored --skip frame_budget"
+    },
+    {
+      "name": "perf-bench",
+      "tier": "perf",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "data"],
+      "run": "cargo bench --profile qa -p sim --bench tick -- --test"
+    },
+    {
+      "name": "perf-cli",
+      "tier": "perf",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/cli", "data"],
+      "run": "cargo test --profile qa -p cli --test ten_years -- --ignored --test-threads=1"
+    },
+    {
+      "name": "perf-runner",
+      "tier": "perf",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/runner", "data"],
+      "run": "cargo test --profile qa -p runner --test full_size --test long_history -- --ignored --test-threads=1"
+    },
+    {
+      "name": "perf-app",
+      "tier": "perf",
+      "inputs": ["Cargo.toml", "Cargo.lock", "crates/defs", "crates/sim", "crates/runner", "crates/app", "data"],
+      "run": "cargo test --workspace --bin app frame_budget -- --ignored --test-threads=1"
+    }
   ],
   "file_limits": {
     "include": ["crates/**/*.rs"],

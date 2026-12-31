@@ -1,9 +1,9 @@
 # AGENTS.md: engineering rules for every agent and tool
 
 project: Iron Ledger | purpose: 1836–1914 Earth grand strategy, economic, and naval/military simulation for macOS with inspectable physical bookkeeping | stack: Rust stable Cargo workspace (defs, sim, runner, app, cli) + egui/eframe on macOS Metal + RON data
-run: `cargo run -p app` | fast gate: `python3 scripts/verify.py --fast` | full gate: `python3 scripts/verify.py` | gate config: `scripts/gate.json`
+run: `cargo run -p app` | fast gate: `python3 scripts/verify.py --fast` | full gate: `python3 scripts/verify.py` | perf gate: `python3 scripts/verify.py --perf` | gate config: `scripts/gate.json`
 
-The gate enforces file size, import boundaries, banned patterns, doc budgets, types, and tests. Those rules live in `gate.json`, not here; read its failure output for the reason and fix. Use the fast tier while working; the full tier (builds, browser suites, long simulations) runs at landing and before any push to main. With `--if-changed`, stages keep their pass while only Markdown changed.
+The gate enforces file size, import boundaries, banned patterns, doc budgets, types, and tests. Those rules live in `gate.json`, not here; read its failure output for the reason and fix. Three tiers: `fast` (while working), `full` (`fast` + `full` stages, at landing and before pushing to main), and `perf` (`perf`-tier stages only, for hot paths, rendering, or build profiles). Under `--if-changed` or `--tree`, each stage is skipped when its per-stage `inputs` git tree hash (excluding `**/*.md`) matches a local pass stamp or `origin/main` (fallback `main`) when it is an ancestor of `HEAD`; static checks always run.
 
 ## 1. On-demand docs
 Do not load these at session start; each costs context on every turn.
@@ -80,7 +80,7 @@ Everything else proceeds without asking.
 | issue gate | work one GitHub issue at a time per agent; once Rust code exists, no issue closes or hands off until `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace` pass (enforced by `scripts/verify.py`) |
 
 Landing: update `docs/STATE.md`, commit, run `python3 scripts/land.py` from the topic checkout. It merges main in, runs the full gate, advances main without rewriting history, deletes the branch, and works with or without a remote. If it stops, do what its message says and run it again; do not finish the steps by hand.
-Pull request: no hook sees a merge on GitHub, so merge `origin/main` in, run the full gate on that exact commit (`python3 scripts/verify.py --if-changed`), push it, and give its hash in the PR. When the operator says to merge, name the hash, so that GitHub refuses if the branch moved: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f sha=<hash>`. If main moved since, start again with the merge.
+Pull request: no hook sees a merge on GitHub, so merge `origin/main` in, run the full gate on that exact commit (`python3 scripts/verify.py --if-changed`, plus `python3 scripts/verify.py --perf --if-changed` when work touches hot paths, rendering, or build profiles), push it, and give its hash in the PR. When the operator says to merge, name the hash, so that GitHub refuses if the branch moved: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f sha=<hash>`. If main moved since, start again with the merge.
 Afterwards this checkout is on main or detached at it. Start the next task with `git switch -c <agent>/<topic>`; remove a worktree only from a session running elsewhere.
 
 ## 8. Local models (optional)
@@ -89,8 +89,8 @@ Afterwards this checkout is on main or detached at it. Start the next task with 
 - Validate every record by schema, sample 10 by reading, discard invalid ones. After one failed retry, or if Ollama is not running, write the content directly and mention it.
 
 ## 9. Done means
-Fast gate passes (full gate when landing), behavior observed running rather than inferred from code, work committed, docs in section 1 current, processes you started stopped.
-Work on rules or screens: go through the first five weeks on Earth as a player, use the new feature in them, and explain every jump in the top bar. `cargo test -p app first_five_weeks -- --ignored --nocapture` lists it day by day; its `opening()` holds the player's orders. Look at each changed screen with `capture_screens` (`crates/app/src/ui/tests/capture/mod.rs`).
+Fast gate passes (full gate when landing; `--perf` for hot-path, rendering, or build-profile work), behavior observed running rather than inferred from code, work committed, docs in section 1 current, processes you started stopped.
+Work on rules or screens: go through the first five weeks on Earth as a player, use the new feature in them, and explain every jump in the top bar. The full tier's `app-ignored` stage covers `first_five_weeks` (orders in `opening()`) and `capture_screens` (`crates/app/src/ui/tests/capture/mod.rs`), so do not rerun them manually unless you need day-by-day output (`cargo test -p app first_five_weeks -- --ignored --nocapture`) or specific screenshots (`CAPTURE_SCREENS=...`).
 
 When you cannot launch the runtime (run line says `operator-launched`, or launch needs a GUI, login, or device you lack):
 1. Prove what you can without it: gate, headless simulation, syntax and reference checks, logs from the last operator run.
@@ -102,8 +102,8 @@ When you cannot launch the runtime (run line says `operator-launched`, or launch
 Before editing a file, read any `.claude/rules/*.md` whose `paths:` matches it. For review, follow `.claude/skills/critic-loop/SKILL.md`, light mode unless the change is high-stakes, giving each critic file in `.claude/agents/` to a fresh-context agent.
 
 ## 11. Mandatory Handoff Protocol
-At the end of every completed issue or milestone, update `docs/STATE.md` (and `docs/DECISIONS.md` if any spec or architecture judgment call was made), confirm the verification gate passes, and end your response with a **Next-Step Handoff Block**:
-1. **Completed:** Issue `#` and brief verification summary.
+At the end of every completed issue or milestone, update `docs/STATE.md` (and `docs/DECISIONS.md` if any spec or architecture judgment call was made), confirm the required gate tiers pass, and end your response with a **Next-Step Handoff Block**:
+1. **Completed:** Issue `#`, verified gate tiers, and any operator-only steps (matching the `critic-loop` report).
 2. **Next Issue:** Issue `#` and title (respecting dependencies).
 3. **Recommended Agent & Model:** Pick explicitly between **Gemini** (Antigravity) or **Claude** (Claude Code or Antigravity Claude) and specify a model tier (high-reasoning vs. fast/lightweight) with a 1-sentence rationale avoiding heavy-model quota on simple data/docs work.
 4. **Ready-to-Paste Next Prompt:** A self-contained prompt referencing the exact GitHub issue `#`, crate lock, relevant governance docs, and acceptance criteria.

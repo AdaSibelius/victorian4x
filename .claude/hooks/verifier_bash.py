@@ -5,6 +5,13 @@ import shlex
 import sys
 
 READ_ONLY_GIT = {"diff", "log", "show", "status", "rev-parse", "merge-base", "ls-files"}
+ALLOWED_VERIFY = {
+    ("python3", "scripts/verify.py"),
+    ("python3", "scripts/verify.py", "--if-changed"),
+    ("python3", "scripts/verify.py", "--perf"),
+    ("python3", "scripts/verify.py", "--perf", "--if-changed"),
+    ("python3", "scripts/verify.py", "--if-changed", "--perf"),
+}
 
 
 def allowed(command):
@@ -14,7 +21,7 @@ def allowed(command):
         tokens = shlex.split(command)
     except ValueError:
         return False
-    if tokens == ["python3", "scripts/verify.py"]:
+    if tuple(tokens) in ALLOWED_VERIFY:
         return True
     if tokens[:3] == ["shasum", "-a", "256"]:
         return True
@@ -25,6 +32,6 @@ def allowed(command):
 if __name__ == "__main__":
     if allowed(json.load(sys.stdin).get("tool_input", {}).get("command", "")):
         sys.exit(0)
-    print("Verifier may run one plain command at a time: `python3 scripts/verify.py`, "
+    print("Verifier may run one plain command at a time: `python3 scripts/verify.py [--perf] [--if-changed]`, "
           "`shasum -a 256 <file>`, or read-only git (diff, log, show, status). Use Read, not cat.", file=sys.stderr)
     sys.exit(2)

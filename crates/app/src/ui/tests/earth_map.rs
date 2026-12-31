@@ -71,6 +71,7 @@ fn earth_map_frustum_culling_and_lod_reduce_draw_set_cleanly() {
 }
 
 #[test]
+#[ignore = "perf: the stage `perf-app` of the perf tier runs it"]
 fn earth_map_renders_all_lenses_within_frame_budget() {
     let defs = Arc::clone(&EARTH_1836);
     let snapshot = EARTH_SNAPSHOT.clone();
