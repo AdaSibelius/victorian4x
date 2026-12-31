@@ -9,6 +9,7 @@ mod drawn;
 mod earth_ledgers;
 pub(super) mod earth_map;
 mod first_weeks;
+mod fleets;
 mod forces;
 mod grouped;
 mod inspector;

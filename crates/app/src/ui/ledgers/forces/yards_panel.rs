@@ -1,128 +1,78 @@
-//! Saved designs, OrderUnits controls, and Yard Queues table in F9.
+//! What the yards are to build, and what they build now.
 
-use defs::{Arm, BuildingId, DesignId, DesignStat, Measure, WorldCommand, YardOrderRow};
+use defs::{Arm, BuildingId, Measure, WorldCommand, YardOrderRow};
 use egui::{Button, ComboBox, DragValue};
 
+use super::saved_designs::ours;
 use crate::facts::Order;
 use crate::selection::Subject;
+use crate::ui::ledgers::panels::line;
 use crate::ui::ledgers::table::{self, Cell, Column};
 use crate::ui::orders;
 use crate::ui::view::View;
 
-const YARD_ORDERS: [Column<YardOrderRow>; 6] = [
-    Column::new(
-        "Order",
-        96.0,
-        Cell::Name(|facts, row| {
-            let label = format!("{}× {}", row.count, facts.design(row.design));
-            Some((label, Subject::Project(row.id)))
-        }),
-    ),
-    Column::new(
-        "Yard",
-        72.0,
-        Cell::Name(|facts, row| {
-            Some((
-                facts.node(row.node).to_owned(),
-                Subject::Building(row.building),
-            ))
-        }),
-    ),
-    Column::new(
-        "State",
-        68.0,
-        Cell::Text(|facts, row| match facts.project_order(row.id) {
-            Some(Order::Cancel) => "Cancelled".to_owned(),
-            Some(Order::MoveTo(place)) => format!("→ #{}", place + 1),
-            None if row.place == 0 => "Building".to_owned(),
-            None => format!("Queued (#{})", row.place + 1),
-        }),
-    ),
-    Column::new(
-        "Goods",
-        42.0,
-        Cell::Number(|_, row| Some(Measure::Materials(row.id))),
-    ),
-    Column::new(
-        "Work",
-        42.0,
-        Cell::Number(|_, row| Some(Measure::Progress(row.id))),
-    ),
-    Column::new(
-        "",
-        96.0,
-        Cell::Control(|ui, view, row| orders::project(ui, view, row.id)),
-    ),
-];
+/// In the smallest window only the names give way, so that an order can be cancelled there, too.
+const YARD_ORDERS: [Column<YardOrderRow>; 5] = columns([96.0, 90.0]);
+const NARROW: [Column<YardOrderRow>; 5] = columns([66.0, 72.0]);
+
+const fn columns([order, place]: [f32; 2]) -> [Column<YardOrderRow>; 5] {
+    [
+        Column::new(
+            "Order",
+            order,
+            Cell::Name(|facts, row| {
+                let units = format!("{}× {}", row.count, facts.design(row.design));
+                let label = match facts.project_order(row.id) {
+                    Some(Order::MoveTo(place)) => format!("→ #{}, {units}", place + 1),
+                    _ => units,
+                };
+                Some((label, Subject::Project(row.id)))
+            }),
+        ),
+        Column::new(
+            "Place",
+            place,
+            Cell::Name(|facts, row| {
+                let place = facts.node(row.node).to_owned();
+                Some((place, Subject::Building(row.building)))
+            }),
+        ),
+        Column::new(
+            "Goods",
+            42.0,
+            Cell::Number(|_, row| Some(Measure::Materials(row.id))),
+        ),
+        Column::new(
+            "Work",
+            42.0,
+            Cell::Number(|_, row| Some(Measure::Progress(row.id))),
+        ),
+        Column::new("", 104.0, Cell::Control(controls)),
+    ]
+}
+
+fn controls(ui: &mut egui::Ui, view: &mut View<'_>, row: &YardOrderRow) {
+    if matches!(view.facts.project_order(row.id), Some(Order::Cancel)) {
+        ui.weak("Cancelled");
+    } else {
+        orders::project(ui, view, row.id);
+    }
+}
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
-    saved_designs(ui, view);
-    ui.separator();
     order_bar(ui, view);
     ui.separator();
     yard_queues(ui, view);
 }
 
-fn saved_designs(ui: &mut egui::Ui, view: &mut View<'_>) {
-    ui.strong("Saved Designs");
-    let Some(player) = view.facts.player() else {
-        return;
-    };
-    let ours: Vec<DesignId> = view
-        .facts
-        .snapshot
-        .designs
-        .ids()
-        .filter(|id| view.facts.snapshot.designs[*id].country == player)
-        .collect();
-    if ours.is_empty() {
-        ui.weak("No saved designs yet. Assemble components on the left and click Save Design.");
-        return;
-    }
-    for id in ours {
-        let arm = view.facts.design_arm(id);
-        ui.horizontal_wrapped(|ui| {
-            let name = view.facts.design(id);
-            view.name(ui, name, Subject::Design(id));
-            match arm {
-                Some(Arm::Ships) => {
-                    ui.weak("Disp:");
-                    view.number(ui, Measure::DesignStat(id, DesignStat::Displacement));
-                    ui.weak("Kn:");
-                    view.number(ui, Measure::DesignStat(id, DesignStat::Speed));
-                    ui.weak("FP:");
-                    view.number(ui, Measure::DesignStat(id, DesignStat::Firepower));
-                }
-                Some(Arm::Armies) => {
-                    ui.weak("Men:");
-                    view.number(ui, Measure::DesignStat(id, DesignStat::Soldiers));
-                    ui.weak("FP:");
-                    view.number(ui, Measure::DesignStat(id, DesignStat::Firepower));
-                }
-                None => {}
-            }
-            if ui.small_button("Edit").clicked() {
-                let parts = view.facts.snapshot.designs[id].parts;
-                view.shell.designer.load_from(view.facts.defs, parts);
-            }
-        });
-    }
-}
-
 fn order_bar(ui: &mut egui::Ui, view: &mut View<'_>) {
-    ui.strong("Queue Construction at Yard");
+    ui.strong("Order at a yard");
     let Some(player) = view.facts.player() else {
         return;
     };
-    let designs: Vec<DesignId> = view
-        .facts
-        .snapshot
-        .designs
-        .ids()
-        .filter(|id| view.facts.snapshot.designs[*id].country == player)
-        .collect();
+    let designs = ours(view.facts);
     if designs.is_empty() {
-        ui.weak("Save a design first to queue ships or armies.");
+        ui.weak("Save a design first to order ships or armies.");
         return;
     }
     let chosen_design = view
@@ -152,55 +102,52 @@ fn order_bar(ui: &mut egui::Ui, view: &mut View<'_>) {
         .or_else(|| yards.first().copied());
     view.shell.designer.order_yard = chosen_yard;
 
-    ui.horizontal_wrapped(|ui| {
-        ComboBox::from_id_salt("f9_order_design")
-            .selected_text(view.facts.design(chosen_design))
-            .width(170.0)
-            .show_ui(ui, |ui| {
-                for id in &designs {
-                    let label = view.facts.design(*id);
-                    ui.selectable_value(&mut view.shell.designer.order_design, Some(*id), label);
-                }
+    let yard_label = chosen_yard.map_or_else(
+        || "No matching yard".to_owned(),
+        |id| view.facts.building(id),
+    );
+    let count = view.shell.designer.order_count;
+    line(ui, |ui| {
+        let can_order = chosen_yard.is_some() && count > 0;
+        let button = ui.add_enabled(can_order, Button::new("Order"));
+        if let Some(building) = chosen_yard.filter(|_| button.clicked()) {
+            view.order(WorldCommand::OrderUnits {
+                country: player,
+                building,
+                design: chosen_design,
+                count,
             });
-
-        let yard_label = chosen_yard
-            .map(|id| view.facts.building(id))
-            .unwrap_or_else(|| "No matching yard".to_owned());
-        ComboBox::from_id_salt("f9_order_yard")
-            .selected_text(yard_label)
-            .width(150.0)
-            .show_ui(ui, |ui| {
-                for id in &yards {
-                    let label = view.facts.building(*id);
-                    ui.selectable_value(&mut view.shell.designer.order_yard, Some(*id), label);
-                }
-            });
-
-        ui.add(
-            DragValue::new(&mut view.shell.designer.order_count)
-                .range(1..=20)
-                .prefix("×"),
-        );
-
-        let can_order = chosen_yard.is_some() && view.shell.designer.order_count > 0;
-        if ui
-            .add_enabled(can_order, Button::new("Order Units"))
-            .clicked()
-        {
-            if let Some(building) = chosen_yard {
-                view.order(WorldCommand::OrderUnits {
-                    country: player,
-                    building,
-                    design: chosen_design,
-                    count: view.shell.designer.order_count,
-                });
-            }
         }
+        let designer = &mut view.shell.designer;
+        let count = DragValue::new(&mut designer.order_count);
+        ui.add(count.range(1..=20).prefix("×"));
+
+        let facts = view.facts;
+        let space = ui.available_width() - ui.spacing().item_spacing.x;
+        let height = ui.spacing().interact_size.y;
+        let mut menu = |id: &str, share: f32, text: String, add: &mut dyn FnMut(&mut egui::Ui)| {
+            ui.allocate_ui(egui::vec2(share * space, height), |ui| {
+                let menu = ComboBox::from_id_salt(id).selected_text(text);
+                let menu = menu.width(ui.available_width()).truncate();
+                menu.show_ui(ui, add);
+            });
+        };
+        menu("f9_order_yard", 0.45, yard_label, &mut |ui| {
+            for id in &yards {
+                ui.selectable_value(&mut designer.order_yard, Some(*id), facts.building(*id));
+            }
+        });
+        let design = facts.design(chosen_design);
+        menu("f9_order_design", 0.55, design, &mut |ui| {
+            for id in &designs {
+                ui.selectable_value(&mut designer.order_design, Some(*id), facts.design(*id));
+            }
+        });
     });
 }
 
 fn yard_queues(ui: &mut egui::Ui, view: &mut View<'_>) {
-    ui.strong("Shipyard & Arsenal Queues");
+    ui.strong("Yard queues");
     let rows: Vec<YardOrderRow> = view
         .facts
         .snapshot
@@ -210,9 +157,15 @@ fn yard_queues(ui: &mut egui::Ui, view: &mut View<'_>) {
         .filter(|row| view.facts.is_ours(row.node))
         .collect();
     if rows.is_empty() {
-        crate::ui::empty_state(ui, "No ships or armies queued at your yards.");
+        ui.weak("No ships or armies are on order.");
         return;
     }
     let subject = |row: &YardOrderRow| Some(Subject::Project(row.id));
-    table::show(ui, view, "yard_orders", &YARD_ORDERS, subject, rows);
+    let is_narrow = ui.available_width() < 400.0;
+    let (id, columns) = if is_narrow {
+        ("yard_orders_narrow", &NARROW)
+    } else {
+        ("yard_orders", &YARD_ORDERS)
+    };
+    table::show(ui, view, id, columns, subject, rows);
 }

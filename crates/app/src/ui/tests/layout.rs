@@ -2,15 +2,20 @@
 
 use std::sync::Arc;
 
-use defs::{Figure, Measure, Snapshot};
+use defs::{
+    Arm, CountryId, Figure, FormationId, Measure, NodeId, ProjectId, Snapshot, VoyageRow,
+    YardOrderRow,
+};
 use egui::Vec2;
 
 use super::drawn::{Drawn, Text};
 use super::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
 use super::Window;
+use crate::facts::Facts;
 use crate::shell::{Screen, ShellState};
 use crate::ui::{use_theme, MIN_WINDOW_SIZE};
 
+const BRITAIN: CountryId = CountryId(0);
 /// The window that the app opens.
 pub const USUAL: Vec2 = egui::vec2(1440.0, 900.0);
 
@@ -60,17 +65,16 @@ pub fn assert_nothing_cut_off(drawn: &Drawn, screen: Option<Screen>, name: &str)
 /// The longest numbers of a year in which much goes wrong.
 fn in_trouble() -> Snapshot {
     let mut snapshot = EARTH_SNAPSHOT.clone();
-    let player = EARTH_1836.scenario.player.expect("Britain is played");
     for (measure, value) in [
-        (Measure::Treasury(player), -12_600_000.0),
-        (Measure::WeekNet(player), -113_000.0),
-        (Measure::Bureaucracy(player), -1_234.0),
-        (Measure::ResearchPoints(player), 125.0),
-        (Measure::PriceIndex(player), 1.11),
-        (Measure::AverageStandardOfLiving(player), 15.6),
-        (Measure::NationalFreightLoad(player), 0.995),
-        (Measure::NationalReadiness(player), 0.948),
-        (Measure::Unrest(player), 0.103),
+        (Measure::Treasury(BRITAIN), -12_600_000.0),
+        (Measure::WeekNet(BRITAIN), -113_000.0),
+        (Measure::Bureaucracy(BRITAIN), -1_234.0),
+        (Measure::ResearchPoints(BRITAIN), 125.0),
+        (Measure::PriceIndex(BRITAIN), 1.11),
+        (Measure::AverageStandardOfLiving(BRITAIN), 15.6),
+        (Measure::NationalFreightLoad(BRITAIN), 0.995),
+        (Measure::NationalReadiness(BRITAIN), 0.948),
+        (Measure::Unrest(BRITAIN), 0.103),
     ] {
         let terms = Vec::new();
         snapshot.figures.insert(measure, Figure { value, terms });
@@ -127,4 +131,71 @@ fn the_top_bar_has_two_rows_in_the_smallest_window() {
     .map(|count| count.map_or(0, |count| count.to_string().len()));
     let missing = 4 - digits.iter().sum::<usize>();
     assert!(free > 6.0 * missing as f32, "{free} are free, {digits:?}");
+}
+
+/// A large country with ships and armies on order, in port, and on their way.
+fn armed() -> Snapshot {
+    let mut snapshot = EARTH_SNAPSHOT.clone();
+    let facts = Facts {
+        defs: &EARTH_1836,
+        snapshot: &snapshot,
+    };
+    let forces = snapshot.formations.ids();
+    let ours = forces.filter(|id| {
+        let row = snapshot.formations[*id];
+        row.country == BRITAIN && facts.design_arm(row.design) == Some(Arm::Ships)
+    });
+    let ours: Vec<FormationId> = ours.collect();
+    let long = |id: &NodeId| facts.node(*id).len();
+    let far = facts.our_nodes().max_by_key(long).expect("it has a place");
+    let yards = snapshot.buildings.ids();
+    let yard = yards.filter(|id| facts.is_yard(*id, Arm::Ships));
+    let yard = yard.max_by_key(|id| long(&snapshot.buildings[*id].node));
+    let yard = yard.expect("Britain builds ships");
+    let design = snapshot.formations[ours[0]].design;
+    let on_order = [0, 1].map(|place| YardOrderRow {
+        id: ProjectId(900 + place),
+        building: yard,
+        node: facts.our_nodes().next().expect("as above"),
+        design,
+        count: 12,
+        place,
+    });
+    let arrives = snapshot.days_elapsed + 21;
+    snapshot.formations[ours[0]].voyage = Some(VoyageRow { to: far, arrives });
+    snapshot.formations[ours[1]].node = far;
+    snapshot.yard_orders = on_order.into();
+    for (measure, value) in [
+        (Measure::Range(ours[0]), 132_727.2),
+        (Measure::Range(ours[1]), 132_727.2),
+        (Measure::Power(ours[0]), 250.0),
+        (Measure::Materials(on_order[0].id), 1.0),
+        (Measure::Progress(on_order[0].id), 1.0),
+    ] {
+        let terms = Vec::new();
+        snapshot.figures.insert(measure, Figure { value, terms });
+    }
+    snapshot
+}
+
+/// Components wait for discoveries with long names, and the fleets have ten columns.
+#[test]
+fn designs_yards_and_fleets_stand_apart_and_fit_the_usual_window() {
+    let shell = ShellState {
+        docked: Some(Screen::Forces),
+        ..ShellState::default()
+    };
+    for size in [USUAL, MIN_WINDOW_SIZE] {
+        let mut window = on_earth(armed(), size, shell.clone());
+        for arm in [Arm::Ships, Arm::Armies] {
+            window.shell.designer.set_arm(arm);
+            let drawn = window.settled();
+            assert_nothing_covered(&drawn, shell.docked, "F9");
+            if size == USUAL {
+                assert_nothing_cut_off(&drawn, shell.docked, "F9");
+                assert!(drawn.shows("Range") && drawn.shows("132,727"));
+            }
+            assert!(drawn.shows("Cancel"), "{arm:?} at {size}");
+        }
+    }
 }

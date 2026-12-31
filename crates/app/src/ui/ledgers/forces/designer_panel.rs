@@ -1,7 +1,7 @@
 //! Aurora-style component picker, live stats from `sim::explain_design`, and typed flaw checks.
 
 use defs::{Arm, ComponentId, ComponentKind, DesignStat, Parts, WorldCommand};
-use egui::{Button, ProgressBar, RichText};
+use egui::{Align, Button, Label, Layout, ProgressBar, RichText};
 use sim::explain_design;
 
 use crate::facts::numbers::stat_rounded;
@@ -10,11 +10,11 @@ use crate::ui::view::View;
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     ui.horizontal(|ui| {
-        ui.strong("Component Designer");
+        ui.strong("Component designer");
         ui.separator();
         let mut arm = view.shell.designer.arm;
-        ui.selectable_value(&mut arm, Arm::Ships, "Ship Class");
-        ui.selectable_value(&mut arm, Arm::Armies, "Army Pattern");
+        ui.selectable_value(&mut arm, Arm::Ships, "Ship class");
+        ui.selectable_value(&mut arm, Arm::Armies, "Army pattern");
         view.shell.designer.set_arm(arm);
         if ui.small_button("Clear").clicked() {
             view.shell.designer.clear();
@@ -28,16 +28,16 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
             slot_group(ui, view, "Hull (select one)", |k| {
                 matches!(k, ComponentKind::Hull { .. })
             });
-            slot_group(ui, view, "Engine & Propulsion", |k| {
+            slot_group(ui, view, "Engine and propulsion", |k| {
                 matches!(k, ComponentKind::Engine { .. })
             });
             slot_group(ui, view, "Armor", |k| {
                 matches!(k, ComponentKind::Armor { .. })
             });
-            slot_group(ui, view, "Naval Guns", |k| {
+            slot_group(ui, view, "Naval guns", |k| {
                 matches!(k, ComponentKind::Gun { .. })
             });
-            slot_group(ui, view, "Coal Bunkers", |k| {
+            slot_group(ui, view, "Coal bunkers", |k| {
                 matches!(k, ComponentKind::Bunker { .. })
             });
         }
@@ -85,57 +85,57 @@ fn slot_group(
 fn component_row(ui: &mut egui::Ui, view: &mut View<'_>, id: ComponentId, distinct: usize) {
     let def = &view.facts.defs.components[id];
     let missing = view.facts.missing_component_tech(id);
-    let unlocked = missing.is_none();
+    let missing = missing.map(|tech| format!("needs {}", view.facts.defs.techs[tech].name));
     let count = view.shell.designer.count_of(id);
-    let is_hull = matches!(def.kind, ComponentKind::Hull { .. });
 
     ui.horizontal(|ui| {
-        if is_hull {
-            let label = if count > 0 { "●" } else { "○" };
-            let mut btn = ui.add_enabled(unlocked, Button::selectable(count > 0, label));
-            if let Some(tech) = missing {
-                btn = btn
-                    .on_disabled_hover_text(format!("Needs {}", view.facts.defs.techs[tech].name));
-            }
-            if btn.clicked() {
-                let next = if count > 0 { 0 } else { 1 };
-                view.shell.designer.set_count(view.facts.defs, id, next);
-            }
+        let unlocked = missing.is_none();
+        let chosen = if matches!(def.kind, ComponentKind::Hull { .. }) {
+            hull_choice(ui, count, unlocked)
         } else {
-            let can_dec = count > 0;
-            let can_inc = unlocked && (count > 0 || distinct < Parts::MOST);
-            if ui.add_enabled(can_dec, Button::new("−").small()).clicked() {
-                view.shell
-                    .designer
-                    .set_count(view.facts.defs, id, count.saturating_sub(1));
-            }
-            ui.monospace(format!("{count:>2}"));
-            let mut inc = ui.add_enabled(can_inc, Button::new("+").small());
-            if let Some(tech) = missing {
-                inc = inc
-                    .on_disabled_hover_text(format!("Needs {}", view.facts.defs.techs[tech].name));
-            }
-            if inc.clicked() {
-                view.shell
-                    .designer
-                    .set_count(view.facts.defs, id, count.saturating_add(1));
-            }
+            let has_room = count > 0 || distinct < Parts::MOST;
+            part_count(ui, count, unlocked && has_room)
+        };
+        if let Some(count) = chosen {
+            let designer = &mut view.shell.designer;
+            designer.set_count(view.facts.defs, id, count);
         }
 
-        let name = if unlocked {
-            RichText::new(&def.name)
-        } else {
-            RichText::new(&def.name).weak()
-        };
-        ui.label(name);
-        ui.weak(component_summary(def.kind));
-        if let Some(tech) = missing {
-            ui.colored_label(
-                ui.visuals().warn_fg_color,
-                format!("(Needs {})", view.facts.defs.techs[tech].name),
-            );
-        }
+        let stats = component_summary(def.kind);
+        ui.add_enabled(unlocked, Label::new(&def.name));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let (text, hover) = match missing {
+                Some(needs) => (needs, stats),
+                None => (stats, String::new()),
+            };
+            let note = ui.add(Label::new(RichText::new(text).weak()).truncate());
+            if !hover.is_empty() {
+                note.on_hover_text(hover);
+            }
+        });
     });
+}
+
+/// How many of a hull are wanted after a click: one or none.
+fn hull_choice(ui: &mut egui::Ui, count: u16, unlocked: bool) -> Option<u16> {
+    let is_chosen = count > 0;
+    let mark = if is_chosen { "●" } else { "○" };
+    let button = ui.add_enabled(unlocked, Button::selectable(is_chosen, mark));
+    button.clicked().then_some(u16::from(!is_chosen))
+}
+
+/// The same for any other part, with a button for less and one for more.
+fn part_count(ui: &mut egui::Ui, count: u16, can_grow: bool) -> Option<u16> {
+    let less = ui.add_enabled(count > 0, Button::new("−").small());
+    ui.monospace(format!("{count:>2}"));
+    let more = ui.add_enabled(can_grow, Button::new("+").small());
+    if less.clicked() {
+        Some(count.saturating_sub(1))
+    } else if more.clicked() {
+        Some(count.saturating_add(1))
+    } else {
+        None
+    }
 }
 
 fn component_summary(kind: ComponentKind) -> String {
@@ -162,7 +162,7 @@ fn component_summary(kind: ComponentKind) -> String {
 
 fn live_stats(ui: &mut egui::Ui, view: &mut View<'_>, arm: Arm, parts: Parts) {
     let defs = view.facts.defs;
-    ui.strong("Live Specifications (click any number to inspect)");
+    ui.strong("Live specifications (click any number to inspect)");
     if arm == Arm::Ships {
         let load = explain_design(defs, &parts, DesignStat::Load, None);
         if let Some(cap) = view.shell.designer.hull_capacity(defs) {
@@ -242,16 +242,17 @@ fn save_bar(ui: &mut egui::Ui, view: &mut View<'_>, parts: Parts) {
     }
     ui.horizontal(|ui| {
         if ui
-            .add_enabled(can_save, Button::new("Save Design"))
+            .add_enabled(can_save, Button::new("Save design"))
             .clicked()
         {
             if let Some(country) = view.facts.player() {
                 view.order(WorldCommand::SaveDesign { country, parts });
             }
         }
-        let pending = view.facts.pending_saves();
-        if pending > 0 {
-            ui.weak(format!("Pending save(s) for tomorrow: {pending}"));
+        match view.facts.pending_saves() {
+            0 => {}
+            1 => drop(ui.weak("Ordered")),
+            several => drop(ui.weak(format!("Ordered {several}"))),
         }
     });
 }

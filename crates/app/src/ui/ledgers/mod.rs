@@ -11,6 +11,7 @@ mod kept;
 mod listing;
 mod logistics;
 mod markets;
+mod panels;
 mod politics;
 mod population;
 mod production;

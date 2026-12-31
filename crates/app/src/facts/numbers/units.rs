@@ -10,7 +10,7 @@ pub enum Unit {
     Pence,
     /// Goods, tons, and points.
     Amount,
-    /// People, levels, and days.
+    /// People, levels, days, and kilometers.
     Count,
     /// A share, shown in percent.
     Share,
@@ -90,8 +90,7 @@ pub fn unit(measure: Measure) -> Unit {
         | Measure::FrontAttack { .. }
         | Measure::FrontDefense { .. }
         | Measure::Upkeep(..)
-        | Measure::DebtYears(_)
-        | Measure::Range(_) => Unit::Amount,
+        | Measure::DebtYears(_) => Unit::Amount,
         Measure::DesignStat(_, stat) => stat_unit(stat),
         Measure::Rate(_, rate) => match rate {
             Rate::PortDues => Unit::Pence,
@@ -102,6 +101,7 @@ pub fn unit(measure: Measure) -> Unit {
         | Measure::Workers(_)
         | Measure::LinkLevel(_)
         | Measure::TransitDays(_)
+        | Measure::Range(_)
         | Measure::PopSize(_)
         | Measure::TreatyDays(_)
         | Measure::PlayDays(_)

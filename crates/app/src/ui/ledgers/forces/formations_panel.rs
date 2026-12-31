@@ -1,22 +1,22 @@
-//! Fleets & Armies table in F9: readiness, live supply bars, range, status, missions, and moves.
+//! Our fleets and armies: where they are and go, what they do, and how fit they are.
 
-use defs::{Arm, FormationId, GoodId, Measure, NodeId, WorldCommand};
-use egui::{Color32, ComboBox, ProgressBar, RichText};
+use defs::{Arm, FormationId, Measure, NodeId, WorldCommand};
+use egui::{ComboBox, Label, RichText};
 
-use crate::facts::Facts;
+use crate::facts::numbers::{amount, short};
 use crate::selection::Subject;
 use crate::ui::ledgers::table::{self, Cell, Column};
 use crate::ui::view::View;
 
-const FORMATIONS: [Column<FormationId>; 11] = [
+const FORMATIONS: [Column<FormationId>; 10] = [
     Column::new(
         "Force",
-        90.0,
+        58.0,
         Cell::Name(|facts, id| Some((facts.formation(*id), Subject::Formation(*id)))),
     ),
     Column::new(
         "Design",
-        150.0,
+        128.0,
         Cell::Name(|facts, id| {
             let row = facts.snapshot.formations[*id];
             let label = format!("{}× {}", row.count, facts.design(row.design));
@@ -24,32 +24,34 @@ const FORMATIONS: [Column<FormationId>; 11] = [
         }),
     ),
     Column::new(
-        "Location",
-        90.0,
+        "Place",
+        92.0,
         Cell::Name(|facts, id| {
             let node = facts.snapshot.formations[*id].node;
             Some((facts.node(node).to_owned(), Subject::Node(node)))
         }),
     ),
-    Column::new("Status", 150.0, Cell::Text(status_text)),
-    // What can be ordered stays in sight in a dock of the usual width.
-    Column::new("Mission", 175.0, Cell::Control(super::mission::show)),
-    Column::new("Move", 125.0, Cell::Control(move_control)),
+    Column::new("Mission", 104.0, Cell::Control(super::mission::show)),
+    Column::new("Move", 101.0, Cell::Control(move_control)),
     Column::new(
         "Power",
-        60.0,
+        44.0,
         Cell::Number(|_, id| Some(Measure::Power(*id))),
     ),
     Column::new(
         "Strength",
-        65.0,
+        54.0,
         Cell::Number(|_, id| Some(Measure::Strength(*id))),
     ),
-    Column::new("Readiness", 105.0, Cell::Control(readiness_cell)),
-    Column::new("Stores", 185.0, Cell::Control(stores_cell)),
     Column::new(
-        "Range (km)",
-        75.0,
+        "Readiness",
+        60.0,
+        Cell::Number(|_, id| Some(Measure::Readiness(*id))),
+    ),
+    Column::new("Lowest store", 78.0, Cell::Control(lowest_store)),
+    Column::new(
+        "Range",
+        58.0,
         Cell::Number(|facts, id| {
             let row = facts.snapshot.formations[*id];
             (facts.design_arm(row.design) == Some(Arm::Ships)).then_some(Measure::Range(*id))
@@ -71,7 +73,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     if rows.is_empty() {
         crate::ui::empty_state(
             ui,
-            "No active fleets or armies yet. Save a design and queue it at a yard.",
+            "There are no fleets or armies. Save a design, and order it at a yard.",
         );
         return;
     }
@@ -79,57 +81,23 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     table::show(ui, view, "formations", &FORMATIONS, subject, rows);
 }
 
-fn status_text(facts: Facts<'_>, id: &FormationId) -> String {
-    let row = facts.snapshot.formations[*id];
-    if let Some(voyage) = row.voyage {
-        let days = voyage.arrives.saturating_sub(facts.snapshot.days_elapsed);
-        return format!("Under way → {} ({days}d)", facts.node(voyage.to));
-    }
-    if let Some(dest) = facts.pending_move(*id) {
-        return format!("→ Ordered to {}", facts.node(dest));
-    }
-    match facts.design_arm(row.design) {
-        Some(_) if row.mission.is_some() => "On a mission".to_owned(),
-        Some(Arm::Ships) => "At anchor".to_owned(),
-        _ => "In garrison".to_owned(),
-    }
-}
-
-fn readiness_cell(ui: &mut egui::Ui, view: &mut View<'_>, id: &FormationId) {
-    let measure = Measure::Readiness(*id);
-    let val = view.facts.value(measure).unwrap_or(0.0);
-    ui.horizontal(|ui| {
-        let fill = bar_color(val);
-        ui.add(
-            ProgressBar::new(val.clamp(0.0, 1.0) as f32)
-                .desired_width(42.0)
-                .fill(fill),
-        );
-        view.number(ui, measure);
+/// Of all that a force carries, what it has the least of. The Inspector lists the rest.
+fn lowest_store(ui: &mut egui::Ui, view: &mut View<'_>, id: &FormationId) {
+    let facts = view.facts;
+    let shares = facts.defs.goods.ids().filter_map(|good| {
+        let measure = Measure::Stores(*id, good);
+        Some((good, measure, facts.value(measure)?))
     });
-}
-
-fn stores_cell(ui: &mut egui::Ui, view: &mut View<'_>, id: &FormationId) {
-    let goods: Vec<GoodId> = view
-        .facts
-        .defs
-        .goods
-        .ids()
-        .filter(|good| view.facts.figure(Measure::Stores(*id, *good)).is_some())
-        .collect();
-    ui.horizontal(|ui| {
-        for good in goods {
-            let measure = Measure::Stores(*id, good);
-            let val = view.facts.value(measure).unwrap_or(0.0);
-            let short = short_good(&view.facts.defs.goods[good].key);
-            let text = RichText::new(format!("{short}:{:.0}%", val * 100.0))
-                .monospace()
-                .small()
-                .color(bar_color(val));
-            view.link_to(ui, text, measure);
-            ui.add_space(2.0);
-        }
-    });
+    let Some((good, measure, share)) = shares.min_by(|a, b| a.2.total_cmp(&b.2)) else {
+        return;
+    };
+    let name = short_good(&facts.defs.goods[good].key);
+    let text = RichText::new(format!("{name} {}", short(measure, share)));
+    // Used up before the week is over, and then the force gets less ready.
+    if share * facts.defs.military.supply.stores_weeks < 1.0 {
+        ui.visuals_mut().hyperlink_color = ui.visuals().warn_fg_color;
+    }
+    view.link_to(ui, text, measure);
 }
 
 fn short_good(key: &str) -> &str {
@@ -141,29 +109,23 @@ fn short_good(key: &str) -> &str {
     }
 }
 
-fn bar_color(share: f64) -> Color32 {
-    if share >= 0.75 {
-        Color32::from_rgb(90, 178, 120)
-    } else if share >= 0.35 {
-        Color32::from_rgb(218, 172, 74)
-    } else {
-        Color32::from_rgb(206, 94, 88)
-    }
-}
-
 fn move_control(ui: &mut egui::Ui, view: &mut View<'_>, id: &FormationId) {
     let facts = view.facts;
     let row = facts.snapshot.formations[*id];
     let Some(country) = facts.player().filter(|c| *c == row.country) else {
         return;
     };
-    if row.voyage.is_some() {
-        ui.weak("Under way");
+    if let Some(voyage) = row.voyage {
+        let days = voyage.arrives.saturating_sub(facts.snapshot.days_elapsed);
+        let days = amount(days as usize, ["day", "days"]);
+        let text = format!("→ {}, {days}", facts.node(voyage.to));
+        ui.add(Label::new(RichText::new(text).weak()).truncate());
         return;
     }
     if let Some(dest) = facts.pending_move(*id) {
-        ui.weak(format!("→ {}", facts.node(dest)))
-            .on_hover_text("Move already ordered for tomorrow; wait until arrival to redirect.");
+        let text = RichText::new(format!("→ {}", facts.node(dest))).weak();
+        ui.add(Label::new(text).truncate())
+            .on_hover_text("Ordered. It can be sent elsewhere once it is there.");
         return;
     }
     let is_ship = facts.design_arm(row.design) == Some(Arm::Ships);
@@ -177,7 +139,7 @@ fn move_control(ui: &mut egui::Ui, view: &mut View<'_>, id: &FormationId) {
     }
     ComboBox::from_id_salt(("move_formation", *id))
         .selected_text("Move to…")
-        .width(115.0)
+        .width(ui.available_width())
         .show_ui(ui, |ui| {
             for dest in destinations {
                 if ui.selectable_label(false, facts.node(dest)).clicked() {
