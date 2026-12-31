@@ -234,6 +234,12 @@ pub fn count(total: f64) -> String {
     with_thousands(&format!("{total:.0}"))
 }
 
+/// How many there are of something, by its names for one and for several.
+pub fn amount(some: usize, [one, more]: [&str; 2]) -> String {
+    let noun = if some == 1 { one } else { more };
+    format!("{} {noun}", count(some as f64))
+}
+
 fn with_thousands(digits: &str) -> String {
     let whole = digits.find('.').unwrap_or(digits.len());
     let mut text = String::with_capacity(digits.len() + whole / 3);

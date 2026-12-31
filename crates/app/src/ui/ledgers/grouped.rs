@@ -72,3 +72,26 @@ pub fn choice<B: Copy + PartialEq>(
     });
     (chosen != now).then_some(chosen)
 }
+
+/// The first of the rows with the least and the first with the most. Those without a value count
+/// as more than the least and less than the most.
+pub fn ends<R: Copy>(rows: &[R], value: impl Fn(&R) -> Option<f64>) -> [R; 2] {
+    let mut rows = rows.iter().map(|row| (*row, value(row)));
+    let first = rows.next().expect("a group has rows");
+    let (mut least, mut most) = (first, first);
+    for row in rows {
+        if row
+            .1
+            .is_some_and(|value| least.1.is_none_or(|known| value < known))
+        {
+            least = row;
+        }
+        if row
+            .1
+            .is_some_and(|value| most.1.is_none_or(|known| value > known))
+        {
+            most = row;
+        }
+    }
+    [least.0, most.0]
+}

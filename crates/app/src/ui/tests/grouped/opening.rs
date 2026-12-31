@@ -61,7 +61,10 @@ fn a_group_out_of_scope_gives_way_to_the_list_of_groups() {
     let paris = paris.next().expect("it is on the map");
     let mut window = markets(CAMPAIGN.clone(), MarketsBy::Place, Scope::World);
     window.click("⏵ Paris");
-    assert_eq!(window.shell.open_markets, Some(OpenMarkets::At(paris)));
+    assert_eq!(
+        window.shell.groups.open_markets,
+        Some(OpenMarkets::At(paris))
+    );
     assert!(window.settled().shows("⏴ All places"));
     window.click("Own country");
     let drawn = window.settled();

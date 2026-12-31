@@ -7,7 +7,7 @@ use defs::{
 
 use super::{campaign, Drawn, Window, CAMPAIGN};
 use crate::selection::{Selection, Subject};
-use crate::shell::{Screen, ShellState};
+use crate::shell::{Groups, Screen, ShellState};
 
 const BRITAIN: CountryId = CountryId(0);
 const LONDON: NodeId = NodeId(0);
@@ -138,6 +138,7 @@ fn nth_from_top(drawn: &Drawn, label: &str, index: usize) -> egui::Pos2 {
 fn an_order_and_a_refusal_are_reported_without_moving_the_buttons() {
     let shell = ShellState {
         docked: Some(Screen::Production),
+        groups: Groups::flat(),
         ..ShellState::default()
     };
     let mut window = Window::new(CAMPAIGN.clone(), shell);

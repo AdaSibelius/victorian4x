@@ -4,7 +4,8 @@ use std::borrow::Cow;
 
 use defs::{
     Arm, BuildingId, ComponentKind, CountryId, DesignId, DesignStat, FormationId, GoodId, LinkId,
-    LinkPriority, Livelihood, NodeId, PopId, Posting, ProjectId, Rate, TechBranch, Work,
+    LinkPriority, Livelihood, NodeId, PopId, Posting, ProfessionId, ProjectId, Rate, TechBranch,
+    Work,
 };
 
 use super::Facts;
@@ -36,8 +37,13 @@ impl<'a> Facts<'a> {
     /// Without its node.
     pub fn profession(self, id: PopId) -> Cow<'a, str> {
         let row = self.snapshot.pops[id];
-        let name = &self.defs.professions[row.profession].name;
-        if row.enslaved {
+        self.people_of(row.profession, row.enslaved)
+    }
+
+    /// The free or the enslaved ones of a profession.
+    pub fn people_of(self, profession: ProfessionId, enslaved: bool) -> Cow<'a, str> {
+        let name = &self.defs.professions[profession].name;
+        if enslaved {
             format!("Enslaved {}", name.to_lowercase()).into()
         } else {
             name.into()
@@ -53,10 +59,14 @@ impl<'a> Facts<'a> {
         &self.defs.link_modes[self.defs.scenario.links[id].mode].name
     }
 
-    pub fn link(self, id: LinkId) -> String {
+    /// Without its mode.
+    pub fn link_ends(self, id: LinkId) -> String {
         let def = &self.defs.scenario.links[id];
-        let (from, to) = (self.node(def.from), self.node(def.to));
-        format!("{from} – {to} ({})", self.link_mode(id))
+        format!("{} – {}", self.node(def.from), self.node(def.to))
+    }
+
+    pub fn link(self, id: LinkId) -> String {
+        format!("{} ({})", self.link_ends(id), self.link_mode(id))
     }
 
     pub fn design(self, id: DesignId) -> String {

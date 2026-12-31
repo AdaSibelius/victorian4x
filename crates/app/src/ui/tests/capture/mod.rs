@@ -2,8 +2,8 @@
 //!
 //! `cargo test -p app capture_screens -- --ignored --nocapture` writes all screens on Earth after two
 //! weeks to `target/captures/`. To choose, set
-//! - `CAPTURE_SCREENS` to some of `M F1 ... F11 Concert F1-open F3-open F3-places F3-flat`, with
-//!   spaces between them
+//! - `CAPTURE_SCREENS` to some of `M F1 ... F11 Concert` and the names in `GROUPS`, with spaces
+//!   between them
 //! - `CAPTURE_SAVE` to a file that `cli --measure --save-on` wrote, for a crisis or a later year
 
 mod paint;
@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::{env, fs, thread};
 
-use defs::{GoodId, TickSpeed};
+use defs::{BuildingTypeId, GoodId, LinkModeId, NodeId, ProfessionId, TickSpeed};
 use eframe::icon_data::IconDataExt as _;
 use egui::{Color32, ColorImage, IconData, Pos2, RawInput, Rect, Vec2};
 use runner::Projector;
@@ -20,7 +20,10 @@ use sim::World;
 
 use super::earth_map::EARTH_1836;
 use crate::facts::Facts;
-use crate::shell::{MarketsBy, OpenMarkets, OpenProblem, Screen, ShellState};
+use crate::shell::{
+    BuildingsBy, Groups, MarketsBy, OpenBuildings, OpenCompanies, OpenLinks, OpenMarkets, OpenPops,
+    OpenProblem, PopsBy, Scope, Screen, ShellState,
+};
 use crate::talks::DiplomacyPage;
 use crate::ui::{show, use_theme, MIN_WINDOW_SIZE};
 
@@ -28,8 +31,25 @@ use crate::ui::{show, use_theme, MIN_WINDOW_SIZE};
 const SIZES: [Vec2; 2] = [egui::vec2(1440.0, 900.0), MIN_WINDOW_SIZE];
 const CONCERT: &str = "Concert";
 const MAP: &str = "M";
-/// F1 and F3 with a group opened, and F3 with what else it can group by.
-const GROUPS: [&str; 4] = ["F1-open", "F3-open", "F3-places", "F3-flat"];
+/// Ledgers with a group opened, with what else they can group by, and without groups. F2 has
+/// them on World.
+const GROUPS: [&str; 15] = [
+    "F1-open",
+    "F2-groups",
+    "F2-open",
+    "F3-open",
+    "F3-places",
+    "F3-flat",
+    "F4-open",
+    "F4-places",
+    "F4-place",
+    "F4-flat",
+    "F5-open",
+    "F5-flat",
+    "F6-open",
+    "F6-places",
+    "F6-flat",
+];
 
 fn all_screens() -> Vec<String> {
     let keys = Screen::ALL.map(|screen| screen.key().name());
@@ -46,30 +66,50 @@ fn opened(name: &str) -> ShellState {
             Some(Screen::Diplomacy)
         }
         "F1-open" => {
-            shell.open_problem = Some(OpenProblem {
+            shell.groups.open_problem = Some(OpenProblem {
                 kind: "Shortage",
                 part: None,
             });
             Some(Screen::Cabinet)
         }
-        "F3-open" => {
-            shell.open_markets = Some(OpenMarkets::Of(GoodId(0)));
-            Some(Screen::Markets)
+        grouped if grouped.contains('-') => {
+            shell.groups = groups(grouped);
+            if grouped.starts_with("F2") {
+                shell.scope = Scope::World;
+            }
+            screen_of(&grouped[..2])
         }
-        "F3-places" => {
-            shell.markets_by = MarketsBy::Place;
-            Some(Screen::Markets)
-        }
-        "F3-flat" => {
-            shell.markets_by = MarketsBy::Nothing;
-            Some(Screen::Markets)
-        }
-        key => {
-            let screen = Screen::ALL.into_iter().find(|it| it.key().name() == key);
-            Some(screen.unwrap_or_else(|| panic!("no screen {key}, only {:?}", all_screens())))
-        }
+        key => screen_of(key),
     };
     shell
+}
+
+fn screen_of(key: &str) -> Option<Screen> {
+    let screen = Screen::ALL.into_iter().find(|it| it.key().name() == key);
+    Some(screen.unwrap_or_else(|| panic!("no screen {key}, only {:?}", all_screens())))
+}
+
+fn groups(name: &str) -> Groups {
+    let mut groups = Groups::default();
+    let laborers = OpenPops::Of(ProfessionId(0), false);
+    match name {
+        "F2-groups" => {}
+        "F2-open" => groups.open_companies = Some(OpenCompanies(None)),
+        "F3-open" => groups.open_markets = Some(OpenMarkets::Of(GoodId(0))),
+        "F3-places" => groups.markets_by = MarketsBy::Place,
+        "F4-open" => groups.open_buildings = Some(OpenBuildings::Of(BuildingTypeId(0))),
+        "F4-places" => groups.buildings_by = BuildingsBy::Place,
+        "F4-place" => {
+            groups.buildings_by = BuildingsBy::Place;
+            groups.open_buildings = Some(OpenBuildings::At(NodeId(0)));
+        }
+        "F5-open" => groups.open_links = Some(OpenLinks(LinkModeId(3))),
+        "F6-open" => groups.open_pops = Some(laborers),
+        "F6-places" => groups.pops_by = PopsBy::Place,
+        "F3-flat" | "F4-flat" | "F5-flat" | "F6-flat" => groups = Groups::flat(),
+        _ => panic!("no list {name}, only {GROUPS:?}"),
+    }
+    groups
 }
 
 fn world() -> World {

@@ -864,3 +864,17 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - The groups of World read 250,000 figures for each snapshot, shared out over threads: 5 ms instead of 10 ms.
   - Other tables still sort in every frame until they pass `list` to `Table`; `#70` does that for the long ones.
   - `capture_screens` also draws `F1-open`, `F3-open`, `F3-places`, and `F3-flat`.
+
+## ADR-083: Groups for Companies, Buildings, Links, and People
+- **Status:** Accepted (`#70`, the second part of `#61`; the operator approved the groupings); amends ADR-082
+- **Context:** `F2`, `F4`, `F5`, and `F6` still listed every row on Earth, sorted again in every frame. `F3` had the shared group rows since ADR-082, with a flow of its own around them.
+- **Decision:**
+  1. `F2` to `F6` share that flow (`ledgers/listing.rs`): rows of the scope, groups, the opened one, "Group by", and what is kept until the next snapshot. A screen only says what its rows, groups, and columns are.
+  2. `F6` groups by profession or place, `F4` by type or place, and `F5` by mode. "Nothing" is the list of before. `F2` keeps one choice for each scope: a list for the own country, which has few companies, and industries for World.
+  3. Enslaved people are a group of their own, as they are in every other list. Carriers have no industry, so they are the group "Freight".
+  4. A group row counts in words what its screen is about: people and the hungry among them, idle buildings, crowded links, companies and their countries. Who is hungry and what is idle follow the same limits as the alerts, so both show the same totals. Nothing is called idle before the first week of work is over.
+  5. The other figures belong to one row that the group names: the worst and best off, the building with the most workers, the fullest link, the most profitable company. There is no new `Measure`.
+  6. No column is cut off at 1440 by 900 with the Inspector closed. For that, `F5` shortens long names of links and carriers, and `F4` long names of methods. The full name of a link or carrier shows on hover. At 1280 by 720 the flat lists scroll sideways, as before.
+- **Consequences:**
+  - At rest no list of the four screens takes longer than before, and sorted ones take 1.1 to 1.6 ms in the container instead of 1.3 to 4.8 ms.
+  - Groups are summed in the first frame of each new snapshot. For World that frame takes up to 0.6 ms more than the flat list did by profession, and up to 7.2 ms in all by place.

@@ -12,7 +12,11 @@ pub use problems::{problems, Part, Problem};
 pub use watch::{Change, ProblemLog};
 
 /// Below half of its basic needs, a pop that buys no luxuries has fewer points than this.
-const HUNGRY: f64 = 5.0;
+pub const HUNGRY: f64 = 5.0;
+/// With fewer workers than this, a building stands idle.
+pub const IDLE: f64 = 0.5;
+/// The first market. Nobody works before it.
+pub const FIRST_WORKDAY: u64 = 7;
 /// Years of revenue. Interest then takes about a sixth of all that comes in.
 const DEEP_IN_DEBT: f64 = 4.0;
 /// Two thirds of the largest rise that a shortage can cause (ADR-006).
@@ -71,12 +75,11 @@ pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
         let life = Measure::StandardOfLiving(id);
         check("Hungry", Screen::Population, life, |points| points < HUNGRY);
     }
-    // Nobody works before the first market.
-    if snapshot.days_elapsed >= 7 {
+    if snapshot.days_elapsed >= FIRST_WORKDAY {
         let buildings = snapshot.buildings.ids();
         for id in buildings.filter(|id| ours(snapshot.buildings[*id].node)) {
             let workers = Measure::Workers(id);
-            check("Idle", Screen::Production, workers, |people| people < 0.5);
+            check("Idle", Screen::Production, workers, |people| people < IDLE);
         }
     }
     let first = snapshot

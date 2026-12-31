@@ -2,7 +2,7 @@
 
 use super::{Drawn, Text, Window, CAMPAIGN};
 use crate::facts::numbers::rounded;
-use crate::shell::{DockSide, MarketsBy, Scope, Screen, ShellState};
+use crate::shell::{DockSide, Groups, Scope, Screen, ShellState};
 
 const LEDGERS: [Screen; 7] = [
     Screen::Cabinet,
@@ -28,17 +28,20 @@ fn ledger(screen: Screen, scope: Scope) -> Window {
 
 /// The texts of the docked pane, below its title and left of the Inspector.
 pub fn pane(drawn: &Drawn, screen: Screen) -> Vec<Text> {
-    // The buttons that open them are in the top bar.
-    let title_of = |panel| {
-        let titles = drawn.texts.iter().filter(|text| text.text == panel);
-        let lowest = titles.max_by(|a, b| a.center.y.total_cmp(&b.center.y));
-        lowest.expect(panel).center
-    };
-    let title = title_of(screen.title());
-    let (left, top, right) = (title.x - 60.0, title.y, title_of("Inspector").x);
+    // Columns and buttons below may read the same as the title of a screen.
+    let titles = drawn
+        .texts
+        .iter()
+        .filter(|text| text.text == screen.title());
+    let title = titles.min_by(|a, b| a.center.y.total_cmp(&b.center.y));
+    let title = title.expect("the screen is open");
+    // The button that opens it is in the top bar.
+    let inspector = drawn.texts.iter().filter(|text| text.text == "Inspector");
+    let inspector = inspector.max_by(|a, b| a.center.y.total_cmp(&b.center.y));
+    let right = inspector.expect("Inspector").center.x - 40.0;
     let texts = drawn.texts.iter().filter(|text| {
         let center = text.center;
-        center.y > top + 12.0 && center.x >= left && center.x < right - 40.0
+        center.y > title.center.y + 12.0 && center.x >= title.x.min && center.x < right
     });
     texts.cloned().collect()
 }
@@ -93,6 +96,7 @@ fn ledgers_list_the_own_country_until_asked_for_the_world() {
     let mut window = ledger(Screen::Population, Scope::Ours);
     // High enough for everyone.
     window.shell.dock_side = DockSide::Beside;
+    window.shell.groups = Groups::flat();
     let drawn = window.settled();
     let in_pane = |drawn: &Drawn, name: &str| {
         pane(drawn, Screen::Population)
@@ -108,7 +112,7 @@ fn ledgers_list_the_own_country_until_asked_for_the_world() {
 #[test]
 fn clicking_a_column_title_sorts_by_it_largest_first() {
     let mut window = ledger(Screen::Markets, Scope::Ours);
-    window.shell.markets_by = MarketsBy::Nothing;
+    window.shell.groups = Groups::flat();
     window.click("Price");
     let drawn = window.settled();
     let title = drawn.position("Price ⏷");
