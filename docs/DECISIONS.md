@@ -866,7 +866,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - `capture_screens` also draws `F1-open`, `F3-open`, `F3-places`, and `F3-flat`.
 
 ## ADR-083: Groups for Companies, Buildings, Links, and People
-- **Status:** Accepted (`#70`, the second part of `#61`; the operator approved the groupings); amends ADR-082
+- **Status:** Accepted (`#70`, the second part of `#61`; the operator approved the groupings); amends ADR-082; item 6 amended by ADR-085
 - **Context:** `F2`, `F4`, `F5`, and `F6` still listed every row on Earth, sorted again in every frame. `F3` had the shared group rows since ADR-082, with a flow of its own around them.
 - **Decision:**
   1. `F2` to `F6` share that flow (`ledgers/listing.rs`): rows of the scope, groups, the opened one, "Group by", and what is kept until the next snapshot. A screen only says what its rows, groups, and columns are.
@@ -897,3 +897,14 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Full (`--if-changed`): `fmt`/`clippy`/`test-build`/`test` skipped `(cached)`, `qa-build` `19.0 s`, `stability` `~550 s` (passed with `timeout: 900`), `full-size` `190.7 s`, `app-ignored` `275.4 s` (exit `0`).
 - **Consequences:** Zero changes to `crates/defs`, `crates/sim`, `data/`, save formats, or 1-year Earth state/data hashes. Docs-only PRs run 0 Cargo stages; `crates/app`-only PRs skip `qa-build`, `stability`, `full-size`, `perf-bench`, `perf-cli`, and `perf-runner`.
 
+## ADR-085: One Look for All Screens
+- **Status:** Accepted (`#71`, the last part of `#61`; the operator approved the mockups of 31 Dec 2026); amends ADR-083 item 6
+- **Context:** The top bar took four rows at 1280 by 720, the designer of `F9` ran into Saved designs, long sides of a war ran into their score on `F10` Concert, and the same thing had several names, colors, and widths.
+- **Decision:**
+  1. The top bar has two rows in every window from `MIN_WINDOW_SIZE` up. Its large numbers have three digits and `k`, `M`, or `bn` (`view.short_number`); the Inspector gives them in full. Lens and zoom sit on the map.
+  2. `F9` has the designer beside saved designs and yards, and the fleets below in full width. A store is amber only when it would run out within a week.
+  3. A side of three or more countries is "Russia and 5 others" in a title. Two carriers of a link are "Britain +1"; the pointer shows all names. Single links on `F5` have no Surcharge column: the Inspector tells it as a part of the cost.
+  4. Words: "Place", never "Node"; one capital in labels, while names from `data/` keep theirs; "Needs" for what is missing; "Ordered" or "→ what it becomes" for an order that waits for the next day.
+  5. Colors: blue opens the Inspector, amber is for warnings and selection. A law in force is white. An opened group starts with "⏵", and every way back with "⏴".
+  6. A kind of column has one width in every table (`ledgers/table/widths.rs`). Only names get narrower or are shortened, never numbers.
+- **Consequences:** `capture_screens` fails when texts of a panel cover each other, in both windows, and when a column is cut off or a number is shortened at 1440 by 900. At 1280 by 720 full lists still scroll sideways. No change to rules, `data/`, saves, or hashes.
