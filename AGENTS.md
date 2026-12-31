@@ -22,7 +22,8 @@ If a doc and the code disagree, trust the code and fix the doc in the same commi
 ## 2. Before editing
 1. `git status` and `git branch --show-current`. Uncommitted changes you did not make belong to another agent: leave them and work in your own worktree (section 7).
 2. Search for an existing function, type, constant, or data entry before creating one. Extend it when the meaning matches; duplicated logic drifts and the operator cannot see it.
-3. For work spanning more than one module, state in at most 5 lines: modules touched, what is reused, saved-data impact, how it will be proven. Then proceed without waiting, unless section 6 applies.
+3. Before starting an issue, compare each acceptance criterion with the ADRs and estimate how long its proof runs. If one contradicts an ADR, or its proof fits no gate stage, ask the operator right away (section 6).
+4. For work spanning more than one module, state in at most 5 lines: modules touched, what is reused, saved-data impact, how it will be proven. Then proceed without waiting, unless section 6 applies. An issue with more than about three systems is split into issues that land one by one, before any code is written. A system is a set of rules that could land alone; a new screen, a save version, or performance work counts as one too.
 
 ## 3. Modularity
 - One responsibility per file, one owner per piece of state. If describing a file needs "and", split it.
@@ -58,7 +59,7 @@ Past two attempts, extra patches usually add damage. Never clear a failure by lo
 ## 6. Operator approval gate
 Ask first, because these are taste or hard to undo:
 - new or renamed characters, factions, lore, tone, art direction, core mechanics, screen layout, pricing
-- anything contradicting `docs/DESIGN_INTENT.md`
+- anything contradicting `docs/DESIGN_INTENT.md`; an acceptance criterion in conflict with an ADR or the gate's time limits; how to split a large issue
 - starting a new roadmap phase
 - deleting user data or breaking existing saves
 - publishing, deploying, spending money, contacting anyone
