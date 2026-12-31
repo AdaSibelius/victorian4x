@@ -2,7 +2,8 @@
 
 use defs::{Amount, Cause, Defs, GoodId, PopId, Term};
 
-use super::{basket_cost, reference_wage};
+use super::basket_cost;
+use super::labor::needs_at_base;
 use crate::explain::Sum;
 use crate::state::{Pops, State};
 
@@ -30,7 +31,7 @@ pub(crate) fn explain_standard_of_living(
 }
 
 /// How many times over a worker's wage buys all needs of the people who live on it, at local
-/// prices and with the excise on them. The reference wage at base prices buys them once.
+/// prices and with the excise on them.
 pub(crate) fn explain_real_wage(
     state: &State,
     defs: &Defs,
@@ -54,7 +55,7 @@ pub(crate) fn explain_real_wage(
     let needs = || basic.clone().chain(luxuries.clone());
     let base = |good: GoodId| defs.goods[good].base_price;
     let per_worker = 1.0 / 1000.0 / defs.economy.labor.workforce_share;
-    let at_base = reference_wage(defs, state.pops.profession[pop]);
+    let at_base = needs_at_base(defs, state.pops.profession[pop]);
     let here = needs().map(|(need, excise)| need.amount * price[need.good] * excise);
     let here = here.sum::<f64>() * per_worker;
     let nominal = state.pops.wage[pop] / at_base;

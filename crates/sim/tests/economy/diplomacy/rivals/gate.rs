@@ -1,36 +1,39 @@
 //! The rivals in the real scenario, across 20 seeds and with nobody at the helm of Britain.
 
+use defs::IdVec;
+
 use super::*;
 
-/// Until a war is over, which takes one to five years, and at least three years. Rivals mind the risk
-/// of war a little less than usual, so that the one that usually comes after four or five years comes
-/// sooner.
+/// Until a war is over, and at least six years. A war may come before the first trade pact, which is
+/// then refused, and offered again only once relations are far warmer than that day (ADR-088). Rivals
+/// mind the risk of war a little less than usual, so that the one that usually comes after four or
+/// five years comes sooner.
 fn first_war(seeds: std::ops::Range<u64>) {
     for seed in seeds {
         let mut world = scenario(seed, |defs| {
             defs.ai.statecraft.risk_of_war = 45.0;
         });
-        let start = world.clone();
+        let mut built = RIVALS.map(|_| 0);
         let (mut attacks, mut patrols) = (false, false);
         let signed = |world: &World| happened(world, |e| matches!(e, Interrupt::PeaceSigned(_)));
-        for day in 0..6 * 365 {
-            if day >= 3 * 365 && signed(&world) {
+        for day in 0..8 * 365 {
+            if day >= 6 * 365 && signed(&world) {
                 break;
             }
+            let yesterday = holdings(&world);
             run(&mut world, 1);
+            let today = holdings(&world);
+            for (country, built) in RIVALS.into_iter().zip(&mut built) {
+                *built += grown_under(country, &yesterday, &today);
+            }
             for mission in world.state().forces.formations.mission.iter().flatten() {
                 attacks |= matches!(mission, Mission::Front(_));
                 patrols |= matches!(mission, Mission::SeaLane(_));
             }
         }
-        for country in RIVALS {
-            // Where it has ruled all along: a province that changed hands says nothing about building.
-            let owners = |world: &World| world.state().nodes.owner.clone();
-            let (then, now) = (owners(&start), owners(&world));
-            let kept = |node: NodeId| [then[node], now[node]] == [Some(country); 2];
-            let [before, after] = [&start, &world].map(|world| levels_where(world, kept));
+        for (country, built) in RIVALS.into_iter().zip(built) {
             // Each employs twice as many as before ADR-055.
-            assert!(after >= before + 2, "seed {seed}: {before} to {after}");
+            assert!(built >= 2, "seed {seed}: {built} levels");
             let state = world.state();
             let treasury = state.countries.treasury[country];
             assert!(treasury > 0.0, "seed {seed}: {treasury} pounds left");
@@ -52,6 +55,27 @@ fn first_war(seeds: std::ops::Range<u64>) {
             assert_eq!(log.replay(world.defs().clone()), Ok(world), "seed {seed}");
         }
     }
+}
+
+/// Who holds each node, and the levels of its buildings.
+type Holdings = IdVec<NodeId, (Option<CountryId>, i64)>;
+
+fn holdings(world: &World) -> Holdings {
+    let state = world.state();
+    let mut held: Holdings = state.nodes.owner.iter().map(|owner| (*owner, 0)).collect();
+    for building in state.buildings.node.ids() {
+        let node = state.buildings.node[building];
+        held[node].1 += i64::from(state.buildings.level[building]);
+    }
+    held
+}
+
+/// How many levels a country gained in a day by building. A province that changes hands says nothing
+/// about that.
+fn grown_under(country: CountryId, yesterday: &Holdings, today: &Holdings) -> i64 {
+    let days = yesterday.iter().zip(today.iter());
+    let kept = days.filter(|(then, now)| [then.0, now.0] == [Some(country); 2]);
+    kept.map(|(then, now)| now.1 - then.1).sum()
 }
 
 /// The day of the first demands that rivals make, and the state that campaign is in by then.
