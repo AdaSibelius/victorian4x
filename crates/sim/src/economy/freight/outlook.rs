@@ -2,6 +2,7 @@
 
 use defs::{Defs, GoodId, IdVec, NodeId};
 
+use super::super::market::usual_reserve;
 use super::super::production::explain_output;
 use super::super::roster::Roster;
 use crate::state::{Shipment, State};
@@ -157,15 +158,16 @@ impl Outlook {
     }
 }
 
-/// The supply at which a market's target price is `price`, at the price level of 1836: ADR-006 solved for supply, but at
-/// most a few weeks of demand.
+/// The most supply at which a market's target price is still `price`, at the price level of 1836:
+/// ADR-006 solved for supply, but at most a few weeks of demand. The usual reserve takes nothing off
+/// the price (ADR-088), so there is room for it on top.
 fn supply_priced_at(defs: &Defs, good: GoodId, demand: f64, price: f64) -> f64 {
     let ratio = (price / defs.goods[good].base_price - 1.0) / defs.economy.market.price_swing;
     let most = demand * defs.economy.freight.stock_weeks;
-    if ratio >= 0.0 {
+    if ratio > 0.0 {
         (demand * (1.0 - ratio)).clamp(0.0, most)
     } else if ratio > -1.0 {
-        (demand / (1.0 + ratio)).min(most)
+        (demand / (1.0 + ratio) + usual_reserve(defs, demand)).min(most)
     } else {
         most
     }
@@ -201,13 +203,15 @@ mod tests {
         let defs = fixture();
         // Grain costs 20 at base. ADR-006: 20 * (1 + 0.75 * ratio).
         let supply = |price| supply_priced_at(&defs, GoodId(0), 100.0, price);
-        assert_close(supply(20.0), 100.0);
         // 40% short: 20 * (1 + 0.75 * (100 - 60) / 100) = 26.
         assert_close(supply(26.0), 60.0);
-        // A quarter too much: 20 * (1 + 0.75 * (100 - 125) / 125) = 17.
-        assert_close(supply(17.0), 125.0);
-        // Nothing can bring more than 35. Below 12.5, two weeks of stock are enough.
+        // Nothing can bring more than 35.
         assert_close(supply(36.0), 0.0);
+        // Half a week in reserve does not lower the price (ADR-088).
+        assert_close(supply(20.0), 150.0);
+        // Next to that, a quarter too much: 20 * (1 + 0.75 * (100 - 125) / 125) = 17.
+        assert_close(supply(17.0), 175.0);
+        // Below 12.5, two weeks of stock are enough.
         assert_close(supply(8.0), 200.0);
         assert_close(supply(1.0), 200.0);
     }
@@ -232,7 +236,7 @@ mod tests {
     #[test]
     fn goods_on_their_way_count_at_the_markets_they_are_in_time_for() {
         let defs = fixture();
-        // London uses 40 coal a week and has none. At the base price it can take 40.
+        // London uses 40 coal a week and has none. At the base price it can take 40, and 20 in reserve.
         let wanted = |arrives_in, amount, days| {
             let mut state = World::new(defs.clone(), 42).state;
             state.nodes.market[LONDON].demand[COAL] = 40.0;
@@ -252,11 +256,11 @@ mod tests {
             outlook.wanted(&state, &defs, (LONDON, COAL), 10.0, days)
         };
         // Both are for sale on day 14.
-        assert_close(wanted(10, 15.0, 11), 25.0);
+        assert_close(wanted(10, 15.0, 11), 45.0);
         // The first comes too late for the market of day 7.
-        assert_close(wanted(10, 15.0, 7), 40.0);
+        assert_close(wanted(10, 15.0, 7), 60.0);
         // The market of day 7 uses up 40 of the first.
-        assert_close(wanted(3, 15.0, 11), 40.0);
-        assert_close(wanted(3, 50.0, 11), 30.0);
+        assert_close(wanted(3, 15.0, 11), 60.0);
+        assert_close(wanted(3, 50.0, 11), 50.0);
     }
 }

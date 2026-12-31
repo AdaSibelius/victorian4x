@@ -3,6 +3,7 @@
 use defs::{CountryId, Defs, Pact, TreatyId, TreatyPhase, TreatyTerms, WorldCommand};
 
 use super::{demands, order};
+use crate::dice;
 use crate::diplomacy::{explain_acceptance, explain_wish, Blocs, Nations};
 use crate::state::State;
 use crate::war::Reach;
@@ -58,11 +59,10 @@ fn answer(state: &mut State, defs: &Defs, nations: &Nations, country: CountryId)
     }
 }
 
-/// From time to time, offer everyone the first pact that both sides want and may sign. Countries
-/// take turns, so that they do not all ask on the same day.
+/// From time to time, offer everyone the first pact that both sides want and may sign. When a country
+/// gets to it is up to the dice, so that they do not all ask on the same day.
 fn propose(state: &mut State, defs: &Defs, nations: &Nations, country: CountryId) {
-    let turn = i64::from(state.date.months()) + i64::from(country.0);
-    if turn % i64::from(defs.ai.statecraft.proposal_months) != 0 {
+    if !dice::once_in(&mut state.rng, defs.ai.statecraft.proposal_months) {
         return;
     }
     for partner in defs.scenario.countries.ids().filter(|id| *id != country) {

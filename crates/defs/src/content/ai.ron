@@ -19,7 +19,8 @@
         head_start_months: 24,
     ),
     statecraft: (
-        // Months between looking for new treaties.
+        // Months between looking for new treaties, and until a tempting target faces demands. Both
+        // are averages, since the seed decides when a country gets to it.
         proposal_months: 6,
         // Points by which it must want a pact more than when it was refused, or left without an
         // answer, before it offers it again.

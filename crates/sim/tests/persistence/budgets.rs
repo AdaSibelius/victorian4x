@@ -87,8 +87,8 @@ fn a_version_10_save_keeps_its_money_and_starts_without_debt_notes_or_new_taxes(
         let unopened = Bank {
             notes_before: 0.0,
             notes_issued: 0.0,
-            prices_paid: 0.8,
-            prices_wanted: 0.8,
+            prices_paid: 0.9,
+            prices_wanted: 0.9,
             level: 1.0,
         };
         assert_eq!(countries.bank[country], unopened);

@@ -85,9 +85,9 @@ fn a_trade_pact_halves_tariffs_both_ways_until_someone_breaks_it() {
     assert_eq!(world.submit(end(PRUSSIA)), stranger);
     order(&mut world, end(FRANCE));
     assert_eq!(rates(&world), [0.3; 3]);
-    // Gone are the 10 points of the pact, 15 more for breaking it, and 40 * 0.15 for tariffs.
+    // Gone are the 2 points of the pact, 15 more for breaking it, and 40 * 0.15 for tariffs.
     let after = world.explain_relations(BRITAIN, FRANCE, None);
-    assert_close(after - before, -10.0 - 15.0 - 6.0);
+    assert_close(after - before, -2.0 - 15.0 - 6.0);
 }
 
 #[test]

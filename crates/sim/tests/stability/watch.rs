@@ -7,7 +7,7 @@ use sim::{Bank, State, World};
 
 /// ADR-006: the target price stays between 25% and 175% of the normal price, and so does the price.
 const PRICES: [f64; 2] = [0.25, 1.75];
-/// Normal prices move by at most 3.6% a month (ADR-063: 3% of a gap of at most 1.75 / 0.8 - 1), and
+/// Normal prices move by at most 2.9% a month (ADR-063: 3% of a gap of at most 1.75 / 0.9 - 1), and
 /// prices follow halfway in every week.
 const LAG: f64 = 1.04;
 /// Pounds that adding up in another order may make of a sum of some millions.

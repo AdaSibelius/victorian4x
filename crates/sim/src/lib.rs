@@ -2,6 +2,7 @@
 
 mod ai;
 mod command;
+mod dice;
 mod diplomacy;
 mod economy;
 mod envelope;

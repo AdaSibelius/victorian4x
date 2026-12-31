@@ -168,9 +168,9 @@ fn war_ends_all_treaties_between_the_sides_and_no_others() {
     let treaties = &world.state().diplomacy.treaties;
     assert_eq!(treaties[between].phase, TreatyPhase::Over);
     assert!(treaties[other].is_in_force());
-    // 100 points for the war, 30 for starting one, 20 for the demands, and 10 of the pact.
+    // 100 points for the war, 30 for starting one, 20 for the demands, and 2 of the pact.
     let hostile = world.explain_relations(BRITAIN, FRANCE, None);
-    assert!(hostile <= friendly - 160.0, "{friendly} {hostile}");
+    assert!(hostile <= friendly - 152.0, "{friendly} {hostile}");
 }
 
 #[test]

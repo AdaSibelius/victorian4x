@@ -163,7 +163,7 @@ mod tests {
     fn a_higher_level_makes_room_for_the_next_dispatch() {
         let mut defs = shipped_defs();
         for mode in &mut *defs.link_modes {
-            mode.capacity_per_level /= 10.0;
+            mode.capacity_per_level /= 30.0;
         }
         let mut world = World::new(Arc::new(defs), SEED);
         trades(&mut world, 20);
@@ -176,7 +176,7 @@ mod tests {
         };
         let mut links = world.state.links.level.ids();
         let full = links.find(|link| is_full(&world, *link) && is_full(&narrow, *link));
-        let full = full.expect("a tenth of the capacity is too little somewhere");
+        let full = full.expect("a thirtieth of the capacity is too little somewhere");
         world.state.links.level[full] += 1;
         trades(&mut world, 1);
         let [wide, narrow] = [&world, &narrow].map(|world| tons(world, full));

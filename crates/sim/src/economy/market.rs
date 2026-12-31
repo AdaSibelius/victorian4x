@@ -65,7 +65,7 @@ pub(super) fn clear(
 
 /// ADR-006: `target = base * (1 + swing * ratio); price += speed * (target - price)`, written
 /// as distances from the normal price. That is the base price at the price level of the country
-/// (ADR-063).
+/// (ADR-063). The ratio leaves out what [`pressing`] does (ADR-088).
 pub(crate) fn explain_price(
     defs: &Defs,
     market: &Market,
@@ -90,7 +90,8 @@ fn normal_price(defs: &Defs, market: &Market, good: GoodId) -> f64 {
 /// What takes the price away from normal, in pounds.
 fn above_base(defs: &Defs, market: &Market, good: GoodId) -> [(Cause, f64); 2] {
     let (rules, base) = (&defs.economy.market, normal_price(defs, market, good));
-    let ratio = scarcity(market.demand[good], market.supply[good]);
+    let demand = market.demand[good];
+    let ratio = scarcity(demand, pressing(defs, demand, market.supply[good]));
     let carried_over = (1.0 - rules.price_speed) * (market.previous_price[good] - base);
     let scarcity = rules.price_speed * rules.price_swing * ratio * base;
     [
@@ -112,6 +113,18 @@ pub(crate) fn explain_price_over_normal(
         sum.add(cause, pounds / base);
     }
     sum.total()
+}
+
+/// The supply that weighs on the price: all but the reserve that sellers usually keep.
+fn pressing(defs: &Defs, demand: f64, supply: f64) -> f64 {
+    supply - (supply - demand).clamp(0.0, usual_reserve(defs, demand))
+}
+
+/// Units for later weeks that are no sign of too much (ADR-088). Buyers order for one week, and sellers
+/// stock up to `stock_weeks`. What they have beyond this week sells and comes back, so that half of
+/// it is there on average.
+pub(super) fn usual_reserve(defs: &Defs, demand: f64) -> f64 {
+    demand * (defs.economy.freight.stock_weeks - 1.0).max(0.0) / 2.0
 }
 
 /// From -1 (nobody wants any) to 1 (there is none).
@@ -213,6 +226,29 @@ mod tests {
         for (rank, class) in Priority::ORDER.into_iter().enumerate() {
             assert_eq!(class as usize, rank);
         }
+    }
+
+    #[test]
+    fn a_usual_reserve_leaves_the_price_alone_and_more_than_that_lowers_it() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let defs = defs::load_defs(&data.join("../defs/tests/fixtures/valid"));
+        let defs = defs.expect("the fixture is valid");
+        // Sellers stock two weeks of the 100 that buyers want in one.
+        assert_eq!(defs.economy.freight.stock_weeks, 2.0);
+        let ratio = |supply| scarcity(100.0, pressing(&defs, 100.0, supply));
+        for (supply, expected) in [
+            (0.0, 1.0),
+            (60.0, 0.4),
+            (100.0, 0.0),
+            (150.0, 0.0),
+            // 50 are the reserve: (100 - 125) / 125, and (100 - 250) / 250.
+            (175.0, -0.2),
+            (300.0, -0.6),
+        ] {
+            assert_eq!(ratio(supply), expected, "{supply}");
+        }
+        // Nobody wants any, so nobody keeps a reserve.
+        assert_eq!(scarcity(0.0, pressing(&defs, 0.0, 10.0)), -1.0);
     }
 
     #[test]

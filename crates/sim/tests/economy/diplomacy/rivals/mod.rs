@@ -58,8 +58,14 @@ fn await_event(world: &mut World, days: u32, wanted: impl Fn(Interrupt) -> bool)
 }
 
 fn levels(world: &World, country: CountryId) -> u32 {
+    levels_where(world, |node| {
+        world.state().nodes.owner[node] == Some(country)
+    })
+}
+
+fn levels_where(world: &World, wanted: impl Fn(NodeId) -> bool) -> u32 {
     let state = world.state();
-    let ours = |id: &BuildingId| state.nodes.owner[state.buildings.node[*id]] == Some(country);
-    let buildings = state.buildings.node.ids().filter(ours);
+    let there = |id: &BuildingId| wanted(state.buildings.node[*id]);
+    let buildings = state.buildings.node.ids().filter(there);
     buildings.map(|id| state.buildings.level[id]).sum()
 }
