@@ -4,16 +4,16 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
-use defs::{BuildingTypeId, CountryId, GoodId, Measure, NodeId, Snapshot};
+use defs::{BuildingTypeId, GoodId, Measure, NodeId};
 
 use super::{alerts, Alert};
 use crate::facts::numbers::count;
-use crate::facts::Facts;
+use crate::facts::{Facts, Stamp};
 use crate::selection::Subject;
 use crate::shell::Screen;
 
 /// What a problem of many places is told by, where that says more than the place.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Part {
     Good(GoodId),
     Building(BuildingTypeId),
@@ -74,28 +74,20 @@ impl Problem {
     }
 }
 
-type Key = (usize, u64, usize, Option<CountryId>);
-static CACHE: Mutex<Option<(Key, Arc<[Problem]>)>> = Mutex::new(None);
+static CACHE: Mutex<Option<(Stamp, Arc<[Problem]>)>> = Mutex::new(None);
 
 /// The most pressing kind first. On large maps, worked out once for each snapshot.
 pub fn problems(facts: Facts<'_>) -> Arc<[Problem]> {
-    if facts.defs.scenario.nodes.len() <= 200 {
+    let Some(stamp) = facts.stamp() else {
         return group(facts);
-    }
-    let snapshot = facts.snapshot;
-    let key = (
-        std::ptr::from_ref::<Snapshot>(snapshot) as usize,
-        snapshot.days_elapsed,
-        snapshot.figures.len(),
-        facts.player(),
-    );
+    };
     // Whoever panicked with the lock has left a complete entry or none.
     let mut cache = CACHE.lock().unwrap_or_else(|broken| broken.into_inner());
     match &*cache {
-        Some((known, found)) if *known == key => Arc::clone(found),
+        Some((known, found)) if *known == stamp => Arc::clone(found),
         _ => {
             let found = group(facts);
-            *cache = Some((key, Arc::clone(&found)));
+            *cache = Some((stamp, Arc::clone(&found)));
             found
         }
     }

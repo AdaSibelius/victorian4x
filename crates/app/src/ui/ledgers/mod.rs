@@ -6,6 +6,8 @@ mod cabinet;
 mod companies;
 mod diplomacy;
 mod forces;
+mod grouped;
+mod kept;
 mod logistics;
 mod markets;
 mod politics;

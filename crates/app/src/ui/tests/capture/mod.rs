@@ -2,7 +2,8 @@
 //!
 //! `cargo test -p app capture_screens -- --ignored --nocapture` writes all screens on Earth after two
 //! weeks to `target/captures/`. To choose, set
-//! - `CAPTURE_SCREENS` to some of `M F1 ... F11 Concert`, with spaces between them
+//! - `CAPTURE_SCREENS` to some of `M F1 ... F11 Concert F1-open F3-open F3-places F3-flat`, with
+//!   spaces between them
 //! - `CAPTURE_SAVE` to a file that `cli --measure --save-on` wrote, for a crisis or a later year
 
 mod paint;
@@ -11,7 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::{env, fs, thread};
 
-use defs::TickSpeed;
+use defs::{GoodId, TickSpeed};
 use eframe::icon_data::IconDataExt as _;
 use egui::{Color32, ColorImage, IconData, Pos2, RawInput, Rect, Vec2};
 use runner::Projector;
@@ -19,7 +20,7 @@ use sim::World;
 
 use super::earth_map::EARTH_1836;
 use crate::facts::Facts;
-use crate::shell::{Screen, ShellState};
+use crate::shell::{MarketsBy, OpenMarkets, OpenProblem, Screen, ShellState};
 use crate::talks::DiplomacyPage;
 use crate::ui::{show, use_theme, MIN_WINDOW_SIZE};
 
@@ -27,10 +28,12 @@ use crate::ui::{show, use_theme, MIN_WINDOW_SIZE};
 const SIZES: [Vec2; 2] = [egui::vec2(1440.0, 900.0), MIN_WINDOW_SIZE];
 const CONCERT: &str = "Concert";
 const MAP: &str = "M";
+/// F1 and F3 with a group opened, and F3 with what else it can group by.
+const GROUPS: [&str; 4] = ["F1-open", "F3-open", "F3-places", "F3-flat"];
 
 fn all_screens() -> Vec<String> {
     let keys = Screen::ALL.map(|screen| screen.key().name());
-    let names = [MAP].into_iter().chain(keys).chain([CONCERT]);
+    let names = [MAP].into_iter().chain(keys).chain([CONCERT]).chain(GROUPS);
     names.map(str::to_owned).collect()
 }
 
@@ -41,6 +44,25 @@ fn opened(name: &str) -> ShellState {
         CONCERT => {
             shell.diplomacy_page = DiplomacyPage::Concert;
             Some(Screen::Diplomacy)
+        }
+        "F1-open" => {
+            shell.open_problem = Some(OpenProblem {
+                kind: "Shortage",
+                part: None,
+            });
+            Some(Screen::Cabinet)
+        }
+        "F3-open" => {
+            shell.open_markets = Some(OpenMarkets::Of(GoodId(0)));
+            Some(Screen::Markets)
+        }
+        "F3-places" => {
+            shell.markets_by = MarketsBy::Place;
+            Some(Screen::Markets)
+        }
+        "F3-flat" => {
+            shell.markets_by = MarketsBy::Nothing;
+            Some(Screen::Markets)
         }
         key => {
             let screen = Screen::ALL.into_iter().find(|it| it.key().name() == key);

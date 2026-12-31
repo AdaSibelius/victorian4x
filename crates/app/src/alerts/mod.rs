@@ -16,7 +16,7 @@ const HUNGRY: f64 = 5.0;
 /// Years of revenue. Interest then takes about a sixth of all that comes in.
 const DEEP_IN_DEBT: f64 = 4.0;
 /// Two thirds of the largest rise that a shortage can cause (ADR-006).
-const DEAR: f64 = 0.5;
+pub const DEAR: f64 = 0.5;
 
 #[derive(Clone)]
 pub struct Alert {
@@ -98,9 +98,15 @@ pub fn alerts(facts: Facts<'_>) -> Vec<Alert> {
             });
         }
     }
-    for row in snapshot.markets.iter().filter(|row| ours(row.node)) {
-        let price = Measure::PriceOverNormal(row.node, row.good);
-        check("Shortage", Screen::Markets, price, |share| share >= DEAR);
+    for node in facts.our_nodes() {
+        let rises = facts.markets_at(node, Measure::PriceOverNormal);
+        let short = rises.filter(|(_, share)| *share >= DEAR);
+        found.extend(short.map(|(good, value)| Alert {
+            kind: "Shortage",
+            measure: Measure::PriceOverNormal(node, good),
+            value,
+            screen: Screen::Markets,
+        }));
     }
     found
 }
