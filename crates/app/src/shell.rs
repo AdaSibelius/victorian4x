@@ -1,16 +1,18 @@
 //! What the player has opened, selected, and pinned. Holds no simulation state.
 
+mod groups;
 mod screen;
 
 use defs::GoodId;
 
-use crate::alerts::{Part, ProblemLog};
+use crate::alerts::ProblemLog;
 use crate::designer::DesignerDraft;
 use crate::history::NavHistory;
 use crate::negotiation::Negotiation;
 use crate::selection::Selection;
 use crate::talks::{DiplomacyPage, Talks};
 
+pub use groups::{MarketsBy, OpenMarkets, OpenProblem, Opens};
 pub use screen::Screen;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,7 +54,7 @@ pub enum DockSide {
 }
 
 /// Whose rows the ledgers list.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Scope {
     Ours,
     World,
@@ -78,14 +80,6 @@ impl EventFilter {
             Self::Orders => "Orders",
         }
     }
-}
-
-/// Which alerts F1 lists one by one, instead of one row for each kind.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OpenProblem {
-    pub kind: &'static str,
-    /// Only this good or type of building, place by place.
-    pub part: Option<Part>,
 }
 
 /// Schematic map viewport transform (world units to screen points).
@@ -132,6 +126,8 @@ pub struct ShellState {
     pub foreign_pacts: bool,
     pub problems: ProblemLog,
     pub open_problem: Option<OpenProblem>,
+    pub markets_by: MarketsBy,
+    pub open_markets: Option<OpenMarkets>,
     pub watch_list_open: bool,
     pub palette_open: bool,
     pub palette_query: String,
@@ -164,6 +160,8 @@ impl Default for ShellState {
             foreign_pacts: false,
             problems: ProblemLog::default(),
             open_problem: None,
+            markets_by: MarketsBy::Good,
+            open_markets: None,
             watch_list_open: false,
             palette_open: false,
             palette_query: String::new(),

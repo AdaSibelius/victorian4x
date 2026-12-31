@@ -5,7 +5,7 @@ use egui::{Event, Modifiers, Pos2, Rect};
 
 use super::{Window, CAMPAIGN};
 use crate::selection::Subject;
-use crate::shell::{DockSide, MapLens, Screen, ShellState};
+use crate::shell::{DockSide, MapLens, MarketsBy, Screen, ShellState};
 use crate::ui::map::{geometry, legend, lenses};
 
 const LONDON: NodeId = NodeId(0);
@@ -167,6 +167,7 @@ fn cross_highlighting_connects_map_and_docked_tables_bidirectionally() {
         CAMPAIGN.clone(),
         ShellState {
             docked: Some(Screen::Markets),
+            markets_by: MarketsBy::Nothing,
             dock_side: DockSide::Below,
             event_log_open: false,
             ..ShellState::default()

@@ -2,7 +2,7 @@
 
 use super::{Drawn, Text, Window, CAMPAIGN};
 use crate::facts::numbers::rounded;
-use crate::shell::{DockSide, Scope, Screen, ShellState};
+use crate::shell::{DockSide, MarketsBy, Scope, Screen, ShellState};
 
 const LEDGERS: [Screen; 7] = [
     Screen::Cabinet,
@@ -108,6 +108,7 @@ fn ledgers_list_the_own_country_until_asked_for_the_world() {
 #[test]
 fn clicking_a_column_title_sorts_by_it_largest_first() {
     let mut window = ledger(Screen::Markets, Scope::Ours);
+    window.shell.markets_by = MarketsBy::Nothing;
     window.click("Price");
     let drawn = window.settled();
     let title = drawn.position("Price ⏷");

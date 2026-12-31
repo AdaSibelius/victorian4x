@@ -12,10 +12,12 @@ pub mod names;
 pub mod numbers;
 
 use defs::{
-    Amount, Arm, BuildingId, ComponentId, CountryId, Defs, DesignId, Figure, FormationId, Measure,
-    MethodId, NodeId, PopId, ProjectId, ProjectRow, Snapshot, TechId, Work, WorldCommand,
+    Amount, Arm, BuildingId, ComponentId, CountryId, Defs, DesignId, Figure, FormationId, GoodId,
+    Measure, MethodId, NodeId, PopId, ProjectId, ProjectRow, Snapshot, TechId, Work, WorldCommand,
     YardOrderRow,
 };
+
+use crate::selection::Subject;
 
 /// What the next day will bring to a project the player gave orders about.
 pub enum Order {
@@ -30,7 +32,26 @@ pub struct Facts<'a> {
     pub snapshot: &'a Snapshot,
 }
 
+/// Tells one snapshot from the next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stamp {
+    address: usize,
+    days_elapsed: u64,
+    figures: usize,
+    player: Option<CountryId>,
+}
+
 impl<'a> Facts<'a> {
+    /// What to keep results by that take long to work out. `None` on small maps, where they do not.
+    pub fn stamp(self) -> Option<Stamp> {
+        (self.defs.scenario.nodes.len() > 200).then(|| Stamp {
+            address: std::ptr::from_ref::<Snapshot>(self.snapshot) as usize,
+            days_elapsed: self.snapshot.days_elapsed,
+            figures: self.snapshot.figures.len(),
+            player: self.player(),
+        })
+    }
+
     /// The country the player governs.
     pub fn player(self) -> Option<CountryId> {
         self.defs.scenario.player
@@ -62,6 +83,20 @@ impl<'a> Facts<'a> {
 
     pub fn value(self, measure: Measure) -> Option<f64> {
         self.figure(measure).map(|figure| figure.value)
+    }
+
+    /// One figure of every market at a place, good by good. To walk along the figures is much
+    /// faster than to look up each of them.
+    pub fn markets_at(
+        self,
+        node: NodeId,
+        kind: fn(NodeId, GoodId) -> Measure,
+    ) -> impl Iterator<Item = (GoodId, f64)> + 'a {
+        let figures = self.snapshot.figures.range(kind(node, GoodId(0))..);
+        figures.map_while(move |(measure, figure)| match Subject::of(*measure) {
+            Subject::Market(_, good) if kind(node, good) == *measure => Some((good, figure.value)),
+            _ => None,
+        })
     }
 
     pub fn project(self, id: ProjectId) -> Option<&'a ProjectRow> {

@@ -847,3 +847,20 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   4. Both tests of `crates/app` are ignored by default. The stage `app-ignored` runs every ignored test there, so none is forgotten under a new name. It uses the dev profile: optimizing egui would take 4 minutes in a fresh clone to save half a minute.
   5. Section 9 of `AGENTS.md` asks for the first five weeks as a player, and for the button, key, or flag behind every step for the operator. A rubric has the value of each numeric criterion on the base commit before it is frozen.
 - **Consequences:** The full gate takes about two and a half minutes longer, and the fast gate runs one small test more. What the first five weeks list depends on the opening, so work on a new feature has to put its own orders there.
+
+## ADR-082: One Row for Each Group
+- **Status:** Accepted (`#69`, the first part of `#61`; the operator approved mockups, groupings, and recommendations); amends ADR-073 item 2
+- **Context:** On Earth after a year, `F3` listed 17,800 markets for Britain and 125,000 for World. Sorted by price, a frame took 30 ms for Britain and 390 ms for World, because the table looked its figures up while it sorted, in every frame. `F1` had grouped rows since ADR-073, with a table of its own.
+- **Decision:**
+  1. `F1` and `F3` share one table and one kind of group row (`ledgers/grouped.rs`). An opened group replaces the list, and buttons lead back. It does not open in place: the number columns of a group row would stay empty, and one good has 356 places.
+  2. `F3` groups by good at first, or by place, or not at all. "Nothing" is the flat list of before, so every row can still be reached. `F2`, `F4`, `F5`, and `F6` follow with `#70`.
+  3. A group row has a total in words, as in ADR-073 item 3, and figures of one place or good that it names, such as the dearest place. They exist already, so there is no new `Measure`, and I5 holds. A good is short in a place from the rise in price that also makes an alert (`DEAR`).
+  4. A long list, its groups, and its order are worked out once for each snapshot and choice, and kept by `ledgers/kept.rs`. Maps of 200 places or fewer skip that. The same `Stamp` tells `F1` that its alerts are still those of today.
+  5. A group stands out when the selected market belongs to it. A selected place marks its own group but no good, since every good is traded there.
+  6. A group that has no rows left, for example after a change from World to the own country, gives way to the list of all groups.
+- **Consequences:**
+  - No list of `F1` or `F3` takes longer than before. At rest `F3` takes 0.8 to 0.9 ms in the container, sorted or not. The first frame of each new snapshot takes 2.5 to 6 ms.
+  - The flat list of World sorted by a figure is the exception: 25 ms in that one frame, down from 390 ms in every frame.
+  - The groups of World read 250,000 figures for each snapshot, shared out over threads: 5 ms instead of 10 ms.
+  - Other tables still sort in every frame until they pass `list` to `Table`; `#70` does that for the long ones.
+  - `capture_screens` also draws `F1-open`, `F3-open`, `F3-places`, and `F3-flat`.
