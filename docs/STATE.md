@@ -1,15 +1,16 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#64, the workflow: parts A (hooks and gate stages) and B (time) are built, part C (checks that find problems earlier) is next. #50, the balance pass, can run beside it."
+focus: "#64, the workflow: parts A (hooks and gate stages), B (time), and C (checks that find problems earlier) are built, part D (scope of issues) is next. #50, the balance pass, can run beside it."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#64 part C — C1 to C5: a war on Earth in the full gate, the first five weeks, steps for the operator, review criteria, screenshots; then D and #50"
-next_step: "#64 part C (Claude, high-reasoning): check C1 to C5 against the code, show a plan, wait for approval. #50 (Claude, high-reasoning): the operator first approves the historical numbers and the target ranges."
+next_issue: "#64 part D — D1 and D2: split large issues before writing code, and compare acceptance criteria with the ADRs and their running time; then #50"
+next_step: "#64 part D (Claude or Gemini, fast tier): two rules in AGENTS.md section 2 or 6, shown to the operator first; then close #64. #50 (Claude, high-reasoning): the operator first approves the historical numbers and the target ranges."
 awaiting_operator: |
   `F12` at or below 8.3 ms with `F2` open on World; and the decision on ADR-054 on-demand snapshots.
 
 ## Last Completed
+- #64 part C: the full gate has a war of seven countries on Earth with no day of 12 s or more, and the first five weeks as the operator played them, day by day; `capture_screens` writes any screen at 1440×900 and 1280×720; rules for operator steps and numeric review criteria (ADR-081). No change to rules, saves, or hashes.
 - #64 part B: with `--if-changed`, a change to docs keeps the pass of all stages; all fast tests take 15 s instead of 56 s and none moved; stages out of time leave nothing running; `cli --measure` and `scripts/compare.py` measure campaigns and compare commits (ADR-080; PR #66). No change to saves or hashes.
 - #64 part A: `pre-commit` refuses what has not passed the fast gate, hooks turn on by themselves, the PR route is in `AGENTS.md` section 7, and compiling and full-size tests have stages of their own (ADR-079). The operator declined a GitHub Actions workflow. No change to saves or hashes.
 - #19: forces of 1836, crises between two sides with conferences and deals, spheres, customs unions, partitions, debt service, gunboats, exhaustion, naval rivalry, `F10` page Concert, save version 14 (ADR-074 to ADR-078; PR #62). A refused offer comes back only when something changed. A company rescued without end no longer turns money into NaN. The deep review stopped after two rounds with one open point, the first row on the small map below. The operator saw the Concert page, a demand, a conference, and a deal work on macOS on 30 Dec 2026. The app cannot save or load yet, so save version 14 is proven by tests only.
@@ -19,8 +20,6 @@ awaiting_operator: |
 - #18: 43-tech 4-era (1836–1914) tech tree (`TechDef.era` 1–4), 35-component naval/army catalog, 26 Era 2–4 Earth production methods, `data/governance.ron` era laws/schools/bonuses, save v13 migration + `save_v13.bin` fixture, 20-seed 78-year Era 4 & anti-deflation suite (ADR-072).
 - #54: history in 52 weeks and then 36 quarters, with lists of measures shared by kind. At most 1.26 GB at full size instead of ~12 GB; no change to saves or the state hash (ADR-071; PR #57).
 - #47: companies over several nodes, national carriers, profit tax, subsidies, charters, law on business, `F2` Companies and `M` for the map (ADR-067 to ADR-070; PR #56; save version 12). Crews get 92% of fares and rulers of a market hold back at most 4%; 85% and 15% broke the target for French transport, and the operator approved the change (ADR-069).
-- #17: 2,500-node Earth map, 56 countries, 50 goods, coastlines, LOD renderer (ADR-066; PR #53).
-- #46: land tax, two excises, port dues, poor relief, schools, bonds, bankruptcy, autonomous treasuries, banks, price levels (ADR-061 to ADR-065; PR #52; save version 11).
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
@@ -35,6 +34,9 @@ awaiting_operator: |
 | Most prices rest near 63%–80% of base with lump spikes | Two-week trader stock vs one-week price formula | Sales-weighted price telemetry |
 | Before first market day, pops show without a living | Opens ~95% idle until day 7 (`crates/app` display) | Operator screenshot of 1 Jan 1836 |
 | Untraded goods at a node show base price | Displays base price as if traded (`crates/app`) | Inspection of market ledger |
+| In the first five weeks an idle Britain falls from a living standard of 10.0 to 1.6 on 8 Jan and 6.5 by the end of the month, and unrest jumps from 0% to 25% on 1 Feb | Living has no meaning before the first market day. By February prices are 23% up, and every interest group takes 3 to 4 points off for its real wages at the first count. Belongs to `#50` | `first_five_weeks` in `crates/app`, seed 42 |
+| Spain takes the place of Japan as a great power on 29 Jan 1836 | The two stand close, and the list on `F10` changes in the first month | The same test; belongs to `#50` |
+| Text runs into other text: the designer into Saved Designs on `F9`, a side of many countries into its score on `F10` Concert; at 1280×720 the top bar takes four rows instead of two | Hard to read, and `MIN_WINDOW_SIZE` promises one row of buttons | `capture_screens`; for `F10` from a save in the war of `crates/cli/tests/earth_war.rs` |
 | Country names and link badges just outside of the view may crowd its edge on small maps | Place names are left out there, these are not | Review of #47; `crates/app/src/ui/map/annotate.rs` |
 | Rivals never subsidize companies or grant charters | Only players use these two levers | `crates/sim/src/ai/`; belongs to the balance pass `#50` |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |

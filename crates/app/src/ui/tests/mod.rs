@@ -2,9 +2,11 @@
 
 mod alerts;
 mod budget;
+mod capture;
 mod companies;
 mod diplomacy;
 mod earth_map;
+mod first_weeks;
 mod forces;
 mod inspector;
 mod ledgers;
