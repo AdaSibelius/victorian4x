@@ -110,3 +110,20 @@ fn a_sorted_list_reads_its_rows_once_for_each_snapshot() {
     assert!(frame(&snapshot, "grain"), "and so may the next day");
     assert!(!frame(&snapshot, "grain"));
 }
+
+/// More rows than one thread reads the keys of.
+#[test]
+fn a_very_long_list_is_sorted_as_a_whole() {
+    const ROWS: usize = 70_000;
+    let defs = Arc::new(Defs::empty(Date::CAMPAIGN_START));
+    let world = World::new(Arc::clone(&defs), 0);
+    let snapshot = Projector::default().snapshot(&world, TickSpeed::Pause, None);
+    let facts = Facts {
+        defs: &defs,
+        snapshot: &snapshot,
+    };
+    let cell = Cell::Text(|_, row: &usize| format!("{row:05}"));
+    let rows: Vec<usize> = (0..ROWS).rev().collect();
+    let order = order::order(facts, &cell, &rows, false);
+    assert!(order.into_iter().map(|index| rows[index]).eq(0..ROWS));
+}

@@ -20,13 +20,13 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
             ui.horizontal(|ui| {
                 ui.heading("Inspector");
                 let back = ui
-                    .add_enabled(view.shell.history.can_back(), egui::Button::new("◀"))
+                    .add_enabled(view.shell.history.can_back(), egui::Button::new("⏴"))
                     .on_hover_text("Back (⌘[)");
                 if back.clicked() {
                     view.shell.navigate_back();
                 }
                 let forward = ui
-                    .add_enabled(view.shell.history.can_forward(), egui::Button::new("▶"))
+                    .add_enabled(view.shell.history.can_forward(), egui::Button::new("⏵"))
                     .on_hover_text("Forward (⌘])");
                 if forward.clicked() {
                     view.shell.navigate_forward();
@@ -56,7 +56,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
 fn pin(ui: &mut egui::Ui, view: &mut View<'_>, selection: Selection) {
     let pinned = view.shell.pins.contains(&selection);
     let text = if pinned { "Unpin" } else { "Pin" };
-    let hover = "Keep it on the Watch List";
+    let hover = "Keep it on the watch list";
     if ui.button(text).on_hover_text(hover).clicked() {
         view.shell.toggle_pin(selection);
     }

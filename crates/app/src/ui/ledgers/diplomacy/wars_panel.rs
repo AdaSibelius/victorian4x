@@ -7,7 +7,7 @@ use crate::selection::Subject;
 use crate::ui::view::View;
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, player: CountryId) {
-    ui.strong("Wars & Fronts");
+    ui.strong("Wars and fronts");
     let wars = &view.facts.snapshot.wars;
     let going_on: Vec<_> = wars
         .ids()

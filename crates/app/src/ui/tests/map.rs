@@ -33,7 +33,7 @@ fn all_six_lenses_render_with_legends_on_scenario_and_empty_worlds() {
         let mut empty = Window::small(shell, 0);
         let empty_drawn = empty.settled();
         assert!(
-            empty_drawn.shows("No map nodes in this scenario."),
+            empty_drawn.shows("No places in this scenario."),
             "{lens:?}: empty state missing"
         );
     }

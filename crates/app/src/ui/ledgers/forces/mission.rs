@@ -29,7 +29,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, id: &FormationId) {
         return;
     };
     if row.voyage.is_some() {
-        ui.weak("Under way");
+        ui.weak(text).on_hover_text("Under way");
         return;
     }
     let choices = choices(facts, *id, country);
@@ -41,7 +41,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, id: &FormationId) {
     ComboBox::from_id_salt(("mission", *id))
         .selected_text(text)
         .truncate()
-        .width(165.0)
+        .width(ui.available_width())
         .show_ui(ui, |ui| {
             for mission in std::iter::once(None).chain(choices.into_iter().map(Some)) {
                 let chosen = ui.selectable_label(mission == wanted, name(mission));

@@ -4,6 +4,8 @@ use defs::{
     Bargain, CountryId, CrisisMeasure, Demand, Demands, Measure, WarId, WarPhase, WorldCommand,
 };
 
+use egui::Label;
+
 use super::super::demands_panel::end_dispute;
 use super::super::{answer, line, order, start};
 use crate::facts::drafts::{Draft, DraftDeal};
@@ -33,10 +35,12 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut View<'_>, player: CountryId, wa
 
 /// Offers of peace are made on the page of the enemy.
 fn to_peace_terms(ui: &mut egui::Ui, view: &mut View<'_>, enemy: CountryId) {
-    if ui.button("Peace terms").clicked() {
-        view.shell.select(Subject::Country(enemy));
-        view.shell.diplomacy_page = DiplomacyPage::Powers;
-    }
+    ui.horizontal(|ui| {
+        if ui.button("Peace terms").clicked() {
+            view.shell.select(Subject::Country(enemy));
+            view.shell.diplomacy_page = DiplomacyPage::Powers;
+        }
+    });
 }
 
 /// Our leader signed away something of ours.
@@ -95,9 +99,8 @@ fn stand_by(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: War
             };
             view.number(ui, Measure::Crisis(worth));
             ui.weak("worth to us");
-            start(ui, |ui| {
-                ui.label(facts.members(&facts.snapshot.wars[war], side))
-            });
+            let members = facts.members(&facts.snapshot.wars[war], side);
+            start(ui, |ui| ui.add(Label::new(members).truncate()));
         });
     }
     let all = [0, 1].map(|side: usize| facts.snapshot.wars[war].sides[side].members.clone());

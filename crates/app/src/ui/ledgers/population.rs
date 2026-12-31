@@ -5,7 +5,7 @@ mod groups;
 use defs::{IgId, Livelihood, Measure, PopId};
 
 use super::listing::{self, is_in, Columns, GroupOf, Listing};
-use super::table::{Cell, Column};
+use super::table::{widths, Cell, Column};
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::shell::{OpenPops, PopsBy, Scope, ShellState};
@@ -29,7 +29,7 @@ const PROFESSION: Column<PopId> = Column::new(
 );
 const PLACE: Column<PopId> = Column::new(
     "Place",
-    118.0,
+    widths::PLACE,
     Cell::Name(|facts, id| {
         let node = facts.snapshot.pops[*id].node;
         Some((facts.node(node).to_owned(), Subject::Node(node)))
@@ -47,7 +47,7 @@ const SAVINGS: Column<PopId> = Column::new(
 );
 const LIVING: Column<PopId> = Column::new(
     "Living std",
-    74.0,
+    widths::LIVING,
     Cell::Number(|_, id| Some(Measure::StandardOfLiving(*id))),
 );
 const WAGE: Column<PopId> =

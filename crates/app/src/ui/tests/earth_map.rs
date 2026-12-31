@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
-use defs::{Defs, Snapshot, TickSpeed};
+use defs::{Defs, Measure, NodeId, Snapshot, TickSpeed};
 use egui::{pos2, Rect};
 use runner::Projector;
 use sim::World;
@@ -22,6 +22,17 @@ pub(in crate::ui) static EARTH_SNAPSHOT: LazyLock<Snapshot> = LazyLock::new(|| {
     let world = World::new(Arc::clone(&EARTH_1836), 42);
     Projector::default().snapshot(&world, TickSpeed::Pause, None)
 });
+
+/// The same on a day on which every place `is_trading` wants some of every good.
+pub(in crate::ui) fn earth_with_trade(is_trading: impl Fn(NodeId) -> bool) -> Snapshot {
+    let mut snapshot = EARTH_SNAPSHOT.clone();
+    for (measure, figure) in &mut snapshot.figures {
+        if matches!(measure, Measure::Demand(node, _) if is_trading(*node)) {
+            figure.value = 1.0;
+        }
+    }
+    snapshot
+}
 
 #[test]
 fn earth_map_frustum_culling_and_lod_reduce_draw_set_cleanly() {

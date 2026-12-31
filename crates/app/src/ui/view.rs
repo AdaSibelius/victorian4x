@@ -3,7 +3,8 @@
 use defs::{Command, Measure, WorldCommand};
 use egui::{Label, RichText, Sense};
 
-use crate::facts::numbers::rounded;
+use crate::facts::blanks::Blank;
+use crate::facts::numbers::{rounded, short};
 use crate::facts::Facts;
 use crate::selection::{Selection, Subject};
 use crate::shell::ShellState;
@@ -23,11 +24,27 @@ impl View<'_> {
     /// A number of the snapshot. Every number a ledger shows goes through here, so all of them
     /// open their derivation.
     pub fn number(&mut self, ui: &mut egui::Ui, measure: Measure) {
+        self.written(ui, measure, rounded);
+    }
+
+    /// The same where there is little room.
+    pub fn short_number(&mut self, ui: &mut egui::Ui, measure: Measure) {
+        self.written(ui, measure, short);
+    }
+
+    fn written(&mut self, ui: &mut egui::Ui, measure: Measure, write: fn(Measure, f64) -> String) {
         let Some(value) = self.facts.value(measure) else {
             ui.weak("–");
             return;
         };
-        let text = RichText::new(rounded(measure, value)).monospace();
+        let text = match (self.facts.blank(measure), measure) {
+            (None, _) => RichText::new(write(measure, value)).monospace(),
+            (Some(Blank::Untraded), Measure::Price(..)) => RichText::new("untraded"),
+            (Some(blank), _) => {
+                ui.weak("–").on_hover_text(blank.reason());
+                return;
+            }
+        };
         self.link_to(ui, text, measure);
     }
 
@@ -36,7 +53,12 @@ impl View<'_> {
         self.link_to(ui, RichText::new(text), subject);
     }
 
-    pub fn link_to(&mut self, ui: &mut egui::Ui, text: RichText, to: impl Into<Selection>) {
+    pub fn link_to(
+        &mut self,
+        ui: &mut egui::Ui,
+        text: RichText,
+        to: impl Into<Selection>,
+    ) -> egui::Response {
         let to = to.into();
         let visuals = ui.visuals();
         let color = if self.shell.selection == Some(to) {
@@ -58,5 +80,6 @@ impl View<'_> {
         if response.clicked() {
             self.shell.select(to);
         }
+        response
     }
 }

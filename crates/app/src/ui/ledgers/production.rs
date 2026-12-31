@@ -6,7 +6,7 @@ mod queue;
 use defs::{BuildingId, GoodId, Measure};
 
 use super::listing::{self, is_in, Columns, GroupOf, Listing};
-use super::table::{Cell, Column};
+use super::table::{widths, Cell, Column};
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::shell::{BuildingsBy, OpenBuildings, Scope, ShellState};
@@ -24,11 +24,11 @@ const ALL: [Column<BuildingId>; 9] = [
     OUTPUT,
     WORKERS,
     EQUIPMENT,
-    method(154.0),
+    method(150.0),
     EXPAND,
 ];
 const OF_TYPE: [Column<BuildingId>; 8] = [
-    place(118.0),
+    place(widths::PLACE),
     LEVEL,
     makes(118.0),
     OUTPUT,
@@ -67,7 +67,7 @@ const fn place(width: f32) -> Column<BuildingId> {
 }
 const LEVEL: Column<BuildingId> = Column::new(
     "Level",
-    42.0,
+    widths::LEVEL,
     Cell::Number(|_, id| Some(Measure::BuildingLevel(*id))),
 );
 const fn makes(width: f32) -> Column<BuildingId> {
@@ -83,12 +83,12 @@ const fn makes(width: f32) -> Column<BuildingId> {
 }
 const OUTPUT: Column<BuildingId> = Column::new(
     "Output",
-    52.0,
+    widths::OUTPUT,
     Cell::Number(|facts, id| Some(Measure::Output(*id, product(facts, *id)?))),
 );
 const WORKERS: Column<BuildingId> = Column::new(
     "Workers",
-    58.0,
+    widths::WORKERS,
     Cell::Number(|_, id| Some(Measure::Workers(*id))),
 );
 const EQUIPMENT: Column<BuildingId> = Column::new(

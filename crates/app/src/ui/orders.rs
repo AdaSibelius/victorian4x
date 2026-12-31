@@ -19,7 +19,7 @@ pub fn expand(ui: &mut egui::Ui, view: &mut View<'_>, id: BuildingId) {
     let Some(country) = view.facts.player().filter(|_| view.facts.is_ours(row.node)) else {
         return;
     };
-    let hover = "Queue one more level at this node";
+    let hover = "Queue one more level at this place";
     if ui.button("Expand").on_hover_text(hover).clicked() {
         view.order(WorldCommand::Build {
             country,

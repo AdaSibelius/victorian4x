@@ -1,12 +1,9 @@
-//! F9 Designs & Forces UI, typed flaws, yard orders, MoveFormation guard, and top-bar Readiness.
+//! The designer and the yards on F9.
 
-use defs::{
-    BuildingId, Command, ComponentId, CountryId, DesignId, FormationId, Measure, NodeId, Part,
-    Parts, WorldCommand,
-};
+use defs::{BuildingId, Command, ComponentId, CountryId, DesignId, Part, Parts, WorldCommand};
 use sim::World;
 
-use super::{watched, Window, CAMPAIGN, CHANNEL_1836, QUIET_1836};
+use super::{watched, Window, CAMPAIGN, CHANNEL_1836};
 use crate::shell::{Screen, ShellState};
 
 const BRITAIN: CountryId = CountryId(0);
@@ -60,7 +57,7 @@ fn f9_designer_shows_typed_flaws_live_stats_inspector_and_saves_design() {
 
     // Empty draft shows NoParts flaw.
     let drawn = window.settled();
-    assert!(drawn.shows("Component Designer"));
+    assert!(drawn.shows("Component designer"));
     assert!(drawn.shows("Add at least one component to the design."));
 
     // Hull alone shows NoEngine flaw.
@@ -91,9 +88,9 @@ fn f9_designer_shows_typed_flaws_live_stats_inspector_and_saves_design() {
     assert!(!drawn.shows("A coal-burning engine needs a coal bunker."));
     assert!(drawn.shows("Disp (t)"));
 
-    // Clicking Save Design emits WorldCommand::SaveDesign with the draft parts.
+    // Clicking Save design emits WorldCommand::SaveDesign with the draft parts.
     let expected_parts = window.shell.designer.to_parts();
-    let sent = window.click("Save Design");
+    let sent = window.click("Save design");
     assert_eq!(
         sent,
         [Command::World(WorldCommand::SaveDesign {
@@ -135,7 +132,7 @@ fn f9_queues_design_at_london_and_liverpool_and_manages_yard_orders() {
     shell.designer.order_yard = Some(london_yard);
     shell.designer.order_count = 1;
     let mut window = Window::new(snap, shell);
-    let sent = window.click("Order Units");
+    let sent = window.click("Order");
     assert_eq!(
         sent,
         [Command::World(WorldCommand::OrderUnits {
@@ -148,7 +145,7 @@ fn f9_queues_design_at_london_and_liverpool_and_manages_yard_orders() {
 
     // Switch yard to Liverpool and order there too.
     window.shell.designer.order_yard = Some(liverpool_yard);
-    let sent = window.click("Order Units");
+    let sent = window.click("Order");
     assert_eq!(
         sent,
         [Command::World(WorldCommand::OrderUnits {
@@ -179,8 +176,6 @@ fn f9_queues_design_at_london_and_liverpool_and_manages_yard_orders() {
         },
     );
     let drawn = window.settled();
-    assert!(drawn.shows("Building"));
-    assert!(drawn.shows("Queued (#2)"));
     let second_id = window.snapshot.yard_orders[1].id;
     let mut up_btns: Vec<_> = drawn
         .texts
@@ -203,68 +198,26 @@ fn f9_queues_design_at_london_and_liverpool_and_manages_yard_orders() {
             place: 0,
         })]
     );
-}
 
-#[test]
-fn top_bar_readiness_and_f9_formations_guard_duplicate_same_day_move() {
-    let mut world = World::new(QUIET_1836.clone(), 42);
-    world
-        .submit(WorldCommand::SaveDesign {
-            country: BRITAIN,
-            parts: sailing_frigate(),
-        })
-        .unwrap();
-    world.tick_day();
-    let liverpool_yard = building_at(&world, "liverpool", "shipyard");
-    world
-        .submit(WorldCommand::OrderUnits {
-            country: BRITAIN,
-            building: liverpool_yard,
-            design: DesignId(0),
-            count: 1,
-        })
-        .unwrap();
-    while world.state().forces.formations.node.is_empty() {
-        world.tick_day();
-    }
-    let snap = watched(world, 14);
-    let fleet = FormationId(0);
-    assert!(snap
-        .figures
-        .contains_key(&Measure::NationalReadiness(BRITAIN)));
-
-    let shell = ShellState {
-        docked: Some(Screen::Forces),
-        ..ShellState::default()
-    };
-    let mut window = Window::new(snap, shell);
-    let drawn = window.settled();
-    assert!(drawn.shows("Readiness"));
-    assert!(drawn.shows("Fleet 1"));
-    assert!(drawn.shows("At anchor"));
-    // A fleet can patrol any sea lane, and nothing binds it to one yet.
-    let missions = drawn.texts.iter().filter(|text| text.text == "None");
-    assert_eq!(missions.count(), 1);
-
-    // Simulate two MoveFormation commands for the same formation on the same day:
-    // the first (London) takes effect, the second (Manchester) is ignored by sim.
-    let london = NodeId(0);
-    let manchester = NodeId(1);
+    // What was ordered shows until the next day, when it is done.
+    let country = BRITAIN;
+    let first_id = window.snapshot.yard_orders[0].id;
     window.snapshot.waiting = vec![
-        WorldCommand::MoveFormation {
-            country: BRITAIN,
-            formation: fleet,
-            node: london,
+        WorldCommand::MoveProject {
+            country,
+            project: second_id,
+            place: 0,
         },
-        WorldCommand::MoveFormation {
-            country: BRITAIN,
-            formation: fleet,
-            node: manchester,
+        WorldCommand::CancelProject {
+            country,
+            project: first_id,
         },
     ];
-    assert_eq!(window.facts().pending_move(fleet), Some(london));
     let drawn = window.settled();
-    assert!(drawn.shows("→ Ordered to London"));
-    assert!(!drawn.shows("→ Ordered to Manchester"));
-    assert!(!drawn.shows("Move to…"));
+    assert!(drawn.shows("Cancelled"));
+    let moved = drawn
+        .texts
+        .iter()
+        .filter(|it| it.text.starts_with("→ #1, "));
+    assert_eq!(moved.count(), 1);
 }

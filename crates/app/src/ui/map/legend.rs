@@ -1,12 +1,12 @@
-//! Map lens legends, status summaries, and floating map controls overlay.
+//! Map lens legends and status summaries.
 
 use defs::GoodId;
 use egui::{vec2, Align2, Color32, CornerRadius, Frame, Id, Rect, RichText, Sense};
 
 use super::colors::{country_color, load_color, price_color, shortage_color, sol_color};
-use super::geometry::{fit_camera, zoom_at};
-use super::lenses::{active_price_good, congested_count, shortage_count};
+use super::lenses::{active_price_good, congested_count, shortage_count, NEUTRAL};
 use super::military;
+use crate::facts::numbers::amount;
 use crate::facts::Facts;
 use crate::shell::MapLens;
 use crate::ui::view::View;
@@ -47,15 +47,15 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
                     &format!("… +{} more powers", total - shown),
                 ));
             }
-            legend.push(entry(country_color(None), "Uncolonized Frontier"));
+            legend.push(entry(country_color(None), "Uncolonized frontier"));
             LensReport {
-                title: "Ownership & Borders".to_owned(),
+                title: "Ownership and borders".to_owned(),
                 status: facts
                     .defs
                     .scenario
                     .nodes
                     .is_empty()
-                    .then(|| "No nodes in scenario".to_owned()),
+                    .then(|| "No places in this scenario".to_owned()),
                 legend,
             }
         }
@@ -63,7 +63,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             let good = active_price_good(facts, price_good);
             let title = match good {
                 Some(id) => format!("Price: {}", facts.good(id)),
-                None => "Price of Good".to_owned(),
+                None => "Price of a good".to_owned(),
             };
             LensReport {
                 title,
@@ -73,6 +73,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
                     entry(price_color(0.0), "Near normal price"),
                     entry(price_color(0.3), "Elevated (+25% to +50%)"),
                     entry(price_color(0.6), "Dear (+50% or higher)"),
+                    entry(NEUTRAL, "Not traded"),
                 ],
             }
         }
@@ -83,10 +84,13 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             } else if count == 0 {
                 Some("No shortages (+50% vs normal)".to_owned())
             } else {
-                Some(format!("{count} node(s) with shortages"))
+                Some(format!(
+                    "{} with a shortage",
+                    amount(count, ["place", "places"])
+                ))
             };
             LensReport {
-                title: "Shortage (peak good vs normal)".to_owned(),
+                title: "Shortage, dearest good vs normal".to_owned(),
                 status,
                 legend: vec![
                     entry(shortage_color(0.0), "Supplied (< +25%)"),
@@ -100,23 +104,23 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             let status = if facts.snapshot.links.is_empty() {
                 Some("No transport links".to_owned())
             } else if crowded > 0 {
-                Some(format!("{crowded} congested link(s) >= 90%"))
+                Some(format!("{} congested", amount(crowded, ["link", "links"])))
             } else {
-                Some("No links congested (>= 90%)".to_owned())
+                Some("No link is congested".to_owned())
             };
             LensReport {
-                title: "Freight Load (% capacity)".to_owned(),
+                title: "Freight load, % of capacity".to_owned(),
                 status,
                 legend: vec![
                     entry(load_color(0.0, 0.0), "Idle (0%)"),
                     entry(load_color(0.3, 0.0), "Active (1%–50%)"),
                     entry(load_color(0.7, 0.0), "Heavy (50%–90%)"),
-                    entry(load_color(0.95, 1.0), "Congested (>= 90%)"),
+                    entry(load_color(0.95, 1.0), "Congested (90% or more)"),
                 ],
             }
         }
         MapLens::StandardOfLiving => LensReport {
-            title: "Standard of Living (node avg, 0–20)".to_owned(),
+            title: "Standard of living, 0–20".to_owned(),
             status: facts
                 .snapshot
                 .pops
@@ -140,7 +144,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
     }
 }
 
-const CONTROLS: &str = "map_controls";
+pub(super) const CONTROLS: &str = "map_controls";
 const LEGEND: &str = "map_legend";
 
 /// Where the overlays were in the last frame, so that nothing worth reading is drawn under them.
@@ -148,37 +152,6 @@ pub fn overlays(ctx: &egui::Context) -> Vec<Rect> {
     let areas = [CONTROLS, LEGEND].into_iter();
     let rects = areas.map(|area| ctx.memory(|memory| memory.area_rect(Id::new(area))));
     rects.flatten().collect()
-}
-
-pub fn show_controls_overlay(ctx: &egui::Context, rect: Rect, view: &mut View<'_>) {
-    let origin = rect.min + vec2(10.0, 10.0);
-    egui::Area::new(Id::new(CONTROLS))
-        .fixed_pos(origin)
-        .constrain_to(rect)
-        .show(ctx, |ui| {
-            overlay_frame().show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.strong(format!("Lens: {}", view.shell.lens.label()));
-                    if view.shell.lens == MapLens::Price {
-                        price_good_picker(ui, view);
-                    }
-                    ui.separator();
-                    if ui.small_button("+").on_hover_text("Zoom in").clicked() {
-                        zoom_at(&mut view.shell.map_camera, rect, rect.center(), 1.25);
-                    }
-                    if ui.small_button("−").on_hover_text("Zoom out").clicked() {
-                        zoom_at(&mut view.shell.map_camera, rect, rect.center(), 0.8);
-                    }
-                    if ui
-                        .small_button("Fit")
-                        .on_hover_text("Fit scenario")
-                        .clicked()
-                    {
-                        fit_camera(&mut view.shell.map_camera, view.facts, rect);
-                    }
-                });
-            });
-        });
 }
 
 pub fn show_legend_overlay(ctx: &egui::Context, rect: Rect, view: &View<'_>) {
@@ -205,28 +178,6 @@ pub fn show_legend_overlay(ctx: &egui::Context, rect: Rect, view: &View<'_>) {
         });
 }
 
-fn price_good_picker(ui: &mut egui::Ui, view: &mut View<'_>) {
-    let goods = &view.facts.defs.goods;
-    if goods.is_empty() {
-        ui.weak("No goods");
-        return;
-    }
-    let current = active_price_good(view.facts, view.shell.price_good);
-    let label = current.map_or("Select good", |id| view.facts.good(id));
-    egui::ComboBox::from_id_salt("map_price_good")
-        .selected_text(label)
-        .show_ui(ui, |ui| {
-            for id in goods.ids() {
-                if ui
-                    .selectable_label(current == Some(id), view.facts.good(id))
-                    .clicked()
-                {
-                    view.shell.price_good = Some(id);
-                }
-            }
-        });
-}
-
 fn entry(color: Color32, label: &str) -> LegendEntry {
     LegendEntry {
         color,
@@ -234,7 +185,7 @@ fn entry(color: Color32, label: &str) -> LegendEntry {
     }
 }
 
-fn overlay_frame() -> Frame {
+pub(super) fn overlay_frame() -> Frame {
     Frame::new()
         .fill(Color32::from_rgba_unmultiplied(18, 22, 30, 232))
         .stroke(egui::Stroke::new(1.0_f32, Color32::from_rgb(48, 56, 70)))

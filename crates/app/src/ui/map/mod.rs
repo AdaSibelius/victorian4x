@@ -3,6 +3,7 @@
 mod annotate;
 mod coastlines;
 mod colors;
+mod controls;
 mod draw;
 pub mod geometry;
 mod index_build;
@@ -49,7 +50,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
                 painter.text(
                     rect.center(),
                     Align2::CENTER_CENTER,
-                    "No map nodes in this scenario.",
+                    "No places in this scenario.",
                     egui::FontId::proportional(14.0),
                     ui.visuals().weak_text_color(),
                 );
@@ -57,7 +58,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
                 render_network(ui, &painter, &response, rect, view);
             }
 
-            legend::show_controls_overlay(ctx, rect, view);
+            controls::show(ctx, rect, view);
             legend::show_legend_overlay(ctx, rect, view);
         });
 }
@@ -191,7 +192,7 @@ fn show_hover_tooltip(
             let visual = lenses::node_visual(facts, lens, price_good, node);
             ui.strong(facts.node(node));
             let owner =
-                facts.snapshot.owners[node].map_or("Uncolonized Frontier", |c| facts.country(c));
+                facts.snapshot.owners[node].map_or("Uncolonized frontier", |c| facts.country(c));
             ui.weak(owner);
             if let Some(measure) = visual.tooltip_measure {
                 if let Some(value) = facts.value(measure) {

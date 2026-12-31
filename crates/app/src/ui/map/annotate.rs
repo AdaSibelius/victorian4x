@@ -118,7 +118,7 @@ pub fn annotate(
                     link.curve[2],
                     link.visual.badge_at,
                 );
-                if large_map && !rect.contains(place) {
+                if !rect.contains(place) {
                     continue;
                 }
                 link_tries += 1;
@@ -143,7 +143,7 @@ pub fn annotate(
         if shown >= country_limit {
             break;
         }
-        if large_map && !rect.contains(center) {
+        if !rect.contains(center) {
             continue;
         }
         let color = country_color(Some(country));

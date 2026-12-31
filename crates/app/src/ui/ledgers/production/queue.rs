@@ -4,7 +4,7 @@ use defs::{Measure, ProjectRow};
 
 use crate::facts::Order;
 use crate::selection::Subject;
-use crate::ui::ledgers::table::{self, Cell, Column};
+use crate::ui::ledgers::table::{self, widths, Cell, Column};
 use crate::ui::orders;
 use crate::ui::view::View;
 
@@ -16,7 +16,7 @@ const PROJECTS: [Column<ProjectRow>; 6] = [
     ),
     Column::new(
         "Place",
-        90.0,
+        widths::PLACE,
         Cell::Name(|facts, row| Some((facts.node(row.node).to_owned(), Subject::Node(row.node)))),
     ),
     Column::new(
@@ -38,12 +38,12 @@ const PROJECTS: [Column<ProjectRow>; 6] = [
     ),
     Column::new(
         "Goods",
-        65.0,
+        widths::FILLED,
         Cell::Number(|_, row| Some(Measure::Materials(row.id))),
     ),
     Column::new(
         "Work",
-        65.0,
+        widths::FILLED,
         Cell::Number(|_, row| Some(Measure::Progress(row.id))),
     ),
     Column::new(

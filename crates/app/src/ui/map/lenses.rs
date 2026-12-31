@@ -13,6 +13,9 @@ use crate::facts::Facts;
 use crate::selection::{Selection, Subject};
 use crate::shell::MapLens;
 
+/// Where a lens has nothing to say.
+pub(super) const NEUTRAL: Color32 = Color32::from_rgb(66, 74, 86);
+
 #[derive(Clone, Debug)]
 pub struct NodeVisual {
     pub fill: Color32,
@@ -57,7 +60,7 @@ impl NodeMeta {
 
     fn neutral(self, note: &str) -> NodeVisual {
         self.visual(
-            Color32::from_rgb(66, 74, 86),
+            NEUTRAL,
             self.owner_color,
             None,
             Subject::Node(self.node),
@@ -146,6 +149,12 @@ fn price_node(facts: Facts<'_>, price_good: Option<GoodId>, meta: NodeMeta) -> N
     let (Some(price_val), Some(over_val)) = (facts.value(price), facts.value(over)) else {
         return meta.neutral("No market");
     };
+    if facts.is_untraded(meta.node, good) {
+        return NodeVisual {
+            click_target: price.into(),
+            ..meta.neutral("Not traded here")
+        };
+    }
     let badge = format!(
         "{} ({})",
         rounded(price, price_val),

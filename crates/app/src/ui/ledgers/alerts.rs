@@ -1,7 +1,5 @@
 //! The alerts on F1: one row for each kind of problem, which opens to its goods or places.
 
-use egui::RichText;
-
 use super::grouped::{self, Group};
 use super::table::{Cell, Column, Extent, Marks, Table};
 use crate::alerts::{problems, Alert, Part, Problem};
@@ -21,24 +19,30 @@ struct Worst {
     is_chosen: bool,
 }
 
-const HEAPS: [Column<Heap>; 5] = [
-    Heap::title("Alert", 130.0),
-    Heap::extent("How far", 210.0),
-    Column::new("Worst", 240.0, Cell::Control(worst)),
-    Column::new(
-        "Value",
-        52.0,
-        Cell::Number(|_, heap| {
-            let worst = &heap.details;
-            worst.part.is_none().then_some(worst.alert.measure)
-        }),
-    ),
-    Column::new(
-        "",
-        80.0,
-        Cell::Control(|ui, view, heap| open_screen(ui, view, &heap.details.alert)),
-    ),
-];
+const KINDS: [Column<Heap>; 5] = heaps("Alert");
+const GOODS: [Column<Heap>; 5] = heaps("Good");
+const BUILDINGS: [Column<Heap>; 5] = heaps("Building");
+
+const fn heaps(title: &'static str) -> [Column<Heap>; 5] {
+    [
+        Heap::title(title, 130.0),
+        Heap::extent("How far", 236.0),
+        Column::new("Worst", 214.0, Cell::Control(worst)),
+        Column::new(
+            "Value",
+            52.0,
+            Cell::Number(|_, heap| {
+                let worst = &heap.details;
+                worst.part.is_none().then_some(worst.alert.measure)
+            }),
+        ),
+        Column::new(
+            "",
+            80.0,
+            Cell::Control(|ui, view, heap| open_screen(ui, view, &heap.details.alert)),
+        ),
+    ]
+}
 
 const ALERTS: [Column<Alert>; 5] = [
     Column::new(
@@ -72,7 +76,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let problem = open.and_then(|open| all.iter().find(|problem| problem.kind == open.kind));
     let Some(problem) = problem else {
         let heaps = all.iter().map(|problem| of_kind(facts, problem, chosen));
-        list(ui, view, "alerts", None, heaps.collect());
+        list(ui, view, ("alerts", &KINDS), None, heaps.collect());
         return;
     };
 
@@ -89,9 +93,11 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     });
     let has_parts = problem.parts(facts).next().is_some();
     if part.is_none() && has_parts {
+        let is_of_goods = matches!(problem.parts(facts).next(), Some((Part::Good(_), _)));
+        let columns = if is_of_goods { &GOODS } else { &BUILDINGS };
         let parts = problem.parts(facts);
         let heaps = parts.map(|(part, alerts)| of_part(facts, kind, part, alerts, chosen));
-        list(ui, view, "alerts_by_part", open, heaps.collect());
+        list(ui, view, ("alerts_by_part", columns), open, heaps.collect());
     } else {
         let alerts = part.map_or(&problem.alerts[..], |(_, alerts)| alerts);
         let table = Table {
@@ -107,14 +113,14 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
 fn list(
     ui: &mut egui::Ui,
     view: &mut View<'_>,
-    id: &str,
+    (id, columns): (&str, &[Column<Heap>]),
     open: Option<OpenProblem>,
     heaps: Vec<Heap>,
 ) {
     let table = Table {
         id,
         list: Some(egui::Id::new(open.map(|open| open.kind))),
-        columns: &HEAPS,
+        columns,
         marks: Marks::These(&|heap| heap.details.is_chosen),
     };
     table.show(ui, view, &heaps);
@@ -177,9 +183,7 @@ fn heap(
 fn worst(ui: &mut egui::Ui, view: &mut View<'_>, heap: &Heap) {
     if let Some((open, extent)) = &heap.details.part {
         let name = open.part.map_or("", |part| part.name(view.facts));
-        let link = ui.visuals().hyperlink_color;
-        let text = RichText::new(format!("{name}: {extent}")).color(link);
-        grouped::open_button(ui, view, text, *open);
+        grouped::open_button(ui, view, format!("⏵ {name}: {extent}").into(), *open);
     } else {
         let subject = Subject::of(heap.details.alert.measure);
         view.name(ui, view.facts.subject(subject), subject);

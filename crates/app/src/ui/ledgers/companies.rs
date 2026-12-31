@@ -5,7 +5,7 @@ mod groups;
 use defs::{CompanyId, Measure};
 
 use super::listing::{gather, Columns, GroupOf, Listing};
-use super::table::{Cell, Column};
+use super::table::{widths, Cell, Column};
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::shell::{CompaniesBy, OpenCompanies, Scope, ShellState};
@@ -50,17 +50,17 @@ const INDUSTRY: Column<CompanyId> = Column::new(
 );
 const SITES: Column<CompanyId> = Column::new(
     "Sites",
-    42.0,
+    widths::SITES,
     Cell::Number(|_, id| Some(Measure::Sites(*id))),
 );
 const CASH: Column<CompanyId> = Column::new(
     "Cash",
-    70.0,
+    widths::CASH,
     Cell::Number(|_, id| Some(Measure::CompanyCash(*id))),
 );
 const PROFIT: Column<CompanyId> = Column::new(
     "Profit",
-    60.0,
+    widths::PROFIT,
     Cell::Number(|_, id| Some(Measure::CompanyProfit(*id))),
 );
 const TAX: Column<CompanyId> = Column::new(

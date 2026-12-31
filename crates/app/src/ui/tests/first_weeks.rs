@@ -14,8 +14,19 @@ use super::Window;
 use crate::shell::{Screen, ShellState};
 
 const DAYS: u64 = 5 * 7;
-/// These may move on any day. Freight and forces do, and so do the problems that they cause.
-const DAILY: [&str; 4] = ["Freight", "Readiness", "Alerts", "Diplomatic"];
+/// All figures of the top bar. How many alerts there are stands on the buttons below it.
+const FIGURES: [&str; 8] = [
+    "Treasury",
+    "Bureaucracy",
+    "Research",
+    "Prices",
+    "Living std",
+    "Freight",
+    "Readiness",
+    "Unrest",
+];
+/// These may move on any day, as freight and forces do.
+const DAILY: [&str; 2] = ["Freight", "Readiness"];
 /// What interest groups think is counted on the first of a month, whatever happens before.
 const MONTHLY: [&str; 1] = ["Unrest"];
 
@@ -71,9 +82,7 @@ fn top_bar(window: &mut Window) -> Vec<(String, String)> {
     let shown = texts.skip_while(|(_, text)| text != "+1 day").skip(1);
     let mut figures: Vec<(String, String)> = Vec::new();
     for (_, text) in shown.take_while(|(y, _)| *y < below - 5.0) {
-        if let Some((name, count)) = text.split_once(": ") {
-            figures.push((name.to_owned(), count.to_owned()));
-        } else if text.starts_with(char::is_alphabetic) {
+        if text.starts_with(char::is_alphabetic) {
             figures.push((text, String::new()));
         } else {
             let (_, figure) = figures.last_mut().expect("a figure has a name");
@@ -120,7 +129,8 @@ fn first_five_weeks_on_earth_move_the_top_bar_only_when_something_is_counted() {
         let powers = world.great_powers();
         println!("{date}: {today:?}, {:?}", names(&powers));
 
-        assert_eq!(today.len(), before.len(), "{date}: a figure came or went");
+        let shown: Vec<&str> = today.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(shown, FIGURES, "{date}");
         let (monthly, weekly) = (date.is_first_of_month(), day % 7 == 0);
         for ((name, now), (_, then)) in today.iter().zip(&before) {
             let name = name.as_str();
@@ -137,6 +147,5 @@ fn first_five_weeks_on_earth_move_the_top_bar_only_when_something_is_counted() {
         }
         before = today;
     }
-    assert!(before.len() > 8, "the test reads the top bar: {before:?}");
     assert!(out_of_turn.is_empty(), "{out_of_turn:#?}");
 }

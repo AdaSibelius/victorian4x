@@ -6,7 +6,7 @@ use std::time::Instant;
 use defs::{GoodId, Measure};
 use egui::{pos2, Event, Modifiers, MouseWheelUnit};
 
-use super::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
+use super::earth_map::{earth_with_trade, EARTH_1836};
 use super::grouped::first_column;
 use super::ledgers::pane;
 use super::Window;
@@ -33,7 +33,7 @@ fn markets(by: MarketsBy, open: Option<OpenMarkets>, scope: Scope) -> Window {
     Window {
         defs: Arc::clone(&EARTH_1836),
         size: egui::vec2(1440.0, 900.0),
-        ..Window::new(EARTH_SNAPSHOT.clone(), shell)
+        ..Window::new(earth_with_trade(|_| true), shell)
     }
 }
 

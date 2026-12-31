@@ -10,7 +10,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
         .width_range(160.0..=360.0)
         .show_animated(ctx, view.shell.watch_list_open, |ui| {
             ui.add_space(4.0);
-            ui.heading("Watch List");
+            ui.heading("Watch list");
             ui.separator();
             if view.shell.pins.is_empty() {
                 super::empty_state(ui, "Pin something in the Inspector.");

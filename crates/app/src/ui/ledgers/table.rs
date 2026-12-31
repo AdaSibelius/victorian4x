@@ -2,6 +2,7 @@
 
 mod order;
 mod title;
+pub mod widths;
 
 use defs::Measure;
 use egui::{Align, Layout, Sense};
@@ -19,11 +20,16 @@ pub struct Column<R> {
     pub cell: Cell<R>,
 }
 
+/// The names in a cell, and what the first of them selects.
+type Named<'a> = Option<(Vec<&'a str>, Subject)>;
+
 /// How a column fills its cells. Functions, not closures, so that a table is a constant.
 pub enum Cell<R> {
     Text(fn(Facts<'_>, &R) -> String),
     /// A name that selects what it names.
     Name(fn(Facts<'_>, &R) -> Option<(String, Subject)>),
+    /// Several names, of which there is only room for the first. The pointer shows them all.
+    Names(for<'a> fn(Facts<'a>, &R) -> Named<'a>),
     /// The only way for a number into a table. `None` leaves the cell empty.
     Number(fn(Facts<'_>, &R) -> Option<Measure>),
     /// A total in words, sorted by what it amounts to.
@@ -67,7 +73,7 @@ pub fn in_full(ui: &mut egui::Ui, rows: usize, add: impl FnOnce(&mut egui::Ui)) 
 
 /// `subject` is what a row is about: a click on the row selects it, and the row of the selected
 /// subject stands out.
-pub fn show<R>(
+pub fn show<R: Sync>(
     ui: &mut egui::Ui,
     view: &mut View<'_>,
     id: &str,
@@ -94,7 +100,7 @@ pub struct Table<'a, R> {
     pub marks: Marks<'a, R>,
 }
 
-impl<R> Table<'_, R> {
+impl<R: Sync> Table<'_, R> {
     pub fn show(&self, ui: &mut egui::Ui, view: &mut View<'_>, rows: &[R]) {
         if rows.is_empty() {
             crate::ui::empty_state(ui, "Nothing to list.");
@@ -190,6 +196,14 @@ fn cell<R>(ui: &mut egui::Ui, view: &mut View<'_>, cell: &Cell<R>, row: &R) {
                 view.name(ui, text, subject);
             }
         }
+        Cell::Names(names) => {
+            if let Some((names, subject)) = names(view.facts, row) {
+                let link = view.link_to(ui, first_of(&names).into(), subject);
+                if names.len() > 1 {
+                    link.on_hover_text(names.join(", "));
+                }
+            }
+        }
         Cell::Number(number) => {
             if let Some(measure) = number(view.facts, row) {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -201,6 +215,14 @@ fn cell<R>(ui: &mut egui::Ui, view: &mut View<'_>, cell: &Cell<R>, row: &R) {
             ui.label(&extent(row).text);
         }
         Cell::Titled(_, control) | Cell::Control(control) => control(ui, view, row),
+    }
+}
+
+fn first_of(names: &[&str]) -> String {
+    match names {
+        [] => String::new(),
+        [only] => (*only).to_owned(),
+        [first, others @ ..] => format!("{first} +{}", others.len()),
     }
 }
 

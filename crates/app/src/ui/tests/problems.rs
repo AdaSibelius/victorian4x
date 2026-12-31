@@ -102,10 +102,14 @@ fn shortages_are_one_row_that_opens_to_goods_and_then_to_places() {
     assert!(places > 1);
     let extent = format!("{places} of {places} places");
     let drawn = window.settled();
-    assert!(drawn.shows("Alerts: 1") && drawn.shows("2 goods"));
-    assert!(drawn.shows(&format!("{}: {extent}", good(wide))));
+    assert_eq!(drawn.alerts_on("F1 Cabinet"), Some(1));
+    assert!(drawn.shows("2 goods"));
+    assert!(drawn.shows(&format!("⏵ {}: {extent}", good(wide))));
 
+    assert!(drawn.shows("Alert"));
     window.click("⏵ Shortage");
+    let drawn = window.settled();
+    assert!(drawn.shows("Good") && !drawn.shows("Alert"));
     let titles = [good(wide), good(narrow)].map(|name| format!("⏵ {name}"));
     in_order(&mut window, &[&titles[0], &titles[1]]);
     assert!(window.settled().shows(&extent));

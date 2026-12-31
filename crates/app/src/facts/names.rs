@@ -170,7 +170,7 @@ pub fn branch_name(branch: TechBranch) -> &'static str {
     match branch {
         TechBranch::Industry => "Industry",
         TechBranch::Society => "Society",
-        TechBranch::Military => "Military / Naval",
+        TechBranch::Military => "Military and naval",
     }
 }
 

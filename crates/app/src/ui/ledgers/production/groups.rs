@@ -10,7 +10,7 @@ use crate::selection::Subject;
 use crate::shell::{BuildingsBy, OpenBuildings, Scope};
 use crate::ui::ledgers::grouped::{ends, Group};
 use crate::ui::ledgers::listing::{gather, Listing as _};
-use crate::ui::ledgers::table::{Cell, Column, Extent};
+use crate::ui::ledgers::table::{widths, Cell, Column, Extent};
 
 /// The building with the most workers, which stands for the others.
 pub struct Busiest(BuildingId);
@@ -36,7 +36,7 @@ pub const BY_TYPE: [Column<Heap>; 7] = [
 ];
 
 pub const BY_PLACE: [Column<Heap>; 7] = [
-    Heap::title("Place", 117.0),
+    Heap::title("Place", widths::PLACE),
     IDLE_ONES,
     Column::new(
         "Most workers in",
@@ -55,12 +55,12 @@ pub const BY_PLACE: [Column<Heap>; 7] = [
 const IDLE_ONES: Column<Heap> = Heap::extent("Idle", 130.0);
 const WORKERS: Column<Heap> = Column::new(
     "Workers",
-    64.0,
+    widths::WORKERS,
     Cell::Number(|_, group| Some(Measure::Workers(group.details.0))),
 );
 const LEVEL: Column<Heap> = Column::new(
     "Level",
-    46.0,
+    widths::LEVEL,
     Cell::Number(|_, group| Some(Measure::BuildingLevel(group.details.0))),
 );
 const MAKES: Column<Heap> = Column::new(
@@ -75,7 +75,7 @@ const MAKES: Column<Heap> = Column::new(
 );
 const OUTPUT: Column<Heap> = Column::new(
     "Output",
-    58.0,
+    widths::OUTPUT,
     Cell::Number(|facts, group| {
         let id = group.details.0;
         Some(Measure::Output(id, product(facts, id)?))

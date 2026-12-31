@@ -10,7 +10,7 @@ use crate::selection::Subject;
 use crate::shell::{OpenPops, PopsBy, Scope};
 use crate::ui::ledgers::grouped::{ends, Group};
 use crate::ui::ledgers::listing::{gather, Listing as _};
-use crate::ui::ledgers::table::{Cell, Column, Extent};
+use crate::ui::ledgers::table::{widths, Cell, Column, Extent};
 
 pub type People = Group<OpenPops, Livings>;
 
@@ -22,36 +22,36 @@ pub struct Livings {
 }
 
 pub const BY_PROFESSION: [Column<People>; 7] = [
-    People::title("Profession", 125.0),
+    People::title("Profession", 118.0),
     PEOPLE,
     HUNGER,
     Column::new(
         "Worst off at",
-        96.0,
+        93.0,
         Cell::Name(|facts, group| Some(place(facts, group.details.worst))),
     ),
     WORST,
     Column::new(
         "Best off at",
-        96.0,
+        93.0,
         Cell::Name(|facts, group| Some(place(facts, group.details.best))),
     ),
     BEST,
 ];
 
 pub const BY_PLACE: [Column<People>; 7] = [
-    People::title("Place", 125.0),
+    People::title("Place", widths::PLACE),
     PEOPLE,
     HUNGER,
     Column::new(
         "Worst off",
-        96.0,
+        93.0,
         Cell::Name(|facts, group| Some(profession(facts, group.details.worst))),
     ),
     WORST,
     Column::new(
         "Best off",
-        96.0,
+        93.0,
         Cell::Name(|facts, group| Some(profession(facts, group.details.best))),
     ),
     BEST,
@@ -62,12 +62,12 @@ const HUNGER: Column<People> =
     Column::new("Hungry", 96.0, Cell::Extent(|group| &group.details.hungry));
 const WORST: Column<People> = Column::new(
     "Living std",
-    68.0,
+    widths::LIVING,
     Cell::Number(|_, group| Some(Measure::StandardOfLiving(group.details.worst))),
 );
 const BEST: Column<People> = Column::new(
     "Living std",
-    68.0,
+    widths::LIVING,
     Cell::Number(|_, group| Some(Measure::StandardOfLiving(group.details.best))),
 );
 

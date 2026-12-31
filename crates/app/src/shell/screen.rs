@@ -75,12 +75,12 @@ impl Screen {
     /// Full name from the design brief.
     pub fn title(self) -> &'static str {
         match self {
-            Self::Cabinet => "Cabinet Overview",
-            Self::Production => "Production & Construction",
-            Self::Politics => "Politics & Laws",
-            Self::Forces => "Designs & Forces",
-            Self::Diplomacy => "Diplomacy & Colonization",
-            Self::Research => "Research & Event Log",
+            Self::Cabinet => "Cabinet overview",
+            Self::Production => "Production and construction",
+            Self::Politics => "Politics and laws",
+            Self::Forces => "Designs and forces",
+            Self::Diplomacy => "Diplomacy and colonization",
+            Self::Research => "Research and event log",
             Self::Companies
             | Self::Markets
             | Self::Logistics

@@ -5,7 +5,7 @@ use egui::{Event, Key, Modifiers};
 
 use super::{Window, CAMPAIGN};
 use crate::audio::{synthesize_wav, AudioCue, CueTracker};
-use crate::facts::numbers::rounded;
+use crate::facts::numbers::short;
 use crate::selection::Subject;
 use crate::shell::{EventFilter, MapLens, Screen, ShellState};
 use crate::ui::palette;
@@ -80,7 +80,7 @@ fn command_palette_opens_searches_executes_and_avoids_focus_traps() {
 
     // Reopen palette, filter to "Manchester", and press Enter to select it.
     window.frame(key_press(Key::K, Modifiers::COMMAND));
-    window.shell.palette_query = "Node Manchester".to_owned();
+    window.shell.palette_query = "Place Manchester".to_owned();
     let matches = palette::entries(window.facts(), &window.shell.palette_query);
     assert!(!matches.is_empty());
     window.frame(key_press(Key::Enter, Modifiers::NONE));
@@ -91,7 +91,7 @@ fn command_palette_opens_searches_executes_and_avoids_focus_traps() {
     );
 
     // Verify palette can also switch map lenses.
-    let lens_matches = palette::entries(window.facts(), "Freight Load");
+    let lens_matches = palette::entries(window.facts(), "Freight load");
     assert!(lens_matches
         .iter()
         .any(|entry| entry.action == palette::PaletteAction::SetLens(MapLens::FreightLoad)));
@@ -151,7 +151,7 @@ fn top_bar_shows_live_measures_that_open_derivations_and_clickable_alerts() {
 
     for measure in [price_idx, freight, sol] {
         let value = window.facts().value(measure).expect("measure projected");
-        let label = rounded(measure, value);
+        let label = short(measure, value);
         assert!(
             drawn.shows(&label),
             "{measure:?} ({label}) shown in top bar"
@@ -160,7 +160,7 @@ fn top_bar_shows_live_measures_that_open_derivations_and_clickable_alerts() {
 
     // Clicking the NationalFreightLoad value in the top bar opens its derivation.
     let freight_val = window.facts().value(freight).expect("freight load");
-    let freight_text = rounded(freight, freight_val);
+    let freight_text = short(freight, freight_val);
     let pos = drawn
         .texts
         .iter()
@@ -172,9 +172,10 @@ fn top_bar_shows_live_measures_that_open_derivations_and_clickable_alerts() {
     assert_eq!(window.shell.selection, Some(freight.into()));
     assert!(window.shell.inspector_open);
 
-    // Clicking the Alerts badge opens Cabinet Overview (F1).
-    let alert_count = crate::alerts::problems(window.facts()).len();
-    window.click(&format!("Alerts: {alert_count}"));
+    // The button of the Cabinet counts the alerts, and opens it.
+    let alerts = crate::alerts::problems(window.facts()).len();
+    assert_eq!(drawn.alerts_on("F1 Cabinet"), Some(alerts));
+    window.click("F1 Cabinet");
     assert_eq!(window.shell.docked, Some(Screen::Cabinet));
 }
 
@@ -249,7 +250,7 @@ fn audio_cues_detect_events_respect_mute_and_synthesize_valid_wav() {
     // Visible mute toggle in top bar toggles audio_muted cleanly.
     let mut window = Window::small(ShellState::default(), 0);
     assert!(!window.shell.audio_muted);
-    window.click("🔊 Audio");
+    window.click("🔊");
     assert!(window.shell.audio_muted);
-    assert!(window.settled().shows("🔇 Muted"));
+    assert!(window.settled().shows("🔇"));
 }

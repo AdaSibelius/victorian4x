@@ -1,4 +1,5 @@
-//! Pictures of the shell for a review, with the theme of the app and without a window or GPU.
+//! Pictures of the shell for a review, with the theme of the app and without a window or GPU. On
+//! none of them a text covers another, and in the usual window none is cut off.
 //!
 //! `cargo test -p app capture_screens -- --ignored --nocapture` writes all screens on Earth after two
 //! weeks to `target/captures/`. To choose, set
@@ -18,7 +19,9 @@ use egui::{Color32, ColorImage, IconData, Pos2, RawInput, Rect, Vec2};
 use runner::Projector;
 use sim::World;
 
+use super::drawn::Drawn;
 use super::earth_map::EARTH_1836;
+use super::layout::{assert_nothing_covered, assert_nothing_cut_off, USUAL};
 use crate::facts::Facts;
 use crate::shell::{
     BuildingsBy, Groups, MarketsBy, OpenBuildings, OpenCompanies, OpenLinks, OpenMarkets, OpenPops,
@@ -28,7 +31,7 @@ use crate::talks::DiplomacyPage;
 use crate::ui::{show, use_theme, MIN_WINDOW_SIZE};
 
 /// The window that the app opens, and the smallest that it allows.
-const SIZES: [Vec2; 2] = [egui::vec2(1440.0, 900.0), MIN_WINDOW_SIZE];
+const SIZES: [Vec2; 2] = [USUAL, MIN_WINDOW_SIZE];
 const CONCERT: &str = "Concert";
 const MAP: &str = "M";
 /// Ledgers with a group opened, with what else they can group by, and without groups. F2 has
@@ -121,7 +124,7 @@ fn world() -> World {
 }
 
 /// The window once nothing moves any more.
-fn picture(mut shell: ShellState, size: Vec2, facts: Facts<'_>) -> ColorImage {
+fn picture(name: &str, mut shell: ShellState, size: Vec2, facts: Facts<'_>) -> ColorImage {
     let ctx = egui::Context::default();
     use_theme(&ctx);
     let mut atlas = ColorImage::default();
@@ -136,6 +139,14 @@ fn picture(mut shell: ShellState, size: Vec2, facts: Facts<'_>) -> ColorImage {
         });
         paint::update(&mut atlas, output.textures_delta);
         shapes = output.shapes;
+    }
+    let mut drawn = Drawn::default();
+    drawn.read(&shapes);
+    let name = format!("{name} at {size}");
+    assert_nothing_covered(&drawn, shell.docked, &name);
+    // Long tables are scrolled sideways in a smaller one.
+    if size == USUAL {
+        assert_nothing_cut_off(&drawn, shell.docked, &name);
     }
     let shapes = ctx.tessellate(shapes, 1.0);
     let picture = paint::paint([size.x as usize, size.y as usize], &atlas, &shapes);
@@ -187,7 +198,7 @@ fn capture_screens_at_both_review_sizes() {
         for (name, shell) in names.iter().zip(&shells) {
             let path = folder.join(format!("{name}-{}x{}.png", size.x, size.y));
             println!("{}", path.display());
-            let picture = picture(shell.clone(), size, facts);
+            let picture = picture(name, shell.clone(), size, facts);
             fs::write(&path, png(&picture)).expect("the target folder is writable");
         }
     };

@@ -119,9 +119,9 @@ fn rivals_are_listed_with_what_they_have_signed_and_how_they_stand_to_us() {
         "Threat",
         "France: Treaties",
         "Demands",
-        "Wars & Fronts",
+        "Wars and fronts",
         "Nobody is at war.",
-        "Frontier Colonies",
+        "Frontier colonies",
     ] {
         assert!(drawn.shows(text), "{text}");
     }

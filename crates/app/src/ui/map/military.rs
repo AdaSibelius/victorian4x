@@ -22,11 +22,11 @@ const EMPTY: Color32 = Color32::from_rgb(56, 64, 76);
 const NEAREST_TO_NODE: f32 = 0.18;
 
 pub(super) const LEGEND: [(Color32, &str); 6] = [
-    (FRONT, "Front, % of the way to the enemy's node"),
+    (FRONT, "Front, % of the way to the enemy's place"),
     (CLOSED, "Sea lane closed by a blockade"),
     (SEA, "Open sea lane"),
     (FORCES, "Fleets or armies"),
-    (WORKS, "Arsenal / Shipyard / Port"),
+    (WORKS, "Arsenal, shipyard, or port"),
     (EMPTY, "Nothing military"),
 ];
 

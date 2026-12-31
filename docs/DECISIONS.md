@@ -866,7 +866,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - `capture_screens` also draws `F1-open`, `F3-open`, `F3-places`, and `F3-flat`.
 
 ## ADR-083: Groups for Companies, Buildings, Links, and People
-- **Status:** Accepted (`#70`, the second part of `#61`; the operator approved the groupings); amends ADR-082
+- **Status:** Accepted (`#70`, the second part of `#61`; the operator approved the groupings); amends ADR-082; item 6 amended by ADR-085
 - **Context:** `F2`, `F4`, `F5`, and `F6` still listed every row on Earth, sorted again in every frame. `F3` had the shared group rows since ADR-082, with a flow of its own around them.
 - **Decision:**
   1. `F2` to `F6` share that flow (`ledgers/listing.rs`): rows of the scope, groups, the opened one, "Group by", and what is kept until the next snapshot. A screen only says what its rows, groups, and columns are.
@@ -897,15 +897,41 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Full (`--if-changed`): `fmt`/`clippy`/`test-build`/`test` skipped `(cached)`, `qa-build` `19.0 s`, `stability` `~550 s` (passed with `timeout: 900`), `full-size` `190.7 s`, `app-ignored` `275.4 s` (exit `0`).
 - **Consequences:** Zero changes to `crates/defs`, `crates/sim`, `data/`, save formats, or 1-year Earth state/data hashes. Docs-only PRs run 0 Cargo stages; `crates/app`-only PRs skip `qa-build`, `stability`, `full-size`, `perf-bench`, `perf-cli`, and `perf-runner`.
 
+## ADR-085: One Look for All Screens
+- **Status:** Accepted (`#71`, the last part of `#61`; the operator approved the mockups of 31 Dec 2026); amends ADR-083 item 6
+- **Context:** The top bar took four rows at 1280 by 720, the designer of `F9` ran into Saved designs, long sides of a war ran into their score on `F10` Concert, and the same thing had several names, colors, and widths.
+- **Decision:**
+  1. The top bar has two rows in every window from `MIN_WINDOW_SIZE` up. Its large numbers have three digits and `k`, `M`, or `bn` (`view.short_number`); the Inspector gives them in full. Lens and zoom sit on the map.
+  2. `F9` has the designer beside saved designs and yards, and the fleets below in full width. A store is amber only when it would run out within a week.
+  3. A side of three or more countries is "Russia and 5 others" in a title. Two carriers of a link are "Britain +1"; the pointer shows all names. Single links on `F5` have no Surcharge column: the Inspector tells it as a part of the cost.
+  4. Words: "Place", never "Node"; one capital in labels, while names from `data/` keep theirs; "Needs" for what is missing; "Ordered" or "→ what it becomes" for an order that waits for the next day.
+  5. Colors: blue opens the Inspector, amber is for warnings and selection. A law in force is white. An opened group starts with "⏵", and every way back with "⏴".
+  6. A kind of column has one width in every table (`ledgers/table/widths.rs`). Only names get narrower or are shortened, never numbers.
+- **Consequences:** `capture_screens` fails when texts of a panel cover each other, in both windows, and when a column is cut off or a number is shortened at 1440 by 900. At 1280 by 720 full lists still scroll sideways. No change to rules, `data/`, saves, or hashes.
 
-## ADR-085: Transit-Pact Market-Day Optimization, Weekly/Monthly Scan Removal, and Pacer Catch-Up
+## ADR-086: Figures That Say Nothing Yet
+- **Status:** Accepted (`#75`)
+- **Context:** Some figures have a value that says nothing about the world. On 1 January nobody has worked yet, so 96% to 98% of all workers seemed to have no living. On Earth 64% of all markets have neither supply nor demand after two weeks, and showed the base price as if they traded; `F3` even named such places as the dearest. After a bankruptcy `F8` gave the rate of lenders who lend nothing. The snapshot is right in each case: these are the terms the rules start from, so `crates/sim` keeps them.
+- **Decision:**
+  1. `Facts::blank` in `crates/app` is the one place that knows such figures. Every number on a screen goes through it (`View::number`), as do sorting and the Inspector, which gives the reason.
+  2. Who has a living, and from what, is "–" until the first market on day 7.
+  3. A good is untraded at a place where nobody offered and nobody wanted it last week. Its price says "untraded" and opens what the price would start from. Such a market is sorted last, is never the dearest or cheapest of its group, and is gray on the Price lens. A good that somebody wants has a price, even if nobody sells it.
+  4. A state is without credit under the same two conditions as in `sim::economy::has_credit`: for some years after a bankruptcy, whose date comes from the event log, and while it owes too many years of revenue. `F8` then says until when or why instead of a rate, and "Borrow", which would be refused, is disabled. A bankruptcy also stands beside the numbers at the top of `F8`, since the bonds are far below.
+  5. The savings of people have one term for both excises. It opens the rate that took the larger part, by what they spent on needs and on comforts.
+  6. "Give in" is offered in a war to whoever led either side, as long as the other side demands something, as in the rules.
+- **Consequences:**
+  - On 1 January every price on `F3` is "untraded", because no market was held.
+  - Sorting by price looks up supply and demand as well, which doubled the first frame of a day for the flat list of World. Several threads now read what long lists are sorted by, so that frame takes 29 ms by price instead of 21 to 25 ms, and 14 ms by other columns.
+  - No change to rules, `data/`, saves, or hashes.
+
+## ADR-087: Transit-Pact Market-Day Optimization, Weekly/Monthly Scan Removal, and Pacer Catch-Up
 - **Status:** Accepted (`#77`); amends ADR-053
 - **Context:** Full-Earth market days took `2.049 s` on the synthetic 2,500-node / 6,000-link world (and `3.912 s` with 150 bidirectional transit pacts), 1-year Earth `cli --years 1 --seed 42` took `149.340 s` (83.3% inside `ai::monthly`), `Pacer::ticked` dropped overrun lag (`due = (due + wait).max(now)`), and `Cargo.toml` carried an unused `rand` workspace dependency. All optimizations had to preserve every `crates/sim` purity invariant (no `HashMap`/`HashSet`, no threads, no clock/I/O, no cross-week route caching) and produce bit-identical 1-year Earth hashes.
 - **Decision:**
-  1. **Bounded pacer catch-up & manifest cleanup (`a32121c`):** Removed unused `rand` from `Cargo.toml` (zero manifest warnings). Updated `Pacer::ticked` (`crates/runner/src/pacing.rs`) to retain up to `CATCH_UP_DAYS = 6` intervals of lag (`wait * (CATCH_UP_DAYS - 1)` capped at `MAX_CATCH_UP = 2 s`), added `behind: bool` (cleared by `set_speed`/`toggle_pause`) so `outruns_ui()` skips unread snapshots while catching up without starving UI frames, and added deterministic unit tests covering catch-up, `outruns_ui()`, and stall capping. Added `full_size/weekly_150_transit_pacts` (50 countries × 3 bidirectional `Pact::Transit`) to `crates/sim/benches/tick.rs`.
+  1. **Bounded pacer catch-up & manifest cleanup (`a32121c`, `087150d`):** Removed unused `rand` from `Cargo.toml` (zero manifest warnings). Updated `Pacer::ticked` (`crates/runner/src/pacing.rs`) to retain up to `CATCH_UP_DAYS = 6` intervals of lag (`wait * (CATCH_UP_DAYS - 1)` capped at `MAX_CATCH_UP = 2 s`), added `behind: bool` (cleared by `set_speed`/`toggle_pause`) so `outruns_ui()` skips unread snapshots while catching up without starving UI frames, and added deterministic unit tests covering catch-up, `outruns_ui()`, `X3` stall capping, and the `X1` `MAX_CATCH_UP` cap. Added `full_size/weekly_150_transit_pacts` (50 countries × 3 bidirectional `Pact::Transit`) to `crates/sim/benches/tick.rs`.
   2. **Monthly AI `Roster` reuse (`67e6d54`):** Built `Roster::new(state)` once per `ai::monthly`, added `Roster::building_at` and `command::method_for`, short-circuited `prospects::has_room` on outputs/inputs before scanning `roster.pops[node]`, and made `is_under_way` O(1) for `Some(node)`.
-  3. **Freight data structures, caches, and search layout (`5d02bc8`, `07c93de`, `cc793f9`):**
-     - `frontier.rs`: indexed 4-ary SoA min-heap (`keys`/`places`/`pos`, `cost_key` matching `f64::total_cmp`), short-circuit key comparisons, slice-loaded 4-child tournaments, and specialized `pop()`.
+  3. **Freight data structures, caches, and search layout (`5d02bc8`, `07c93de`, `cc793f9`, `087150d`):**
+     - `frontier.rs`: indexed 4-ary SoA min-heap (`keys`/`places`/`pos`, `cost_key` matching `f64::total_cmp`), short-circuit key comparisons, slice-loaded 4-child `min_child` shared with `calls.rs` and `calls/top.rs`, and specialized `pop()`.
      - `calls.rs` + `calls/top.rs`: per-good 4-ary heaps with 4-byte `Place` IDs, Floyd bottom-up `finish_init()`, and an indexed `TopHeap` across unique goods.
      - `standing.rs`: compact per-good `Standing::for_origins` omitting inactive origins and unused slot 0, packed `NodeInfo { first, holder }`, `MAY_LEAVE_BIT` encoded in `slot`, hot 4-byte `meta: Vec<u32>` (`Standing::meta(place)`), cold `origin: Vec<Party>`, and CSR `entering_zero`.
      - `search/mod.rs` + `search/repair.rs`: split `search.rs` cleanly under 300 lines; packed 16-byte `TreeLinks` intrusive doubly-linked child list; root-only detach and bulk clear in `forget`; deferred `Label` loads on `may_leave` in `look_around`; hoisted `limit`, `has_barred`, `slot_row`, and toll-preserving `go_on` fast paths using `Borders::is_treaty_port` and `Network::domestic_exits`; removed `Cargo`/`cargo`/`travel` indirection.
@@ -922,7 +948,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   | `perf-cli` (`ten_years --ignored --test-threads=1`) | `1.521 ms` quiet / `2.031 s` week | `1.533 ms` quiet / `1.386 s` week | `-31.8%` week |
   | `cli --years 1 --seed 42` (`release`) | `149.340 s` (2 days/s) | `41.030 s` (9 days/s; `39.823 s` prior run) | `-72.5%` (`-73.3%`, 3.6–3.8×) |
   - Progression on `cli --years 1 --seed 42`: `149.340 s` (`3db8d9c`) → `56.248 s` (`67e6d54`) → `47.776 s` (`5d02bc8`) → `44.624–47.942 s` (`07c93de`) → `39.823–41.030 s` (`71a8b72`).
-  - Note: the initial sequential `full_size/weekly` run inside `task-716` had 1 mild high outlier (`1.4503 s` `[1.3986, 1.5175]`, median `1.4319 s`); the immediate re-run (`task-720`) reported `1.3838 s` `[1.3711, 1.3989]` with 0 outliers.
+  - Note: the initial sequential `full_size/weekly` run inside `task-716` had 1 mild high outlier (`1.4503 s` `[1.3986, 1.5175]`, median `1.4319 s`); the immediate re-run (`task-720`) reported `1.3838 s` `[1.3711, 1.3989]` with 0 outliers. `087150d` only moved `min_child` verbatim (`#[inline(always)]`) and added an `X1` stall unit test.
 - **Consequences:**
   - Unchanged 1-year Earth CLI hashes (`cargo run --release -p cli -- --years 1 --seed 42`): state `c75e355e63da3de8a785a6f595d5d46b44506eafc5e6180bd1cfdcfc3b8b8c5e`, data `c42f9dcc982ef8af502f8feac36cec4ebb431c16c72dc48157683a2a82637620`.
   - No save-format, `data/`, `crates/defs`, or `crates/app` changes; zero cross-week route caching; `Pacer::ticked` absorbs slow market-day overruns across quiet days without starving UI frames.

@@ -1,9 +1,10 @@
 //! The upper part of F8: what a government decides about its budget, and its bonds.
 
 use defs::{CountryId, Measure, Rate, WorldCommand};
-use egui::{DragValue, Grid};
+use egui::{Button, DragValue, Grid, RichText};
 
 use super::table::{self, Cell, Column};
+use crate::facts::credit::NoCredit;
 use crate::facts::names::rate_name;
 use crate::selection::Subject;
 use crate::ui::rates;
@@ -112,11 +113,32 @@ const BONDS: [Column<Bonds>; 4] = [
     ),
 ];
 
+/// For the numbers at the top, since the bonds are far below.
+pub fn bankruptcy(ui: &mut egui::Ui, view: &View<'_>, country: CountryId) {
+    let why = view.facts.no_credit(country);
+    if let Some(why @ NoCredit::Bankrupt { since, .. }) = why {
+        ui.vertical(|ui| {
+            warn(ui, format!("Bankrupt since {since}"));
+            warn(ui, view.facts.nobody_lends(why));
+        });
+    }
+}
+
+fn warn(ui: &mut egui::Ui, text: String) {
+    let amber = ui.visuals().warn_fg_color;
+    ui.label(RichText::new(text).color(amber));
+}
+
 pub fn bonds(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
     ui.horizontal(|ui| {
         ui.strong("Bonds");
-        ui.weak("Lenders ask for");
-        view.number(ui, Measure::InterestAsked(country));
+        match view.facts.no_credit(country) {
+            Some(why) => warn(ui, view.facts.nobody_lends(why)),
+            None => {
+                ui.weak("Lenders ask for");
+                view.number(ui, Measure::InterestAsked(country));
+            }
+        }
         deals(ui, view, country);
     });
     let lenders = view.facts.snapshot.lenders[country].iter();
@@ -142,7 +164,10 @@ fn deals(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
     ui.add(field).on_hover_text("Drag, or click to type");
     ui.data_mut(|data| data.insert_temp(amount_id, pounds));
     let hover = "Sell bonds to owners at home first, then abroad, as far as they have savings";
-    if ui.button("Borrow").on_hover_text(hover).clicked() {
+    let has_credit = view.facts.no_credit(country).is_none();
+    let borrow = ui.add_enabled(has_credit, Button::new("Borrow"));
+    let borrow = borrow.on_disabled_hover_text("Nobody lends to us now");
+    if borrow.on_hover_text(hover).clicked() {
         view.order(WorldCommand::Borrow { country, pounds });
     }
     let hover = "Buy back bonds of all lenders alike. The state also does so by itself while its \
