@@ -897,3 +897,32 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Full (`--if-changed`): `fmt`/`clippy`/`test-build`/`test` skipped `(cached)`, `qa-build` `19.0 s`, `stability` `~550 s` (passed with `timeout: 900`), `full-size` `190.7 s`, `app-ignored` `275.4 s` (exit `0`).
 - **Consequences:** Zero changes to `crates/defs`, `crates/sim`, `data/`, save formats, or 1-year Earth state/data hashes. Docs-only PRs run 0 Cargo stages; `crates/app`-only PRs skip `qa-build`, `stability`, `full-size`, `perf-bench`, `perf-cli`, and `perf-runner`.
 
+
+## ADR-085: Transit-Pact Market-Day Optimization, Weekly/Monthly Scan Removal, and Pacer Catch-Up
+- **Status:** Accepted (`#77`); amends ADR-053
+- **Context:** Full-Earth market days took `2.049 s` on the synthetic 2,500-node / 6,000-link world (and `3.912 s` with 150 bidirectional transit pacts), 1-year Earth `cli --years 1 --seed 42` took `149.340 s` (83.3% inside `ai::monthly`), `Pacer::ticked` dropped overrun lag (`due = (due + wait).max(now)`), and `Cargo.toml` carried an unused `rand` workspace dependency. All optimizations had to preserve every `crates/sim` purity invariant (no `HashMap`/`HashSet`, no threads, no clock/I/O, no cross-week route caching) and produce bit-identical 1-year Earth hashes.
+- **Decision:**
+  1. **Bounded pacer catch-up & manifest cleanup (`a32121c`):** Removed unused `rand` from `Cargo.toml` (zero manifest warnings). Updated `Pacer::ticked` (`crates/runner/src/pacing.rs`) to retain up to `CATCH_UP_DAYS = 6` intervals of lag (`wait * (CATCH_UP_DAYS - 1)` capped at `MAX_CATCH_UP = 2 s`), added `behind: bool` (cleared by `set_speed`/`toggle_pause`) so `outruns_ui()` skips unread snapshots while catching up without starving UI frames, and added deterministic unit tests covering catch-up, `outruns_ui()`, and stall capping. Added `full_size/weekly_150_transit_pacts` (50 countries × 3 bidirectional `Pact::Transit`) to `crates/sim/benches/tick.rs`.
+  2. **Monthly AI `Roster` reuse (`67e6d54`):** Built `Roster::new(state)` once per `ai::monthly`, added `Roster::building_at` and `command::method_for`, short-circuited `prospects::has_room` on outputs/inputs before scanning `roster.pops[node]`, and made `is_under_way` O(1) for `Some(node)`.
+  3. **Freight data structures, caches, and search layout (`5d02bc8`, `07c93de`, `cc793f9`):**
+     - `frontier.rs`: indexed 4-ary SoA min-heap (`keys`/`places`/`pos`, `cost_key` matching `f64::total_cmp`), short-circuit key comparisons, slice-loaded 4-child tournaments, and specialized `pop()`.
+     - `calls.rs` + `calls/top.rs`: per-good 4-ary heaps with 4-byte `Place` IDs, Floyd bottom-up `finish_init()`, and an indexed `TopHeap` across unique goods.
+     - `standing.rs`: compact per-good `Standing::for_origins` omitting inactive origins and unused slot 0, packed `NodeInfo { first, holder }`, `MAY_LEAVE_BIT` encoded in `slot`, hot 4-byte `meta: Vec<u32>` (`Standing::meta(place)`), cold `origin: Vec<Party>`, and CSR `entering_zero`.
+     - `search/mod.rs` + `search/repair.rs`: split `search.rs` cleanly under 300 lines; packed 16-byte `TreeLinks` intrusive doubly-linked child list; root-only detach and bulk clear in `forget`; deferred `Label` loads on `may_leave` in `look_around`; hoisted `limit`, `has_barred`, `slot_row`, and toll-preserving `go_on` fast paths using `Borders::is_treaty_port` and `Network::domestic_exits`; removed `Cargo`/`cargo`/`travel` indirection.
+     - `network.rs`, `terms.rs`, `outlook.rs`, `diplomacy/access.rs`, `passage.rs`, `booking.rs`, `state/freight.rs`: cached `is_sea`/`berth_capacity`/`dues`, dense `barred` + flat per-good `duty_rates`, transposed `[good][node]` `Outlook` + `can_want`, reused `Passage::plan_into` on `Desk`, empty-depot scan skip, and wrap-aware fixed-7-day `Traffic::busiest_week`.
+  4. **Weekly non-freight & monthly O(N²) scan removal (`71a8b72`):** Single-pass `government::research::accrue` using exact `total + (total * share - total)` matching `Sum::scale`; single-pass `market::clear` demand/class buckets and two-pass `market::ration`; `BTreeMap::range_mut` in `settlement::pay_producers`; sorted `Vec<Payer>` + reused buffers in `orders::funds::limit_to_funds`; `economy::local_wage_with` via `Roster::of_trade` in `prospects`; and early governor filtering in `ai/industry.rs::new_methods`.
+- **Rejected experiments:**
+  - *Batch outdated-link invalidation in `Suppliers::route`:* drifted 1-year Earth state hash to `84287ee5527a1e0bfdea8f955b13eb88ff57319a0303bd93dfb1748c26d6b071` (tariff tie-breaks) and slowed `cli --years 1` to `49.654 s`; reverted.
+  - *Exact early-stop `Search::go_on_until` replacing `AT_ONCE = 256`:* drifted 1-year Earth state hash to `1b8de828ccf3c66857ce15380d2a05e412dc7ac0d97a7d644fcd58bf54e0167d` and slowed `cli --years 1` to `56.405 s`; reverted.
+- **Measured before/after (Linux 4-vCPU Intel Xeon @ 2.30 GHz):**
+  | benchmark | base (`3db8d9c`) | final (`71a8b72`) | change |
+  |---|---|---|---|
+  | `full_size/weekly` (`qa`, Criterion) | `2.0493 s` `[1.9986, 2.1101]` | `1.3838 s` `[1.3711, 1.3989]` *(clean re-run, 0 outliers)* | `-32.5%` (1.48×) |
+  | `full_size/weekly_150_transit_pacts` (`qa`, Criterion) | `3.9116 s` `[3.7609, 4.0998]` | `2.5392 s` `[2.5060, 2.5750]` *(0 outliers, median `2.5399 s`)* | `-35.1%` (1.54×) |
+  | `perf-cli` (`ten_years --ignored --test-threads=1`) | `1.521 ms` quiet / `2.031 s` week | `1.533 ms` quiet / `1.386 s` week | `-31.8%` week |
+  | `cli --years 1 --seed 42` (`release`) | `149.340 s` (2 days/s) | `41.030 s` (9 days/s; `39.823 s` prior run) | `-72.5%` (`-73.3%`, 3.6–3.8×) |
+  - Progression on `cli --years 1 --seed 42`: `149.340 s` (`3db8d9c`) → `56.248 s` (`67e6d54`) → `47.776 s` (`5d02bc8`) → `44.624–47.942 s` (`07c93de`) → `39.823–41.030 s` (`71a8b72`).
+  - Note: the initial sequential `full_size/weekly` run inside `task-716` had 1 mild high outlier (`1.4503 s` `[1.3986, 1.5175]`, median `1.4319 s`); the immediate re-run (`task-720`) reported `1.3838 s` `[1.3711, 1.3989]` with 0 outliers.
+- **Consequences:**
+  - Unchanged 1-year Earth CLI hashes (`cargo run --release -p cli -- --years 1 --seed 42`): state `c75e355e63da3de8a785a6f595d5d46b44506eafc5e6180bd1cfdcfc3b8b8c5e`, data `c42f9dcc982ef8af502f8feac36cec4ebb431c16c72dc48157683a2a82637620`.
+  - No save-format, `data/`, `crates/defs`, or `crates/app` changes; zero cross-week route caching; `Pacer::ticked` absorbs slow market-day overruns across quiet days without starving UI frames.
