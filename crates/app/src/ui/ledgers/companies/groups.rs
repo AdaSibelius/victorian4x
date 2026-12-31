@@ -9,7 +9,7 @@ use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::shell::OpenCompanies;
 use crate::ui::ledgers::grouped::{ends, Group};
-use crate::ui::ledgers::table::{Cell, Column, Extent};
+use crate::ui::ledgers::table::{widths, Cell, Column, Extent};
 
 /// Beside its companies, an industry names the one with the highest profit.
 type Industry = Group<OpenCompanies, CompanyId>;
@@ -27,17 +27,17 @@ pub const BY_INDUSTRY: [Column<Industry>; 6] = [
     ),
     Column::new(
         "Profit",
-        64.0,
+        widths::PROFIT,
         Cell::Number(|_, group| Some(Measure::CompanyProfit(group.details))),
     ),
     Column::new(
         "Cash",
-        72.0,
+        widths::CASH,
         Cell::Number(|_, group| Some(Measure::CompanyCash(group.details))),
     ),
     Column::new(
         "Sites",
-        46.0,
+        widths::SITES,
         Cell::Number(|_, group| Some(Measure::Sites(group.details))),
     ),
 ];

@@ -22,7 +22,7 @@ pub(super) fn country(facts: Facts<'_>, id: CountryId) -> Vec<(&'static str, Vec
     vec![
         ("Conflicts", plain(wars.map(Subject::War))),
         ("Treaties and offers", plain(treaties.map(Subject::Treaty))),
-        ("Nodes", plain(nodes.map(Subject::Node))),
+        ("Places", plain(nodes.map(Subject::Node))),
         ("Known techs", plain(techs.map(|tech| Subject::Tech(*tech)))),
     ]
 }

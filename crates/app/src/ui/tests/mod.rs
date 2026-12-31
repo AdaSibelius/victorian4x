@@ -26,6 +26,7 @@ mod shell;
 mod sparkline;
 mod stress;
 mod ux;
+mod wording;
 
 use std::path::Path;
 use std::sync::{Arc, LazyLock};

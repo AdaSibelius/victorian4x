@@ -2,6 +2,7 @@
 
 mod order;
 mod title;
+pub mod widths;
 
 use defs::Measure;
 use egui::{Align, Layout, Sense};

@@ -138,7 +138,7 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
                 .map(|fid| (Subject::Formation(fid), Some(Measure::Readiness(fid))));
             vec![
                 ("Country", plain([Subject::Country(row.country)])),
-                ("Active formations", forces.collect()),
+                ("Fleets and armies", forces.collect()),
             ]
         }
         Subject::Formation(id) => {
@@ -151,7 +151,7 @@ pub fn groups(facts: Facts<'_>, subject: Subject) -> Vec<(&'static str, Vec<Row>
             }
             vec![
                 ("Design", plain([Subject::Design(row.design)])),
-                ("Location / destination", plain(places)),
+                ("Place and destination", plain(places)),
                 ("Country", plain([Subject::Country(row.country)])),
             ]
         }
@@ -290,7 +290,7 @@ fn tech(facts: Facts<'_>, id: TechId) -> Vec<(&'static str, Vec<Row>)> {
         methods.any(|method| facts.defs.methods[*method].unlocked_by == Some(id))
     });
     vec![
-        ("Requires", plain(requires.map(|tech| Subject::Tech(*tech)))),
+        ("Needs", plain(requires.map(|tech| Subject::Tech(*tech)))),
         ("Known by", plain(known.map(Subject::Country))),
         ("Unlocks a method for", plain(users.map(Subject::Building))),
     ]

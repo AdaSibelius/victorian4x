@@ -10,6 +10,7 @@ use egui::Vec2;
 
 use super::drawn::{Drawn, Text};
 use super::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
+use super::ledgers::is_number;
 use super::Window;
 use crate::facts::Facts;
 use crate::selection::Subject;
@@ -61,6 +62,11 @@ pub fn assert_nothing_covered(drawn: &Drawn, screen: Option<Screen>, name: &str)
 pub fn assert_nothing_cut_off(drawn: &Drawn, screen: Option<Screen>, name: &str) {
     for text in panels(drawn, screen) {
         assert!(!text.is_cut_off, "{name}: {text:?}");
+        // Also those with words, such as "3 of 20 links", but not the name in "4× Frigate".
+        let has_number = text.text.starts_with(|first: char| first.is_ascii_digit());
+        let has_number = has_number && !text.text.contains("× ");
+        let is_whole = !text.is_shortened || !(has_number || is_number(text));
+        assert!(is_whole, "{name}: {text:?}");
     }
 }
 

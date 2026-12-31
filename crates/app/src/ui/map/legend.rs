@@ -6,6 +6,7 @@ use egui::{vec2, Align2, Color32, CornerRadius, Frame, Id, Rect, RichText, Sense
 use super::colors::{country_color, load_color, price_color, shortage_color, sol_color};
 use super::lenses::{active_price_good, congested_count, shortage_count};
 use super::military;
+use crate::facts::numbers::amount;
 use crate::facts::Facts;
 use crate::shell::MapLens;
 use crate::ui::view::View;
@@ -46,15 +47,15 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
                     &format!("… +{} more powers", total - shown),
                 ));
             }
-            legend.push(entry(country_color(None), "Uncolonized Frontier"));
+            legend.push(entry(country_color(None), "Uncolonized frontier"));
             LensReport {
-                title: "Ownership & Borders".to_owned(),
+                title: "Ownership and borders".to_owned(),
                 status: facts
                     .defs
                     .scenario
                     .nodes
                     .is_empty()
-                    .then(|| "No nodes in scenario".to_owned()),
+                    .then(|| "No places in this scenario".to_owned()),
                 legend,
             }
         }
@@ -62,7 +63,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             let good = active_price_good(facts, price_good);
             let title = match good {
                 Some(id) => format!("Price: {}", facts.good(id)),
-                None => "Price of Good".to_owned(),
+                None => "Price of a good".to_owned(),
             };
             LensReport {
                 title,
@@ -82,10 +83,13 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             } else if count == 0 {
                 Some("No shortages (+50% vs normal)".to_owned())
             } else {
-                Some(format!("{count} node(s) with shortages"))
+                Some(format!(
+                    "{} with a shortage",
+                    amount(count, ["place", "places"])
+                ))
             };
             LensReport {
-                title: "Shortage (peak good vs normal)".to_owned(),
+                title: "Shortage, dearest good vs normal".to_owned(),
                 status,
                 legend: vec![
                     entry(shortage_color(0.0), "Supplied (< +25%)"),
@@ -99,23 +103,23 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
             let status = if facts.snapshot.links.is_empty() {
                 Some("No transport links".to_owned())
             } else if crowded > 0 {
-                Some(format!("{crowded} congested link(s) >= 90%"))
+                Some(format!("{} congested", amount(crowded, ["link", "links"])))
             } else {
-                Some("No links congested (>= 90%)".to_owned())
+                Some("No link is congested".to_owned())
             };
             LensReport {
-                title: "Freight Load (% capacity)".to_owned(),
+                title: "Freight load, % of capacity".to_owned(),
                 status,
                 legend: vec![
                     entry(load_color(0.0, 0.0), "Idle (0%)"),
                     entry(load_color(0.3, 0.0), "Active (1%–50%)"),
                     entry(load_color(0.7, 0.0), "Heavy (50%–90%)"),
-                    entry(load_color(0.95, 1.0), "Congested (>= 90%)"),
+                    entry(load_color(0.95, 1.0), "Congested (90% or more)"),
                 ],
             }
         }
         MapLens::StandardOfLiving => LensReport {
-            title: "Standard of Living (node avg, 0–20)".to_owned(),
+            title: "Standard of living, 0–20".to_owned(),
             status: facts
                 .snapshot
                 .pops

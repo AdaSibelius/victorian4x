@@ -82,7 +82,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
                 ui.set_width(width);
                 let edit = egui::TextEdit::singleline(&mut view.shell.palette_query)
                     .id(input_id)
-                    .hint_text("Jump to screen, lens, node, good, building, link…")
+                    .hint_text("Jump to screen, lens, place, good, building, link…")
                     .desired_width(f32::INFINITY);
                 let response = ui.add(edit);
                 if !response.has_focus() {
@@ -96,7 +96,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
 
                 if results.is_empty() {
                     ui.add_space(8.0);
-                    ui.weak("No matching screens, lenses, or entities.");
+                    ui.weak("Nothing has that name.");
                 } else {
                     egui::ScrollArea::vertical()
                         .max_height(320.0)

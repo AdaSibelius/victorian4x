@@ -161,7 +161,7 @@ fn assert_all_fit(size: egui::Vec2, tables: Vec<(Screen, Groups, &str)>) {
             let log = drawn
                 .texts
                 .iter()
-                .find(|it| it.text.contains("Event Log ("));
+                .find(|it| it.text.contains("Event log ("));
             let below = log.expect("the log is open").center.y;
             let texts = drawn.texts.iter().filter(|text| {
                 let center = text.center;

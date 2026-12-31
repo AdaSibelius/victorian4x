@@ -58,7 +58,7 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
     }
     items.push(action(
         "Screen",
-        "Map Focus (Full Screen)",
+        "Only the map",
         "M",
         PaletteAction::MapFocus,
     ));
@@ -66,7 +66,7 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
         items.push(PaletteEntry {
             category: "Lens",
             label: lens.label().to_owned(),
-            hint: "Map Lens".to_owned(),
+            hint: "Map lens".to_owned(),
             action: PaletteAction::SetLens(lens),
         });
     }
@@ -99,7 +99,7 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
     }
     for id in facts.defs.interest_groups.ids() {
         items.push(entity(
-            "Interest Group",
+            "Interest group",
             &facts.defs.interest_groups[id].name,
             Subject::InterestGroup(id),
         ));
@@ -135,31 +135,31 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
     items.extend([
         action(
             "Action",
-            "Pause / Resume",
+            "Pause or resume",
             "Space",
             PaletteAction::TogglePause,
         ),
         action(
             "Action",
-            "Fit Map to Scenario",
+            "Fit the map into view",
             "Map",
             PaletteAction::FitMap,
         ),
         action(
             "Action",
-            "Toggle Audio Mute",
-            "D7",
+            "Turn sound on or off",
+            "Sound",
             PaletteAction::ToggleMute,
         ),
         action(
             "Action",
-            "Toggle Watch List",
+            "Show or hide the watch list",
             "Panel",
             PaletteAction::ToggleWatchList,
         ),
         action(
             "Action",
-            "Toggle Event Log",
+            "Show or hide the event log",
             "Panel",
             PaletteAction::ToggleEventLog,
         ),

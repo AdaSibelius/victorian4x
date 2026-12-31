@@ -91,7 +91,7 @@ fn command_palette_opens_searches_executes_and_avoids_focus_traps() {
     );
 
     // Verify palette can also switch map lenses.
-    let lens_matches = palette::entries(window.facts(), "Freight Load");
+    let lens_matches = palette::entries(window.facts(), "Freight load");
     assert!(lens_matches
         .iter()
         .any(|entry| entry.action == palette::PaletteAction::SetLens(MapLens::FreightLoad)));

@@ -5,7 +5,7 @@ mod groups;
 use defs::{CompanyId, LinkId, Measure};
 
 use super::listing::{is_in, Columns, GroupOf, Listing};
-use super::table::{Cell, Column};
+use super::table::{widths, Cell, Column};
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::shell::{LinksBy, OpenLinks, Scope, ShellState};
@@ -14,7 +14,7 @@ use crate::ui::orders;
 /// Next to the map, only names are shortened, and the pointer shows them in full. What crowding
 /// adds to the cost of a ton is one of the terms of that cost.
 const ALL: [Column<LinkId>; 12] = [
-    link(156.0),
+    link(148.0),
     Column::new(
         "Mode",
         53.0,
@@ -32,7 +32,7 @@ const ALL: [Column<LinkId>; 12] = [
     UPGRADE,
 ];
 const OF_MODE: [Column<LinkId>; 11] = [
-    link(196.0),
+    link(190.0),
     LEVEL,
     CAPACITY,
     LOAD,
@@ -54,22 +54,22 @@ const fn link(width: f32) -> Column<LinkId> {
 }
 const LEVEL: Column<LinkId> = Column::new(
     "Level",
-    36.0,
+    widths::LEVEL,
     Cell::Number(|_, id| Some(Measure::LinkLevel(*id))),
 );
 const CAPACITY: Column<LinkId> = Column::new(
     "Capacity",
-    58.0,
+    widths::CAPACITY,
     Cell::Number(|_, id| Some(Measure::LinkCapacity(*id))),
 );
 const LOAD: Column<LinkId> = Column::new(
     "Load",
-    45.0,
+    widths::LOAD,
     Cell::Number(|_, id| Some(Measure::LinkLoad(*id))),
 );
 const COST: Column<LinkId> = Column::new(
     "Cost/ton",
-    52.0,
+    widths::COST,
     Cell::Number(|_, id| Some(Measure::FreightCost(*id))),
 );
 const DAYS: Column<LinkId> = Column::new(

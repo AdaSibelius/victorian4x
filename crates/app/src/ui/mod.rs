@@ -71,6 +71,11 @@ pub fn show(ctx: &egui::Context, shell: &mut ShellState, facts: Facts<'_>) -> Ve
     commands
 }
 
+/// For the screens of a country when nobody plays one.
+fn nobody_governs(ui: &mut egui::Ui) {
+    empty_state(ui, "Nobody governs here.");
+}
+
 /// Centered text for a panel that has nothing to show yet.
 fn empty_state(ui: &mut egui::Ui, text: &str) {
     ui.centered_and_justified(|ui| ui.weak(text));

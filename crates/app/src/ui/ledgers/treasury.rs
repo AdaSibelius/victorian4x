@@ -113,7 +113,7 @@ fn rate_of(facts: Facts<'_>, row: &Tariff) -> Option<Measure> {
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let Some(country) = view.facts.player() else {
-        crate::ui::empty_state(ui, "Nobody governs here.");
+        crate::ui::nobody_governs(ui);
         return;
     };
     // Three tables, of which none has any use for a view of a few rows.

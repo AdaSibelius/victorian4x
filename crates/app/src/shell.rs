@@ -40,12 +40,12 @@ impl MapLens {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Political => "Political / Ownership",
-            Self::Price => "Price of Good",
+            Self::Political => "Political, ownership",
+            Self::Price => "Price of a good",
             Self::Shortage => "Shortage",
-            Self::FreightLoad => "Freight Load",
-            Self::StandardOfLiving => "Standard of Living",
-            Self::Military => "Military Supply / Fronts",
+            Self::FreightLoad => "Freight load",
+            Self::StandardOfLiving => "Standard of living",
+            Self::Military => "Military, fronts",
         }
     }
 }

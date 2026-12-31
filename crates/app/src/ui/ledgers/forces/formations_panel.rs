@@ -61,6 +61,7 @@ const FORMATIONS: [Column<FormationId>; 10] = [
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let Some(player) = view.facts.player() else {
+        crate::ui::nobody_governs(ui);
         return;
     };
     let rows: Vec<FormationId> = view

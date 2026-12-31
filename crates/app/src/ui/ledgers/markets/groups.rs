@@ -8,7 +8,7 @@ use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::shell::{OpenMarkets, Scope};
 use crate::ui::ledgers::grouped::Group;
-use crate::ui::ledgers::table::{Cell, Column, Extent};
+use crate::ui::ledgers::table::{widths, Cell, Column, Extent};
 use spans::{Market, Span};
 
 pub type Markets = Group<OpenMarkets, Ends>;
@@ -37,7 +37,7 @@ pub const BY_GOOD: [Column<Markets>; 7] = [
     ),
     Column::new(
         "Price",
-        66.0,
+        widths::PRICE,
         Cell::Number(|_, group| {
             let (node, good) = group.details.least;
             Some(Measure::Price(node, good))
@@ -46,7 +46,7 @@ pub const BY_GOOD: [Column<Markets>; 7] = [
 ];
 
 pub const BY_PLACE: [Column<Markets>; 7] = [
-    Markets::title("Place", 135.0),
+    Markets::title("Place", widths::PLACE),
     Markets::extent("Short of", 118.0),
     Column::new(
         "Most short of",
@@ -62,7 +62,7 @@ pub const BY_PLACE: [Column<Markets>; 7] = [
     ),
     Column::new(
         "vs normal",
-        62.0,
+        widths::VS_NORMAL,
         Cell::Number(|_, group| {
             let (node, good) = group.details.least;
             Some(Measure::PriceOverNormal(node, good))

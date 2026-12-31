@@ -9,7 +9,7 @@ use crate::selection::Subject;
 use crate::shell::{LinksBy, OpenLinks, Scope};
 use crate::ui::ledgers::grouped::{ends, Group};
 use crate::ui::ledgers::listing::{gather, Listing as _};
-use crate::ui::ledgers::table::{Cell, Column, Extent};
+use crate::ui::ledgers::table::{widths, Cell, Column, Extent};
 
 /// A mode names its fullest link, which stands for the others.
 type Mode = Group<OpenLinks, LinkId>;
@@ -27,17 +27,17 @@ pub const BY_MODE: [Column<Mode>; 7] = [
     ),
     Column::new(
         "Load",
-        52.0,
+        widths::LOAD,
         Cell::Number(|_, group| Some(Measure::LinkLoad(group.details))),
     ),
     Column::new(
         "Capacity",
-        66.0,
+        widths::CAPACITY,
         Cell::Number(|_, group| Some(Measure::LinkCapacity(group.details))),
     ),
     Column::new(
         "Cost/ton",
-        64.0,
+        widths::COST,
         Cell::Number(|_, group| Some(Measure::FreightCost(group.details))),
     ),
     Column::new(

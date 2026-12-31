@@ -7,13 +7,13 @@ use super::saved_designs::ours;
 use crate::facts::Order;
 use crate::selection::Subject;
 use crate::ui::ledgers::panels::line;
-use crate::ui::ledgers::table::{self, Cell, Column};
+use crate::ui::ledgers::table::{self, widths, Cell, Column};
 use crate::ui::orders;
 use crate::ui::view::View;
 
 /// In the smallest window only the names give way, so that an order can be cancelled there, too.
-const YARD_ORDERS: [Column<YardOrderRow>; 5] = columns([96.0, 90.0]);
-const NARROW: [Column<YardOrderRow>; 5] = columns([66.0, 72.0]);
+const YARD_ORDERS: [Column<YardOrderRow>; 5] = columns([84.0, 90.0]);
+const NARROW: [Column<YardOrderRow>; 5] = columns([60.0, 66.0]);
 
 const fn columns([order, place]: [f32; 2]) -> [Column<YardOrderRow>; 5] {
     [
@@ -39,12 +39,12 @@ const fn columns([order, place]: [f32; 2]) -> [Column<YardOrderRow>; 5] {
         ),
         Column::new(
             "Goods",
-            42.0,
+            widths::FILLED,
             Cell::Number(|_, row| Some(Measure::Materials(row.id))),
         ),
         Column::new(
             "Work",
-            42.0,
+            widths::FILLED,
             Cell::Number(|_, row| Some(Measure::Progress(row.id))),
         ),
         Column::new("", 104.0, Cell::Control(controls)),

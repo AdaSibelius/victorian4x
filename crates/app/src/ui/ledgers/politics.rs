@@ -1,9 +1,9 @@
-//! F7 — Politics & Laws: interest groups, clickable approval breakdowns, and national laws.
+//! F7: interest groups, clickable approval breakdowns, and national laws.
 
 use defs::{CountryId, IgId, LawDef, LawEffect, LawId, LawKind, Measure, Rate, WorldCommand};
 use egui::{Button, RichText};
 
-use super::table::{self, Cell, Column};
+use super::table::{self, widths, Cell, Column};
 use crate::facts::Facts;
 use crate::selection::Subject;
 use crate::ui::view::View;
@@ -16,7 +16,7 @@ struct GroupRow {
 
 const GROUP_COLUMNS: [Column<GroupRow>; 5] = [
     Column::new(
-        "Interest Group",
+        "Interest group",
         160.0,
         Cell::Name(|facts, row| {
             let name = facts.defs.interest_groups[row.group].name.clone();
@@ -34,20 +34,20 @@ const GROUP_COLUMNS: [Column<GroupRow>; 5] = [
         Cell::Number(|_, row| Some(Measure::Approval(row.country, row.group))),
     ),
     Column::new(
-        "Real Wage",
+        "Real wage",
         88.0,
         Cell::Number(|_, row| Some(Measure::GroupRealWage(row.country, row.group))),
     ),
     Column::new(
-        "Living Std",
-        88.0,
+        "Living std",
+        widths::LIVING,
         Cell::Number(|_, row| Some(Measure::GroupLiving(row.country, row.group))),
     ),
 ];
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let Some(country) = view.facts.player() else {
-        crate::ui::empty_state(ui, "No country to govern.");
+        crate::ui::nobody_governs(ui);
         return;
     };
     super::numbers(
@@ -56,7 +56,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
         &[
             ("Unrest", Measure::Unrest(country)),
             ("Bureaucracy", Measure::Bureaucracy(country)),
-            ("Income Tax", Measure::Rate(country, Rate::IncomeTax)),
+            ("Income tax", Measure::Rate(country, Rate::IncomeTax)),
         ],
     );
     ui.separator();
@@ -65,8 +65,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
         laws_panel(ui, view, country);
     });
 
-    ui.strong("Interest Groups");
-    ui.weak("Click any number to inspect its exact terms in the Inspector.");
+    ui.strong("Interest groups");
     ui.add_space(4.0);
     let rows = view
         .facts
@@ -86,7 +85,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
 }
 
 fn laws_panel(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
-    ui.strong("National Laws");
+    ui.strong("National laws");
     ui.add_space(4.0);
     let active = view.facts.snapshot.laws[country];
     egui::ScrollArea::vertical()
@@ -94,9 +93,9 @@ fn laws_panel(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
         .auto_shrink(false)
         .show(ui, |ui| {
             let kinds = [
-                (LawKind::Trade, "Trade Policy", active.trade),
+                (LawKind::Trade, "Trade policy", active.trade),
                 (LawKind::Taxation, "Taxation", active.taxation),
-                (LawKind::Colonial, "Colonial Policy", active.colonial),
+                (LawKind::Colonial, "Colonial policy", active.colonial),
                 (LawKind::Land, "Land", active.land),
                 (LawKind::Labor, "Labor", active.labor),
                 (LawKind::Business, "Companies", active.business),
@@ -142,9 +141,7 @@ fn law_group(
             .filter(|tech| !view.facts.snapshot.techs[country].contains(tech));
         ui.horizontal_wrapped(|ui| {
             let label = if is_active {
-                RichText::new(&def.name)
-                    .strong()
-                    .color(ui.visuals().warn_fg_color)
+                RichText::new(&def.name).strong()
             } else {
                 RichText::new(&def.name)
             };
@@ -153,7 +150,7 @@ fn law_group(
             if is_active {
                 ui.label(RichText::new("In force").weak());
             } else if is_pending {
-                ui.label(RichText::new("→ Pending").color(ui.visuals().hyperlink_color));
+                ui.weak("Ordered");
             } else {
                 let is_bondage = def.effect.is_bondage();
                 let is_allowed = missing.is_none() && !is_bondage;
@@ -164,7 +161,7 @@ fn law_group(
                 }
                 if let Some(tech) = missing {
                     let name = &view.facts.defs.techs[tech].name;
-                    response = response.on_disabled_hover_text(format!("Requires {name}"));
+                    response = response.on_disabled_hover_text(format!("Needs {name}"));
                 }
                 if response.clicked() {
                     view.order(WorldCommand::EnactLaw { country, law: id });

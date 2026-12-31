@@ -29,7 +29,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     panel.show(ctx, |ui| {
         ui.horizontal(|ui| {
             let arrow = if open { "⏷" } else { "⏵" };
-            let title = format!("{arrow} Event Log ({total})");
+            let title = format!("{arrow} Event log ({total})");
             if ui.add(egui::Button::new(title).frame(false)).clicked() {
                 view.shell.event_log_open = !open;
             }
@@ -57,13 +57,13 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
     });
 }
 
-/// Full filterable Event Log embedded inside the F11 Research & Event Log screen.
+/// Full filterable Event Log embedded inside the screen F11.
 pub fn show_embedded(ui: &mut egui::Ui, view: &mut View<'_>) {
     let changes = view.shell.problems.changes();
     let all_rows = collect(view.facts, &changes, view.shell.foreign_pacts);
     let total = all_rows.len();
     ui.horizontal_wrapped(|ui| {
-        ui.strong(format!("Event Log ({total})"));
+        ui.strong(format!("Event log ({total})"));
         ui.separator();
         filter_controls(ui, view);
     });
@@ -123,7 +123,6 @@ fn entries(ui: &mut egui::Ui, view: &mut View<'_>, rows: &[Entry<'_>]) {
                 row.col(|ui| {
                     let color = match item.kind() {
                         EventFilter::Alerts => ui.visuals().warn_fg_color,
-                        EventFilter::Orders => ui.visuals().hyperlink_color,
                         _ => ui.visuals().weak_text_color(),
                     };
                     ui.label(RichText::new(item.tag(facts)).color(color));

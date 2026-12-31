@@ -1,4 +1,4 @@
-//! F11 — Research & Event Log: three-branch tech tree, share controls, and filterable Event Log.
+//! F11: the techs of three branches, how research is shared among them, and the event log.
 
 use defs::{CountryId, Measure, TechBranch, TechId, WorldCommand};
 use egui::{Button, ProgressBar, RichText};
@@ -11,14 +11,14 @@ use crate::ui::view::View;
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let Some(country) = view.facts.player() else {
-        crate::ui::empty_state(ui, "No country to govern.");
+        crate::ui::nobody_governs(ui);
         return;
     };
     super::numbers(
         ui,
         view,
         &[
-            ("Total Points/wk", Measure::ResearchPoints(country)),
+            ("Total points/wk", Measure::ResearchPoints(country)),
             (
                 "Industry/wk",
                 Measure::BranchPoints(country, TechBranch::Industry),
@@ -74,9 +74,9 @@ fn share_controls(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
 
     let presets: [(&str, [u16; 3]); 4] = [
         ("Balanced", [334, 333, 333]),
-        ("Industry Focus", [600, 200, 200]),
-        ("Society Focus", [200, 600, 200]),
-        ("Military Focus", [200, 200, 600]),
+        ("Industry focus", [600, 200, 200]),
+        ("Society focus", [200, 600, 200]),
+        ("Military focus", [200, 200, 600]),
     ];
     ui.horizontal_wrapped(|ui| {
         ui.weak(format!(
@@ -163,7 +163,12 @@ fn tech_card(
     let def = &view.facts.defs.techs[tech];
     let known = &view.facts.snapshot.techs[country];
     let is_known = known.contains(&tech);
-    let prereqs_met = def.requires.iter().all(|req| known.contains(req));
+    let missing = def.requires.iter().filter(|req| !known.contains(req));
+    let missing: Vec<_> = missing
+        .map(|req| view.facts.defs.techs[*req].name.as_str())
+        .collect();
+    let researched = view.facts.snapshot.research[country].active[def.branch as usize];
+    let is_ordered = is_active && researched != Some(tech);
     let progress = view
         .facts
         .value(Measure::TechProgress(country, tech))
@@ -177,12 +182,13 @@ fn tech_card(
                 if is_known {
                     ui.label(RichText::new("Known").color(ui.visuals().weak_text_color()));
                 } else if is_active {
-                    ui.label(RichText::new("Active").color(ui.visuals().warn_fg_color));
+                    ui.strong(if is_ordered { "Ordered" } else { "Active" });
                 } else {
                     let btn = Button::new("Research");
-                    let mut resp = ui.add_enabled(prereqs_met, btn);
-                    if !prereqs_met {
-                        resp = resp.on_disabled_hover_text("Prerequisites not yet researched");
+                    let mut resp = ui.add_enabled(missing.is_empty(), btn);
+                    if !missing.is_empty() {
+                        let needs = format!("Needs {}", missing.join(", "));
+                        resp = resp.on_disabled_hover_text(needs);
                     }
                     if resp.clicked() {
                         view.order(WorldCommand::SetResearch { country, tech });
@@ -207,7 +213,7 @@ fn tech_card(
 
         if !def.requires.is_empty() {
             ui.horizontal_wrapped(|ui| {
-                ui.weak("Req:");
+                ui.weak("Needs");
                 for req in &def.requires {
                     let rname = view.facts.defs.techs[*req].name.clone();
                     view.name(ui, rname, Subject::Tech(*req));

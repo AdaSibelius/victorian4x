@@ -5,7 +5,7 @@ mod groups;
 use defs::{MarketRow, Measure};
 
 use super::listing::{is_in, Columns, GroupOf, Listing};
-use super::table::{Cell, Column};
+use super::table::{widths, Cell, Column};
 use crate::alerts::DEAR;
 use crate::facts::Facts;
 use crate::selection::Subject;
@@ -51,17 +51,17 @@ const GOOD: Column<MarketRow> = Column::new(
 );
 const PLACE: Column<MarketRow> = Column::new(
     "Place",
-    118.0,
+    widths::PLACE,
     Cell::Name(|facts, row| Some((facts.node(row.node).to_owned(), Subject::Node(row.node)))),
 );
 const PRICE: Column<MarketRow> = Column::new(
     "Price",
-    62.0,
+    widths::PRICE,
     Cell::Number(|_, row| Some(Measure::Price(row.node, row.good))),
 );
 const RISE: Column<MarketRow> = Column::new(
     "vs normal",
-    60.0,
+    widths::VS_NORMAL,
     Cell::Number(|_, row| Some(Measure::PriceOverNormal(row.node, row.good))),
 );
 const SUPPLY: Column<MarketRow> = Column::new(

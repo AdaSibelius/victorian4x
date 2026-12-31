@@ -1,4 +1,4 @@
-//! F7 Politics & Laws, F11 Research & Event Log, and live top-bar indicators.
+//! F7 the laws, F11 research, and live top-bar indicators.
 
 use defs::{Command, CountryId, LawKind, Measure, TechBranch, WorldCommand};
 
@@ -44,9 +44,15 @@ fn enacting_a_law_in_f7_dispatches_command_and_shows_pending_state() {
     };
     let mut window = Window::new(CAMPAIGN.clone(), shell);
     let drawn = window.settled();
-    assert!(drawn.shows("Interest Groups"));
-    assert!(drawn.shows("National Laws"));
+    assert!(drawn.shows("Interest groups"));
+    assert!(drawn.shows("National laws"));
     assert!(drawn.shows("Free Trade"));
+    // Amber is for warnings, and a law in force is none.
+    let amber = window.ctx.style().visuals.warn_fg_color;
+    let laws = &window.defs.governance.laws;
+    let in_force = &laws[window.snapshot.laws[BRITAIN].trade].name;
+    let in_force = drawn.texts.iter().find(|it| &it.text == in_force);
+    assert_ne!(in_force.expect("it is listed").color, amber);
 
     let free_trade = window
         .defs
@@ -76,7 +82,7 @@ fn enacting_a_law_in_f7_dispatches_command_and_shows_pending_state() {
     assert_eq!(sent, [Command::World(expected)]);
 
     window.snapshot.waiting = vec![expected];
-    assert!(window.settled().shows("→ Pending"));
+    assert!(window.settled().shows("Ordered"));
 }
 
 #[test]
@@ -127,15 +133,15 @@ fn f11_selects_tech_and_research_shares_and_embeds_event_log() {
         assert!(drawn.shows(crate::facts::names::branch_name(branch)));
     }
     assert!(
-        drawn.shows("Event Log (0)")
+        drawn.shows("Event log (0)")
             || drawn
                 .texts
                 .iter()
-                .any(|t| t.text.starts_with("Event Log ("))
+                .any(|t| t.text.starts_with("Event log ("))
     );
 
-    // Switch share preset to Industry Focus.
-    let sent = window.click("Industry Focus");
+    // Switch share preset to Industry focus.
+    let sent = window.click("Industry focus");
     assert_eq!(
         sent,
         [Command::World(WorldCommand::SetResearchShares {

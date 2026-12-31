@@ -8,7 +8,7 @@ use crate::ui::view::View;
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let Some(country) = view.facts.player() else {
-        crate::ui::empty_state(ui, "Nobody governs here.");
+        crate::ui::nobody_governs(ui);
         return;
     };
     ui.horizontal(|ui| {

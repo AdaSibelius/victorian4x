@@ -7,7 +7,7 @@ use crate::selection::Subject;
 use crate::ui::view::View;
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, player: CountryId) {
-    ui.strong("Frontier Colonies");
+    ui.strong("Frontier colonies");
     let owners = &view.facts.snapshot.owners;
     let frontiers: Vec<_> = owners
         .ids()
