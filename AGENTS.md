@@ -41,7 +41,7 @@ If a doc and the code disagree, trust the code and fix the doc in the same commi
 - Mock only process edges (network, clock, filesystem). Mocking the unit under test proves nothing.
 - Prefer invariants and seeded simulations over snapshots for generated or emergent systems.
 - Tests are deterministic: fixed seeds, no sleeps, no live network.
-- No campaigns of 78 years on the full Earth map: three take two hours, and the operator finds that not worth it. Use the small map in `data/north_atlantic/` for long runs, and one to three years on Earth for what only Earth shows; bolder rivals (`risk_of_war` in `ai.ron`) bring crises and wars within that time.
+- No campaigns of 78 years on the full Earth map: three take two hours, and the operator finds that not worth it. Use the small map in `data/north_atlantic/` for long runs, and one to three years on Earth for what only Earth shows; bolder rivals (`risk_of_war` in `ai.ron`) bring crises within that time, and a war on a player who never answers (`crates/cli/tests/earth_war.rs`).
 
 ## 5. Loop breaker
 Same failure means same gate stage and same root error, even if the line moved.
@@ -89,10 +89,11 @@ Afterwards this checkout is on main or detached at it. Start the next task with 
 
 ## 9. Done means
 Fast gate passes (full gate when landing), behavior observed running rather than inferred from code, work committed, docs in section 1 current, processes you started stopped.
+Work on rules or screens: go through the first five weeks on Earth as a player, use the new feature in them, and explain every jump in the top bar. `cargo test -p app first_five_weeks -- --ignored --nocapture` lists it day by day; its `opening()` holds the player's orders. Look at each changed screen with `capture_screens` (`crates/app/src/ui/tests/capture/mod.rs`).
 
 When you cannot launch the runtime (run line says `operator-launched`, or launch needs a GUI, login, or device you lack):
 1. Prove what you can without it: gate, headless simulation, syntax and reference checks, logs from the last operator run.
-2. Give the operator at most 5 numbered steps, each with its expected result, and the log or screenshot to send back. Batch checks from several changes into one session.
+2. Give the operator at most 5 numbered steps, each with the button, key, or flag that does it, its expected result, and the log or screenshot to send back. Find that button, key, or flag in the code first: what the app cannot do, such as loading a save, is no step. Batch checks from several changes into one session.
 3. Record them in STATE `awaiting_operator` and report "built, not yet seen running". Never describe an unobserved result as observed.
 4. Continue: this does not block landing or other work, except for changes to save formats, which wait for the operator's result.
 

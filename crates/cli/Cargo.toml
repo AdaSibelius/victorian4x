@@ -15,8 +15,12 @@ serde_json = "1.0"
 sim.workspace = true
 thiserror.workspace = true
 
-# Too slow without optimization: the `full-size` stage of the full gate runs it, `cargo test` does
+# Too slow without optimization: the `full-size` stage of the full gate runs them, `cargo test` does
 # not.
 [[test]]
 name = "ten_years"
+test = false
+
+[[test]]
+name = "earth_war"
 test = false

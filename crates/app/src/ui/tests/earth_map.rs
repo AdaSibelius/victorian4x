@@ -13,7 +13,7 @@ use super::Window;
 use crate::shell::{MapCamera, MapLens, ShellState};
 use crate::ui::map::spatial::{index_for, Lod, MapIndex};
 
-static EARTH_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
+pub(super) static EARTH_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     Arc::new(defs::load_defs(&data).expect("data/ Earth scenario is valid"))
 });

@@ -30,11 +30,12 @@ Folder: `.review/<topic>/` (gitignored). Write `rubric.md`:
 ```
 goal: <one sentence, operator's words>
 base: <commit before the work>
-| id | critic | passes when | evidence file |
-| R1 | code, artifact, or operator | <observable yes/no condition> | <diff.patch, artifacts/name.png, artifacts/sim.json> |
+| id | critic | passes when | on base | evidence file |
+| R1 | code, artifact, or operator | <observable yes/no condition> | <measured value, or n/a> | <diff.patch, artifacts/name.png, artifacts/sim.json> |
 ```
 - Two people looking at the evidence should give the same answer. Replace "looks good" with "health bar is visible against the light and dark map".
 - Balance: give numeric ranges and seed count here, before running the simulation.
+- Every numeric criterion: measure it on the base commit before freezing, with the same seeds and years (`scripts/compare.py <base>` leaves the campaigns of both sides in `target/compare/`), and write the value under `on base`. If the base misses it and this work is not meant to change that, no round can pass: reword or drop it now.
 - Visual: name the screens, viewport sizes, and empty, error, and extreme states to capture.
 - Use `operator` for conditions only the operator can observe (AGENTS.md section 9). Critics skip them; they become numbered steps in the report and never count as passed.
 - Do not repeat the critics' standing criteria.
@@ -50,7 +51,7 @@ Implement, then run the fast gate until it passes; the loop breaker applies. Com
 | `commit.txt` | `git rev-parse HEAD` |
 | `diff.patch` | `git diff <base> HEAD` |
 | `verify.log` | output of `python3 scripts/verify.py --if-changed` |
-| `artifacts/*.png` | Playwright or the app's own capture: same seed, viewport, and state each round so images compare |
+| `artifacts/*.png` | copies from `target/captures/`, which `capture_screens` fills with the real theme at both review sizes (`crates/app/src/ui/tests/capture/mod.rs`): same screens and state each round so images compare |
 | `artifacts/*.json`, `*.md` | simulation output, content samples |
 | `changes.md` | from round 2: per failed id, what changed, or `dispute: <fact with file:line>` |
 
