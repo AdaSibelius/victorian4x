@@ -10,7 +10,7 @@ awaiting_operator: |
   `F12` at or below 8.3 ms with `F2` open on World; and the decision on ADR-054 on-demand snapshots.
 
 ## Last Completed
-- #64 part D: before an issue starts, its acceptance criteria are compared with the ADRs and the time of their proof is estimated; an issue with more than about three systems is split first; the operator decides on conflicts and splits (`AGENTS.md` sections 2 and 6). Text only.
+- #64 part D: before an issue starts, its acceptance criteria are compared with the ADRs and the time of their proof is estimated; an issue with more than about three systems is split first; the operator decides on conflicts and splits (`AGENTS.md` sections 2 and 6; PR #68). Text only.
 - #64 part C: the full gate has a war of seven countries on Earth with no day of 12 s or more, and the first five weeks as the operator played them, day by day; `capture_screens` writes any screen at 1440×900 and 1280×720; rules for operator steps and numeric review criteria (ADR-081; PR #67). No change to rules, saves, or hashes.
 - #64 part B: with `--if-changed`, a change to docs keeps the pass of all stages; all fast tests take 15 s instead of 56 s and none moved; stages out of time leave nothing running; `cli --measure` and `scripts/compare.py` measure campaigns and compare commits (ADR-080; PR #66). No change to saves or hashes.
 - #64 part A: `pre-commit` refuses what has not passed the fast gate, hooks turn on by themselves, the PR route is in `AGENTS.md` section 7, and compiling and full-size tests have stages of their own (ADR-079). The operator declined a GitHub Actions workflow. No change to saves or hashes.
