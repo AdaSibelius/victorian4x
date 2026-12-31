@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use defs::{BuildingId, IdVec, NodeId, PopId, ProfessionId};
+use defs::{BuildingId, BuildingTypeId, IdVec, NodeId, PopId, ProfessionId};
 
 use crate::state::State;
 
@@ -44,5 +44,17 @@ impl Roster {
     /// Free and enslaved people of a trade, who are asked for the same jobs.
     pub(super) fn of_trade(&self, trade: (NodeId, ProfessionId)) -> [Option<PopId>; 2] {
         [&self.pop_of, &self.enslaved_of].map(|pops| pops.get(&trade).copied())
+    }
+
+    pub(crate) fn building_at(
+        &self,
+        state: &State,
+        node: NodeId,
+        building_type: BuildingTypeId,
+    ) -> Option<BuildingId> {
+        self.buildings[node]
+            .iter()
+            .copied()
+            .find(|id| state.buildings.building_type[*id] == building_type)
     }
 }

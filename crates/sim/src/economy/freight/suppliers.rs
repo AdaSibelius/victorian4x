@@ -4,7 +4,7 @@ use defs::{Defs, GoodId, LinkId, NodeId};
 
 use super::outlook::Outlook;
 use super::search::Search;
-use super::standing::Place;
+use super::standing::{Place, Standing};
 use super::terms::{Map, Terms};
 
 /// Places that the search goes on from before it looks whether that was enough. With fewer it
@@ -37,6 +37,7 @@ pub(super) enum Answer {
 }
 
 pub(super) struct Suppliers {
+    standing: Standing,
     terms: Terms,
     search: Search,
 }
@@ -48,14 +49,28 @@ impl Suppliers {
         good: GoodId,
         sellers: &[NodeId],
         map: &Map,
+        limit: f64,
     ) -> Self {
-        let terms = Terms::new(defs, outlook, good, sellers);
-        let mut search = Search::new(map);
-        for seller in sellers {
-            search.start(map, &terms, *seller);
+        let mut active = vec![false; Standing::party_count(&map.borders)];
+        for &seller in sellers {
+            active[usize::from(Standing::holder_of(&map.borders, seller))] = true;
         }
-        search.go_on(map, &terms, usize::MAX);
-        Self { terms, search }
+        let standing = Standing::for_origins(&map.borders, &active);
+        let terms = Terms::new(defs, outlook, good, sellers, map, limit);
+        let mut search = Search::new(&standing);
+        for &seller in sellers {
+            search.start(map, &standing, &terms, seller);
+        }
+        search.go_on(map, &standing, &terms, usize::MAX, None);
+        Self {
+            standing,
+            terms,
+            search,
+        }
+    }
+
+    pub(super) fn standing(&self) -> &Standing {
+        &self.standing
     }
 
     /// Links have room again, and nothing is barred any more. Returns the places where offers may
@@ -63,21 +78,31 @@ impl Suppliers {
     pub(super) fn reopen(&mut self, map: &Map, links: &[LinkId]) -> Vec<Place> {
         let barred = self.terms.unbar();
         for link in links.iter().chain(&barred) {
-            self.search.reopen(map, &self.terms, *link);
+            self.search.reopen(map, &self.standing, &self.terms, *link);
         }
-        self.search.go_on(map, &self.terms, usize::MAX)
+        let mut reached = Vec::new();
+        self.search.go_on(
+            map,
+            &self.standing,
+            &self.terms,
+            usize::MAX,
+            Some(&mut reached),
+        );
+        reached
     }
 
     /// The cheapest goods that a market can get at one of its places. If they earn less than
     /// `least` pounds per ton, the answer may be only how much they earn at most.
     pub(super) fn ask(&mut self, map: &Map, place: Place, least: f64) -> Answer {
-        let pays = self.terms.ask(map.standing.spot(place).node);
+        let pays = self.terms.ask(self.standing.node_of(place));
         loop {
             let floor = self.search.floor();
             match self.best(map, place) {
                 Some(offer) if self.search.cost(place) <= floor => return Answer::Offer(offer),
                 _ if pays - floor < least => return Answer::AtMost(pays - floor),
-                _ => self.search.go_on(map, &self.terms, AT_ONCE),
+                _ => self
+                    .search
+                    .go_on(map, &self.standing, &self.terms, AT_ONCE, None),
             };
         }
     }
@@ -85,13 +110,13 @@ impl Suppliers {
     /// The cheapest goods from elsewhere at a place, as far as the search has gone.
     fn best(&self, map: &Map, place: Place) -> Option<Offer> {
         let (cost, label) = (self.search.cost(place), self.search.label(place));
-        let spot = map.standing.spot(place);
-        if cost.is_infinite() || label.seller == spot.node {
+        let node = self.standing.node_of(place);
+        if cost.is_infinite() || label.seller == node {
             return None;
         }
         // Goods that go no further have paid already.
-        let unpaid = if spot.may_leave {
-            self.terms.duty(map, label.seller, spot.node)
+        let unpaid = if self.standing.may_leave(place) {
+            self.terms.duty(map, label.seller, node)
         } else {
             0.0
         };
@@ -110,19 +135,20 @@ impl Suppliers {
         let mut route = Vec::new();
         let mut outdated = Vec::new();
         loop {
-            let label = self.search.label(place);
-            if label.before == place {
+            let parent = self.search.parent(place);
+            if parent == place {
                 break;
             }
+            let label = self.search.label(place);
             if self.terms.rate(map, label.link) != label.rate {
                 outdated.push(place);
             }
             route.push(Hop {
-                from: map.standing.spot(label.before).node,
-                to: map.standing.spot(place).node,
+                from: self.standing.node_of(parent),
+                to: self.standing.node_of(place),
                 link: label.link,
             });
-            place = label.before;
+            place = parent;
         }
         if !self.terms.sells(offer.seller) {
             outdated.push(place);
@@ -131,7 +157,8 @@ impl Suppliers {
             route.reverse();
             return Some(route);
         }
-        self.search.replace(map, &self.terms, outdated);
+        self.search
+            .replace(map, &self.standing, &self.terms, &outdated);
         None
     }
 

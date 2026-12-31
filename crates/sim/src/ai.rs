@@ -26,17 +26,18 @@ use crate::war::Reach;
 
 /// One country after the other, each with what the ones before it did in mind.
 pub(crate) fn monthly(state: &mut State, defs: &Defs) {
+    let roster = crate::economy::Roster::new(state);
     let countries: Vec<CountryId> = defs.scenario.countries.ids().collect();
     for country in &countries {
-        let mut plans = industry::new_levels(state, defs, *country);
-        companies::grow(state, defs, *country, &mut plans);
+        let mut plans = industry::new_levels(state, defs, &roster, *country);
+        companies::grow(state, defs, &roster, *country, &mut plans);
         owners::invest(state, defs, *country, plans);
         budget::set_rates(state, defs, *country);
     }
     let reach = Reach::new(state, defs);
     let nations = Nations::new(state, defs);
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
-        industry::invest(state, defs, country);
+        industry::invest(state, defs, &roster, country);
         colonies::claim(state, defs, country);
         armament::arm(state, defs, &nations, country);
         statecraft::negotiate(state, defs, &reach, &nations, country);

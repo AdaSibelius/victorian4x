@@ -4,40 +4,65 @@ use defs::{Defs, GoodId, IdVec, NodeId};
 
 use super::super::production::explain_output;
 use super::super::roster::Roster;
-use crate::state::{no_goods, Goods, Shipment, State};
+use crate::state::{Shipment, State};
 
 pub(super) struct Outlook {
+    stock_weeks: f64,
     /// Units local producers made in the last week.
-    made: IdVec<NodeId, Goods>,
+    made: IdVec<GoodId, IdVec<NodeId, f64>>,
     /// Units for sale that this week's buyers left.
-    stock: IdVec<NodeId, Goods>,
+    stock: IdVec<GoodId, IdVec<NodeId, f64>>,
+    /// Units demanded by local buyers at the last market clearing.
+    demand: IdVec<GoodId, IdVec<NodeId, f64>>,
     /// Units on their way, by the number of market days until one can sell them, less one.
-    incoming: IdVec<NodeId, IdVec<GoodId, Vec<f64>>>,
+    incoming: IdVec<GoodId, IdVec<NodeId, Vec<f64>>>,
     /// Pounds per unit. The same as in the markets, but next to those of other nodes.
     price: IdVec<GoodId, IdVec<NodeId, f64>>,
 }
 
 impl Outlook {
     pub(super) fn new(state: &State, defs: &Defs, roster: &Roster) -> Self {
+        let zeros = || -> IdVec<GoodId, IdVec<NodeId, f64>> {
+            defs.goods
+                .ids()
+                .map(|_| state.nodes.owner.iter().map(|_| 0.0).collect())
+                .collect()
+        };
         let mut outlook = Self {
-            made: state.nodes.owner.iter().map(|_| no_goods(defs)).collect(),
-            stock: state.nodes.owner.iter().map(|_| no_goods(defs)).collect(),
-            incoming: state
-                .nodes
-                .owner
-                .iter()
-                .map(|_| defs.goods.iter().map(|_| Vec::new()).collect())
+            stock_weeks: defs.economy.freight.stock_weeks,
+            made: zeros(),
+            stock: zeros(),
+            demand: defs
+                .goods
+                .ids()
+                .map(|good| {
+                    state
+                        .nodes
+                        .market
+                        .iter()
+                        .map(|market| market.demand[good])
+                        .collect()
+                })
                 .collect(),
-            price: {
-                let markets = || state.nodes.market.iter();
-                let goods = defs.goods.ids();
-                goods
-                    .map(|good| markets().map(|market| market.price[good]).collect())
-                    .collect()
-            },
+            incoming: defs
+                .goods
+                .ids()
+                .map(|_| state.nodes.owner.iter().map(|_| Vec::new()).collect())
+                .collect(),
+            price: defs
+                .goods
+                .ids()
+                .map(|good| {
+                    state
+                        .nodes
+                        .market
+                        .iter()
+                        .map(|market| market.price[good])
+                        .collect()
+                })
+                .collect(),
         };
         for node in state.nodes.owner.ids() {
-            let stock = &mut outlook.stock[node];
             for building in &roster.buildings[node] {
                 let run = state.buildings.last_run[*building].as_ref();
                 let skill = state.companies.skill_of(*building);
@@ -45,15 +70,15 @@ impl Outlook {
                     let made = run.map_or(0.0, |run| {
                         explain_output(defs, run, skill, output.good, None)
                     });
-                    outlook.made[node][output.good] += made;
+                    outlook.made[output.good][node] += made;
                 }
                 // A building that switched methods may still store its old product.
                 for good in defs.goods.ids() {
-                    stock[good] += state.buildings.outputs[*building][good];
+                    outlook.stock[good][node] += state.buildings.outputs[*building][good];
                 }
             }
             for ((good, _), amount) in &state.nodes.depot[node] {
-                stock[*good] += amount;
+                outlook.stock[*good][node] += amount;
             }
         }
         for shipment in state.in_transit() {
@@ -63,16 +88,22 @@ impl Outlook {
     }
 
     /// Units that local buyers will not need at the next market.
-    pub(super) fn spare(&self, state: &State, node: NodeId, good: GoodId) -> f64 {
-        let demand = state.nodes.market[node].demand[good];
-        let needed = (demand - self.made[node][good]).max(0.0);
-        (self.stock[node][good] - needed).max(0.0)
+    pub(super) fn spare(&self, node: NodeId, good: GoodId) -> f64 {
+        let demand = self.demand[good][node];
+        let needed = (demand - self.made[good][node]).max(0.0);
+        (self.stock[good][node] - needed).max(0.0)
     }
 
     /// Whether a node has enough to spare for a shipment.
-    pub(super) fn sends(&self, state: &State, defs: &Defs, node: NodeId, good: GoodId) -> bool {
-        let tons = self.spare(state, node, good) * defs.goods[good].tons_per_unit;
+    pub(super) fn sends(&self, defs: &Defs, node: NodeId, good: GoodId) -> bool {
+        let tons = self.spare(node, good) * defs.goods[good].tons_per_unit;
         tons >= defs.economy.freight.smallest_shipment
+    }
+
+    /// True if a market could ever accept imports of `good` at any price or arrival date this week.
+    pub(super) fn can_want(&self, node: NodeId, good: GoodId) -> bool {
+        let demand = self.demand[good][node];
+        demand > 0.0 && self.made[good][node] < demand * self.stock_weeks
     }
 
     pub(super) fn prices(&self, good: GoodId) -> &IdVec<NodeId, f64> {
@@ -89,7 +120,11 @@ impl Outlook {
         landed: f64,
         days: usize,
     ) -> f64 {
-        let (made, demand) = (self.made[node][good], state.nodes.market[node].demand[good]);
+        let demand = self.demand[good][node];
+        let made = self.made[good][node];
+        if demand <= 0.0 || made >= demand * self.stock_weeks {
+            return 0.0;
+        }
         let most = supply_priced_at(defs, good, demand, landed / state.nodes.level[node]);
         if most <= made {
             return 0.0;
@@ -97,9 +132,9 @@ impl Outlook {
         // The goods are in time for the last of these clearings. The ones before use up what
         // is there by then.
         let clearings = days.div_ceil(7).max(1);
-        let incoming = &self.incoming[node][good];
+        let incoming = &self.incoming[good][node];
         let arriving = |clearing| incoming.get(clearing).copied().unwrap_or_default();
-        let mut supply = self.stock[node][good] + made + arriving(0);
+        let mut supply = self.stock[good][node] + made + arriving(0);
         for clearing in 1..clearings {
             supply = (supply - demand).max(0.0) + made + arriving(clearing);
         }
@@ -107,12 +142,12 @@ impl Outlook {
     }
 
     pub(super) fn sent(&mut self, today: u64, shipment: &Shipment) {
-        self.stock[shipment.from][shipment.good] -= shipment.amount();
+        self.stock[shipment.good][shipment.from] -= shipment.amount();
         self.expect(today, shipment);
     }
 
     fn expect(&mut self, today: u64, shipment: &Shipment) {
-        let incoming = &mut self.incoming[shipment.to][shipment.good];
+        let incoming = &mut self.incoming[shipment.good][shipment.to];
         let days = (shipment.arrives - today) as usize;
         let clearing = days.div_ceil(7).max(1) - 1;
         if incoming.len() <= clearing {
@@ -190,7 +225,7 @@ mod tests {
         for (demand, spare) in [(100.0, 300.0), (200.0, 250.0), (500.0, 0.0)] {
             state.nodes.market[WIGAN].demand[COAL] = demand;
             let outlook = Outlook::new(state, &defs, &Roster::new(state));
-            assert_close(outlook.spare(state, WIGAN, COAL), spare);
+            assert_close(outlook.spare(WIGAN, COAL), spare);
         }
     }
 

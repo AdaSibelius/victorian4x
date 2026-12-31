@@ -4,6 +4,7 @@ use defs::{BuildingId, Defs, GoodId, IdVec, LinkId, NodeId};
 
 use super::super::roster::Roster;
 use super::super::settlement::spend;
+use super::network::Network;
 use super::outlook::Outlook;
 use super::passage::Passage;
 use super::trades::Trade;
@@ -18,6 +19,7 @@ pub(super) struct Desk<'a> {
     pub(super) outlook: Outlook,
     /// What each link took in, not handed out yet.
     pub(super) takings: IdVec<LinkId, Takings>,
+    pub(super) passage: Passage,
 }
 
 /// What became of a trade.
@@ -36,13 +38,26 @@ pub(super) enum Booking {
 
 impl Desk<'_> {
     /// Send as much as pays, fits below `ceiling`, and has owners who can advance the charges.
-    pub(super) fn book(&mut self, trade: &Trade, ceiling: f64) -> Booking {
+    pub(super) fn book(&mut self, network: &Network, trade: &Trade, ceiling: f64) -> Booking {
+        let mut passage = std::mem::take(&mut self.passage);
+        passage.plan_into(self.state, network, &trade.route);
+        let booking = self.book_planned(network, trade, ceiling, &passage);
+        self.passage = passage;
+        booking
+    }
+
+    fn book_planned(
+        &mut self,
+        network: &Network,
+        trade: &Trade,
+        ceiling: f64,
+        passage: &Passage,
+    ) -> Booking {
         let (good, from, to) = (trade.good, trade.from, trade.to);
         let weight = self.defs.goods[good].tons_per_unit;
         let smallest = self.defs.economy.freight.smallest_shipment;
-        let passage = Passage::plan(self.state, self.defs, self.roster, &trade.route);
 
-        let mut most = self.outlook.spare(self.state, from, good);
+        let mut most = self.outlook.spare(from, good);
         if let Some((room, link)) = passage.room(ceiling) {
             if room < smallest {
                 return Booking::Full(link);
@@ -50,7 +65,7 @@ impl Desk<'_> {
             most = most.min(room / weight);
         }
         let charge = passage.cost(self.defs, most * weight) * weight + trade.duty;
-        let price = |node: NodeId| self.state.nodes.market[node].price[good];
+        let price = |node: NodeId| self.outlook.prices(good)[node];
         let landed = price(from) + charge;
         if landed >= price(to) {
             return Booking::TooDear;
@@ -77,7 +92,13 @@ impl Desk<'_> {
             let pounds = parcel.amount * (freight + trade.duty);
             spend(&mut self.state.buildings.cash[parcel.owner], pounds);
         }
-        passage.reserve(self.state, self.defs, amount * weight, &mut self.takings);
+        passage.reserve(
+            self.state,
+            self.defs,
+            network,
+            amount * weight,
+            &mut self.takings,
+        );
         let today = self.state.days_elapsed;
         let shipment = Shipment {
             good,
@@ -109,17 +130,23 @@ impl Desk<'_> {
     }
 
     fn sellers(&self, node: NodeId, good: GoodId) -> Vec<Parcel> {
-        let local = self.roster.buildings[node].iter().map(|owner| Parcel {
-            owner: *owner,
-            amount: self.state.buildings.outputs[*owner][good],
-        });
-        let all = (good, BuildingId(0))..=(good, BuildingId(u32::MAX));
-        let depot = self.state.nodes.depot[node].range(all);
-        let elsewhere = depot.map(|((_, owner), amount)| Parcel {
-            owner: *owner,
-            amount: *amount,
-        });
-        local.chain(elsewhere).filter(|p| p.amount > 0.0).collect()
+        let mut parcels: Vec<Parcel> = self.roster.buildings[node]
+            .iter()
+            .filter_map(|&owner| {
+                let amount = self.state.buildings.outputs[owner][good];
+                (amount > 0.0).then_some(Parcel { owner, amount })
+            })
+            .collect();
+        let depot = &self.state.nodes.depot[node];
+        if !depot.is_empty() {
+            let all = (good, BuildingId(0))..=(good, BuildingId(u32::MAX));
+            for (&(_, owner), &amount) in depot.range(all) {
+                if amount > 0.0 {
+                    parcels.push(Parcel { owner, amount });
+                }
+            }
+        }
+        parcels
     }
 
     fn pay_duty(&mut self, trade: &Trade, amount: f64) -> Option<Duty> {

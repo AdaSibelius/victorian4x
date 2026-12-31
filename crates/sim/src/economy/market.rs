@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use defs::{BuildingId, Cause, Defs, GoodId, NodeId, Term};
+use defs::{BuildingId, Cause, Defs, GoodId, IdVec, NodeId, Term};
 
 use super::labor::Payroll;
 use super::land::own_harvest;
@@ -28,17 +28,20 @@ pub(super) fn clear(
     for ((good, _), amount) in &offers {
         supply[*good] += amount;
     }
+    let mut demand = no_goods(defs);
+    let mut by_class = Priority::ORDER.map(|_| no_goods(defs));
+    for order in &orders {
+        demand[order.good] += order.amount;
+        by_class[order.priority() as usize][order.good] += order.amount;
+    }
     let level = state.nodes.level[node];
     let market = &mut state.nodes.market[node];
     market.level = level;
     market.previous_price = market.price.clone();
-    market.demand = total(defs, &orders);
+    market.demand = demand;
     market.supply = supply;
     market.offers = offers;
-    market.orders = Priority::ORDER.map(|class| {
-        let of_class = orders.iter().filter(|order| order.priority() == class);
-        total(defs, of_class)
-    });
+    market.orders = by_class;
     for good in defs.goods.ids() {
         market.price[good] = explain_price(defs, market, good, None);
     }
@@ -138,15 +141,17 @@ fn total<'a>(defs: &Defs, orders: impl IntoIterator<Item = &'a Order>) -> Goods 
 
 /// Cut orders to the supply, class by class.
 fn ration(supply: &Goods, orders: &mut [Order]) {
-    for good in supply.ids() {
-        let mut wanted = [0.0; Priority::ORDER.len()];
-        for order in orders.iter().filter(|order| order.good == good) {
-            wanted[order.priority() as usize] += order.amount;
-        }
-        let served = shares_served(supply[good], wanted);
-        for order in orders.iter_mut().filter(|order| order.good == good) {
-            order.amount *= served[order.priority() as usize];
-        }
+    let mut wanted: IdVec<GoodId, [f64; Priority::ORDER.len()]> =
+        supply.ids().map(|_| [0.0; Priority::ORDER.len()]).collect();
+    for order in orders.iter() {
+        wanted[order.good][order.priority() as usize] += order.amount;
+    }
+    let served: IdVec<GoodId, [f64; Priority::ORDER.len()]> = supply
+        .ids()
+        .map(|good| shares_served(supply[good], wanted[good]))
+        .collect();
+    for order in orders.iter_mut() {
+        order.amount *= served[order.good][order.priority() as usize];
     }
 }
 

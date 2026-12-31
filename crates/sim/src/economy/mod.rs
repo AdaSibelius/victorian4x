@@ -169,6 +169,18 @@ fn local_wage(state: &State, defs: &Defs, node: NodeId, profession: ProfessionId
     Some(bondage::cost_of(state, defs, pop))
 }
 
+pub(super) fn local_wage_with(
+    state: &State,
+    defs: &Defs,
+    roster: &Roster,
+    node: NodeId,
+    profession: ProfessionId,
+) -> Option<f64> {
+    let [free, enslaved] = roster.of_trade((node, profession));
+    let pop = free.or(enslaved)?;
+    Some(bondage::cost_of(state, defs, pop))
+}
+
 /// Buildings that sell nothing (ports, shipyards, universities) are run by the state.
 fn is_public(defs: &Defs, method: MethodId) -> bool {
     defs.methods[method].outputs.is_empty()

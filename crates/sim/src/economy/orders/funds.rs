@@ -1,7 +1,5 @@
 //! What buyers can pay for.
 
-use std::collections::BTreeMap;
-
 use super::super::labor::{state_funds, Payroll};
 use super::super::taxes::excise;
 use super::{Order, Payer, Priority};
@@ -15,26 +13,47 @@ pub(in crate::economy) fn limit_to_funds(
     state: &State,
     payroll: &Payroll,
 ) {
-    let mut funds = BTreeMap::new();
+    if orders.is_empty() {
+        return;
+    }
+    let mut payers: Vec<Payer> = orders.iter().map(|order| order.payer).collect();
+    payers.sort_unstable();
+    payers.dedup();
+    debug_assert!(payers.len() <= usize::from(u16::MAX));
+    let mut payer_of = Vec::with_capacity(orders.len());
+    let mut present_priorities = 0u8;
+    for order in orders.iter() {
+        let idx = payers.binary_search(&order.payer).expect("payer collected");
+        payer_of.push(idx as u16);
+        present_priorities |= 1u8 << (order.priority() as u8);
+    }
+    let mut funds: Vec<f64> = payers
+        .iter()
+        .map(|&payer| spendable(state, payroll, payer))
+        .collect();
+    let mut cost = vec![0.0; payers.len()];
+    let mut share = vec![1.0; payers.len()];
     for priority in Priority::ORDER {
-        let mut cost = BTreeMap::new();
-        for order in orders.iter().filter(|order| order.priority() == priority) {
-            let price = price[order.good] * (1.0 + excise(state, order));
-            *cost.entry(order.payer).or_insert(0.0) += order.amount * price;
+        if (present_priorities & (1u8 << (priority as u8))) == 0 {
+            continue;
         }
-        for (payer, cost) in &mut cost {
-            let funds = funds
-                .entry(*payer)
-                .or_insert_with(|| spendable(state, payroll, *payer));
-            let share = share_affordable(*funds, *cost);
-            *funds = (*funds - *cost).max(0.0);
-            *cost = share;
+        cost.fill(0.0);
+        for (order, &p) in orders.iter().zip(&payer_of) {
+            if order.priority() == priority {
+                let unit = price[order.good] * (1.0 + excise(state, order));
+                cost[usize::from(p)] += order.amount * unit;
+            }
         }
-        for order in orders
-            .iter_mut()
-            .filter(|order| order.priority() == priority)
-        {
-            order.amount *= cost[&order.payer];
+        for i in 0..payers.len() {
+            let spent = cost[i];
+            let left = funds[i];
+            share[i] = share_affordable(left, spent);
+            funds[i] = (left - spent).max(0.0);
+        }
+        for (order, &p) in orders.iter_mut().zip(&payer_of) {
+            if order.priority() == priority {
+                order.amount *= share[usize::from(p)];
+            }
         }
     }
 }

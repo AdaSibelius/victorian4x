@@ -5,8 +5,10 @@
 //! takes them.
 
 mod booking;
+mod calls;
 mod exchange;
 mod flows;
+mod frontier;
 mod links;
 mod network;
 mod outlook;
@@ -83,6 +85,7 @@ pub(super) fn dispatch(state: &mut State, defs: &Defs, roster: &Roster) -> IdVec
             .iter()
             .map(|_| Takings::default())
             .collect(),
+        passage: passage::Passage::default(),
         state,
         defs,
         roster,

@@ -1,13 +1,14 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#75 is complete: no screen shows figures that say nothing. Next are speed on Earth (#77, #78), a start screen with save and load (#76), and fixes before the balance pass (#79, then #80 to #82)."
+focus: "#75 (ADR-086) and #77 (ADR-087) are complete. Next are #78 (Earth Speed Part B / ADR-054 on-demand snapshots), #76 (Start Screen and Save/Load), and #79 before the balance pass (#80–#82)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#77 — Earth Speed, Part A; beside it #76 — Start Screen and Save/Load (another crate)"
-next_step: "#77 (crates/sim, crates/runner). #76 (crates/app, crates/runner) needs mockups approved before code, and shares crates/runner with #77; #79 waits for #77. The operator settled the two conflicts of #50 on 31 Dec 2026 (docs/ROADMAP.md)."
-awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has "–" under No living and `F3` has "untraded" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
+next_issue: "#79 — Pre-balance fixes (unblocked by #77); beside it #76 — Start Screen and Save/Load, and #78 — Earth Speed, Part B"
+next_step: "#79 is unblocked now that #77 landed. #76 (`crates/app`, `crates/runner`) needs mockups approved before code; #78 awaits operator approval on ADR-054 on-demand snapshots. The operator settled the two conflicts of #50 on 31 Dec 2026 (`docs/ROADMAP.md`)."
+awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has \"–\" under No living and `F3` has \"untraded\" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
 
 ## Last Completed
+- #77 (Earth Speed, Part A; ADR-087): cut `full_size/weekly` from `2.0493 s` to `1.3838 s` (`-32.5%`), `weekly_150_transit_pacts` from `3.9116 s` to `2.5392 s` (`-35.1%`), `perf-cli` week from `2.031 s` to `1.386 s` (`-31.8%`), and 1-year Earth `cli --years 1 --seed 42` from `149.340 s` to `39.823–41.030 s` (`-72.5%` to `-73.3%`, 9 days/s) with bit-identical state/data hashes (`c75e355e...`, `c42f9dcc...`). Fixed `Pacer::ticked` bounded catch-up (`CATCH_UP_DAYS = 6`, `MAX_CATCH_UP = 2 s`) and `outruns_ui()`, and removed unused `rand` from `Cargo.toml`. No changes to `crates/app`, `crates/defs`, `data/`, or saves.
 - #75: six cases in which a screen said more than it knew, on `F8`, `F3`, `F1`, `F6`, `F10`, the map, and in the Inspector (ADR-086). No change to rules, `data/`, saves, or hashes.
 - #71, last part of #61: top bar in two rows, `F9` and `F10` Concert without overlaps, `F5` with every column, and one set of words, colors, and widths (ADR-085). `capture_screens` now fails on covered text, shortened numbers, and cut-off columns. No change to saves or hashes.
 - Gate scoping & `--perf` tier (ADR-084): per-stage `inputs` tree hashing (excluding `.md`) with local/`origin/main` ancestor skipping, dropped `build`, `--workspace --bin app` unification (saved `47.6 s`), `stability` `timeout: 900`, dedicated `--perf` tier (`perf-bench`, `perf-cli`, `perf-runner`, `perf-app` with `--test-threads=1`), dropped `emath`/`ecolor` dev overrides, hook/critic/rule hygiene, and `#50` rows moved to GitHub issue `#50`. No change to rules, `data/`, saves, or hashes.
@@ -16,10 +17,8 @@ awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` st
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
-| A full-size week takes ~0.41 s on M5 Pro (~1.6 s on Linux) | Speeds 4–5 run slower than labeled on full Earth map | ADR-053; `cli --years 1` (86.7 s on Linux) |
+| A full-size week takes `1.384 s` on Linux (`2.539 s` with 150 transit pacts; was `2.049 s` / `3.912 s`) | Speeds 4–5 still run slower than labeled on full Earth map | ADR-053, ADR-087; `cli --years 1` (`41.0 s` on Linux) |
 | A full-size snapshot still holds ~1.31M figures | Speed 3 drops behind; dropping last Arc copy costs ~50 ms in container | ADR-054; awaits operator decision on on-demand snapshots |
-| Transit pacts double full-size market day time | 150 transit pacts lift market day from 1.4 s to 2.5 s in container | Benchmark comparison, weeks 5–6 |
-| A slow market day is not made up for | Pacer drops delay; quiet days still wait full interval | `Pacer::ticked` in `crates/runner/src/pacing.rs` |
 | Most prices rest near 63%–80% of base with lump spikes | Two-week trader stock vs one-week price formula | Sales-weighted price telemetry |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |
 | First demands on Earth come only in winter 1841 | Rivals need years of peace, and trade pacts with nearly everyone keep relations good | Three seeds, 1836 to 1844. Earth after that is untested: the operator dropped campaigns of 78 years there (ADR-066 item 7) |
@@ -32,6 +31,6 @@ awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` st
 |---|---|
 | Move optional `economy/governance/military/diplomacy/ai.ron` to required | Needs `crates/defs` fallback removal |
 | On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
-| Unused workspace dep `rand`; build time per link mode | `Cargo.toml` outside `#16`/`#17` locks |
+| Build time per link mode | `Cargo.toml` tuning outside `#77` scope |
 | Full-Earth 1914 balance & historical 1836 debts | Deferred to `#50` per ADR-061 and ADR-066 |
 | Splitting `crates/sim` into crates | `cargo check` of it takes 11 s, and its parts share `State`, whose internals would become public. Worth it once checks slow the fast gate past its 30 s, or two agents often need the crate at once |

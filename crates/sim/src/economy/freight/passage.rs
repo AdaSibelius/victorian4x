@@ -3,12 +3,13 @@
 
 use defs::{Defs, IdVec, LinkId, NodeId, Posting};
 
-use super::super::roster::Roster;
 use super::links::{self, Fare};
+use super::network::Network;
 use super::suppliers::Hop;
 use super::Takings;
 use crate::state::{Leg, Source, State};
 
+#[derive(Default)]
 pub(super) struct Passage {
     /// Days from departure to arrival.
     pub(super) days: usize,
@@ -37,25 +38,27 @@ struct PortCall {
 }
 
 impl Passage {
-    pub(super) fn plan(state: &State, defs: &Defs, roster: &Roster, route: &[Hop]) -> Self {
-        let (mut stages, mut calls) = (Vec::new(), Vec::new());
+    pub(super) fn plan_into(&mut self, state: &State, network: &Network, route: &[Hop]) {
+        self.stages.clear();
+        self.calls.clear();
+        self.stages.reserve(route.len());
         let mut day = 0;
         for hop in route {
             let link = hop.link;
             let enters = day;
-            day += links::transit_days(defs, link) as usize;
-            stages.push(Stage {
+            day += network.days(link) as usize;
+            self.stages.push(Stage {
                 link,
                 enters,
-                capacity: links::explain_link_capacity(defs, state, link, None),
+                capacity: network.capacity(link),
                 booked: state.links.traffic[link].busiest_week(enters),
-                fare: Fare::new(defs, state, link),
+                fare: network.fare(link),
             });
-            if defs.link_modes[defs.scenario.links[link].mode].sea {
+            if network.is_sea(link) {
                 for (node, day) in [(hop.from, enters), (hop.to, day)] {
-                    let capacity = links::berth_capacity(defs, state, roster, node);
+                    let capacity = network.berth_capacity(node);
                     let free = capacity - state.nodes.berths[node].busiest_week(day);
-                    calls.push(PortCall {
+                    self.calls.push(PortCall {
                         node,
                         link,
                         day,
@@ -64,11 +67,7 @@ impl Passage {
                 }
             }
         }
-        Self {
-            days: day,
-            stages,
-            calls,
-        }
+        self.days = day;
     }
 
     /// Tons that every link, up to `ceiling`, and every port on the way can still take, and the
@@ -98,6 +97,7 @@ impl Passage {
         &self,
         state: &mut State,
         defs: &Defs,
+        network: &Network,
         tons: f64,
         takings: &mut IdVec<LinkId, Takings>,
     ) {
@@ -112,12 +112,14 @@ impl Passage {
         }
         for call in &self.calls {
             state.nodes.berths[call.node].book(call.day, tons);
-            let dues = tons * links::dues_at(state, call.node);
-            if let (Some(country), true) = (state.governor(call.node), dues > 0.0) {
-                let source = Source::Node(call.node);
-                state
-                    .countries
-                    .post(country, Posting::PortDues, source, dues);
+            let dues = tons * network.dues(call.node);
+            if dues > 0.0 {
+                if let Some(country) = state.governor(call.node) {
+                    let source = Source::Node(call.node);
+                    state
+                        .countries
+                        .post(country, Posting::PortDues, source, dues);
+                }
             }
         }
     }

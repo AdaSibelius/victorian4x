@@ -17,12 +17,17 @@ enum Growth {
 
 /// Every company starts at most one thing at a time. The levels they choose leave `plans`, and so
 /// do those that nobody but a company may build.
-pub(super) fn grow(state: &mut State, defs: &Defs, country: CountryId, plans: &mut Vec<Plan>) {
-    widen_full_link(state, defs, country);
+pub(super) fn grow(
+    state: &mut State,
+    defs: &Defs,
+    roster: &Roster,
+    country: CountryId,
+    plans: &mut Vec<Plan>,
+) {
+    widen_full_link(state, defs, roster, country);
     if defs.companies.founding.rivals == 0 {
         return;
     }
-    let roster = Roster::new(state);
     for company in open_companies(state, country) {
         if !state
             .companies
@@ -30,20 +35,26 @@ pub(super) fn grow(state: &mut State, defs: &Defs, country: CountryId, plans: &m
             .values()
             .any(|backer| *backer == company)
         {
-            expand(state, defs, &roster, (country, company), plans);
+            expand(state, defs, roster, (country, company), plans);
         }
     }
-    found(state, defs, &roster, country);
-    plans.retain(|plan| is_open_to_all(state, defs, country, plan));
+    found(state, defs, roster, country);
+    plans.retain(|plan| is_open_to_all(state, defs, roster, country, plan));
 }
 
 /// Whether owners and states may build it: a level of an independent business, or a new one in an
 /// industry without a charter.
-fn is_open_to_all(state: &State, defs: &Defs, country: CountryId, plan: &Plan) -> bool {
+fn is_open_to_all(
+    state: &State,
+    defs: &Defs,
+    roster: &Roster,
+    country: CountryId,
+    plan: &Plan,
+) -> bool {
     let Some((node, building_type)) = plan.site() else {
         return true;
     };
-    match state.building_at(node, building_type) {
+    match roster.building_at(state, node, building_type) {
         Some(building) => !state.companies.sites.contains_key(&building),
         None => companies::chartered(state, defs, country, building_type).is_none(),
     }
@@ -61,7 +72,7 @@ fn open_companies(state: &State, country: CountryId) -> Vec<CompanyId> {
 }
 
 /// The carrier of a country works on its fullest link once that has too little room.
-fn widen_full_link(state: &mut State, defs: &Defs, country: CountryId) {
+fn widen_full_link(state: &mut State, defs: &Defs, roster: &Roster, country: CountryId) {
     let carrier = Companies::carrier(country);
     if state
         .companies
@@ -92,10 +103,9 @@ fn widen_full_link(state: &mut State, defs: &Defs, country: CountryId) {
     let Some((link, node, _)) = full.max_by(|(_, _, a), (_, _, b)| a.total_cmp(b)) else {
         return;
     };
-    let cost = economy::upgrade_outlay(state, defs, node, link);
-    let roster = Roster::new(state);
+    let cost = economy::upgrade_outlay(state, defs, roster, node, link);
     let own = cost * (1.0 - state.countries.rates[country][Rate::Subsidy]);
-    if companies::pay_for(state, defs, &roster, carrier, own) {
+    if companies::pay_for(state, defs, roster, carrier, own) {
         companies::start_project(state, defs, carrier, (node, Work::Link(link)), cost);
     }
 }
@@ -109,7 +119,7 @@ fn expand(
     (country, company): (CountryId, CompanyId),
     plans: &mut Vec<Plan>,
 ) {
-    let mut options = levels(state, defs, (country, company), plans);
+    let mut options = levels(state, defs, roster, (country, company), plans);
     options.extend(takeovers(state, defs, roster, (country, company)));
     let most = defs.companies.growth.payback_weeks;
     options.retain(|(_, _, weeks)| *weeks <= most);
@@ -141,6 +151,7 @@ fn expand(
 fn levels(
     state: &State,
     defs: &Defs,
+    roster: &Roster,
     (country, company): (CountryId, CompanyId),
     plans: &[Plan],
 ) -> Vec<(Growth, f64, f64)> {
@@ -152,7 +163,7 @@ fn levels(
         let Some((node, building_type)) = plan.site() else {
             continue;
         };
-        let may = match state.building_at(node, building_type) {
+        let may = match roster.building_at(state, node, building_type) {
             Some(building) => {
                 let site = state.companies.sites.get(&building);
                 site.is_some_and(|site| site.company == company)
