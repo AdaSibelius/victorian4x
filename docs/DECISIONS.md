@@ -874,7 +874,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   3. Enslaved people are a group of their own, as they are in every other list. Carriers have no industry, so they are the group "Freight".
   4. A group row counts in words what its screen is about: people and the hungry among them, idle buildings, crowded links, companies and their countries. Who is hungry and what is idle follow the same limits as the alerts, so both show the same totals. Nothing is called idle before the first week of work is over.
   5. The other figures belong to one row that the group names: the worst and best off, the building with the most workers, the fullest link, the most profitable company. There is no new `Measure`.
-  6. No column is cut off at 1440 by 900 with the Inspector closed. For that, `F5` shortens long names of links and carriers, and `F4` long names of methods. The full name of a link or carrier shows on hover. At 1280 by 720 the flat lists scroll sideways, as before.
+  6. No column is cut off at 1440 by 900 with the Inspector closed. For that, `F5` shortens long names of links and carriers, and `F4` long names of methods. The full name of a link or carrier shows on hover. At 1280 by 720 the lists of groups fit as well. Flat lists and opened groups can be wider there and scroll sideways, as before.
 - **Consequences:**
   - At rest no list of the four screens takes longer than before, and sorted ones take 1.1 to 1.6 ms in the container instead of 1.3 to 4.8 ms.
   - Groups are summed in the first frame of each new snapshot. For World that frame takes up to 0.6 ms more than the flat list did by profession, and up to 7.2 ms in all by place.

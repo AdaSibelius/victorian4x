@@ -22,52 +22,52 @@ pub struct Livings {
 }
 
 pub const BY_PROFESSION: [Column<People>; 7] = [
-    People::title("Profession", 135.0),
+    People::title("Profession", 125.0),
     PEOPLE,
     HUNGER,
     Column::new(
         "Worst off at",
-        118.0,
+        96.0,
         Cell::Name(|facts, group| Some(place(facts, group.details.worst))),
     ),
     WORST,
     Column::new(
         "Best off at",
-        118.0,
+        96.0,
         Cell::Name(|facts, group| Some(place(facts, group.details.best))),
     ),
     BEST,
 ];
 
 pub const BY_PLACE: [Column<People>; 7] = [
-    People::title("Place", 135.0),
+    People::title("Place", 125.0),
     PEOPLE,
     HUNGER,
     Column::new(
         "Worst off",
-        118.0,
+        96.0,
         Cell::Name(|facts, group| Some(profession(facts, group.details.worst))),
     ),
     WORST,
     Column::new(
         "Best off",
-        118.0,
+        96.0,
         Cell::Name(|facts, group| Some(profession(facts, group.details.best))),
     ),
     BEST,
 ];
 
-const PEOPLE: Column<People> = People::extent("People", 170.0);
+const PEOPLE: Column<People> = People::extent("People", 155.0);
 const HUNGER: Column<People> =
-    Column::new("Hungry", 104.0, Cell::Extent(|group| &group.details.hungry));
+    Column::new("Hungry", 96.0, Cell::Extent(|group| &group.details.hungry));
 const WORST: Column<People> = Column::new(
     "Living std",
-    74.0,
+    68.0,
     Cell::Number(|_, group| Some(Measure::StandardOfLiving(group.details.worst))),
 );
 const BEST: Column<People> = Column::new(
     "Living std",
-    74.0,
+    68.0,
     Cell::Number(|_, group| Some(Measure::StandardOfLiving(group.details.best))),
 );
 

@@ -232,7 +232,7 @@ fn an_industry_names_its_most_profitable_company() {
     let screen = Screen::Companies;
     let mut window = ledger(snapshot, screen, Groups::default(), Scope::World);
     let count = carriers.len();
-    // Each country has carriers of its own. They have no market, so the last column is empty.
+    // Each country has carriers of its own.
     let expected = [
         "⏵ Freight",
         &format!("{count} companies in {count} countries"),

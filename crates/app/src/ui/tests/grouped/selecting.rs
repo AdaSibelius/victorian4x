@@ -10,9 +10,6 @@ use crate::shell::{
 };
 use crate::ui::tests::{Window, CAMPAIGN, CHANNEL_1836};
 
-/// Rows for groups have seven columns on each of these screens.
-const COLUMNS: usize = 7;
-
 /// One subject of each ledger at a place.
 struct Chosen {
     screen: Screen,
@@ -116,11 +113,13 @@ fn the_group_of_what_is_selected_stands_out_only_where_it_is_listed() {
             companies_by: CompaniesBy::Industry,
             ..Groups::default()
         };
+        // A row of a group has a cell for each column.
+        let columns = if screen == Screen::Companies { 6 } else { 7 };
         let mut window = ledger(CAMPAIGN.clone(), screen, groups, Scope::Ours);
-        assert_eq!(marked(&mut window, own.subject), COLUMNS, "{screen:?}");
+        assert_eq!(marked(&mut window, own.subject), columns, "{screen:?}");
         assert_eq!(marked(&mut window, foreign.subject), 0, "{screen:?}");
         window.shell.scope = Scope::World;
-        assert_eq!(marked(&mut window, foreign.subject), COLUMNS, "{screen:?}");
+        assert_eq!(marked(&mut window, foreign.subject), columns, "{screen:?}");
     }
 }
 
@@ -144,12 +143,12 @@ fn a_selected_place_stands_out_among_places_only() {
     };
     for screen in [Screen::Population, Screen::Production] {
         let mut places = ledger(CAMPAIGN.clone(), screen, by_place.clone(), Scope::Ours);
-        assert_eq!(marked(&mut places, london), COLUMNS, "{screen:?}");
+        assert_eq!(marked(&mut places, london), 7, "{screen:?}");
         let pop_there = at(place("London"))
             .into_iter()
             .find(|it| it.screen == screen);
         let pop_there = pop_there.expect("it is one of the four").subject;
-        assert_eq!(marked(&mut places, pop_there), COLUMNS, "{screen:?}");
+        assert_eq!(marked(&mut places, pop_there), 7, "{screen:?}");
         let mut others = ledger(CAMPAIGN.clone(), screen, Groups::default(), Scope::Ours);
         assert_eq!(marked(&mut others, london), 0, "{screen:?}");
     }

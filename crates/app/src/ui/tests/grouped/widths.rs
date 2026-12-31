@@ -14,7 +14,7 @@ use crate::shell::{
 use crate::ui::tests::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
 use crate::ui::tests::ledgers::is_number;
 use crate::ui::tests::Window;
-use crate::ui::use_theme;
+use crate::ui::{use_theme, MIN_WINDOW_SIZE};
 
 /// Every table of the four screens, with what stands in its last column.
 fn tables() -> Vec<(Screen, Groups, &'static str)> {
@@ -41,7 +41,7 @@ fn tables() -> Vec<(Screen, Groups, &'static str)> {
     };
     vec![
         (Screen::Companies, Groups::flat(), "Grant"),
-        (Screen::Companies, industries, "Market share"),
+        (Screen::Companies, industries, "Sites"),
         (Screen::Companies, opened.clone(), "Grant"),
         (Screen::Production, Groups::flat(), "Expand"),
         (Screen::Production, Groups::default(), "Output"),
@@ -91,13 +91,28 @@ fn with_a_company() -> Snapshot {
 
 #[test]
 fn no_column_is_cut_off_in_the_window_that_the_app_opens() {
+    assert_all_fit(egui::vec2(1440.0, 900.0), tables());
+}
+
+/// The lists that these screens open with. Longer tables have to be scrolled sideways there.
+#[test]
+fn groups_fit_into_the_smallest_window() {
+    let groups = tables().into_iter().filter(|(_, groups, _)| {
+        let is_open = groups.open_buildings.is_some() || groups.open_pops.is_some();
+        !is_open && *groups != Groups::flat()
+    });
+    assert_all_fit(MIN_WINDOW_SIZE, groups.collect());
+}
+
+fn assert_all_fit(size: egui::Vec2, tables: Vec<(Screen, Groups, &str)>) {
+    assert!(!tables.is_empty());
     let mut window = Window {
         defs: Arc::clone(&EARTH_1836),
-        size: egui::vec2(1440.0, 900.0),
+        size,
         ..Window::new(with_a_company(), ShellState::default())
     };
     use_theme(&window.ctx);
-    for (screen, groups, last) in tables() {
+    for (screen, groups, last) in tables {
         window.shell.docked = Some(screen);
         window.shell.groups = groups;
         for scope in [Scope::Ours, Scope::World] {
@@ -121,7 +136,10 @@ fn no_column_is_cut_off_in_the_window_that_the_app_opens() {
             assert!(texts.iter().any(|text| text.text == last), "{name}");
             for text in texts {
                 assert!(!text.is_cut_off, "{name}: {text:?}");
-                assert!(!is_number(text) || !text.is_shortened, "{name}: {text:?}");
+                // Also those with words, such as "3 of 20 links".
+                let has_number = text.text.starts_with(|first: char| first.is_ascii_digit());
+                let is_whole = !text.is_shortened || !(has_number || is_number(text));
+                assert!(is_whole, "{name}: {text:?}");
             }
         }
     }

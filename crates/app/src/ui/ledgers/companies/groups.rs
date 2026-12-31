@@ -14,7 +14,7 @@ use crate::ui::ledgers::table::{Cell, Column, Extent};
 /// Beside its companies, an industry names the one with the highest profit.
 type Industry = Group<OpenCompanies, CompanyId>;
 
-pub const BY_INDUSTRY: [Column<Industry>; 7] = [
+pub const BY_INDUSTRY: [Column<Industry>; 6] = [
     Industry::title("Industry", 135.0),
     Industry::extent("Companies", 190.0),
     Column::new(
@@ -39,15 +39,6 @@ pub const BY_INDUSTRY: [Column<Industry>; 7] = [
         "Sites",
         46.0,
         Cell::Number(|_, group| Some(Measure::Sites(group.details))),
-    ),
-    Column::new(
-        "Market share",
-        92.0,
-        Cell::Number(|facts, group| {
-            let id = group.details;
-            let good = facts.snapshot.companies[id].main_good?;
-            Some(Measure::MarketShare(id, good))
-        }),
     ),
 ];
 

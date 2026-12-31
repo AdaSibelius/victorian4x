@@ -18,11 +18,11 @@ pub struct Busiest(BuildingId);
 type Heap = Group<OpenBuildings, Busiest>;
 
 pub const BY_TYPE: [Column<Heap>; 7] = [
-    Heap::title("Type", 200.0),
+    Heap::title("Type", 196.0),
     IDLE_ONES,
     Column::new(
         "Most workers at",
-        118.0,
+        104.0,
         Cell::Name(|facts, group| {
             let id = group.details.0;
             let node = facts.snapshot.buildings[id].node;
@@ -36,7 +36,7 @@ pub const BY_TYPE: [Column<Heap>; 7] = [
 ];
 
 pub const BY_PLACE: [Column<Heap>; 7] = [
-    Heap::title("Place", 135.0),
+    Heap::title("Place", 117.0),
     IDLE_ONES,
     Column::new(
         "Most workers in",
@@ -52,7 +52,7 @@ pub const BY_PLACE: [Column<Heap>; 7] = [
     OUTPUT,
 ];
 
-const IDLE_ONES: Column<Heap> = Heap::extent("Idle", 134.0);
+const IDLE_ONES: Column<Heap> = Heap::extent("Idle", 130.0);
 const WORKERS: Column<Heap> = Column::new(
     "Workers",
     64.0,
@@ -65,7 +65,7 @@ const LEVEL: Column<Heap> = Column::new(
 );
 const MAKES: Column<Heap> = Column::new(
     "Makes",
-    118.0,
+    104.0,
     Cell::Name(|facts, group| {
         let id = group.details.0;
         let good = product(facts, id)?;
