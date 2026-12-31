@@ -155,10 +155,12 @@ impl Borders {
         self.relations[origin][host].duty[good]
     }
 
+    pub(crate) fn is_treaty_port(&self, node: NodeId) -> bool {
+        self.has_treaty_ports && self.is_treaty_port[node]
+    }
+
     pub(crate) fn exempt_treaty_port(&self, market: NodeId, partner: CountryId) -> bool {
-        self.has_treaty_ports
-            && self.is_treaty_port[market]
-            && self.treaty_ports.contains(&(market, partner))
+        self.is_treaty_port(market) && self.treaty_ports.contains(&(market, partner))
     }
 
     /// Enemies do not trade with each other.

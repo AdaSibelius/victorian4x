@@ -5,57 +5,53 @@ use super::standing::Place;
 const ARITY: usize = 4;
 const ABSENT: u32 = u32::MAX;
 
-#[derive(Clone, Copy, Debug)]
-struct Entry {
-    key: u64,
-    cost: f64,
-    place: Place,
-}
-
+/// SoA layout keeps 8 keys per 64-byte cache line for 4-ary child selection.
 /// Ordered by `(cost_key(cost), place)` ascending, matching `f64::total_cmp` and tie-breaking by
 /// lowest `Place`. Each `Place` appears at most once.
 pub(super) struct Frontier {
-    entries: Vec<Entry>,
+    keys: Vec<u64>,
+    places: Vec<Place>,
     pos: Vec<u32>,
 }
 
 impl Frontier {
     pub(super) fn new(places: usize) -> Self {
         Self {
-            entries: Vec::new(),
+            keys: Vec::new(),
+            places: Vec::new(),
             pos: vec![ABSENT; places],
         }
     }
 
     pub(super) fn floor(&self) -> f64 {
-        self.entries.first().map_or(f64::INFINITY, |e| e.cost)
+        self.keys
+            .first()
+            .map_or(f64::INFINITY, |&key| key_to_cost(key))
     }
 
     pub(super) fn push_or_decrease(&mut self, place: Place, cost: f64) {
-        let entry = Entry {
-            key: cost_key(cost),
-            cost,
-            place,
-        };
+        let key = cost_key(cost);
         let slot = self.pos[place.0 as usize];
         if slot == ABSENT {
-            let idx = self.entries.len();
-            self.entries.push(entry);
+            let idx = self.keys.len();
+            self.keys.push(key);
+            self.places.push(place);
             self.pos[place.0 as usize] = idx as u32;
             self.sift_up(idx);
         } else {
             let idx = slot as usize;
-            if entry_lt(entry, self.entries[idx]) {
-                self.entries[idx] = entry;
+            if self.lt_entry(key, place, idx) {
+                self.keys[idx] = key;
                 self.sift_up(idx);
             }
         }
     }
 
     pub(super) fn pop(&mut self) -> Option<(f64, Place)> {
-        let first = *self.entries.first()?;
+        let key = *self.keys.first()?;
+        let place = self.places[0];
         self.remove_at(0);
-        Some((first.cost, first.place))
+        Some((key_to_cost(key), place))
     }
 
     pub(super) fn remove(&mut self, place: Place) {
@@ -66,71 +62,116 @@ impl Frontier {
     }
 
     fn remove_at(&mut self, idx: usize) {
-        let removed = self.entries.swap_remove(idx);
-        self.pos[removed.place.0 as usize] = ABSENT;
-        if idx < self.entries.len() {
-            let moved = self.entries[idx];
-            self.pos[moved.place.0 as usize] = idx as u32;
-            if idx > 0 && entry_lt(moved, self.entries[(idx - 1) / ARITY]) {
-                self.sift_up(idx);
-            } else {
-                self.sift_down(idx);
+        let removed_place = self.places.swap_remove(idx);
+        let _ = self.keys.swap_remove(idx);
+        self.pos[removed_place.0 as usize] = ABSENT;
+        if idx < self.keys.len() {
+            let moved_key = self.keys[idx];
+            let moved_place = self.places[idx];
+            self.pos[moved_place.0 as usize] = idx as u32;
+            if idx > 0 {
+                let p = (idx - 1) / ARITY;
+                if self.lt_entry(moved_key, moved_place, p) {
+                    self.sift_up(idx);
+                    return;
+                }
             }
+            self.sift_down(idx);
         }
+    }
+
+    #[inline(always)]
+    fn lt_entry(&self, key: u64, place: Place, idx: usize) -> bool {
+        let ok = self.keys[idx];
+        key < ok || (key == ok && place < self.places[idx])
     }
 
     fn sift_up(&mut self, mut idx: usize) {
-        let item = self.entries[idx];
+        let key = self.keys[idx];
+        let place = self.places[idx];
         while idx > 0 {
-            let parent = (idx - 1) / ARITY;
-            if !entry_lt(item, self.entries[parent]) {
+            let p = (idx - 1) / ARITY;
+            let pk = self.keys[p];
+            if key > pk || (key == pk && place >= self.places[p]) {
                 break;
             }
-            let moved = self.entries[parent];
-            self.entries[idx] = moved;
-            self.pos[moved.place.0 as usize] = idx as u32;
-            idx = parent;
+            let pp = self.places[p];
+            self.keys[idx] = pk;
+            self.places[idx] = pp;
+            self.pos[pp.0 as usize] = idx as u32;
+            idx = p;
         }
-        self.entries[idx] = item;
-        self.pos[item.place.0 as usize] = idx as u32;
+        self.keys[idx] = key;
+        self.places[idx] = place;
+        self.pos[place.0 as usize] = idx as u32;
     }
 
     fn sift_down(&mut self, mut idx: usize) {
-        let item = self.entries[idx];
-        let len = self.entries.len();
+        let key = self.keys[idx];
+        let place = self.places[idx];
+        let len = self.keys.len();
         loop {
-            let first = idx * ARITY + 1;
-            if first >= len {
+            let c = idx * ARITY + 1;
+            if c >= len {
                 break;
             }
-            let end = (first + ARITY).min(len);
-            let mut best = first;
-            for child in (first + 1)..end {
-                if entry_lt(self.entries[child], self.entries[best]) {
-                    best = child;
+            let (bk, best) = if c + 3 < len {
+                let ks = &self.keys[c..c + 4];
+                let (k0, i0) =
+                    if ks[1] < ks[0] || (ks[1] == ks[0] && self.places[c + 1] < self.places[c]) {
+                        (ks[1], c + 1)
+                    } else {
+                        (ks[0], c)
+                    };
+                let (k1, i1) = if ks[3] < ks[2]
+                    || (ks[3] == ks[2] && self.places[c + 3] < self.places[c + 2])
+                {
+                    (ks[3], c + 3)
+                } else {
+                    (ks[2], c + 2)
+                };
+                if k1 < k0 || (k1 == k0 && self.places[i1] < self.places[i0]) {
+                    (k1, i1)
+                } else {
+                    (k0, i0)
                 }
-            }
-            if !entry_lt(self.entries[best], item) {
+            } else {
+                let mut best = c;
+                let mut bk = self.keys[c];
+                for child in (c + 1)..len {
+                    let ck = self.keys[child];
+                    if ck < bk || (ck == bk && self.places[child] < self.places[best]) {
+                        bk = ck;
+                        best = child;
+                    }
+                }
+                (bk, best)
+            };
+            if bk > key || (bk == key && self.places[best] >= place) {
                 break;
             }
-            let moved = self.entries[best];
-            self.entries[idx] = moved;
-            self.pos[moved.place.0 as usize] = idx as u32;
+            let bp = self.places[best];
+            self.keys[idx] = bk;
+            self.places[idx] = bp;
+            self.pos[bp.0 as usize] = idx as u32;
             idx = best;
         }
-        self.entries[idx] = item;
-        self.pos[item.place.0 as usize] = idx as u32;
+        self.keys[idx] = key;
+        self.places[idx] = place;
+        self.pos[place.0 as usize] = idx as u32;
     }
 }
 
-fn entry_lt(a: Entry, b: Entry) -> bool {
-    (a.key, a.place) < (b.key, b.place)
-}
-
 /// Maps every `f64` to a `u64` whose natural order matches `f64::total_cmp`.
-fn cost_key(cost: f64) -> u64 {
+pub(super) fn cost_key(cost: f64) -> u64 {
     let bits = cost.to_bits() as i64;
     ((bits ^ (((bits >> 63) as u64 >> 1) as i64)) as u64) ^ (1u64 << 63)
+}
+
+pub(super) fn key_to_cost(key: u64) -> f64 {
+    let x = key ^ (1u64 << 63);
+    let mask = if (x >> 63) != 0 { u64::MAX >> 1 } else { 0 };
+    f64::from_bits(x ^ mask)
 }
 
 #[cfg(test)]

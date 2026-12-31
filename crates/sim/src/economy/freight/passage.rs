@@ -9,6 +9,7 @@ use super::suppliers::Hop;
 use super::Takings;
 use crate::state::{Leg, Source, State};
 
+#[derive(Default)]
 pub(super) struct Passage {
     /// Days from departure to arrival.
     pub(super) days: usize,
@@ -37,15 +38,16 @@ struct PortCall {
 }
 
 impl Passage {
-    pub(super) fn plan(state: &State, network: &Network, route: &[Hop]) -> Self {
-        let mut stages = Vec::with_capacity(route.len());
-        let mut calls = Vec::new();
+    pub(super) fn plan_into(&mut self, state: &State, network: &Network, route: &[Hop]) {
+        self.stages.clear();
+        self.calls.clear();
+        self.stages.reserve(route.len());
         let mut day = 0;
         for hop in route {
             let link = hop.link;
             let enters = day;
             day += network.days(link) as usize;
-            stages.push(Stage {
+            self.stages.push(Stage {
                 link,
                 enters,
                 capacity: network.capacity(link),
@@ -56,7 +58,7 @@ impl Passage {
                 for (node, day) in [(hop.from, enters), (hop.to, day)] {
                     let capacity = network.berth_capacity(node);
                     let free = capacity - state.nodes.berths[node].busiest_week(day);
-                    calls.push(PortCall {
+                    self.calls.push(PortCall {
                         node,
                         link,
                         day,
@@ -65,11 +67,7 @@ impl Passage {
                 }
             }
         }
-        Self {
-            days: day,
-            stages,
-            calls,
-        }
+        self.days = day;
     }
 
     /// Tons that every link, up to `ceiling`, and every port on the way can still take, and the

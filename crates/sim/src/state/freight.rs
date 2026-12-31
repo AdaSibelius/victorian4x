@@ -107,29 +107,19 @@ impl Traffic {
             return 0.0;
         }
         let (head, tail) = self.by_day.as_slices();
-        let get = |i: usize| {
-            if i < head.len() {
-                head[i]
-            } else {
-                tail[i - head.len()]
-            }
-        };
-        // Bookings lie on few days, so most of these weeks need not be added up.
-        let mut busiest: f64 = 0.0;
-        // The first of these weeks ends on that day, the last begins on it.
-        let end_first = (ahead + TODAY).min(len - 1);
-        for first in ahead..=end_first {
-            if first < ahead + TODAY && get(first) <= 0.0 {
-                continue;
-            }
-            let stop = (first + WEEK).min(len);
-            let mut sum = 0.0;
-            for i in first..stop {
-                sum += get(i);
-            }
-            busiest = busiest.max(sum);
+        if tail.is_empty() {
+            return busiest_in_slice(head, ahead);
         }
-        busiest
+        let count = len.min(ahead + TODAY + WEEK) - ahead;
+        let mut window = [0.0; TODAY + WEEK];
+        let h_start = ahead.min(head.len());
+        let h_end = (ahead + count).min(head.len());
+        let h_len = h_end - h_start;
+        window[..h_len].copy_from_slice(&head[h_start..h_end]);
+        let t_start = ahead.saturating_sub(head.len());
+        let t_len = count - h_len;
+        window[h_len..count].copy_from_slice(&tail[t_start..t_start + t_len]);
+        busiest_in_slice(&window[..count], 0)
     }
 
     pub(crate) fn book(&mut self, ahead: usize, tons: f64) {
@@ -143,6 +133,26 @@ impl Traffic {
     pub(crate) fn next_day(&mut self) {
         self.by_day.pop_front();
     }
+}
+
+/// Same left-to-right sum as summing each 7-day slice directly.
+fn busiest_in_slice(days: &[f64], ahead: usize) -> f64 {
+    let len = days.len();
+    let mut busiest: f64 = 0.0;
+    let last_start = ahead + TODAY;
+    let end_first = last_start.min(len - 1);
+    for first in ahead..=end_first {
+        if first < last_start && days[first] <= 0.0 {
+            continue;
+        }
+        let stop = (first + WEEK).min(len);
+        let mut sum = 0.0;
+        for &tons in &days[first..stop] {
+            sum += tons;
+        }
+        busiest = busiest.max(sum);
+    }
+    busiest
 }
 
 #[cfg(test)]

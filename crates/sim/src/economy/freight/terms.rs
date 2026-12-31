@@ -96,6 +96,10 @@ impl Terms {
         list
     }
 
+    pub(super) fn has_barred(&self) -> bool {
+        !self.barred_list.is_empty()
+    }
+
     /// Pounds per ton. Infinite for a link that this good cannot use.
     pub(super) fn rate(&self, map: &Map, link: LinkId) -> f64 {
         if !self.barred_list.is_empty() && self.barred[link] {

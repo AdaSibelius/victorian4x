@@ -4,30 +4,16 @@
 //! rather for the goods at each of its [`Place`]s: what is cheapest may take long to arrive, and
 //! another supplier may be in time for an earlier market day.
 
-use std::cmp::Ordering;
-use std::collections::BinaryHeap;
-
 use defs::{Defs, GoodId, IdVec, NodeId};
 
 use super::booking::{Booking, Desk};
+use super::calls::{Call, CallQueue};
 use super::network::Network;
 use super::standing::Place;
 use super::suppliers::{Answer, Suppliers};
 use super::terms::Map;
 use super::trades::Trade;
 use crate::diplomacy::Borders;
-
-/// A market asking for goods. The best trade comes first, and of equally good ones the one with
-/// the first IDs, but those that a priority on their way holds up come after all others.
-#[derive(Clone, Copy, Debug)]
-struct Call {
-    waits: bool,
-    /// Pounds per ton. What it was when last looked at, which is never less than it is now.
-    profit: f64,
-    good: GoodId,
-    /// One of the places at the market's node.
-    market: Place,
-}
 
 pub(super) struct Exchange<'a> {
     defs: &'a Defs,
@@ -36,7 +22,7 @@ pub(super) struct Exchange<'a> {
     suppliers: IdVec<GoodId, Option<Suppliers>>,
     /// By place, whether the market needs no more of such goods this week.
     supplied: IdVec<GoodId, Vec<bool>>,
-    calls: BinaryHeap<Call>,
+    calls: CallQueue,
 }
 
 impl<'a> Exchange<'a> {
@@ -83,7 +69,7 @@ impl<'a> Exchange<'a> {
             map,
             suppliers,
             supplied,
-            calls: BinaryHeap::new(),
+            calls: CallQueue::new(),
         };
         for good in defs.goods.ids() {
             let places = exchange.suppliers[good]
@@ -141,8 +127,7 @@ impl<'a> Exchange<'a> {
         let prices = desk.outlook.prices(good);
         let node = suppliers.standing().node_of(market);
         let pays = prices[node] / self.defs.goods[good].tons_per_unit;
-        let next = self.calls.peek().filter(|next| next.waits == call.waits);
-        let next = next.map_or(0.0, |next| next.profit);
+        let next = self.calls.next_profit(call.waits);
         let offer = match suppliers.ask(&self.map, market, next) {
             Answer::Offer(offer) => offer,
             // Less than the next call offers, so that one comes first now.
@@ -243,27 +228,3 @@ impl<'a> Exchange<'a> {
         }
     }
 }
-
-impl Ord for Call {
-    fn cmp(&self, other: &Self) -> Ordering {
-        let ids = |call: &Self| (call.good, call.market);
-        let waits = other.waits.cmp(&self.waits);
-        waits
-            .then_with(|| self.profit.total_cmp(&other.profit))
-            .then_with(|| ids(other).cmp(&ids(self)))
-    }
-}
-
-impl PartialOrd for Call {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl PartialEq for Call {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other).is_eq()
-    }
-}
-
-impl Eq for Call {}
