@@ -7,7 +7,8 @@ Exit criteria are observable by the operator. Canonical product spec: `docs/DESI
 |---|---|---|---|
 | **Phase 0** | Governance, Roadmap & Workspace Scaffold | `Cargo.toml` 5-crate skeleton present; `AGENTS.md`, `CLAUDE.md`, `docs/ROADMAP.md`, `docs/STATE.md`, and `docs/DECISIONS.md` committed; GitHub labels & issues `#1`–`#19` created; full gate passes | done |
 | **Phase 1** | Vertical Slice — North Atlantic & Channel 1836 (`M0`–`M9`, 3 Great Powers + 2 Frontiers, ~12 nodes, 10 goods) | All 7 key acceptance gates below pass across `#1`–`#15`, including `< 1s` cold start, `<= 8.3 ms` p95 frame work time, deterministic `cli` hash & replay, economic/political/tech/ship/diplomacy/conquest tests, and 50-year / 20-seed stability | merged; macOS checks done |
-| **Phase 2** | World Scale & Depth (`#16`–`#19`, ~2,500 nodes, ~6,000 links, 50 goods, 1836–1914) | Deterministic freight routing keeps to the budgets of ADR-053 at full size; full Earth map renders at `<= 8.3 ms` p95 via LOD; full 1836–1914 tech tree and Great-Power crisis diplomacy pass 78-year multi-seed stability | active |
+| **Phase 2** | World Scale & Depth (`#16`–`#19`, `#41`–`#47`, `#61`, `#50`, `#75`–`#82`) | Full Earth map (~2,500 nodes, ~6,000 links, 50 goods), 1836–1914 tech & Great-Power diplomacy (`#16`–`#19` done); UI consistency & bugfixes (`#71`, `#75`); playable Start Screen & Save/Load (`#76`); Earth Speed (`#77`, `#78`); pre-balance sim fixes (`#79`) and split `#50` balance pass (`#80`–`#82`) passing `ADR-064` 20-seed averages (`north_atlantic` 78 yr + Earth 1–3 yr) | active |
+| **Phase 3** | Deeper Governance & Polish (Planned) | Expanded Victoria-3-style law categories (tax limits, poor relief, schools, central bank) and `crates/defs` optional `.ron` fallback removal; starts only after operator approval (`AGENTS.md` §6) | planned |
 
 ---
 
@@ -71,37 +72,49 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 
 ---
 
-## Phase 2 — World Scale & Depth (Tracking Epics)
+## Phase 2 — World Scale & Depth (Tracking Epics & Remaining Issues)
 
-| Issue | Epic | Owned Crates | Dependencies | Recommended Agent & Tier |
-|---|---|---|---|---|
-| `#16` | Scalable World-Scale Freight Routing | `crates/sim`, `crates/cli` | `#14`, `#15` | **Claude** (high-reasoning) |
-| `#17` | Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods) | `data/`, `crates/defs`, `crates/app`; first step `crates/runner`, `crates/sim` | `#16` | **Gemini** (balanced/high-reasoning) |
-| `#41` | Jobs and Hunger: Stop the Slow Decline of the Economy | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#16`, first step of `#17`; before the map data of `#17` | **Claude** (high-reasoning) |
-| `#45` | Job Types and Terms of Work (Transport, Builders, Tenants, Serfs, Slavery, Emigration) | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#41`; before the map data of `#17` | **Claude** (high-reasoning) |
-| `#46` | Government Budget: Taxes, Spending, Bonds, and the Supply of Money | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#41`, `#45`; before the map data of `#17` and before `#19` | **Claude** (high-reasoning) |
-| `#47` | Companies That Specialize, Freight and Shipping Included, and How Taxes Shape Them | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#45`, `#46`; can follow the map data of `#17` | **Claude** (high-reasoning) |
-| `#18` | Full 1836–1914 Technology Tree, Industrial Eras & Hardware Components | `data/`, `crates/defs`, `crates/sim` | `#16`, `#17` | **Gemini** (balanced) |
-| `#19` | Expanded Great-Power Diplomacy, Concert of Europe & Crisis Escalation | `crates/defs`, `crates/sim`, `crates/app` | `#16`, `#17` | **Claude** (high-reasoning) |
-| no issue yet | Categories of Laws With Variations, as Levers for the Player | `crates/defs`, `crates/sim`, `data/`, `crates/app` | `#46`; before the balance pass | **Claude** (high-reasoning) |
-| `#50` | Balance Pass: Employment, Economies, Budgets, and Historical Shares | `data/`, `docs/`; rules only where a target cannot be met | `#46`, `#47`, `#17`, `#18`; after `#19` or beside it | **Claude** (high-reasoning) |
-| `#61` | Lists on Earth With One Row for Each Group, in Three Parts: `#69` (`F1`, `F3`), `#70` (`F2`, `F4`–`F6`), `#71` (Look and Top Bar) | `crates/app`, `docs/` | `#58`; beside `#50` | **Claude** (high-reasoning) |
+| Issue | Epic / Issue | Status | Owned Crates | Dependencies | Recommended Agent & Tier |
+|---|---|---|---|---|---|
+| `#16` | Scalable World-Scale Freight Routing | done | `crates/sim`, `crates/cli` | `#14`, `#15` | **Claude** (high-reasoning) |
+| `#17` | Full 1836–1914 Earth Map (~2,500 Nodes, ~6,000 Links, 50 Goods) | done | `data/`, `crates/defs`, `crates/app`, `crates/runner`, `crates/sim` | `#16` | **Gemini** (balanced/high-reasoning) |
+| `#41` | Jobs and Hunger: Stop the Slow Decline of the Economy | done | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#16` | **Claude** (high-reasoning) |
+| `#45` | Job Types and Terms of Work | done | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#41` | **Claude** (high-reasoning) |
+| `#46` | Government Budget: Taxes, Spending, Bonds, and the Supply of Money | done | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#41`, `#45` | **Claude** (high-reasoning) |
+| `#47` | Companies That Specialize, Freight and Shipping Included | done | `crates/sim`, `crates/defs`, `data/`, `crates/app` | `#45`, `#46` | **Claude** (high-reasoning) |
+| `#18` | Full 1836–1914 Technology Tree, Industrial Eras & Hardware Components | done | `data/`, `crates/defs`, `crates/sim` | `#16`, `#17` | **Gemini** (balanced) |
+| `#19` | Expanded Great-Power Diplomacy, Concert of Europe & Crisis Escalation | done | `crates/defs`, `crates/sim`, `crates/app` | `#16`, `#17` | **Claude** (high-reasoning) |
+| `#61` | Grouped Tables & UI Consistency: `#69` (done), `#70` (done), `#71` (open) | in progress | `crates/app`, `docs/` | `#58` | **Claude** (high-reasoning) |
+| `#75` | UI Honesty & Edge-Case Bugfixes (`F8`, `F10`, Map, Day-1 Display) | open | `crates/app`, `docs/` | `#71` | **Gemini** (balanced) |
+| `#76` | Playability: Start Screen, Country/Seed Picker & Save/Load UI | open | `crates/app`, `crates/runner`, `docs/` | `#71` | **Claude** (high-reasoning) |
+| `#77` | Earth Speed, Part A: Transit-Pact Market-Day Optimization & Pacer Catch-Up | open | `crates/sim`, `crates/runner`, `docs/` | None *(parallel with `#71`)* | **Claude** (high-reasoning) |
+| `#78` | Earth Speed, Part B: On-Demand Snapshot Figures (`ADR-054`) | open | `crates/defs`, `crates/runner`, `crates/app`, `docs/` | `#71`, `#77` | **Claude** (high-reasoning) |
+| `#79` | Pre-Balance Sim & AI Fixes: Seed Variance, Price Formula & Earth Crisis Timing | open | `crates/sim`, `crates/defs`, `docs/` | None *(serial with `#77`)* | **Claude** (high-reasoning) |
+| `#50` | Balance Pass (Parent Epic): `#80` (Part A), `#81` (Part B), `#82` (Part C) | open | `data/`, `scripts/earth/`, `crates/sim`, `docs/` | `#79` | **Claude** (high-reasoning) |
 
-- **`#16`:** One search per good from all its sellers, repaired only where something changed, replaces Floyd-Warshall (ADR-053). Tested and benchmarked on a made-up world of 2,500 nodes, 6,000 links, and 50 goods.
-- **`#17`, first step (done):** Preparing the figures of a full-size snapshot took 227 s and now takes 0.20 to 0.35 s in a container (ADR-054). `crates/runner` holds it to 1 s with a full-size test in the `stability` stage.
-- **`#41` (done):** Everyone lives on a job, a state office, the army, service, a plot, or property; countries that nobody plays set their taxes; any country can be played (ADR-055 to ADR-057). The `stability` stage holds the operator's targets for each country, 1836–1914, on 20 seeds.
-- **`#45`, `#46` (done), before the map data of `#17`:** The map data says who lives in every place and which budget each country starts with, so the kinds of people and of taxes had to be settled first. The operator approved the rules and targets of both (ADR-058 to ADR-065).
-- **`#47` (done):** Companies own buildings of one industry in several places, national carriers run canals, railways, and sea lanes, and both answer to taxes on profits, subsidies, charters, and a law on business (ADR-067 to ADR-070).
-- **`#17`:** Expand to ~2,500 Earth nodes, ~6,000 links, ~50 historical goods, Suez/Panama canals, global powers, and worldwide frontiers, plus spatial indexing / zoom-level LOD / frustum culling in `crates/app` preserving `<= 8.3 ms` p95 frame work time.
-- **`#18`:** Complete 1836–1914 Industry, Society, and Military/Naval tech trees, era production methods, and Aurora-style components with zero dead-end prerequisites or deflation spirals across 78-year / 20-seed campaigns.
-- **`#19` (done; ADR-074 to ADR-078):** Multi-party diplomatic plays & crisis conferences, spheres of influence / customs unions, colonial partition agreements, debt/gunboat diplomacy, alliance cascades, and multi-theater Great-Power AI with inspectable `explain_*` scoring.
-- **Categories of laws (at the operator's request, no issue yet):** Each category offers several variations with their own effects, similar to Victoria 3. The six kinds of today (trade, taxation, colonies, land, labor, business) are the start. Limits on taxes, poor relief, schools, and the note-issuing bank belong here; `#46` adds no laws.
-- **`#61`, first part `#69` (done; ADR-082):** `F1` and `F3` share a table with one row for each group, and a sorted list keeps its order until the next snapshot. Construction, treaties, and `F9` keep their short lists.
-- **`#61`, second part `#70` (done; ADR-083):** `F2` (on World), `F4`, `F5`, and `F6` open with one row for each group as well. `#71`, look and top bar, is left.
-- **`#50` (at the operator's request):** Building list, technologies, budgets, companies, and the full map each shift the balance, so targets set before them are only provisional. Once they are in, compare each country with history and set new targets, for the operator to approve:
-  - Employment: shares on the land, in industry, transport, building, service, and the state. Today the share on the land grows until 1914, while it fell in history.
-  - Economies: people, output, prices, and trade between countries.
-  - Budgets: treasuries, taxes, debt, and how much of all money they hold.
-  - Starting debts: until then every country starts without debt, at the operator's request. Historical ones need sources, in years of revenue for each country.
-  - Terms of work: when serfdom and slavery end where nobody plays, and what that does.
-  - Sources for the historical numbers go into `docs/DECISIONS.md`; the targets of ADR-055 and ADR-058 were set by what the model can do, not by sources.
+### Completed Phase 2 Foundations
+- **`#16` (done; ADR-053):** One Dijkstra search per good from all sellers at once, repaired only where capacity/prices changed, replaces Floyd-Warshall at 2,500-node / 6,000-link / 50-good scale.
+- **`#17` (done; ADR-054, ADR-066):** Full 1836–1914 Earth map (~2,500 nodes, ~6,000 links, 50 goods, Suez/Panama canals, global powers, spatial LOD renderer) plus indexed `sim::Overview` snapshot projection.
+- **`#41`, `#45`, `#46`, `#47` (done; ADR-055–065, ADR-067–070):** Livelihoods, terms of work (tenants/serfs/slavery/emigration), government budgets/bonds/bank notes, and multi-node specialized companies & national carriers.
+- **`#18`, `#19` (done; ADR-071–078):** Tiered history memory bound, 1836–1914 tech eras & components, Great-Power crises/conferences/spheres/customs unions/debt & gunboat pressure, `F10` Concert, and save v14.
+- **`#61` parts `#69` & `#70` (done; ADR-082–083), plus gate/perf refactor (PR `#74`; ADR-084):** Shared grouped tables across `F1`–`F6` with cached per-snapshot ordering, scoped per-stage gate `inputs` (`--if-changed`), and a dedicated `--perf` tier.
+
+### Remaining Phase 2 Scope
+- **`#71` (finishes `#61`):** Consistent widths, wording ("Place" vs "Node"), overlaps (`F9`, `F10` Concert), and 1280×720 top bar; requires operator mockup approval first.
+- **`#75` (after `#71`):** Six UI honesty bugs (`F8` bankruptcy/lender rate, necessities `Excise` link, day-1 living display, untraded-good base price, small-map edge label crowding, crisis initiator give-in button).
+- **`#76` (after `#71`):** Playable Start Screen (country/seed picker without `--play`) and UI Save/Load for save v14; requires operator mockup approval first.
+- **`#77` & `#78` (Earth Speed):** Part A (`#77`) optimizes 150-transit-pact market days and adds `Pacer::ticked` catch-up with unchanged 1-year state hash; Part B (`#78`) implements on-demand snapshot figures (`ADR-054`) and fixes the 25 ms flat-World `F3` first-frame sort (requires `Snapshot` contract approval before coding).
+- **`#79` (Pre-Balance Sim & AI Fixes):** Fixes cross-seed AI determinism, the two-week trader stock vs. one-week price formula mismatch, and late winter-1841 first Earth demands before `#50` tunes `data/`.
+- **`#50` Balance Pass (`#80` Part A → `#81` Part B → `#82` Part C):** Settled policy (31 Dec 2026): evaluate targets on **20-seed averages** (`ADR-064`) using **78 years on `data/north_atlantic/`** plus **1–3 years on Earth** (`ADR-066` item 7 — no 78-year Earth runs in `stability`). Operator approves historical sources and target ranges before each part edits `data/`:
+  - **`#80` (Part A):** Sourced 1836 forces (`scripts/earth/forces.py`), starting debts in years of revenue (`ADR-061`), Earth yard/arsenal staffing, and month-1 Great-Power order.
+  - **`#81` (Part B):** 1836–1914 employment share transitions (reversing rising land share), early-campaign SoL/unrest stability (`first_five_weeks`), idle Britain/France/Prussia slice targets, and serfdom/slavery abolition timing.
+  - **`#82` (Part C):** Final `ADR-064` budget/debt/treasury targets (Prussia debt & idle-France reserve), rival company subsidies/charters, and small-map crisis activity when nobody is played.
+
+---
+
+## Phase 3 — Deeper Governance & Polish (Planned)
+
+Starts only after Phase 2 exit criteria are met and operator approves (`AGENTS.md` §6):
+- **Categories of laws with variations:** Victoria-3-style variations per category (trade, taxation, colonies, land, labor, business, plus tax limits, poor relief, schools, and note-issuing central bank). Deferred from Phase 2 so `#50` balances cleanly against the current law set.
+- **Schema & workspace hygiene:** Move optional `economy/governance/military/diplomacy/ai.ron` to required in `crates/defs` (removing built-in fallbacks) and evaluate splitting `crates/sim` only if fast checks exceed budget or crate locks frequently collide.
+
