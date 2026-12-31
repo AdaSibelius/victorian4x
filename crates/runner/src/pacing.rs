@@ -138,6 +138,27 @@ mod tests {
     }
 
     #[test]
+    fn a_long_stall_at_x1_is_capped_by_max_catch_up() {
+        let start = Instant::now();
+        let mut pacer = Pacer::paused();
+        pacer.set_speed(TickSpeed::X1, start);
+        let woke = start + Duration::from_secs(60);
+        // At X1 (1 s/day), wait * (CATCH_UP_DAYS - 1) = 5 s exceeds MAX_CATCH_UP (2 s), so
+        // only 3 immediate catch-up ticks run (due at woke-2s, woke-1s, woke).
+        for i in 0..3 {
+            pacer.ticked(woke);
+            assert!(
+                pacer.due().is_some_and(|due| due <= woke),
+                "X1 catch-up tick {i} should remain due immediately"
+            );
+            assert!(pacer.outruns_ui());
+        }
+        pacer.ticked(woke);
+        assert_eq!(pacer.due(), Some(woke + Duration::from_secs(1)));
+        assert!(!pacer.outruns_ui());
+    }
+
+    #[test]
     fn unpausing_restores_the_last_numbered_speed() {
         let now = Instant::now();
         let mut pacer = Pacer::paused();

@@ -122,38 +122,7 @@ impl Frontier {
             if c >= len {
                 break;
             }
-            let (bk, best) = if c + 3 < len {
-                let ks = &self.keys[c..c + 4];
-                let (k0, i0) =
-                    if ks[1] < ks[0] || (ks[1] == ks[0] && self.places[c + 1] < self.places[c]) {
-                        (ks[1], c + 1)
-                    } else {
-                        (ks[0], c)
-                    };
-                let (k1, i1) = if ks[3] < ks[2]
-                    || (ks[3] == ks[2] && self.places[c + 3] < self.places[c + 2])
-                {
-                    (ks[3], c + 3)
-                } else {
-                    (ks[2], c + 2)
-                };
-                if k1 < k0 || (k1 == k0 && self.places[i1] < self.places[i0]) {
-                    (k1, i1)
-                } else {
-                    (k0, i0)
-                }
-            } else {
-                let mut best = c;
-                let mut bk = self.keys[c];
-                for child in (c + 1)..len {
-                    let ck = self.keys[child];
-                    if ck < bk || (ck == bk && self.places[child] < self.places[best]) {
-                        bk = ck;
-                        best = child;
-                    }
-                }
-                (bk, best)
-            };
+            let (bk, best) = min_child(&self.keys, &self.places, c, len);
             if bk > key || (bk == key && self.places[best] >= place) {
                 break;
             }
@@ -166,6 +135,43 @@ impl Frontier {
         self.keys[idx] = key;
         self.places[idx] = place;
         self.pos[place.0 as usize] = idx as u32;
+    }
+}
+
+/// Selects the minimum `(key, id)` among up to `ARITY` contiguous children starting at `c`.
+#[inline(always)]
+pub(super) fn min_child<T: Copy + Ord>(
+    keys: &[u64],
+    ids: &[T],
+    c: usize,
+    len: usize,
+) -> (u64, usize) {
+    if c + 3 < len {
+        let ks = &keys[c..c + 4];
+        let (k0, i0) = if ks[1] < ks[0] || (ks[1] == ks[0] && ids[c + 1] < ids[c]) {
+            (ks[1], c + 1)
+        } else {
+            (ks[0], c)
+        };
+        let (k1, i1) = if ks[3] < ks[2] || (ks[3] == ks[2] && ids[c + 3] < ids[c + 2]) {
+            (ks[3], c + 3)
+        } else {
+            (ks[2], c + 2)
+        };
+        if k1 < k0 || (k1 == k0 && ids[i1] < ids[i0]) {
+            (k1, i1)
+        } else {
+            (k0, i0)
+        }
+    } else {
+        let (mut best, mut bk) = (c, keys[c]);
+        for child in (c + 1)..len {
+            let ck = keys[child];
+            if ck < bk || (ck == bk && ids[child] < ids[best]) {
+                (bk, best) = (ck, child);
+            }
+        }
+        (bk, best)
     }
 }
 

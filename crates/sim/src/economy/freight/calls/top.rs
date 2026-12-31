@@ -1,4 +1,6 @@
-//! Indexed 4-ary min-heap across unique good indices, plus shared 4-child minimum selection.
+//! Indexed 4-ary min-heap across unique good indices.
+
+use super::super::frontier::min_child;
 
 pub(super) const ARITY: usize = 4;
 const ABSENT: u16 = u16::MAX;
@@ -94,41 +96,5 @@ impl TopHeap {
         self.keys[idx] = key;
         self.goods[idx] = good;
         self.pos[usize::from(good)] = idx as u16;
-    }
-}
-
-#[inline(always)]
-pub(super) fn min_child<T: Copy + Ord>(
-    keys: &[u64],
-    ids: &[T],
-    c: usize,
-    len: usize,
-) -> (u64, usize) {
-    if c + 3 < len {
-        let ks = &keys[c..c + 4];
-        let (k0, i0) = if ks[1] < ks[0] || (ks[1] == ks[0] && ids[c + 1] < ids[c]) {
-            (ks[1], c + 1)
-        } else {
-            (ks[0], c)
-        };
-        let (k1, i1) = if ks[3] < ks[2] || (ks[3] == ks[2] && ids[c + 3] < ids[c + 2]) {
-            (ks[3], c + 3)
-        } else {
-            (ks[2], c + 2)
-        };
-        if k1 < k0 || (k1 == k0 && ids[i1] < ids[i0]) {
-            (k1, i1)
-        } else {
-            (k0, i0)
-        }
-    } else {
-        let (mut best, mut bk) = (c, keys[c]);
-        for child in (c + 1)..len {
-            let ck = keys[child];
-            if ck < bk || (ck == bk && ids[child] < ids[best]) {
-                (bk, best) = (ck, child);
-            }
-        }
-        (bk, best)
     }
 }

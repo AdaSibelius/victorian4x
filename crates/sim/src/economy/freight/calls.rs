@@ -5,9 +5,9 @@ mod top;
 
 use defs::GoodId;
 
-use super::frontier::{cost_key, key_to_cost};
+use super::frontier::{cost_key, key_to_cost, min_child};
 use super::standing::Place;
-use top::{min_child, TopHeap, ARITY};
+use top::{TopHeap, ARITY};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Call {
