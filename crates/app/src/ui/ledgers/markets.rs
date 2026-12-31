@@ -2,23 +2,15 @@
 
 mod groups;
 
-use std::sync::Arc;
-
 use defs::{MarketRow, Measure};
 
-use super::table::{Cell, Column, Marks, Table};
-use super::{grouped, kept};
+use super::listing::{is_in, Columns, GroupOf, Listing};
+use super::table::{Cell, Column};
 use crate::alerts::DEAR;
 use crate::facts::Facts;
 use crate::selection::Subject;
-use crate::shell::{MarketsBy, OpenMarkets, Scope};
-use crate::ui::view::View;
-
-const OPTIONS: [(MarketsBy, &str); 3] = [
-    (MarketsBy::Good, "Good"),
-    (MarketsBy::Place, "Place"),
-    (MarketsBy::Nothing, "Nothing"),
-];
+use crate::shell::{MarketsBy, OpenMarkets, Scope, ShellState};
+use groups::Ends;
 
 const ALL: [Column<MarketRow>; 9] = [
     GOOD,
@@ -107,125 +99,110 @@ fn subject(row: &MarketRow) -> Subject {
     Subject::Market(row.node, row.good)
 }
 
-impl OpenMarkets {
-    fn holds(self, row: &MarketRow) -> bool {
-        match self {
-            Self::Of(good) => row.good == good,
-            Self::At(node) => row.node == node,
+pub struct Markets;
+
+impl Listing for Markets {
+    type Row = MarketRow;
+    type By = MarketsBy;
+    type Open = OpenMarkets;
+    type Details = Ends;
+
+    const NAME: &'static str = "markets";
+    const OPTIONS: &'static [(MarketsBy, &'static str)] = &[
+        (MarketsBy::Good, "Good"),
+        (MarketsBy::Place, "Place"),
+        (MarketsBy::Nothing, "Nothing"),
+    ];
+    const NOTHING: MarketsBy = MarketsBy::Nothing;
+
+    fn by(shell: &mut ShellState) -> &mut MarketsBy {
+        &mut shell.groups.markets_by
+    }
+
+    fn rows(facts: Facts<'_>, scope: Scope) -> impl Iterator<Item = MarketRow> {
+        let rows = facts.snapshot.markets.iter().copied();
+        rows.filter(move |row| is_in(facts, scope, row.node))
+    }
+
+    fn group_of(_: Facts<'_>, by: MarketsBy, row: &MarketRow) -> Option<OpenMarkets> {
+        match by {
+            MarketsBy::Good => Some(OpenMarkets::Of(row.good)),
+            MarketsBy::Place => Some(OpenMarkets::At(row.node)),
+            MarketsBy::Nothing => None,
         }
     }
 
-    fn name(self, facts: Facts<'_>) -> &str {
-        match self {
-            Self::Of(good) => facts.good(good),
-            Self::At(node) => facts.node(node),
+    fn groups(facts: Facts<'_>, scope: Scope, by: MarketsBy) -> Vec<GroupOf<Self>> {
+        match by {
+            MarketsBy::Good => groups::by_good(facts, scope),
+            MarketsBy::Place => groups::by_place(facts, scope),
+            MarketsBy::Nothing => Vec::new(),
         }
     }
-}
 
-/// Markets one by one.
-struct Listed {
-    rows: Vec<MarketRow>,
-    short: usize,
-}
+    fn subject(row: &MarketRow) -> Subject {
+        subject(row)
+    }
 
-pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
-    let (scope, by) = (view.shell.scope, view.shell.markets_by);
-    // What was open may be out of scope by now; the list of all groups then takes its place.
-    let open = view.shell.open_markets;
-    let open = open.map(|open| (open, listed(ui, view, Some(open))));
-    let open = open.filter(|(_, listed)| !listed.rows.is_empty());
-    ui.horizontal(|ui| {
-        if let Some((open, listed)) = &open {
-            let (all, short, noun) = match open {
-                OpenMarkets::Of(_) => ("All goods", "Short in", "places"),
-                OpenMarkets::At(_) => ("All places", "Short of", "goods"),
-            };
-            let name = open.name(view.facts);
-            grouped::way_back::<OpenMarkets>(ui, view, &[(all, None)], name);
-            let extent = groups::extent(listed.short, listed.rows.len(), noun);
-            ui.weak(format!("{short} {extent}"));
+    /// A place says nothing about a good, since all of them are traded there.
+    fn group_about(
+        facts: Facts<'_>,
+        scope: Scope,
+        by: MarketsBy,
+        chosen: Subject,
+    ) -> Option<OpenMarkets> {
+        match (chosen, by) {
+            (Subject::Market(node, _), _) if !is_in(facts, scope, node) => None,
+            (Subject::Market(_, good) | Subject::Good(good), MarketsBy::Good) => {
+                Some(OpenMarkets::Of(good))
+            }
+            (Subject::Market(node, _) | Subject::Node(node), MarketsBy::Place) => {
+                Some(OpenMarkets::At(node))
+            }
+            _ => None,
         }
-        if let Some(by) = grouped::choice(ui, by, &OPTIONS) {
-            view.shell.markets_by = by;
-            view.shell.open_markets = None;
+    }
+
+    fn columns(open: Option<OpenMarkets>) -> Columns<MarketRow> {
+        match open {
+            Some(OpenMarkets::Of(_)) => ("markets_of_good", &OF_GOOD),
+            Some(OpenMarkets::At(_)) => ("markets_at_place", &AT_PLACE),
+            None => ("markets", &ALL),
         }
-    });
+    }
 
-    let (open, listed) = match (open, by) {
-        (Some((open, listed)), _) => (Some(open), listed),
-        (None, MarketsBy::Nothing) => (None, listed(ui, view, None)),
-        (None, _) => return list_groups(ui, view, by),
-    };
-    let (id, columns): (_, &[_]) = match open {
-        Some(OpenMarkets::Of(_)) => ("markets_of_good", &OF_GOOD),
-        Some(OpenMarkets::At(_)) => ("markets_at_place", &AT_PLACE),
-        None => ("markets", &ALL),
-    };
-    let table = Table {
-        id,
-        list: Some(egui::Id::new((open, scope))),
-        columns,
-        marks: Marks::Subjects(|row| Some(subject(row))),
-    };
-    table.show(ui, view, &listed.rows);
-}
+    fn group_columns(by: MarketsBy) -> Columns<GroupOf<Self>> {
+        match by {
+            MarketsBy::Place => ("places", &groups::BY_PLACE),
+            _ => ("goods", &groups::BY_GOOD),
+        }
+    }
 
-fn listed(ui: &egui::Ui, view: &View<'_>, open: Option<OpenMarkets>) -> Arc<Listed> {
-    let (facts, scope) = (view.facts, view.shell.scope);
-    let id = egui::Id::new("listed_markets");
-    kept::once(ui, facts, id, (scope, open), || {
-        let rows = facts.snapshot.markets.iter();
-        let rows = rows.filter(|row| open.is_none_or(|open| open.holds(row)));
-        let rows = rows.filter(|row| scope == Scope::World || facts.is_ours(row.node));
-        let rows: Vec<_> = rows.copied().collect();
-        let is_short = |row: &&MarketRow| {
+    fn all_groups(by: MarketsBy) -> &'static str {
+        match by {
+            MarketsBy::Place => "All places",
+            _ => "All goods",
+        }
+    }
+
+    fn title(facts: Facts<'_>, open: OpenMarkets) -> String {
+        let name = match open {
+            OpenMarkets::Of(good) => facts.good(good),
+            OpenMarkets::At(node) => facts.node(node),
+        };
+        name.to_owned()
+    }
+
+    fn note(facts: Facts<'_>, open: OpenMarkets, rows: &[MarketRow]) -> String {
+        let (short_in, noun) = match open {
+            OpenMarkets::Of(_) => ("Short in", "places"),
+            OpenMarkets::At(_) => ("Short of", "goods"),
+        };
+        let short = rows.iter().filter(|row| {
             let rise = facts.value(Measure::PriceOverNormal(row.node, row.good));
             rise.is_some_and(|rise| rise >= DEAR)
-        };
-        // Only the title of a group says it.
-        let short = open.map_or(0, |_| rows.iter().filter(is_short).count());
-        Listed { rows, short }
-    })
-}
-
-fn list_groups(ui: &mut egui::Ui, view: &mut View<'_>, by: MarketsBy) {
-    let (facts, scope) = (view.facts, view.shell.scope);
-    let (id, columns) = match by {
-        MarketsBy::Place => ("places", &groups::BY_PLACE),
-        _ => ("goods", &groups::BY_GOOD),
-    };
-    let kept = egui::Id::new("market_groups");
-    let groups = kept::once(ui, facts, kept, (scope, by), || match by {
-        MarketsBy::Place => groups::by_place(facts, scope),
-        _ => groups::by_good(facts, scope),
-    });
-    let chosen = view.shell.selection.map(|selection| selection.subject);
-    let table = Table {
-        id,
-        list: Some(egui::Id::new(scope)),
-        columns,
-        marks: Marks::These(&|group| {
-            let holds = |chosen| {
-                let opens = group.opens;
-                opens.is_some_and(|open| about(facts, scope, open, chosen))
-            };
-            chosen.is_some_and(holds)
-        }),
-    };
-    table.show(ui, view, &groups);
-}
-
-/// Whether the selected subject is this group or one of its rows. A place says nothing about a
-/// good, since all of them are traded there.
-fn about(facts: Facts<'_>, scope: Scope, open: OpenMarkets, chosen: Subject) -> bool {
-    match (chosen, open) {
-        (Subject::Market(node, good), _) => {
-            let listed = scope == Scope::World || facts.is_ours(node);
-            listed && (open == OpenMarkets::Of(good) || open == OpenMarkets::At(node))
-        }
-        (Subject::Good(good), OpenMarkets::Of(own)) => good == own,
-        (Subject::Node(node), OpenMarkets::At(own)) => node == own,
-        _ => false,
+        });
+        let extent = groups::extent(short.count(), rows.len(), noun);
+        format!("{short_in} {extent}")
     }
 }

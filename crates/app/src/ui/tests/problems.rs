@@ -276,7 +276,7 @@ fn an_alert_in_the_log_opens_the_list_of_its_kind() {
         kind: "Shortage",
         part: None,
     };
-    assert_eq!(window.shell.open_problem, Some(shortage));
+    assert_eq!(window.shell.groups.open_problem, Some(shortage));
     assert!(window.settled().shows("⏴ All alerts"));
 
     // Once it is solved, F1 goes back to all kinds.

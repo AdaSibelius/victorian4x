@@ -13,8 +13,8 @@ pub mod numbers;
 
 use defs::{
     Amount, Arm, BuildingId, ComponentId, CountryId, Defs, DesignId, Figure, FormationId, GoodId,
-    Measure, MethodId, NodeId, PopId, ProjectId, ProjectRow, Snapshot, TechId, Work, WorldCommand,
-    YardOrderRow,
+    Id, IdVec, Measure, MethodId, NodeId, PopId, ProjectId, ProjectRow, Snapshot, TechId, Work,
+    WorldCommand, YardOrderRow,
 };
 
 use crate::selection::Subject;
@@ -83,6 +83,21 @@ impl<'a> Facts<'a> {
 
     pub fn value(self, measure: Measure) -> Option<f64> {
         self.figure(measure).map(|figure| figure.value)
+    }
+
+    /// One figure of everything of a sort, such as the size of each of `count` pops. For large parts
+    /// of them, to walk along the figures is much faster than to look up each one.
+    pub fn values_of<I: Id>(self, count: usize, kind: fn(I) -> Measure) -> IdVec<I, Option<f64>> {
+        let ids = (0..count).filter_map(I::from_index).map(kind);
+        let last = count.checked_sub(1).and_then(I::from_index).map(kind);
+        let ends = ids.clone().next().zip(last);
+        let figures = ends.map(|(first, last)| self.snapshot.figures.range(first..=last));
+        let mut figures = figures.into_iter().flatten().peekable();
+        let values = ids.map(|measure| {
+            let figure = figures.next_if(|(found, _)| **found == measure);
+            figure.map(|(_, figure)| figure.value)
+        });
+        values.collect()
     }
 
     /// One figure of every market at a place, good by good. To walk along the figures is much

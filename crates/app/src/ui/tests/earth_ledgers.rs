@@ -8,8 +8,11 @@ use egui::{pos2, Event, Modifiers, MouseWheelUnit};
 
 use super::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
 use super::grouped::first_column;
+use super::ledgers::pane;
 use super::Window;
-use crate::shell::{MarketsBy, OpenMarkets, Scope, Screen, ShellState};
+use crate::shell::{
+    BuildingsBy, Groups, MarketsBy, OpenMarkets, PopsBy, Scope, Screen, ShellState,
+};
 
 const GRAIN: OpenMarkets = OpenMarkets::Of(GoodId(0));
 const COAL: OpenMarkets = OpenMarkets::Of(GoodId(1));
@@ -17,8 +20,11 @@ const COAL: OpenMarkets = OpenMarkets::Of(GoodId(1));
 fn markets(by: MarketsBy, open: Option<OpenMarkets>, scope: Scope) -> Window {
     let shell = ShellState {
         docked: Some(Screen::Markets),
-        markets_by: by,
-        open_markets: open,
+        groups: Groups {
+            markets_by: by,
+            open_markets: open,
+            ..Groups::default()
+        },
         scope,
         inspector_open: true,
         event_log_open: false,
@@ -71,7 +77,7 @@ fn another_group_starts_at_its_top() {
         window.settled();
     }
     assert_ne!(top(&mut window), first);
-    window.shell.open_markets = Some(COAL);
+    window.shell.groups.open_markets = Some(COAL);
     assert_eq!(top(&mut window), first);
 }
 
@@ -80,24 +86,58 @@ fn another_group_starts_at_its_top() {
 #[test]
 fn earth_ledgers_keep_to_the_frame_budget() {
     let limit_ms = if cfg!(debug_assertions) { 120.0 } else { 8.3 };
-    let lists = [
-        (MarketsBy::Good, None),
-        (MarketsBy::Place, None),
-        (MarketsBy::Good, Some(GRAIN)),
-        (MarketsBy::Nothing, None),
+    let by_place = Groups {
+        markets_by: MarketsBy::Place,
+        buildings_by: BuildingsBy::Place,
+        pops_by: PopsBy::Place,
+        ..Groups::default()
+    };
+    let grain = Groups {
+        open_markets: Some(GRAIN),
+        ..Groups::default()
+    };
+    let mut lists = vec![
+        (Screen::Markets, grain.clone(), "Price"),
+        (Screen::Companies, Groups::flat(), "Cash"),
+        (Screen::Logistics, Groups::flat(), "Load"),
+        (Screen::Logistics, Groups::default(), "Load"),
     ];
+    for (screen, column) in [
+        (Screen::Markets, "Price"),
+        (Screen::Production, "Workers"),
+        (Screen::Population, "Living std"),
+    ] {
+        let by_default = (screen, Groups::default(), column);
+        lists.extend([
+            (screen, Groups::flat(), column),
+            by_default,
+            (screen, by_place.clone(), column),
+        ]);
+    }
+    // Without alerts, F1 has no table to sort.
+    let mut lists: Vec<_> = lists
+        .into_iter()
+        .map(|it| (it.0, it.1, Some(it.2)))
+        .collect();
+    lists.push((Screen::Cabinet, Groups::default(), None));
     let mut window = markets(MarketsBy::Nothing, None, Scope::World);
-    window.click("Price");
-    let mut cabinet = window.shell.clone();
-    cabinet.docked = Some(Screen::Cabinet);
-    let ledgers = lists.map(|(by, open)| {
-        let mut shell = window.shell.clone();
-        (shell.markets_by, shell.open_markets) = (by, open);
-        shell
-    });
-    for shell in ledgers.into_iter().chain([cabinet]) {
-        let name = (shell.docked, shell.markets_by, shell.open_markets);
-        window.shell = shell;
+    for (screen, groups, column) in lists {
+        let how = [
+            (Groups::flat(), "flat"),
+            (Groups::default(), "in groups"),
+            (by_place.clone(), "by place"),
+            (grain.clone(), "grain"),
+        ];
+        let how = how.into_iter().find(|(known, _)| *known == groups);
+        let how = how.expect("it is one of these").1;
+        let name = format!("{screen:?} {how}, sorted by {column:?}");
+        window.shell.docked = Some(screen);
+        window.shell.groups = groups;
+        let texts = pane(&window.settled(), screen);
+        if let Some(column) = column {
+            let title = texts.iter().find(|text| text.text == column);
+            window.click_at(title.unwrap_or_else(|| panic!("no {name}")).center);
+        }
         window.settled();
         let mut frames = [0; 9].map(|_| {
             let start = Instant::now();
@@ -106,7 +146,7 @@ fn earth_ledgers_keep_to_the_frame_budget() {
         });
         frames.sort_by(f64::total_cmp);
         let median = frames[frames.len() / 2];
-        println!("{name:?}: {median:.2} ms");
-        assert!(median <= limit_ms, "{name:?} takes {median:.1} ms a frame");
+        println!("{median:.2} ms: {name}");
+        assert!(median <= limit_ms, "{name} takes {median:.1} ms a frame");
     }
 }

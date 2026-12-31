@@ -68,7 +68,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
     let facts = view.facts;
     let chosen = view.shell.selection.map(|selection| selection.subject);
     // What was open may be over by now; the list of all kinds then takes its place.
-    let open = view.shell.open_problem;
+    let open = view.shell.groups.open_problem;
     let problem = open.and_then(|open| all.iter().find(|problem| problem.kind == open.kind));
     let Some(problem) = problem else {
         let heaps = all.iter().map(|problem| of_kind(facts, problem, chosen));

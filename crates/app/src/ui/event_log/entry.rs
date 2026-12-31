@@ -72,7 +72,7 @@ impl Entry<'_> {
             }
             Self::Problem(change) => {
                 shell.docked = Some(Screen::Cabinet);
-                shell.open_problem = Some(OpenProblem {
+                shell.groups.open_problem = Some(OpenProblem {
                     kind: change.kind,
                     part: None,
                 });

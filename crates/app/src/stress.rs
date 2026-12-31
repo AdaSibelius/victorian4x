@@ -7,7 +7,7 @@
 
 use defs::{Defs, Id, NodeDef, NodeId, Scenario, StartBuilding, StartPop};
 
-use crate::shell::{MapCamera, MarketsBy, Scope, Screen, ShellState};
+use crate::shell::{Groups, MapCamera, Scope, Screen, ShellState};
 
 /// What Markets, Production, and Population each list at least when they show the world.
 pub const ROWS: usize = 500;
@@ -46,7 +46,7 @@ pub fn shell(defs: &Defs) -> ShellState {
             ..MapCamera::default()
         },
         docked: Some(Screen::Markets),
-        markets_by: MarketsBy::Nothing,
+        groups: Groups::flat(),
         scope: Scope::World,
         overlay_open: true,
         ..ShellState::default()

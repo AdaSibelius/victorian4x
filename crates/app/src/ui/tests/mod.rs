@@ -5,6 +5,7 @@ mod budget;
 mod capture;
 mod companies;
 mod diplomacy;
+mod drawn;
 mod earth_ledgers;
 pub(super) mod earth_map;
 mod first_weeks;
@@ -28,13 +29,14 @@ use std::path::Path;
 use std::sync::{Arc, LazyLock};
 
 use defs::{Command, Date, Defs, Snapshot, TickSpeed, WorldCommand};
-use egui::{pos2, Color32, Event, Modifiers, Pos2, RawInput, Rect, Vec2};
+use egui::{pos2, Event, Modifiers, Pos2, RawInput, Rect, Vec2};
 use runner::Projector;
 use sim::World;
 
 use super::show;
 use crate::facts::Facts;
 use crate::shell::{DockSide, ShellState};
+use drawn::{Drawn, Text};
 
 static CHANNEL_1836: LazyLock<Arc<Defs>> = LazyLock::new(|| {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/north_atlantic");
@@ -77,49 +79,6 @@ struct Window {
     shell: ShellState,
     defs: Arc<Defs>,
     snapshot: Snapshot,
-}
-
-#[derive(Default)]
-struct Drawn {
-    commands: Vec<Command>,
-    /// Space the panels leave for the map.
-    map: Vec2,
-    texts: Vec<Text>,
-    stroke_colors: Vec<Color32>,
-    fill_colors: Vec<Color32>,
-}
-
-#[derive(Clone, Debug)]
-struct Text {
-    text: String,
-    center: Pos2,
-    color: Color32,
-    lines: usize,
-}
-
-impl Drawn {
-    /// Center of the only text on screen that reads exactly `text`.
-    fn position(&self, text: &str) -> Pos2 {
-        let mut found = self.texts.iter().filter(|shown| shown.text == text);
-        let first = found.next().unwrap_or_else(|| panic!("{text:?} is shown"));
-        assert!(found.next().is_none(), "{text:?} is shown once");
-        first.center
-    }
-
-    fn shows(&self, text: &str) -> bool {
-        self.texts.iter().any(|shown| shown.text == text)
-    }
-
-    fn has_stroke(&self, color: Color32) -> bool {
-        self.stroke_colors.contains(&color)
-    }
-
-    fn count_fill(&self, color: Color32) -> usize {
-        self.fill_colors
-            .iter()
-            .filter(|fill| **fill == color)
-            .count()
-    }
 }
 
 impl Window {
@@ -175,18 +134,7 @@ impl Window {
             drawn.commands = show(ctx, &mut self.shell, facts);
             drawn.map = ctx.available_rect().size();
         });
-        for clipped in &output.shapes {
-            let mut texts = Vec::new();
-            collect_shapes(
-                &clipped.shape,
-                &mut texts,
-                &mut drawn.stroke_colors,
-                &mut drawn.fill_colors,
-            );
-            // What is scrolled out of its panel can be neither read nor clicked.
-            texts.retain(|text| clipped.clip_rect.contains(text.center));
-            drawn.texts.extend(texts);
-        }
+        drawn.read(&output.shapes);
         drawn
     }
 
@@ -244,48 +192,5 @@ fn button(pos: Pos2, pressed: bool) -> Event {
         button: egui::PointerButton::Primary,
         pressed,
         modifiers: Modifiers::NONE,
-    }
-}
-
-fn collect_shapes(
-    shape: &egui::Shape,
-    texts: &mut Vec<Text>,
-    strokes: &mut Vec<Color32>,
-    fills: &mut Vec<Color32>,
-) {
-    match shape {
-        egui::Shape::Text(text) => {
-            let color = text.override_text_color.or_else(|| {
-                let sections = &text.galley.job.sections;
-                let color = sections.first().map(|section| section.format.color);
-                color.filter(|color| *color != Color32::PLACEHOLDER)
-            });
-            texts.push(Text {
-                text: text.galley.text().to_owned(),
-                center: text.pos + text.galley.rect.center().to_vec2(),
-                color: color.unwrap_or(text.fallback_color),
-                lines: text.galley.rows.len(),
-            });
-        }
-        egui::Shape::Circle(circle) => {
-            strokes.push(circle.stroke.color);
-            fills.push(circle.fill);
-        }
-        egui::Shape::Path(path) => {
-            if let egui::epaint::ColorMode::Solid(color) = path.stroke.color {
-                strokes.push(color);
-            }
-            fills.push(path.fill);
-        }
-        egui::Shape::Rect(rect) => {
-            strokes.push(rect.stroke.color);
-            fills.push(rect.fill);
-        }
-        egui::Shape::Vec(shapes) => {
-            for shape in shapes {
-                collect_shapes(shape, texts, strokes, fills);
-            }
-        }
-        _ => {}
     }
 }

@@ -12,7 +12,10 @@ use crate::negotiation::Negotiation;
 use crate::selection::Selection;
 use crate::talks::{DiplomacyPage, Talks};
 
-pub use groups::{MarketsBy, OpenMarkets, OpenProblem, Opens};
+pub use groups::{
+    BuildingsBy, CompaniesBy, Groups, LinksBy, MarketsBy, OpenBuildings, OpenCompanies, OpenLinks,
+    OpenMarkets, OpenPops, OpenProblem, Opens, PopsBy,
+};
 pub use screen::Screen;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -125,9 +128,7 @@ pub struct ShellState {
     /// Whether the event log tells of pacts between other countries.
     pub foreign_pacts: bool,
     pub problems: ProblemLog,
-    pub open_problem: Option<OpenProblem>,
-    pub markets_by: MarketsBy,
-    pub open_markets: Option<OpenMarkets>,
+    pub groups: Groups,
     pub watch_list_open: bool,
     pub palette_open: bool,
     pub palette_query: String,
@@ -159,9 +160,7 @@ impl Default for ShellState {
             event_search: String::new(),
             foreign_pacts: false,
             problems: ProblemLog::default(),
-            open_problem: None,
-            markets_by: MarketsBy::Good,
-            open_markets: None,
+            groups: Groups::default(),
             watch_list_open: false,
             palette_open: false,
             palette_query: String::new(),

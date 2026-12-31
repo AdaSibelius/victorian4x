@@ -8,6 +8,7 @@ mod diplomacy;
 mod forces;
 mod grouped;
 mod kept;
+mod listing;
 mod logistics;
 mod markets;
 mod politics;
@@ -23,10 +24,10 @@ use crate::shell::Screen;
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, screen: Screen) {
     match screen {
         Screen::Cabinet => cabinet::show(ui, view),
-        Screen::Companies => companies::show(ui, view),
-        Screen::Markets => markets::show(ui, view),
+        Screen::Companies => listing::show::<companies::Companies>(ui, view),
+        Screen::Markets => listing::show::<markets::Markets>(ui, view),
         Screen::Production => production::show(ui, view),
-        Screen::Logistics => logistics::show(ui, view),
+        Screen::Logistics => listing::show::<logistics::Links>(ui, view),
         Screen::Population => population::show(ui, view),
         Screen::Politics => politics::show(ui, view),
         Screen::Treasury => treasury::show(ui, view),

@@ -1,7 +1,7 @@
 //! What everyone lives on, projects that owners pay for, and a campaign with another player.
 
 use super::{Drawn, Window, CAMPAIGN, CHANNEL_1836};
-use crate::shell::{DockSide, Screen, ShellState};
+use crate::shell::{DockSide, Groups, Screen, ShellState};
 use crate::ui::tests::watched;
 use defs::{CountryId, Defs, Livelihood, Measure, WorldCommand};
 use sim::World;
@@ -60,9 +60,13 @@ fn serfs_and_enslaved_people_are_named_as_what_they_are_until_they_are_free() {
     defs.scenario.pops.insert(0, enslaved);
     let defs = Arc::new(defs);
     let mut world = World::new(Arc::clone(&defs), 42);
+    let flat = ShellState {
+        groups: Groups::flat(),
+        ..docked(Screen::Population)
+    };
     let show = |world: &World| Window {
         defs: Arc::clone(&defs),
-        ..Window::new(watched(world.clone(), 7), docked(Screen::Population))
+        ..Window::new(watched(world.clone(), 7), flat.clone())
     };
     let mut window = show(&world);
     let drawn = window.settled();

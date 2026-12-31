@@ -203,6 +203,7 @@ pub fn priority(ui: &mut egui::Ui, view: &mut View<'_>, id: LinkId) {
     };
     ComboBox::from_id_salt(("priority", id))
         .selected_text(priority_name(now))
+        .truncate()
         .width(ui.available_width().min(110.0))
         .show_ui(ui, |ui| {
             for priority in PRIORITIES {

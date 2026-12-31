@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use defs::{BuildingTypeId, GoodId, Measure, NodeId};
 
 use super::{alerts, Alert};
-use crate::facts::numbers::count;
+use crate::facts::numbers::{amount, count};
 use crate::facts::{Facts, Stamp};
 use crate::selection::Subject;
 use crate::shell::Screen;
@@ -170,11 +170,6 @@ fn extent(facts: Facts<'_>, alerts: &[Alert]) -> String {
         }
         measure => amount(some, nouns(measure)),
     }
-}
-
-fn amount(some: usize, [one, more]: [&str; 2]) -> String {
-    let noun = if some == 1 { one } else { more };
-    format!("{} {noun}", count(some as f64))
 }
 
 /// What an alert is about, one of them and several.

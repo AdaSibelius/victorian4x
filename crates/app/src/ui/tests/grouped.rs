@@ -1,16 +1,21 @@
-//! Groups of rows on F1 and F3: what they say, how they are ordered, and which stand out.
+//! Groups of rows on F1 to F6: what they say, how they are ordered, and which stand out.
 
 mod alerts;
 mod opening;
+mod order;
+mod reaching;
+mod selecting;
+mod summing;
+mod widths;
 
 use defs::{GoodId, Measure, NodeId, Snapshot};
 use egui::Pos2;
 
 use super::ledgers::pane;
-use super::{Drawn, Window, CAMPAIGN, CHANNEL_1836};
+use super::{Drawn, Text, Window, CAMPAIGN, CHANNEL_1836};
 use crate::facts::Facts;
 use crate::selection::Subject;
-use crate::shell::{DockSide, MarketsBy, Scope, Screen, ShellState};
+use crate::shell::{DockSide, Groups, MarketsBy, Scope, Screen, ShellState};
 
 pub const LONDON: NodeId = NodeId(0);
 pub const GRAIN: GoodId = GoodId(0);
@@ -20,7 +25,10 @@ pub fn markets(snapshot: Snapshot, by: MarketsBy, scope: Scope) -> Window {
     let shell = ShellState {
         docked: Some(Screen::Markets),
         dock_side: DockSide::Below,
-        markets_by: by,
+        groups: Groups {
+            markets_by: by,
+            ..Groups::default()
+        },
         scope,
         inspector_open: true,
         event_log_open: false,
@@ -31,7 +39,11 @@ pub fn markets(snapshot: Snapshot, by: MarketsBy, scope: Scope) -> Window {
 
 /// The title of a column. The choice of what to group by reads the same, but stands above it.
 pub fn title(drawn: &Drawn, name: &str) -> Pos2 {
-    let texts = pane(drawn, Screen::Markets).into_iter();
+    title_on(drawn, Screen::Markets, name)
+}
+
+fn title_on(drawn: &Drawn, screen: Screen, name: &str) -> Pos2 {
+    let texts = main_table(drawn, screen).into_iter();
     let named = texts.filter(|text| text.text.trim_end_matches([' ', '⏷', '⏶']) == name);
     let lowest = named.max_by(|a, b| a.center.y.total_cmp(&b.center.y));
     lowest.expect(name).center
@@ -39,11 +51,26 @@ pub fn title(drawn: &Drawn, name: &str) -> Pos2 {
 
 /// The first texts of the rows of F3, from top to bottom, without the titles of the columns.
 pub fn first_column(drawn: &Drawn, name: &str) -> Vec<String> {
-    let below = title(drawn, name).y + 5.0;
-    let texts = pane(drawn, Screen::Markets);
+    first_column_on(drawn, Screen::Markets, name)
+}
+
+/// Without the construction queues on F4.
+fn main_table(drawn: &Drawn, screen: Screen) -> Vec<Text> {
+    let mut texts = pane(drawn, screen);
+    let queues = texts.iter().find(|text| text.text == "Construction");
+    if let Some(queues) = queues.map(|text| text.center.y - 5.0) {
+        texts.retain(|text| text.center.y < queues);
+    }
+    texts
+}
+
+/// The same on any screen.
+fn first_column_on(drawn: &Drawn, screen: Screen, name: &str) -> Vec<String> {
+    let below = title_on(drawn, screen, name).y + 5.0;
+    let texts = main_table(drawn, screen);
     let mut rows: Vec<_> = texts.iter().filter(|t| t.center.y > below).collect();
     rows.sort_by(|a, b| {
-        let line = |text: &&super::Text| (text.center.y / 8.0).round();
+        let line = |text: &&Text| (text.center.y / 8.0).round();
         let order = line(a).total_cmp(&line(b));
         order.then(a.center.x.total_cmp(&b.center.x))
     });
@@ -53,11 +80,30 @@ pub fn first_column(drawn: &Drawn, name: &str) -> Vec<String> {
 
 /// What the row that starts with `name` says, from left to right.
 fn row(drawn: &Drawn, name: &str) -> Vec<String> {
+    row_on(drawn, Screen::Markets, name)
+}
+
+fn row_on(drawn: &Drawn, screen: Screen, name: &str) -> Vec<String> {
     let line = drawn.position(name).y;
-    let texts = pane(drawn, Screen::Markets).into_iter();
+    let texts = pane(drawn, screen).into_iter();
     let mut texts: Vec<_> = texts.filter(|t| (t.center.y - line).abs() < 8.0).collect();
     texts.sort_by(|a, b| a.center.x.total_cmp(&b.center.x));
     texts.iter().map(|text| text.text.clone()).collect()
+}
+
+/// A ledger of the small map with room for all of its rows.
+fn ledger(snapshot: Snapshot, screen: Screen, groups: Groups, scope: Scope) -> Window {
+    let shell = ShellState {
+        docked: Some(screen),
+        scope,
+        groups,
+        inspector_open: true,
+        event_log_open: false,
+        ..ShellState::default()
+    };
+    let mut window = Window::new(snapshot, shell).tall();
+    window.size.y *= 2.0;
+    window
 }
 
 pub fn set(snapshot: &mut Snapshot, measure: Measure, value: f64) {
@@ -187,8 +233,8 @@ fn what_is_selected_stands_out_in_its_group_and_in_the_list_of_groups() {
     let chosen = window.shell.selection.map(|chosen| chosen.subject);
     assert_eq!(chosen, Some(Subject::Node(LONDON)));
 
-    window.shell.markets_by = MarketsBy::Place;
-    window.shell.open_markets = None;
+    window.shell.groups.markets_by = MarketsBy::Place;
+    window.shell.groups.open_markets = None;
     let marked = window.settled().count_fill(fill) - before;
     assert_eq!(marked, columns, "the row of London");
 }
