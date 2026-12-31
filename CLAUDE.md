@@ -29,11 +29,13 @@ Reviews spend the operator's weekly quota. At most one automatic review per bran
 
 If unsure between two rows, take the cheaper one and mention that a review is available.
 
+Run `--perf` (`python3 scripts/verify.py --perf`) only for hot-path, rendering, or build-profile changes. macOS Metal GPU `<= 8.3 ms` (`F12`) checks go to `docs/STATE.md` under `awaiting_operator` instead of Linux `--release` builds on unrelated PRs.
+
 ## Hooks in force
 | hook | effect | when it fires |
 |---|---|---|
 | `guard_git.py` | blocks commands that destroy uncommitted or shared work | follow the alternative in its message; do not rephrase the command to get past it |
-| `.githooks/` | `pre-commit` needs the fast gate, `pre-push` to main the full one; turned on at session start and by `verify.py` | fix what fails; a full gate takes longer than a foreground command may, so run it in the background before pushing |
-| `stop_verify.py` | runs the fast gate when files changed; sends one failure back, then lets the turn end with a warning | fix the cause, or report under the loop breaker |
+| `.githooks/` | `pre-commit` runs `--fast --tree`, `pre-push` to main runs full `--if-changed`, both reusing per-stage `inputs` stamps and `origin/main` matches; turned on at session start and by `verify.py` | fix what fails; a full gate takes longer than a foreground command may, so run it in the background before pushing |
+| `stop_verify.py` | clean trees exit immediately; docs-only turns run static checks without cold Rust builds; code changes run `--fast --if-changed` (one failure sent back, then warning) | fix the cause, or report under the loop breaker |
 
 Edits to gate, hook, and critic files prompt the operator, because weakening them is invisible otherwise. Explain the reason in one plain sentence before such an edit.

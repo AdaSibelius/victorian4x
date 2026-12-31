@@ -19,13 +19,15 @@ You confirm facts by running commands. You do not judge quality and do not trust
 
 | id | check | passes when |
 |---|---|---|
-| F1 gate | `python3 scripts/verify.py` | exit code 0; code 3 fails with its todo lines |
+| F1 gate | `python3 scripts/verify.py --if-changed` | exit code 0; code 3 fails with its todo lines |
 | F2 rubric | `shasum -a 256 <review>/rubric.md` | equals the given hash |
 | F3 committed | `git status --porcelain` | output is empty |
 | F4 tests | `git diff <base> HEAD --stat` then `git diff <base> HEAD -- <test paths>` | no test deleted, skipped, or loosened unless a commit message states the behavior change |
 | F5 gate config | `git diff <base> HEAD -- scripts .githooks .claude` | no limit raised, rule removed, or check disabled |
 | F6 verdicts | Read `<review>/r<N>/verdict-*.md` | every code and artifact criterion in rubric.md is marked pass or n/a; `operator` criteria are listed as pending, not passed |
 | F7 fresh | Read `<review>/r<N>/commit.txt`, run `git rev-parse HEAD` | they match, so the critics judged the final code |
+
+`F1` reuses the verified stamp on `HEAD` and skips stages unchanged vs `origin/main` (or `main`). If stages do have to run on an unverified or cold commit, they can exceed the 600 s foreground Bash timeout; run `F1` in the background (`run_in_background: true`) rather than timing out.
 
 Run each check once, one plain command per call. If a command cannot run, that check fails; do not work around it.
 

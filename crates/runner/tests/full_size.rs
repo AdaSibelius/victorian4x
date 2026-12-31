@@ -1,6 +1,9 @@
 //! What the figures cost in a world of 2,500 nodes, 6,000 links, and 50 goods (ADR-054).
+//! Figure-sum and search-equivalence checks run in `full-size`; timing budgets run in
+//! `perf-runner`.
 //!
 //! `cargo test --profile qa -p runner --test full_size -- --nocapture`
+//! `cargo test --profile qa -p runner --test full_size -- --ignored --nocapture`
 
 mod common;
 #[path = "../../sim/tests/common/world_scale.rs"]
@@ -85,8 +88,7 @@ fn median(mut work: impl FnMut()) -> Duration {
     times[TIMES / 2]
 }
 
-#[test]
-fn the_figures_of_a_world_of_full_size_keep_to_their_budgets_and_add_up() {
+fn full_size_world() -> (World, Projector) {
     let defs = Arc::new(world_scale::world_scale_defs());
     let size = (defs.scenario.nodes.len(), defs.scenario.links.len());
     assert_eq!(size, (world_scale::NODES, world_scale::LINKS));
@@ -98,17 +100,12 @@ fn the_figures_of_a_world_of_full_size_keep_to_their_budgets_and_add_up() {
         world.tick_day();
         projector.day_passed(&world);
     }
-    // Sums over a year then read all of its weeks, and each new week turns an old one into part of
-    // a quarter. That the same week comes again and again makes neither any faster.
-    for _ in 0..History::MOST_WEEKS {
-        projector.day_passed(&world);
-    }
+    (world, projector)
+}
 
-    // Each time gets rid of the snapshot too, as whoever publishes the next one has to.
-    let snapshot = median(|| drop(projector.snapshot(&world, TickSpeed::X1, None)));
-    let history = median(|| projector.day_passed(&world));
-    println!("a snapshot takes {snapshot:?}, a week of history {history:?}");
-
+#[test]
+fn the_figures_of_a_world_of_full_size_add_up_and_match_a_search() {
+    let (world, projector) = full_size_world();
     let published = projector.snapshot(&world, TickSpeed::X1, None);
     assert!(published.figures.len() > 1_000_000);
     for (measure, figure) in &published.figures {
@@ -119,6 +116,22 @@ fn the_figures_of_a_world_of_full_size_keep_to_their_budgets_and_add_up() {
     let compared = assert_same_as_searched(&world, &published, COMPARED_EVERY);
     assert!(compared > 500, "only {compared} figures");
     assert_same_demands(&world, &published, [CountryId(0), CountryId(1)]);
+}
+
+#[test]
+#[ignore = "perf: the stage `perf-runner` of the perf tier runs it"]
+fn a_snapshot_and_history_of_full_size_keep_to_their_budgets() {
+    let (world, mut projector) = full_size_world();
+    // Sums over a year then read all of its weeks, and each new week turns an old one into part of
+    // a quarter. That the same week comes again and again makes neither any faster.
+    for _ in 0..History::MOST_WEEKS {
+        projector.day_passed(&world);
+    }
+
+    // Each time gets rid of the snapshot too, as whoever publishes the next one has to.
+    let snapshot = median(|| drop(projector.snapshot(&world, TickSpeed::X1, None)));
+    let history = median(|| projector.day_passed(&world));
+    println!("a snapshot takes {snapshot:?}, a week of history {history:?}");
 
     assert!(snapshot < SNAPSHOT, "a snapshot takes {snapshot:?}");
     assert!(history < HISTORY, "a week of history takes {history:?}");

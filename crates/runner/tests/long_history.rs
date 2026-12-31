@@ -1,7 +1,8 @@
-//! How much a long campaign remembers: slots over 78 years of the shipped slice, and memory for a
-//! world of full size (ADR-071).
+//! How much a long campaign remembers: slots over 78 years of the shipped slice run in `full-size`,
+//! and memory for a world of full size (ADR-071) runs in `perf-runner`.
 //!
 //! `cargo test --profile qa -p runner --test long_history -- --nocapture`
+//! `cargo test --profile qa -p runner --test long_history -- --ignored --nocapture`
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -171,6 +172,7 @@ fn figures_of_full_size() -> BTreeMap<Measure, Figure> {
 /// In every week, one pop and one building make way for new ones: more than on the shipped Earth,
 /// where most weeks of the first half year change some kinds, and few change those of people.
 #[test]
+#[ignore = "perf: the stage `perf-runner` of the perf tier runs it"]
 fn ten_years_of_a_world_of_full_size_fit_into_the_memory_worked_out_by_hand() {
     let mut figures = figures_of_full_size();
     let count = LASTING + CHANGING;

@@ -84,6 +84,7 @@ fn another_group_starts_at_its_top() {
 /// `earth_map_renders_all_lenses_within_frame_budget` has no ledger open. The table that looked
 /// its figures up while it sorted, in every frame, took 0.4 s for each on World in a release build.
 #[test]
+#[ignore = "perf: the stage `perf-app` of the perf tier runs it"]
 fn earth_ledgers_keep_to_the_frame_budget() {
     let limit_ms = if cfg!(debug_assertions) { 120.0 } else { 8.3 };
     let by_place = Groups {

@@ -35,7 +35,7 @@ base: <commit before the work>
 ```
 - Two people looking at the evidence should give the same answer. Replace "looks good" with "health bar is visible against the light and dark map".
 - Balance: give numeric ranges and seed count here, before running the simulation.
-- Every numeric criterion: measure it on the base commit before freezing, with the same seeds and years (`scripts/compare.py <base>` leaves the campaigns of both sides in `target/compare/`), and write the value under `on base`. If the base misses it and this work is not meant to change that, no round can pass: reword or drop it now.
+- Every numeric criterion: write the value on the base commit under `on base` before freezing. For simulation-balance and campaign-outcome criteria, measure with the same seeds and years (`scripts/compare.py <base>` leaves the campaigns of both sides in `target/compare/`). Other numeric criteria (UI counts, frame timings, static checks) record the base value directly or `n/a` without running `scripts/compare.py`. If the base misses it and this work is not meant to change that, no round can pass: reword or drop it now.
 - Visual: name the screens, viewport sizes, and empty, error, and extreme states to capture.
 - Use `operator` for conditions only the operator can observe (AGENTS.md section 9). Critics skip them; they become numbered steps in the report and never count as passed.
 - Do not repeat the critics' standing criteria.
@@ -50,8 +50,8 @@ Implement, then run the fast gate until it passes; the loop breaker applies. Com
 |---|---|
 | `commit.txt` | `git rev-parse HEAD` |
 | `diff.patch` | `git diff <base> HEAD` |
-| `verify.log` | output of `python3 scripts/verify.py --if-changed` |
-| `artifacts/*.png` | copies from `target/captures/`, which `capture_screens` fills with the real theme at both review sizes (`crates/app/src/ui/tests/capture/mod.rs`): same screens and state each round so images compare |
+| `verify.log` | output of `python3 scripts/verify.py --fast --if-changed` during intermediate critic rounds (replaced by the full tier in step 4 when no fails remain) |
+| `artifacts/*.png` | copies from `target/captures/`, which `capture_screens` fills with the real theme at both review sizes (`crates/app/src/ui/tests/capture/mod.rs`): same screens and state each round so images compare. Use `CAPTURE_SCREENS="..."` when only specific screen PNGs are needed mid-loop; do not manually re-run `first_five_weeks` or full `capture_screens` when the full tier's `app-ignored` stage covers them |
 | `artifacts/*.json`, `*.md` | simulation output, content samples |
 | `changes.md` | from round 2: per failed id, what changed, or `dispute: <fact with file:line>` |
 
@@ -68,7 +68,7 @@ Save replies unedited to `r<N>/verdict-code.md` and `r<N>/verdict-artifact.md`.
 ## 4. Decide
 | result | next |
 |---|---|
-| no fails | light: report. deep: step 6 |
+| no fails | run the full tier once (`python3 scripts/verify.py --if-changed`, plus `python3 scripts/verify.py --perf --if-changed` for hot-path, rendering, or build-profile work) and save its output to `r<N>/verify.log`. If it fails, treat as a fail and go to step 5 (or step 7 if no rounds remain). Only once it passes: light: report. deep: step 6 |
 | plateau, or fails in the last allowed round | step 7 |
 | fails remain | step 5 |
 
