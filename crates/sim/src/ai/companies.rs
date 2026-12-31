@@ -103,7 +103,7 @@ fn widen_full_link(state: &mut State, defs: &Defs, roster: &Roster, country: Cou
     let Some((link, node, _)) = full.max_by(|(_, _, a), (_, _, b)| a.total_cmp(b)) else {
         return;
     };
-    let cost = economy::upgrade_outlay(state, defs, node, link);
+    let cost = economy::upgrade_outlay(state, defs, roster, node, link);
     let own = cost * (1.0 - state.countries.rates[country][Rate::Subsidy]);
     if companies::pay_for(state, defs, roster, carrier, own) {
         companies::start_project(state, defs, carrier, (node, Work::Link(link)), cost);

@@ -1,6 +1,6 @@
 //! Research points: who earns them, which branch gets them, and what they add up to.
 
-use defs::{Cause, CountryId, Defs, PopId, TechBranch, TechId, Term};
+use defs::{Cause, CountryId, Defs, IdVec, PopId, TechBranch, TechId, Term};
 
 use crate::economy;
 use crate::explain::Sum;
@@ -9,10 +9,44 @@ use crate::state::State;
 /// Hand out a week's points. A tech that has cost enough is known from now on, and what is left
 /// over waits for the next one of its branch.
 pub(super) fn accrue(state: &mut State, defs: &Defs) {
+    let rules = &defs.governance.research;
+    let mut by_country: IdVec<CountryId, f64> =
+        state.countries.research.iter().map(|_| 0.0).collect();
+    let buildings = &state.buildings;
+    for building in buildings.node.ids() {
+        let Some(country) = state.nodes.owner[buildings.node[building]] else {
+            continue;
+        };
+        let Some(run) = &buildings.last_run[building] else {
+            continue;
+        };
+        for school in rules.schools.iter().filter(|s| s.method == run.method) {
+            by_country[country] += school.points_per_level * economy::activity(defs, run);
+        }
+    }
+    let pops = &state.pops;
+    for pop in pops.node.ids() {
+        if pops.enslaved[pop] {
+            continue;
+        }
+        let Some(country) = state.nodes.owner[pops.node[pop]] else {
+            continue;
+        };
+        if let Some(rate) = rules
+            .scholars
+            .iter()
+            .find(|s| s.profession == pops.profession[pop])
+        {
+            by_country[country] += pops.size[pop] / 1000.0 * rate.amount;
+        }
+    }
     for country in state.countries.research.ids() {
+        let total = by_country[country];
         for branch in TechBranch::ALL {
-            let points = explain_branch_points(state, defs, country, branch, None);
             let research = &mut state.countries.research[country];
+            let share = research.shares.of(branch);
+            // Match `Sum::scale` arithmetic identically.
+            let points = total + (total * share - total);
             let at = branch as usize;
             research.spare[at] += points;
             let Some(tech) = research.active[at] else {

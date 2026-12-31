@@ -124,7 +124,7 @@ fn best_plan(
     roster: &economy::Roster,
     country: CountryId,
 ) -> Option<Plan> {
-    if let Some(plan) = widen_full_link(state, defs, country) {
+    if let Some(plan) = widen_full_link(state, defs, roster, country) {
         return Some(plan);
     }
     let weeks = |plan: &Plan| plan.weeks_to_pay_back(0.0);
@@ -168,8 +168,8 @@ pub(super) fn new_levels(
                         node,
                         building,
                     },
-                    cost: economy::outlay(state, defs, node, building, method),
-                    gain: economy::profit(state, defs, node, method),
+                    cost: economy::outlay(state, defs, roster, node, building, method),
+                    gain: economy::profit(state, defs, roster, node, method),
                 });
             }
         }
@@ -185,8 +185,11 @@ fn new_methods(
 ) -> Vec<Plan> {
     let buildings = &state.buildings;
     let mut plans = Vec::new();
-    let settled = |building: &BuildingId| buildings.pending[*building].is_none();
-    for building in buildings.node.ids().filter(settled) {
+    let eligible = |building: &BuildingId| {
+        buildings.pending[*building].is_none()
+            && state.governor(buildings.node[*building]) == Some(country)
+    };
+    for building in buildings.node.ids().filter(eligible) {
         let (node, current) = (buildings.node[building], buildings.method[building]);
         let levels = f64::from(buildings.level[building]);
         let kind = buildings.building_type[building];
@@ -204,7 +207,7 @@ fn new_methods(
             }
             let price = &state.nodes.market[node].price;
             let [before, after] =
-                [current, method].map(|method| economy::profit(state, defs, node, method));
+                [current, method].map(|method| economy::profit(state, defs, roster, node, method));
             plans.push(Plan {
                 command,
                 cost: levels * economy::basket_cost(&defs.methods[method].equipment, price),
@@ -216,7 +219,12 @@ fn new_methods(
 }
 
 /// The fullest link that a node of the country can work on, unless even that has room.
-fn widen_full_link(state: &State, defs: &Defs, country: CountryId) -> Option<Plan> {
+fn widen_full_link(
+    state: &State,
+    defs: &Defs,
+    roster: &economy::Roster,
+    country: CountryId,
+) -> Option<Plan> {
     let load = |link: LinkId| economy::link_load(defs, state, link);
     let started = |link: LinkId| is_under_way(state, Work::Link(link), None);
     let full = defs.scenario.links.ids().filter_map(|link| {
@@ -232,7 +240,7 @@ fn widen_full_link(state: &State, defs: &Defs, country: CountryId) -> Option<Pla
             node,
             link,
         },
-        cost: economy::upgrade_outlay(state, defs, node, link),
+        cost: economy::upgrade_outlay(state, defs, roster, node, link),
         gain: 0.0,
     })
 }

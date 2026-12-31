@@ -1,6 +1,6 @@
 //! Payment and delivery of what a market sold, at its new prices.
 
-use defs::{Defs, NodeId, Posting};
+use defs::{BuildingId, Defs, NodeId, Posting};
 
 use super::orders::{Order, Payer, Priority, Purpose};
 use super::roster::Roster;
@@ -108,10 +108,13 @@ pub(super) fn pay_producers(state: &mut State, defs: &Defs, roster: &Roster, nod
             *store -= sold;
             state.buildings.cash[*building] += sold * market.price[good];
         }
-        for ((_, owner), stored) in depot.iter_mut().filter(|((g, _), _)| *g == good) {
-            let sold = *stored * share;
-            *stored -= sold;
-            state.buildings.cash[*owner] += sold * market.price[good];
+        if !depot.is_empty() {
+            let all = (good, BuildingId(0))..=(good, BuildingId(u32::MAX));
+            for ((_, owner), stored) in depot.range_mut(all) {
+                let sold = *stored * share;
+                *stored -= sold;
+                state.buildings.cash[*owner] += sold * market.price[good];
+            }
         }
     }
     depot.retain(|_, stored| *stored > 0.0);
