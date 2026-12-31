@@ -908,3 +908,18 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   5. Colors: blue opens the Inspector, amber is for warnings and selection. A law in force is white. An opened group starts with "⏵", and every way back with "⏴".
   6. A kind of column has one width in every table (`ledgers/table/widths.rs`). Only names get narrower or are shortened, never numbers.
 - **Consequences:** `capture_screens` fails when texts of a panel cover each other, in both windows, and when a column is cut off or a number is shortened at 1440 by 900. At 1280 by 720 full lists still scroll sideways. No change to rules, `data/`, saves, or hashes.
+
+## ADR-086: Figures That Say Nothing Yet
+- **Status:** Accepted (`#75`)
+- **Context:** Some figures have a value that says nothing about the world. On 1 January nobody has worked yet, so 96% to 98% of all workers seemed to have no living. On Earth 64% of all markets have neither supply nor demand after two weeks, and showed the base price as if they traded; `F3` even named such places as the dearest. After a bankruptcy `F8` gave the rate of lenders who lend nothing. The snapshot is right in each case: these are the terms the rules start from, so `crates/sim` keeps them.
+- **Decision:**
+  1. `Facts::blank` in `crates/app` is the one place that knows such figures. Every number on a screen goes through it (`View::number`), as do sorting and the Inspector, which gives the reason.
+  2. Who has a living, and from what, is "–" until the first market on day 7.
+  3. A good is untraded at a place where nobody offered and nobody wanted it last week. Its price says "untraded" and opens what the price would start from. Such a market is sorted last, is never the dearest or cheapest of its group, and is gray on the Price lens. A good that somebody wants has a price, even if nobody sells it.
+  4. A state is without credit under the same two conditions as in `sim::economy::has_credit`: for some years after a bankruptcy, whose date comes from the event log, and while it owes too many years of revenue. `F8` then says until when or why instead of a rate, and "Borrow", which would be refused, is disabled. A bankruptcy also stands beside the numbers at the top of `F8`, since the bonds are far below.
+  5. The savings of people have one term for both excises. It opens the rate that took the larger part, by what they spent on needs and on comforts.
+  6. "Give in" is offered in a war to whoever led either side, as long as the other side demands something, as in the rules.
+- **Consequences:**
+  - On 1 January every price on `F3` is "untraded", because no market was held.
+  - Sorting by price looks up supply and demand as well, which doubled the first frame of a day for the flat list of World. Several threads now read what long lists are sorted by, so that frame takes 29 ms by price instead of 21 to 25 ms, and 14 ms by other columns.
+  - No change to rules, `data/`, saves, or hashes.

@@ -201,18 +201,27 @@ fn peace(
         };
         order(ui, view, "Offer peace", hover, offer);
     });
-    if side == 1 {
-        surrender(ui, view, country, war);
+    let wanted = view.facts.snapshot.wars[war].sides[1 - side].demands();
+    if !wanted.is_empty() {
+        surrender(ui, view, country, war, side, &wanted);
     }
 }
 
 /// Kept away from the offer, because it ends the war at once and on the worst terms.
-fn surrender(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId, war: WarId) {
-    let wanted = view
-        .facts
-        .demands(&view.facts.snapshot.wars[war].sides[0].demands());
+fn surrender(
+    ui: &mut egui::Ui,
+    view: &mut View<'_>,
+    country: CountryId,
+    war: WarId,
+    side: usize,
+    wanted: &Demands,
+) {
     ui.separator();
-    ui.label(format!("They went to war for: {wanted}"));
+    let title = match side {
+        0 => "They demand",
+        _ => "They went to war for",
+    };
+    ui.label(format!("{title}: {}", view.facts.demands(wanted)));
     line(ui, |ui| {
         let hover = "The war ends the next day, and they get all of it";
         let concede = WorldCommand::Concede { country, war };

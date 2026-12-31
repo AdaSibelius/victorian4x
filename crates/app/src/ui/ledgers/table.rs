@@ -73,7 +73,7 @@ pub fn in_full(ui: &mut egui::Ui, rows: usize, add: impl FnOnce(&mut egui::Ui)) 
 
 /// `subject` is what a row is about: a click on the row selects it, and the row of the selected
 /// subject stands out.
-pub fn show<R>(
+pub fn show<R: Sync>(
     ui: &mut egui::Ui,
     view: &mut View<'_>,
     id: &str,
@@ -100,7 +100,7 @@ pub struct Table<'a, R> {
     pub marks: Marks<'a, R>,
 }
 
-impl<R> Table<'_, R> {
+impl<R: Sync> Table<'_, R> {
     pub fn show(&self, ui: &mut egui::Ui, view: &mut View<'_>, rows: &[R]) {
         if rows.is_empty() {
             crate::ui::empty_state(ui, "Nothing to list.");

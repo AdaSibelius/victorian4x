@@ -25,6 +25,7 @@ mod problems;
 mod shell;
 mod sparkline;
 mod stress;
+mod untraded;
 mod ux;
 mod wording;
 

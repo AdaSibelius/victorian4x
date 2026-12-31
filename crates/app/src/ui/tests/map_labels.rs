@@ -1,9 +1,10 @@
 //! Names on the map stay readable.
 
+use defs::Measure;
 use egui::Event;
 
-use super::{Window, CAMPAIGN};
-use crate::shell::{DockSide, Screen, ShellState};
+use super::{Window, CAMPAIGN, CHANNEL_1836};
+use crate::shell::{DockSide, MapLens, Screen, ShellState};
 use crate::ui::map::legend;
 
 #[test]
@@ -49,6 +50,43 @@ fn a_place_outside_of_the_map_has_no_name_at_its_edge() {
     window.shell.map_camera.center.y -= (height + 60.0 - cape) / zoom;
     let drawn = window.settled();
     assert!(!drawn.shows("Cape Outpost") && drawn.shows("London"));
+}
+
+#[test]
+fn a_country_or_a_badge_outside_of_the_map_does_not_crowd_its_edge() {
+    let shell = ShellState {
+        lens: MapLens::FreightLoad,
+        ..ShellState::default()
+    };
+    let mut window = Window::new(CAMPAIGN.clone(), shell);
+    // Only the lane to the Cape is loaded, so there is one badge of a link.
+    let lanes = CHANNEL_1836.scenario.links.ids();
+    let cape = |id| window.facts().node(id) == "Cape Outpost";
+    let mut to_cape = lanes.filter(|id| {
+        let link = &CHANNEL_1836.scenario.links[*id];
+        cape(link.from) || cape(link.to)
+    });
+    let to_cape = to_cape.next().expect("a lane leads there");
+    for (measure, figure) in &mut window.snapshot.figures {
+        if let Measure::LinkLoad(id) = measure {
+            figure.value = if *id == to_cape { 0.123 } else { 0.0 };
+        }
+    }
+    let drawn = window.settled();
+    let edge = drawn.map;
+    for label in ["12.3%", "BRITAIN"] {
+        let fitted = window.shell.map_camera;
+        let before = window.settled().position(label);
+        // Up until it is a bit beyond the upper edge of the map, below the two rows of the top bar.
+        window.shell.map_camera.center.y += (before.y - 60.0 + 25.0) / fitted.zoom;
+        let drawn = window.settled();
+        assert!(
+            !drawn.shows(label),
+            "{label} at {:?} of {edge}",
+            drawn.position(label)
+        );
+        window.shell.map_camera = fitted;
+    }
 }
 
 #[test]

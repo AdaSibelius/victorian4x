@@ -2,12 +2,15 @@
 
 use defs::{Demand, Demands, Interrupt, Measure, WarPhase, WorldCommand};
 
-use super::super::watched;
+use sim::World;
+
+use super::super::{watched, QUIET_1836};
 use super::{
-    console, console_against, enemy, ordered, run_until, BRITAIN, INVADED, THREATENED, WAR,
+    console, console_against, enemy, ordered, run_until, BRITAIN, FRANCE, INVADED, THREATENED, WAR,
 };
 use crate::alerts::alerts;
 use crate::facts::drafts::{Draft, DraftDemands};
+use crate::selection::Subject;
 use crate::shell::MapLens;
 use crate::ui::map::{legend, lenses, military};
 
@@ -153,6 +156,47 @@ fn giving_in_names_its_price_and_stands_apart_from_the_offer() {
     assert_eq!(world.submit(offer), Ok(()));
     world.tick_day();
     assert!(console_against(&world).settled().shows(answer));
+}
+
+/// Britain made demands of France, and it came to war. The rules let Britain give in only if France
+/// demands something, too.
+#[test]
+fn whoever_started_a_war_can_give_in_to_the_demands_of_the_other_side() {
+    let (country, target, war) = (BRITAIN, FRANCE, WAR);
+    let started = |counter: bool| {
+        let mut world = World::new(QUIET_1836.clone(), 42);
+        let mut order = |command| {
+            assert_eq!(world.submit(command), Ok(()), "{command:?}");
+            world.tick_day();
+        };
+        order(WorldCommand::StartPlay {
+            country,
+            target,
+            demands: Demands::new(&[Demand::Reparations]).expect("four fit"),
+        });
+        if counter {
+            order(WorldCommand::AddDemand {
+                country: target,
+                war,
+                demand: Demand::Reparations,
+            });
+        }
+        order(WorldCommand::DeclareWar { country, war });
+        let mut window = console(watched(world.clone(), 0));
+        window.shell.select(Subject::Country(target));
+        (world, window)
+    };
+    let concede = WorldCommand::Concede { country, war };
+
+    let (mut world, mut window) = started(true);
+    assert!(window.settled().shows("They demand: Reparations"));
+    assert_eq!(window.click("Give in"), ordered(concede));
+    assert_eq!(world.submit(concede), Ok(()));
+
+    let (mut world, mut window) = started(false);
+    let drawn = window.settled();
+    assert!(drawn.shows("Offer peace") && !drawn.shows("Give in"));
+    assert!(world.submit(concede).is_err());
 }
 
 #[test]

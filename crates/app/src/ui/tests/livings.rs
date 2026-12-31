@@ -1,6 +1,7 @@
 //! What everyone lives on, projects that owners pay for, and a campaign with another player.
 
 use super::{Drawn, Window, CAMPAIGN, CHANNEL_1836};
+use crate::facts::numbers::rounded;
 use crate::shell::{DockSide, Groups, Screen, ShellState};
 use crate::ui::tests::watched;
 use defs::{CountryId, Defs, Livelihood, Measure, WorldCommand};
@@ -42,6 +43,53 @@ fn the_population_ledger_says_what_everyone_lives_on() {
     let without = of(Measure::NationalUnemployment(player));
     let all = livings.iter().sum::<f64>() + without;
     assert!((all - 1.0).abs() < 1e-6, "{livings:?} and {without}");
+}
+
+/// Work is counted at the first market, a week into the campaign.
+#[test]
+fn nobody_is_called_without_a_living_before_the_first_market() {
+    let start = World::new(Arc::clone(&CHANNEL_1836), 42);
+    let show = |days, screen| {
+        let mut shell = docked(screen);
+        shell.groups = Groups::flat();
+        Window::new(watched(start.clone(), days), shell)
+    };
+    let player = CHANNEL_1836.scenario.player.expect("Britain is played");
+    let without = Measure::NationalUnemployment(player);
+    for screen in [Screen::Cabinet, Screen::Population] {
+        for days in [0, 6] {
+            let mut window = show(days, screen);
+            let value = window.facts().value(without).expect("Britain is played");
+            assert!(value > 0.9, "nobody has worked yet");
+            let drawn = window.settled();
+            assert!(!drawn.shows(&rounded(without, value)), "{screen:?}");
+            // The label at the top on both screens, and the column of the table on F6.
+            let labels = drawn.texts.iter().filter(|text| text.text == "No living");
+            let lowest = labels.max_by(|a, b| a.center.y.total_cmp(&b.center.y));
+            let lowest = lowest.expect("both screens have it");
+            let column = drawn.texts.iter().filter(|text| {
+                let is_below = text.center.y > lowest.center.y + 5.0;
+                is_below && lowest.x.contains(text.x.max - 1.0)
+            });
+            let cells: Vec<_> = column.map(|text| text.text.as_str()).collect();
+            assert_eq!(cells.first(), Some(&"–"), "{screen:?}");
+            let is_table = screen == Screen::Population;
+            assert!(
+                !is_table || cells.iter().all(|cell| *cell == "–"),
+                "{cells:?}"
+            );
+        }
+        let mut window = show(7, screen);
+        let value = window.facts().value(without).expect("Britain is played");
+        assert!(
+            window.settled().shows(&rounded(without, value)),
+            "{screen:?}"
+        );
+    }
+    let mut window = show(0, Screen::Population);
+    window.shell.select(without);
+    let note = "It is counted at the first market, a week after the start.";
+    assert!(window.settled().shows(note));
 }
 
 #[test]

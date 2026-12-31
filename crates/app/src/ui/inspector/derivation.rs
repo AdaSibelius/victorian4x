@@ -3,6 +3,7 @@
 use defs::{DesignStat, Figure, Measure, Parts, Term};
 use egui::{RichText, Sides};
 
+use crate::facts::blanks::Blank;
 use crate::facts::drafts::Draft;
 use crate::facts::numbers::{change, exact, stat_change, stat_exact};
 use crate::ui::view::View;
@@ -13,7 +14,14 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure) {
         ui.weak("There is no such number any more.");
         return;
     };
-    terms(ui, view, measure, figure);
+    let blank = view.facts.blank(measure);
+    if let Some(blank) = blank {
+        ui.label(blank.reason());
+    }
+    // Only a price is still of use then: it is where trade would begin.
+    if blank.is_none_or(|blank| blank == Blank::Untraded) {
+        terms(ui, view, measure, figure);
+    }
 }
 
 /// What others would answer to something that the player has not ordered yet.

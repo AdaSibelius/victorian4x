@@ -38,7 +38,7 @@ impl Span {
 }
 
 /// `measure` decides which market of a group is its most and its least. Of equals, the first one
-/// on the map.
+/// on the map. A market without trade is an end only if the whole group has none.
 pub fn of(
     facts: Facts<'_>,
     scope: Scope,
@@ -81,13 +81,24 @@ fn add_place(
     measure: fn(NodeId, GoodId) -> Measure,
     group_of: fn(Market) -> usize,
 ) {
-    for (good, value) in facts.markets_at(node, measure) {
+    let supplies = facts.markets_at(node, Measure::Supply);
+    let demands = facts.markets_at(node, Measure::Demand);
+    let trades = supplies
+        .zip(demands)
+        .map(|((_, supply), (_, demand))| supply != 0.0 || demand != 0.0);
+    // Every market has all of these figures, in the same order.
+    for ((good, value), is_traded) in facts.markets_at(node, measure).zip(trades) {
         let market = (node, good);
+        let [most, least] = if is_traded {
+            [value; 2]
+        } else {
+            [f64::NEG_INFINITY, f64::INFINITY]
+        };
         let one = Span {
             markets: 1,
             short: 0,
-            most: (market, value),
-            least: (market, value),
+            most: (market, most),
+            least: (market, least),
         };
         add(spans, group_of(market), one);
     }
@@ -114,13 +125,16 @@ mod tests {
     use defs::Id;
 
     use super::*;
-    use crate::ui::tests::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
+    use crate::ui::tests::earth_map::{earth_with_trade, EARTH_1836};
 
     /// The World has more places than one thread looks at. A plain search finds the same.
     #[test]
     fn shared_out_places_give_the_same_groups_as_a_search() {
-        let mut snapshot = EARTH_SNAPSHOT.clone();
-        // Ends in the first, a middle, and the last share, some of them equal.
+        // Without trade, the base price of the other places is no end.
+        let is_trading = |node: NodeId| !node.0.is_multiple_of(3);
+        let mut snapshot = earth_with_trade(is_trading);
+        // Ends in the first, a middle, and the last share, some of them equal. There is no trade
+        // at the first of them.
         for (node, price) in [(3, 900.0), (1_300, 900.0), (2_400, 0.001), (2_450, 0.001)] {
             let price_there = Measure::Price(NodeId(node), GoodId(node as u16 % 2));
             let figure = snapshot.figures.get_mut(&price_there);
@@ -141,16 +155,11 @@ mod tests {
         for (good, span) in EARTH_1836.goods.ids().zip(&found) {
             let value = |measure| facts.value(measure).expect("it is projected");
             let nodes: Vec<NodeId> = snapshot.owners.ids().collect();
+            let trading = || nodes.iter().copied().filter(|node| is_trading(*node));
             let price = |node: &NodeId| value(Measure::Price(*node, good));
             let of_first = |a: &NodeId, b: &NodeId| b.cmp(a);
-            let most = nodes
-                .iter()
-                .copied()
-                .max_by(|a, b| price(a).total_cmp(&price(b)).then(of_first(a, b)));
-            let least = nodes
-                .iter()
-                .copied()
-                .min_by(|a, b| price(a).total_cmp(&price(b)).then(a.cmp(b)));
+            let most = trading().max_by(|a, b| price(a).total_cmp(&price(b)).then(of_first(a, b)));
+            let least = trading().min_by(|a, b| price(a).total_cmp(&price(b)).then(a.cmp(b)));
             let is_short = |node: &&NodeId| value(Measure::PriceOverNormal(**node, good)) >= DEAR;
             assert_eq!(span.markets, nodes.len());
             assert_eq!(span.short, nodes.iter().filter(is_short).count());

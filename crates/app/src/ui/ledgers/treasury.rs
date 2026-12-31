@@ -137,7 +137,10 @@ fn balance(ui: &mut egui::Ui, view: &mut View<'_>, country: CountryId) {
         ("Debt", Measure::Debt(country)),
         ("In years of revenue", Measure::DebtYears(country)),
     ];
-    super::numbers(ui, view, &state);
+    ui.horizontal(|ui| {
+        super::numbers(ui, view, &state);
+        budget_panel::bankruptcy(ui, view, country);
+    });
     let bank = [
         ("Notes of the bank", Measure::Notes(country)),
         ("Of all money", Measure::NotesShare(country)),

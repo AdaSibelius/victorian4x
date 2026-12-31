@@ -1,8 +1,10 @@
 //! What the shell knows about the campaign, put into words and digits.
 
 mod behind;
+pub mod blanks;
 mod causes;
 mod companies;
+pub mod credit;
 mod crises;
 pub mod diplomacy;
 pub mod drafts;

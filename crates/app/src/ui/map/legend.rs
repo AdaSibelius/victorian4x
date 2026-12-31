@@ -4,7 +4,7 @@ use defs::GoodId;
 use egui::{vec2, Align2, Color32, CornerRadius, Frame, Id, Rect, RichText, Sense};
 
 use super::colors::{country_color, load_color, price_color, shortage_color, sol_color};
-use super::lenses::{active_price_good, congested_count, shortage_count};
+use super::lenses::{active_price_good, congested_count, shortage_count, NEUTRAL};
 use super::military;
 use crate::facts::numbers::amount;
 use crate::facts::Facts;
@@ -73,6 +73,7 @@ pub fn lens_report(facts: Facts<'_>, lens: MapLens, price_good: Option<GoodId>) 
                     entry(price_color(0.0), "Near normal price"),
                     entry(price_color(0.3), "Elevated (+25% to +50%)"),
                     entry(price_color(0.6), "Dear (+50% or higher)"),
+                    entry(NEUTRAL, "Not traded"),
                 ],
             }
         }

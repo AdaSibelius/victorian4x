@@ -26,14 +26,14 @@ pub const BY_GOOD: [Column<Markets>; 7] = [
     Column::new(
         "Dearest at",
         118.0,
-        Cell::Name(|facts, group| Some(place(facts, group.details.most))),
+        Cell::Name(|facts, group| place(facts, group.details.most)),
     ),
     Column::new("Price", 66.0, MOST_PRICE),
     Column::new("vs normal", 62.0, MOST_RISE),
     Column::new(
         "Cheapest at",
         118.0,
-        Cell::Name(|facts, group| Some(place(facts, group.details.least))),
+        Cell::Name(|facts, group| place(facts, group.details.least)),
     ),
     Column::new(
         "Price",
@@ -51,14 +51,14 @@ pub const BY_PLACE: [Column<Markets>; 7] = [
     Column::new(
         "Most short of",
         118.0,
-        Cell::Name(|facts, group| Some(good(facts, group.details.most))),
+        Cell::Name(|facts, group| good(facts, group.details.most)),
     ),
     Column::new("Price", 66.0, MOST_PRICE),
     Column::new("vs normal", 62.0, MOST_RISE),
     Column::new(
         "Best supplied with",
         118.0,
-        Cell::Name(|facts, group| Some(good(facts, group.details.least))),
+        Cell::Name(|facts, group| good(facts, group.details.least)),
     ),
     Column::new(
         "vs normal",
@@ -79,12 +79,15 @@ const MOST_RISE: Cell<Markets> = Cell::Number(|_, group| {
     Some(Measure::PriceOverNormal(node, good))
 });
 
-fn place(facts: Facts<'_>, (node, good): Market) -> (String, Subject) {
-    (facts.node(node).to_owned(), Subject::Market(node, good))
+/// `None` for a group that is traded nowhere, whose ends are any of its markets.
+fn place(facts: Facts<'_>, (node, good): Market) -> Option<(String, Subject)> {
+    let is_traded = !facts.is_untraded(node, good);
+    is_traded.then(|| (facts.node(node).to_owned(), Subject::Market(node, good)))
 }
 
-fn good(facts: Facts<'_>, (node, good): Market) -> (String, Subject) {
-    (facts.good(good).to_owned(), Subject::Market(node, good))
+fn good(facts: Facts<'_>, (node, good): Market) -> Option<(String, Subject)> {
+    let is_traded = !facts.is_untraded(node, good);
+    is_traded.then(|| (facts.good(good).to_owned(), Subject::Market(node, good)))
 }
 
 /// The goods in the order of their definitions, wherever they are traded.

@@ -1,13 +1,14 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#61 is complete with #71. Next are honest edge cases (#75), a start screen with save and load (#76), speed on Earth (#77, #78), and fixes before the balance pass (#79, then #80 to #82)."
+focus: "#75 is complete: no screen shows figures that say nothing. Next are speed on Earth (#77, #78), a start screen with save and load (#76), and fixes before the balance pass (#79, then #80 to #82)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#75 — UI Honesty & Edge-Case Bugfixes; beside it #77 — Earth Speed, Part A (another crate)"
-next_step: "#75 (crates/app): six small bugs, each with a failing test first. #76 needs mockups approved before code. #77 (crates/sim, crates/runner) can run beside #75; #79 waits for #77. The operator settled the two conflicts of #50 on 31 Dec 2026 (docs/ROADMAP.md)."
-awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps. Also the decision on ADR-054 on-demand snapshots (#78)."
+next_issue: "#77 — Earth Speed, Part A; beside it #76 — Start Screen and Save/Load (another crate)"
+next_step: "#77 (crates/sim, crates/runner). #76 (crates/app, crates/runner) needs mockups approved before code, and shares crates/runner with #77; #79 waits for #77. The operator settled the two conflicts of #50 on 31 Dec 2026 (docs/ROADMAP.md)."
+awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has "–" under No living and `F3` has "untraded" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
 
 ## Last Completed
+- #75: six cases in which a screen said more than it knew, on `F8`, `F3`, `F1`, `F6`, `F10`, the map, and in the Inspector (ADR-086). No change to rules, `data/`, saves, or hashes.
 - #71, last part of #61: top bar in two rows, `F9` and `F10` Concert without overlaps, `F5` with every column, and one set of words, colors, and widths (ADR-085). `capture_screens` now fails on covered text, shortened numbers, and cut-off columns. No change to saves or hashes.
 - Gate scoping & `--perf` tier (ADR-084): per-stage `inputs` tree hashing (excluding `.md`) with local/`origin/main` ancestor skipping, dropped `build`, `--workspace --bin app` unification (saved `47.6 s`), `stability` `timeout: 900`, dedicated `--perf` tier (`perf-bench`, `perf-cli`, `perf-runner`, `perf-app` with `--test-threads=1`), dropped `emath`/`ecolor` dev overrides, hook/critic/rule hygiene, and `#50` rows moved to GitHub issue `#50`. No change to rules, `data/`, saves, or hashes.
 - #70, second part of #61: `F2` (on World), `F4`, `F5`, and `F6` open with one row for each group too, through one flow shared with `F3`; "Nothing" keeps the flat list; sorted lists keep their order until the next snapshot, and no column is cut off at 1440×900 (ADR-083). No change to saves or hashes.
@@ -15,20 +16,14 @@ awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` st
 ## Open problems
 | problem | impact | evidence |
 |---|---|---|
-| F8 says nothing about a bankruptcy | Only event log does, and "Lenders ask for" shows a rate while nobody lends | Review of #46; `crates/app/src/ui/ledgers/budget_panel.rs` |
-| "Excise" in what people live on always opens comforts rate | Wrong for people who paid necessities excise | Review of #46; `crates/app/src/facts/behind.rs` |
 | A full-size week takes ~0.41 s on M5 Pro (~1.6 s on Linux) | Speeds 4–5 run slower than labeled on full Earth map | ADR-053; `cli --years 1` (86.7 s on Linux) |
 | A full-size snapshot still holds ~1.31M figures | Speed 3 drops behind; dropping last Arc copy costs ~50 ms in container | ADR-054; awaits operator decision on on-demand snapshots |
 | Transit pacts double full-size market day time | 150 transit pacts lift market day from 1.4 s to 2.5 s in container | Benchmark comparison, weeks 5–6 |
 | A slow market day is not made up for | Pacer drops delay; quiet days still wait full interval | `Pacer::ticked` in `crates/runner/src/pacing.rs` |
 | Most prices rest near 63%–80% of base with lump spikes | Two-week trader stock vs one-week price formula | Sales-weighted price telemetry |
-| Before first market day, pops show without a living | Opens ~95% idle until day 7 (`crates/app` display) | Operator screenshot of 1 Jan 1836 |
-| Untraded goods at a node show base price | Displays base price as if traded (`crates/app`) | Inspection of market ledger |
-| Country names and link badges just outside of the view may crowd its edge on small maps | Place names are left out there, these are not | Review of #47; `crates/app/src/ui/map/annotate.rs` |
 | Rivals act deterministically across seeds | France issues first demand on same date across seeds 0–19 | 20-seed telemetry |
 | First demands on Earth come only in winter 1841 | Rivals need years of peace, and trade pacts with nearly everyone keep relations good | Three seeds, 1836 to 1844. Earth after that is untested: the operator dropped campaigns of 78 years there (ADR-066 item 7) |
-| The side that made the first demands can give in by the rules, but has no button for it | A player who started a crisis can only offer a deal | Review of #19; `demands_panel.rs` in `crates/app` |
-| `F3` on World, grouped by nothing and sorted, takes 25 ms in the first frame of each game day | One late frame a day | ADR-082; release build in the container |
+| `F3` on World, grouped by nothing and sorted, takes 14 ms in the first frame of each game day, and 29 ms by price, which also looks up whether each good is traded | One late frame a day | ADR-082, ADR-086; optimized build in the container |
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
 | 9 balance-pass items (1914 land share, slice targets, early living/unrest, Spain/Japan GP swap, AI subsidies/charters, Prussia debt, yard staffing, 1836 force sources, small-map crises) | Tracked under `#50` balance pass | https://github.com/AdaSibelius/victorian4x/issues/50#issuecomment-8257279966 |
 

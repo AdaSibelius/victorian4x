@@ -3,6 +3,7 @@
 use defs::{Command, Measure, WorldCommand};
 use egui::{Label, RichText, Sense};
 
+use crate::facts::blanks::Blank;
 use crate::facts::numbers::{rounded, short};
 use crate::facts::Facts;
 use crate::selection::{Selection, Subject};
@@ -36,7 +37,14 @@ impl View<'_> {
             ui.weak("–");
             return;
         };
-        let text = RichText::new(write(measure, value)).monospace();
+        let text = match (self.facts.blank(measure), measure) {
+            (None, _) => RichText::new(write(measure, value)).monospace(),
+            (Some(Blank::Untraded), Measure::Price(..)) => RichText::new("untraded"),
+            (Some(blank), _) => {
+                ui.weak("–").on_hover_text(blank.reason());
+                return;
+            }
+        };
         self.link_to(ui, text, measure);
     }
 
