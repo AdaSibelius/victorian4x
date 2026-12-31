@@ -994,5 +994,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:**
   - New 1-year Earth CLI hashes (`cargo run --release -p cli -- --years 1 --seed 42`), changed on purpose: state `f291ca1a986599f447fd2f50faeb0f35f1690875a19e6cef524a240d778aeca6`, data `9eb1f52de8aa2f6ffc4cf4ee41f58e30b795ea2fa8c5b31745a55de27bd22632`. A repeat and a replay give the same.
   - Rivals build a little later on the small map (5.0 instead of 6.6 new levels in Prussia after eight years, with bold rivals), and as much or more by 1914.
+  - The first five weeks of Britain on Earth have the same jumps on the same days as before. State wages are higher, so it loses £15k to £18k a week instead of £13k to £16k, and unrest at its first count on 1 February is 19.5% instead of 25.4%.
+  - `earth_war` sets `proposal_months` to 1: rivals who wait for a chance had no large war within the year.
   - No shape of `State` or `Defs` changed, so saves stay at version 14. A campaign that was saved with normal prices of 80% keeps that number and its wages. Its price level then drifts up until money is scarce, and its people grow 6% to 16% less by 1914 (40 seeds). Nobody has one yet: there is no screen to save on.
   - The Inspector's line on demand and supply shows no effect while stock is within the reserve.
