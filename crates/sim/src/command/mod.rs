@@ -9,7 +9,7 @@ mod government;
 mod rejection;
 
 use defs::{
-    BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, Rate, TechId,
+    BuildingId, BuildingTypeId, CountryId, Defs, LinkId, MethodId, NodeId, ProjectId, Rate, TechId,
     WorldCommand,
 };
 
@@ -240,7 +240,23 @@ pub(crate) fn method_to_build(
     node: NodeId,
     building_type: BuildingTypeId,
 ) -> Result<MethodId, CommandRejection> {
-    if let Some(building) = state.building_at(node, building_type) {
+    method_for(
+        state,
+        defs,
+        country,
+        state.building_at(node, building_type),
+        building_type,
+    )
+}
+
+pub(crate) fn method_for(
+    state: &State,
+    defs: &Defs,
+    country: CountryId,
+    existing: Option<BuildingId>,
+    building_type: BuildingTypeId,
+) -> Result<MethodId, CommandRejection> {
+    if let Some(building) = existing {
         return Ok(state.buildings.method[building]);
     }
     let methods = &defs.buildings[building_type].methods;

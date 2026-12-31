@@ -10,11 +10,11 @@ use crate::state::State;
 use crate::{command, economy};
 
 /// Study something in every branch, and put money to work as long as it pays.
-pub(super) fn invest(state: &mut State, defs: &Defs, country: CountryId) {
+pub(super) fn invest(state: &mut State, defs: &Defs, roster: &economy::Roster, country: CountryId) {
     study(state, defs, country);
     for _ in projects(state, country)..defs.ai.industry.projects as usize {
         let affordable = budget(state, defs, country);
-        let plan = best_plan(state, defs, country).filter(|plan| plan.cost <= affordable);
+        let plan = best_plan(state, defs, roster, country).filter(|plan| plan.cost <= affordable);
         if !plan.is_some_and(|plan| order(state, defs, plan.command)) {
             return;
         }
@@ -61,9 +61,14 @@ pub(super) fn projects(state: &State, country: CountryId) -> usize {
 
 /// Whether it is in a queue, at one node or anywhere.
 pub(super) fn is_under_way(state: &State, work: Work, node: Option<NodeId>) -> bool {
-    let queues = state.nodes.projects.ids();
-    let mut queues = queues.filter(|at| node.is_none_or(|node| node == *at));
-    queues.any(|at| state.nodes.projects[at].iter().any(|p| p.work == work))
+    match node {
+        Some(at) => state.nodes.projects[at].iter().any(|p| p.work == work),
+        None => state
+            .nodes
+            .projects
+            .ids()
+            .any(|at| state.nodes.projects[at].iter().any(|p| p.work == work)),
+    }
 }
 
 /// Something to spend money on.
@@ -113,13 +118,18 @@ impl Plan {
 
 /// A link that is full holds everything else back, so it comes first. Then comes whatever pays for
 /// itself the soonest.
-fn best_plan(state: &State, defs: &Defs, country: CountryId) -> Option<Plan> {
+fn best_plan(
+    state: &State,
+    defs: &Defs,
+    roster: &economy::Roster,
+    country: CountryId,
+) -> Option<Plan> {
     if let Some(plan) = widen_full_link(state, defs, country) {
         return Some(plan);
     }
     let weeks = |plan: &Plan| plan.weeks_to_pay_back(0.0);
-    let mut plans = new_levels(state, defs, country);
-    plans.extend(new_methods(state, defs, country));
+    let mut plans = new_levels(state, defs, roster, country);
+    plans.extend(new_methods(state, defs, roster, country));
     plans.retain(|plan| {
         weeks(plan) <= defs.ai.industry.payback_weeks
             && command::check(state, defs, plan.command).is_ok()
@@ -129,13 +139,18 @@ fn best_plan(state: &State, defs: &Defs, country: CountryId) -> Option<Plan> {
         .min_by(|a, b| weeks(a).total_cmp(&weeks(b)))
 }
 
-pub(super) fn new_levels(state: &State, defs: &Defs, country: CountryId) -> Vec<Plan> {
+pub(super) fn new_levels(
+    state: &State,
+    defs: &Defs,
+    roster: &economy::Roster,
+    country: CountryId,
+) -> Vec<Plan> {
     let mut plans = Vec::new();
     let nodes = state.nodes.owner.ids();
     for node in nodes.filter(|node| state.governor(*node) == Some(country)) {
         for building in defs.buildings.ids() {
-            let method = command::method_to_build(state, defs, country, node, building);
-            let method = method.ok();
+            let existing = roster.building_at(state, node, building);
+            let method = command::method_for(state, defs, country, existing, building).ok();
             let started = |method: &MethodId| {
                 let work = Work::Building {
                     building_type: building,
@@ -143,8 +158,9 @@ pub(super) fn new_levels(state: &State, defs: &Defs, country: CountryId) -> Vec<
                 };
                 is_under_way(state, work, Some(node))
             };
-            let method = method
-                .filter(|method| !started(method) && economy::has_room(state, defs, node, *method));
+            let method = method.filter(|method| {
+                !started(method) && economy::has_room(state, defs, roster, node, *method)
+            });
             if let Some(method) = method {
                 plans.push(Plan {
                     command: WorldCommand::Build {
@@ -161,7 +177,12 @@ pub(super) fn new_levels(state: &State, defs: &Defs, country: CountryId) -> Vec<
     plans
 }
 
-fn new_methods(state: &State, defs: &Defs, country: CountryId) -> Vec<Plan> {
+fn new_methods(
+    state: &State,
+    defs: &Defs,
+    roster: &economy::Roster,
+    country: CountryId,
+) -> Vec<Plan> {
     let buildings = &state.buildings;
     let mut plans = Vec::new();
     let settled = |building: &BuildingId| buildings.pending[*building].is_none();
@@ -177,7 +198,7 @@ fn new_methods(state: &State, defs: &Defs, country: CountryId) -> Vec<Plan> {
                 method,
             };
             if command::check(state, defs, command).is_err()
-                || !economy::has_room(state, defs, node, method)
+                || !economy::has_room(state, defs, roster, node, method)
             {
                 continue;
             }

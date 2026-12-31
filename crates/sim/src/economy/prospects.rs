@@ -4,7 +4,8 @@ use defs::{Amount, BuildingTypeId, Defs, LinkId, MethodId, NodeId};
 
 use super::construction::working_capital;
 use super::land::at_liberty;
-use super::{basket_cost, crews, local_pops, local_wage, running_cost};
+use super::roster::Roster;
+use super::{basket_cost, crews, local_wage, running_cost};
 use crate::state::State;
 
 /// Pounds a week that a fully staffed level sells for, less what it pays for inputs and wages.
@@ -52,16 +53,28 @@ pub(crate) fn upgrade_outlay(state: &State, defs: &Defs, node: NodeId, link: Lin
 
 /// Whether another level would find buyers, inputs, and idle workers: the local market wanted more
 /// of what it makes than there was, and had enough to spare of what it uses.
-pub(crate) fn has_room(state: &State, defs: &Defs, node: NodeId, method: MethodId) -> bool {
+pub(crate) fn has_room(
+    state: &State,
+    defs: &Defs,
+    roster: &Roster,
+    node: NodeId,
+    method: MethodId,
+) -> bool {
     let method = &defs.methods[method];
     let market = &state.nodes.market[node];
     let spare = |item: &Amount| market.supply[item.good] - market.demand[item.good];
-    let wanted = !method.outputs.is_empty() && method.outputs.iter().all(|item| spare(item) < 0.0);
-    let supplied = method.inputs.iter().all(|item| spare(item) >= item.amount);
-    let staffed = method.workforce.iter().all(|staff| {
-        let pops = local_pops(state, node, staff.profession);
-        let idle = pops.map(|pop| at_liberty(state, defs, pop) - state.pops.employed[pop]);
-        idle.sum::<f64>() >= f64::from(staff.workers)
-    });
-    wanted && supplied && staffed
+    if method.outputs.is_empty() || !method.outputs.iter().all(|item| spare(item) < 0.0) {
+        return false;
+    }
+    if !method.inputs.iter().all(|item| spare(item) >= item.amount) {
+        return false;
+    }
+    method.workforce.iter().all(|staff| {
+        let idle: f64 = roster.pops[node]
+            .iter()
+            .filter(|pop| state.pops.profession[**pop] == staff.profession)
+            .map(|pop| at_liberty(state, defs, *pop) - state.pops.employed[*pop])
+            .sum();
+        idle >= f64::from(staff.workers)
+    })
 }
