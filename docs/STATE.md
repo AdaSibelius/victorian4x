@@ -1,15 +1,16 @@
 # STATE
 Snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#64, the workflow: parts A (hooks and gate stages), B (time), and C (checks that find problems earlier) are built, part D (scope of issues) is next. #50, the balance pass, can run beside it."
+focus: "#50, the balance pass. #64, the workflow, is complete with part D: rules on the scope of issues."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#64 part D — D1 and D2: split large issues before writing code, and compare acceptance criteria with the ADRs and their running time; then #50"
-next_step: "#64 part D (Claude or Gemini, fast tier): two rules in AGENTS.md section 2 or 6, shown to the operator first; then close #64. #50 (Claude, high-reasoning): the operator first approves the historical numbers and the target ranges."
+next_issue: "#50 — Balance Pass: Employment, Economies, Budgets, and Historical Shares"
+next_step: "#50 (Claude, high-reasoning): before any change to data, the operator approves the historical numbers with their sources and the target ranges, and settles two conflicts found with AGENTS.md section 2: #50 wants targets to hold for each of 20 seeds, ADR-064 for their average; and it wants each country checked until 1914 in the stability stage, but ADR-066 item 7 rules out 78 years on Earth (about 2 hours a campaign, a stage has 9 minutes). Check also whether it has to be split."
 awaiting_operator: |
   `F12` at or below 8.3 ms with `F2` open on World; and the decision on ADR-054 on-demand snapshots.
 
 ## Last Completed
+- #64 part D: before an issue starts, its acceptance criteria are compared with the ADRs and the time of their proof is estimated; an issue with more than about three systems is split first; the operator decides on conflicts and splits (`AGENTS.md` sections 2 and 6; PR #68). Text only.
 - #64 part C: the full gate has a war of seven countries on Earth with no day of 12 s or more, and the first five weeks as the operator played them, day by day; `capture_screens` writes any screen at 1440×900 and 1280×720; rules for operator steps and numeric review criteria (ADR-081; PR #67). No change to rules, saves, or hashes.
 - #64 part B: with `--if-changed`, a change to docs keeps the pass of all stages; all fast tests take 15 s instead of 56 s and none moved; stages out of time leave nothing running; `cli --measure` and `scripts/compare.py` measure campaigns and compare commits (ADR-080; PR #66). No change to saves or hashes.
 - #64 part A: `pre-commit` refuses what has not passed the fast gate, hooks turn on by themselves, the PR route is in `AGENTS.md` section 7, and compiling and full-size tests have stages of their own (ADR-079). The operator declined a GitHub Actions workflow. No change to saves or hashes.
