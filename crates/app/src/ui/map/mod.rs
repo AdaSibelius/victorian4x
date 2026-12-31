@@ -3,6 +3,7 @@
 mod annotate;
 mod coastlines;
 mod colors;
+mod controls;
 mod draw;
 pub mod geometry;
 mod index_build;
@@ -57,7 +58,7 @@ pub fn show(ctx: &egui::Context, view: &mut View<'_>) {
                 render_network(ui, &painter, &response, rect, view);
             }
 
-            legend::show_controls_overlay(ctx, rect, view);
+            controls::show(ctx, rect, view);
             legend::show_legend_overlay(ctx, rect, view);
         });
 }

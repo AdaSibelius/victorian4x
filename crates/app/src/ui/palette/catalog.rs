@@ -74,7 +74,7 @@ fn build_catalog(facts: Facts<'_>) -> Vec<PaletteEntry> {
         items.push(entity("Country", facts.country(id), Subject::Country(id)));
     }
     for id in facts.defs.scenario.nodes.ids() {
-        items.push(entity("Node", facts.node(id), Subject::Node(id)));
+        items.push(entity("Place", facts.node(id), Subject::Node(id)));
     }
     for id in facts.defs.goods.ids() {
         items.push(entity("Good", facts.good(id), Subject::Good(id)));

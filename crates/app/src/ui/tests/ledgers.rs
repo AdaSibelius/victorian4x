@@ -28,13 +28,7 @@ fn ledger(screen: Screen, scope: Scope) -> Window {
 
 /// The texts of the docked pane, below its title and left of the Inspector.
 pub fn pane(drawn: &Drawn, screen: Screen) -> Vec<Text> {
-    // Columns and buttons below may read the same as the title of a screen.
-    let titles = drawn
-        .texts
-        .iter()
-        .filter(|text| text.text == screen.title());
-    let title = titles.min_by(|a, b| a.center.y.total_cmp(&b.center.y));
-    let title = title.expect("the screen is open");
+    let title = drawn.title(screen);
     // The button that opens it is in the top bar.
     let inspector = drawn.texts.iter().filter(|text| text.text == "Inspector");
     let inspector = inspector.max_by(|a, b| a.center.y.total_cmp(&b.center.y));

@@ -3,7 +3,7 @@
 use defs::{Command, Measure, WorldCommand};
 use egui::{Label, RichText, Sense};
 
-use crate::facts::numbers::rounded;
+use crate::facts::numbers::{rounded, short};
 use crate::facts::Facts;
 use crate::selection::{Selection, Subject};
 use crate::shell::ShellState;
@@ -23,11 +23,20 @@ impl View<'_> {
     /// A number of the snapshot. Every number a ledger shows goes through here, so all of them
     /// open their derivation.
     pub fn number(&mut self, ui: &mut egui::Ui, measure: Measure) {
+        self.written(ui, measure, rounded);
+    }
+
+    /// The same where there is little room.
+    pub fn short_number(&mut self, ui: &mut egui::Ui, measure: Measure) {
+        self.written(ui, measure, short);
+    }
+
+    fn written(&mut self, ui: &mut egui::Ui, measure: Measure, write: fn(Measure, f64) -> String) {
         let Some(value) = self.facts.value(measure) else {
             ui.weak("–");
             return;
         };
-        let text = RichText::new(rounded(measure, value)).monospace();
+        let text = RichText::new(write(measure, value)).monospace();
         self.link_to(ui, text, measure);
     }
 

@@ -12,6 +12,7 @@ mod first_weeks;
 mod forces;
 mod grouped;
 mod inspector;
+mod layout;
 mod ledgers;
 mod livings;
 mod map;

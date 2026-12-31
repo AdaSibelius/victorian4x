@@ -1,149 +1,10 @@
 //! Digits of every measure: rounded for reading in a table, to a hundredth in the Inspector.
 
-use defs::{CrisisMeasure, DesignStat, Measure, Rate};
+mod units;
 
-#[derive(Clone, Copy, PartialEq)]
-enum Unit {
-    /// Whole pounds in a table.
-    Pounds,
-    /// Prices and wages, where pence matter.
-    Pence,
-    /// Goods, tons, and points.
-    Amount,
-    /// People, levels, and days.
-    Count,
-    /// A share, shown in percent.
-    Share,
-}
+use defs::{DesignStat, Measure};
 
-fn stat_unit(stat: DesignStat) -> Unit {
-    match stat {
-        DesignStat::Soldiers => Unit::Count,
-        _ => Unit::Amount,
-    }
-}
-
-fn unit(measure: Measure) -> Unit {
-    match measure {
-        Measure::Wealth(_)
-        | Measure::Treasury(_)
-        | Measure::WeekNet(_)
-        | Measure::WeekPosted(..)
-        | Measure::YearNet(_)
-        | Measure::YearPosted(..)
-        | Measure::Debt(_)
-        | Measure::Reserve(_)
-        | Measure::Bonds { .. }
-        | Measure::BondCost { .. }
-        | Measure::Money(_)
-        | Measure::Notes(_)
-        | Measure::UnpaidWork(_)
-        | Measure::LinkEarnings(_)
-        | Measure::CompanyCash(_)
-        | Measure::CompanyProfit(_)
-        | Measure::CompanyTax(_)
-        | Measure::CompanyWorth(_)
-        | Measure::CharterFee(_) => Unit::Pounds,
-        Measure::Price(..)
-        | Measure::FreightCost(_)
-        | Measure::CongestionSurcharge(_)
-        | Measure::Wage(_) => Unit::Pence,
-        Measure::Supply(..)
-        | Measure::Demand(..)
-        | Measure::Stock(..)
-        | Measure::NetFlow(..)
-        | Measure::Output(..)
-        | Measure::LinkCapacity(_)
-        | Measure::StandardOfLiving(_)
-        | Measure::NodeStandardOfLiving(_)
-        | Measure::AverageStandardOfLiving(_)
-        | Measure::RealWage(_)
-        | Measure::GroupRealWage(..)
-        | Measure::GroupLiving(..)
-        | Measure::Approval(..)
-        | Measure::ResearchPoints(_)
-        | Measure::BranchPoints(..)
-        | Measure::Bureaucracy(_)
-        | Measure::YardWork(_)
-        | Measure::Power(_)
-        | Measure::NationalPower(_)
-        | Measure::Relations(..)
-        | Measure::PactAcceptance { .. }
-        | Measure::BlocWish { .. }
-        | Measure::Threat { .. }
-        | Measure::Submission { .. }
-        | Measure::DemandCost { .. }
-        | Measure::Standing(_)
-        | Measure::Stake { .. }
-        | Measure::Crisis(
-            CrisisMeasure::PowerAt { .. }
-            | CrisisMeasure::PowerOfSide { .. }
-            | CrisisMeasure::Backing { .. }
-            | CrisisMeasure::Settlement { .. }
-            | CrisisMeasure::Offer { .. }
-            | CrisisMeasure::Exhaustion { .. }
-            | CrisisMeasure::Agreement { .. },
-        )
-        | Measure::WarScore { .. }
-        | Measure::PeaceAcceptance { .. }
-        | Measure::OfferAcceptance { .. }
-        | Measure::FrontAttack { .. }
-        | Measure::FrontDefense { .. }
-        | Measure::Upkeep(..)
-        | Measure::DebtYears(_)
-        | Measure::Range(_) => Unit::Amount,
-        Measure::DesignStat(_, stat) => stat_unit(stat),
-        Measure::Rate(_, rate) => match rate {
-            Rate::PortDues => Unit::Pence,
-            Rate::Schools => Unit::Amount,
-            _ => Unit::Share,
-        },
-        Measure::BuildingLevel(_)
-        | Measure::Workers(_)
-        | Measure::LinkLevel(_)
-        | Measure::TransitDays(_)
-        | Measure::PopSize(_)
-        | Measure::TreatyDays(_)
-        | Measure::PlayDays(_)
-        | Measure::Crisis(CrisisMeasure::AnswerDays { .. })
-        | Measure::Sites(_)
-        | Measure::CharterDays(_)
-        | Measure::Population(_) => Unit::Count,
-        Measure::PriceOverNormal(..)
-        | Measure::PriceIndex(_)
-        | Measure::EquipmentCondition(_)
-        | Measure::Progress(_)
-        | Measure::Materials(_)
-        | Measure::LinkLoad(_)
-        | Measure::NationalFreightLoad(_)
-        | Measure::Unemployment(_)
-        | Measure::Support(..)
-        | Measure::NationalUnemployment(_)
-        | Measure::LivingBy(..)
-        | Measure::InterestAsked(_)
-        | Measure::BondInterest { .. }
-        | Measure::NotesShare(_)
-        | Measure::PricesPaid(_)
-        | Measure::PricesWanted(_)
-        | Measure::TariffRate { .. }
-        | Measure::AverageTariff(..)
-        | Measure::Clout(..)
-        | Measure::Unrest(_)
-        | Measure::TechProgress(..)
-        | Measure::Readiness(_)
-        | Measure::NationalReadiness(_)
-        | Measure::Strength(_)
-        | Measure::FrontPosition(_)
-        | Measure::FrontAdvance(_)
-        | Measure::Blockade(_)
-        | Measure::ColonyProgress(_)
-        | Measure::ColonyGrowth(_)
-        | Measure::LinkCondition(_)
-        | Measure::MarketShare(..)
-        | Measure::HeldBack(..)
-        | Measure::Stores(..) => Unit::Share,
-    }
-}
+use units::{is_signed, stat_unit, unit, Unit};
 
 /// Rounded for reading at a glance.
 pub fn rounded(measure: Measure, value: f64) -> String {
@@ -153,34 +14,29 @@ pub fn rounded(measure: Measure, value: f64) -> String {
         Unit::Pence => 2,
         Unit::Amount | Unit::Share => 1,
     };
-    let signed = matches!(
-        measure,
-        Measure::PriceOverNormal(..)
-            | Measure::PriceIndex(_)
-            | Measure::NetFlow(..)
-            | Measure::WeekNet(_)
-            | Measure::YearNet(_)
-            | Measure::Approval(..)
-            | Measure::Bureaucracy(_)
-            | Measure::Relations(..)
-            | Measure::PactAcceptance { .. }
-            | Measure::BlocWish { .. }
-            | Measure::Threat { .. }
-            | Measure::Submission { .. }
-            | Measure::Crisis(
-                CrisisMeasure::Backing { .. }
-                    | CrisisMeasure::Settlement { .. }
-                    | CrisisMeasure::Offer { .. }
-                    | CrisisMeasure::Agreement { .. }
-            )
-            | Measure::WarScore { .. }
-            | Measure::PeaceAcceptance { .. }
-            | Measure::OfferAcceptance { .. }
-            | Measure::FrontPosition(_)
-            | Measure::FrontAdvance(_)
-            | Measure::ColonyGrowth(_)
-    );
-    write(unit, value, decimals, signed)
+    write(unit, value, decimals, is_signed(measure))
+}
+
+/// No more than three digits, for the top bar. Only a count of a thousand or more needs four.
+pub fn short(measure: Measure, value: f64) -> String {
+    let unit = unit(measure);
+    let scales: &[(f64, &str, usize)] = match unit {
+        Unit::Pounds => &[(1.0, "", 0), (1e3, "k", 2), (1e6, "M", 2), (1e9, "bn", 2)],
+        _ => &[(1.0, "", 1)],
+    };
+    let shown = if unit == Unit::Share { 100.0 } else { 1.0 };
+    let digits = |scale: f64, decimals: usize| {
+        let text = format!("{:.decimals$}", (value * shown / scale).abs());
+        text.bytes().filter(u8::is_ascii_digit).count()
+    };
+    let mut forms = scales.iter().flat_map(|(scale, suffix, most)| {
+        let forms = (0..=*most).rev();
+        forms.map(move |decimals| (*scale, *suffix, decimals))
+    });
+    let found = forms.find(|(scale, _, decimals)| digits(*scale, *decimals) <= 3);
+    let (scale, suffix, decimals) = found.unwrap_or((1.0, "", 0));
+    let text = write(unit, value / scale, decimals, is_signed(measure));
+    format!("{text}{suffix}")
 }
 
 /// To a hundredth, as precise as derivations promise to be.
@@ -271,6 +127,26 @@ mod tests {
             "+37.5%"
         );
         assert_eq!(rounded(Measure::PopSize(PopId(0)), 1000.0), "1,000");
+    }
+
+    #[test]
+    fn short_numbers_have_three_digits() {
+        let treasury = |value| short(Measure::Treasury(CountryId(0)), value);
+        assert_eq!(treasury(553_210.0), "£553k");
+        assert_eq!(treasury(-12_649.0), "−£12.6k");
+        assert_eq!(treasury(-12_600_000.0), "−£12.6M");
+        assert_eq!(treasury(850.4), "£850");
+        // Rounding must not make a fourth digit.
+        assert_eq!(treasury(999_600.0), "£1.00M");
+        assert_eq!(treasury(999.6), "£1.00k");
+        let bureaucracy = |value| short(Measure::Bureaucracy(CountryId(0)), value);
+        assert_eq!(bureaucracy(-578.6), "−579");
+        assert_eq!(bureaucracy(-1234.4), "−1,234");
+        assert_eq!(bureaucracy(5.64), "+5.6");
+        let prices = |value| short(Measure::PriceIndex(CountryId(0)), value);
+        assert_eq!(prices(0.116), "+11.6%");
+        assert_eq!(prices(0.9996), "+100%");
+        assert_eq!(prices(0.0), "0.0%");
     }
 
     #[test]

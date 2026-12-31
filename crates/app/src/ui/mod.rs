@@ -23,7 +23,7 @@ use crate::facts::Facts;
 use crate::shell::ShellState;
 use view::View;
 
-/// Fits every top-bar button in one row and leaves map visible with all panels open.
+/// The top bar takes two rows in it, and the map stays visible with all panels open.
 pub const MIN_WINDOW_SIZE: egui::Vec2 = egui::vec2(1280.0, 720.0);
 
 /// Dark whatever the system setting (locked in DESIGN_INTENT), including the native title bar.

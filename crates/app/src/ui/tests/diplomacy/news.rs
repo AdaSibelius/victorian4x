@@ -103,7 +103,10 @@ fn the_top_bar_counts_diplomatic_alerts_and_opens_the_console() {
     let diplomatic = found.iter().filter(|problem| problem.is_diplomatic());
     let count = diplomatic.count();
     assert!(count > 0 && count < found.len());
-    window.click(&format!("Diplomatic: {count}"));
+    let drawn = window.settled();
+    assert_eq!(drawn.alerts_on("F1 Cabinet"), Some(found.len()));
+    assert_eq!(drawn.alerts_on("F10 Diplomacy"), Some(count));
+    window.click("F10 Diplomacy");
     assert_eq!(window.shell.docked, Some(Screen::Diplomacy));
 }
 

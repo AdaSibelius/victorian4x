@@ -119,9 +119,7 @@ fn assert_all_fit(size: egui::Vec2, tables: Vec<(Screen, Groups, &str)>) {
             window.shell.scope = scope;
             let drawn = window.settled();
             let name = format!("{screen:?} {scope:?}, {last}");
-            let titles = drawn.texts.iter().filter(|it| it.text == screen.title());
-            let title = titles.min_by(|a, b| a.center.y.total_cmp(&b.center.y));
-            let title = title.expect("the screen is open");
+            let title = drawn.title(screen);
             // The event log is as wide as the window, and has words of its own.
             let log = drawn
                 .texts
