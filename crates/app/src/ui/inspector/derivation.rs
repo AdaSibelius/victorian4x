@@ -76,9 +76,7 @@ fn line(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure, term: &Term) {
         ui,
         |ui| match view.facts.behind(measure, term.cause) {
             Some(behind) => view.link_to(ui, RichText::new(name), behind),
-            None => {
-                ui.label(name);
-            }
+            None => ui.label(name),
         },
         |ui| ui.monospace(change(measure, term.amount)),
     );

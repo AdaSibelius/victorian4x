@@ -89,6 +89,43 @@ fn with_a_company() -> Snapshot {
     snapshot
 }
 
+/// Both ends of a link can have a carrier. The list has room for one, and the pointer shows both.
+#[test]
+fn a_link_with_two_carriers_names_the_first_and_counts_the_other() {
+    let mut snapshot = EARTH_SNAPSHOT.clone();
+    let countries = &EARTH_1836.scenario.countries;
+    let carrier_of = |name: &str| {
+        let country = countries.ids().find(|id| countries[*id].name == name);
+        let companies = &snapshot.companies;
+        let mut all = companies.ids();
+        all.find(|id| companies[*id].industry.is_none() && companies[*id].country == country)
+    };
+    let both = [carrier_of("Britain"), carrier_of("France")];
+    assert!(both.iter().all(Option::is_some));
+    for link in snapshot.links.iter_mut() {
+        link.carriers = both;
+    }
+    let mut window = Window {
+        defs: Arc::clone(&EARTH_1836),
+        size: egui::vec2(1440.0, 900.0),
+        ..Window::new(snapshot, ShellState::default())
+    };
+    use_theme(&window.ctx);
+    window.shell.docked = Some(Screen::Logistics);
+    window.shell.groups = Groups::flat();
+    let drawn = window.settled();
+    let named = drawn.texts.iter().find(|it| it.text == "Britain +1");
+    let named = named.expect("the first with the number of others");
+    assert!(!named.is_shortened);
+    window.frame(vec![egui::Event::PointerMoved(named.center)]);
+    let mut hovered = window.settled();
+    // The pointer has to rest for a moment.
+    for _ in 0..60 {
+        hovered = window.frame(Vec::new());
+    }
+    assert!(hovered.shows("Britain, France"));
+}
+
 #[test]
 fn no_column_is_cut_off_in_the_window_that_the_app_opens() {
     assert_all_fit(egui::vec2(1440.0, 900.0), tables());

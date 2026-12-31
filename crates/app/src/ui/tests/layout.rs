@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use defs::{
-    Arm, CountryId, Figure, FormationId, Measure, NodeId, ProjectId, Snapshot, VoyageRow,
-    YardOrderRow,
+    Arm, CountryId, CrisisMeasure, Figure, FormationId, Measure, NodeId, ProjectId, SideRow,
+    Snapshot, VoyageRow, WarId, WarPhase, WarRow, YardOrderRow,
 };
 use egui::Vec2;
 
@@ -12,7 +12,9 @@ use super::drawn::{Drawn, Text};
 use super::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
 use super::Window;
 use crate::facts::Facts;
+use crate::selection::Subject;
 use crate::shell::{Screen, ShellState};
+use crate::talks::DiplomacyPage;
 use crate::ui::{use_theme, MIN_WINDOW_SIZE};
 
 const BRITAIN: CountryId = CountryId(0);
@@ -176,6 +178,67 @@ fn armed() -> Snapshot {
         snapshot.figures.insert(measure, Figure { value, terms });
     }
     snapshot
+}
+
+/// Six countries of the Earth at war with one.
+fn great_war() -> Snapshot {
+    let mut snapshot = EARTH_SNAPSHOT.clone();
+    let countries = EARTH_1836.scenario.countries.ids();
+    let others: Vec<_> = countries.filter(|id| *id != BRITAIN).take(6).collect();
+    let side = |members| SideRow {
+        members,
+        claims: Vec::new(),
+        called: Vec::new(),
+        offer: None,
+    };
+    let leader = others[0];
+    let war = snapshot.wars.push(WarRow {
+        sides: [side(others), side(vec![BRITAIN])],
+        phase: WarPhase::Fought { since: 0 },
+        asked: Vec::new(),
+    });
+    for (measure, value) in [
+        (Measure::WarScore { war, side: 0 }, -100.0),
+        (
+            Measure::Crisis(CrisisMeasure::Exhaustion { war, leader }),
+            21.3,
+        ),
+    ] {
+        let terms = Vec::new();
+        snapshot.figures.insert(measure, Figure { value, terms });
+    }
+    snapshot
+}
+
+#[test]
+fn a_side_with_many_members_leaves_room_for_its_numbers() {
+    let shell = ShellState {
+        docked: Some(Screen::Diplomacy),
+        diplomacy_page: DiplomacyPage::Concert,
+        ..ShellState::default()
+    };
+    for size in [USUAL, MIN_WINDOW_SIZE] {
+        let mut window = on_earth(great_war(), size, shell.clone());
+        let drawn = window.settled();
+        assert_nothing_covered(&drawn, shell.docked, "Concert");
+        assert_nothing_cut_off(&drawn, shell.docked, "Concert");
+        assert!(drawn.shows("−100.0") && drawn.shows("21.3"));
+        let members = window.snapshot.wars[WarId(0)].sides[0].members.clone();
+        let names = members.iter().map(|id| window.facts().country(*id));
+        let names: Vec<_> = names.collect();
+        assert!(drawn.shows(&format!("{} and 5 others", names[0])));
+
+        // Each member is named, and opens in the Inspector.
+        let title = drawn.position(&format!("{} and 5 others", names[0]));
+        let row = drawn.texts.iter().filter(|it| it.text == names[5]);
+        let row = row.min_by(|a, b| {
+            let far = |it: &Text| (it.center.y - title.y).abs() + (it.center.x - title.x).abs();
+            far(a).total_cmp(&far(b))
+        });
+        window.click_at(row.expect("the last of them").center);
+        let chosen = window.shell.selection.expect("it was clicked");
+        assert_eq!(chosen.subject, Subject::Country(members[5]));
+    }
 }
 
 /// Components wait for discoveries with long names, and the fleets have ten columns.

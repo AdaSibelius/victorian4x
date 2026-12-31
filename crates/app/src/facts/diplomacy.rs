@@ -136,10 +136,16 @@ impl<'a> Facts<'a> {
         }
     }
 
+    /// The leader of a side, with a partner or the number of all others.
     pub fn members(self, war: &WarRow, side: usize) -> String {
-        let members = war.sides[side].members.iter();
-        let names: Vec<_> = members.map(|country| self.country(*country)).collect();
-        names.join(" and ")
+        match war.sides[side].members[..] {
+            [] => String::new(),
+            [alone] => self.country(alone).to_owned(),
+            [first, second] => format!("{} and {}", self.country(first), self.country(second)),
+            [first, ref others @ ..] => {
+                format!("{} and {} others", self.country(first), others.len())
+            }
+        }
     }
 
     pub fn war(self, id: WarId) -> String {

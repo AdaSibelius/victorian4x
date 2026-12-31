@@ -68,7 +68,7 @@ fn at(node: NodeId) -> [Chosen; 4] {
                 open_links: Some(OpenLinks(links[link].mode)),
                 ..groups()
             },
-            columns: 12,
+            columns: 11,
         },
         Chosen {
             screen: Screen::Companies,

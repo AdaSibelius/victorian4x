@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use super::Cell;
+use super::{first_of, Cell};
 use crate::facts::Facts;
 
 /// The column a table is sorted by, kept by egui between frames.
@@ -34,6 +34,7 @@ fn key<R>(facts: Facts<'_>, cell: &Cell<R>, row: &R) -> Key {
     match cell {
         Cell::Text(of) => text(of(facts, row)),
         Cell::Name(of) => of(facts, row).map_or(Key::Nothing, |(name, _)| text(name)),
+        Cell::Names(of) => of(facts, row).map_or(Key::Nothing, |(names, _)| text(first_of(&names))),
         Cell::Titled(of, _) => text(of(row).to_owned()),
         Cell::Extent(of) => number(of(row).amount),
         Cell::Number(of) => {

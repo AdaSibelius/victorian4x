@@ -3,6 +3,8 @@
 
 use defs::{Claim, CountryId, CrisisMeasure, Measure, WarId, WarPhase};
 
+use egui::{Label, RichText};
+
 use super::super::{line, start};
 use super::{actions, conflicts};
 use crate::selection::Subject;
@@ -82,8 +84,17 @@ fn party(ui: &mut egui::Ui, view: &mut View<'_>, war: WarId, side: usize) {
             );
             ui.weak("power there");
         }
-        start(ui, |ui| ui.strong(facts.members(row, side)));
+        let name = RichText::new(facts.members(row, side)).strong();
+        start(ui, |ui| ui.add(Label::new(name).truncate()));
     });
+    // The title names the others only by their number.
+    if ours.members.len() > 2 {
+        ui.horizontal_wrapped(|ui| {
+            for country in &ours.members {
+                view.name(ui, facts.country(*country), Subject::Country(*country));
+            }
+        });
+    }
     if !ours.called.is_empty() {
         let called: Vec<_> = ours.called.iter().map(|id| facts.country(*id)).collect();
         ui.weak(format!("Called for help: {}", called.join(", ")));

@@ -11,9 +11,10 @@ use crate::selection::Subject;
 use crate::shell::{LinksBy, OpenLinks, Scope, ShellState};
 use crate::ui::orders;
 
-/// Thirteen columns only fit next to the map with shortened names. The pointer shows them in full.
-const ALL: [Column<LinkId>; 13] = [
-    link(110.0),
+/// Next to the map, only names are shortened, and the pointer shows them in full. What crowding
+/// adds to the cost of a ton is one of the terms of that cost.
+const ALL: [Column<LinkId>; 12] = [
+    link(156.0),
     Column::new(
         "Mode",
         53.0,
@@ -23,23 +24,21 @@ const ALL: [Column<LinkId>; 13] = [
     CAPACITY,
     LOAD,
     COST,
-    SURCHARGE,
     DAYS,
-    carrier(62.0),
+    carrier(82.0),
     EARNED,
     CONDITION,
     CARRIES_FIRST,
     UPGRADE,
 ];
-const OF_MODE: [Column<LinkId>; 12] = [
-    link(160.0),
+const OF_MODE: [Column<LinkId>; 11] = [
+    link(196.0),
     LEVEL,
     CAPACITY,
     LOAD,
     COST,
-    SURCHARGE,
     DAYS,
-    carrier(72.0),
+    carrier(100.0),
     EARNED,
     CONDITION,
     CARRIES_FIRST,
@@ -60,23 +59,18 @@ const LEVEL: Column<LinkId> = Column::new(
 );
 const CAPACITY: Column<LinkId> = Column::new(
     "Capacity",
-    62.0,
+    58.0,
     Cell::Number(|_, id| Some(Measure::LinkCapacity(*id))),
 );
 const LOAD: Column<LinkId> = Column::new(
     "Load",
-    47.0,
+    45.0,
     Cell::Number(|_, id| Some(Measure::LinkLoad(*id))),
 );
 const COST: Column<LinkId> = Column::new(
     "Cost/ton",
-    50.0,
+    52.0,
     Cell::Number(|_, id| Some(Measure::FreightCost(*id))),
-);
-const SURCHARGE: Column<LinkId> = Column::new(
-    "Surcharge",
-    58.0,
-    Cell::Number(|_, id| Some(Measure::CongestionSurcharge(*id))),
 );
 const DAYS: Column<LinkId> = Column::new(
     "Days",
@@ -87,19 +81,18 @@ const fn carrier(width: f32) -> Column<LinkId> {
     Column::new(
         "Carrier",
         width,
-        Cell::Name(|facts, id| {
+        Cell::Names(|facts, id| {
             let carriers = facts.carriers_of(*id);
             let home = |id: &CompanyId| facts.snapshot.companies[*id].country;
             let homes = carriers.iter().filter_map(home);
-            let names: Vec<_> = homes.map(|country| facts.country(country)).collect();
-            let first = Subject::Company(*carriers.first()?);
-            Some((names.join(" / "), first))
+            let names = homes.map(|country| facts.country(country)).collect();
+            Some((names, Subject::Company(*carriers.first()?)))
         }),
     )
 }
 const EARNED: Column<LinkId> = Column::new(
     "Earned",
-    54.0,
+    50.0,
     Cell::Number(|facts, id| {
         facts.carriers_of(*id).first()?;
         Some(Measure::LinkEarnings(*id))
@@ -115,12 +108,12 @@ const CONDITION: Column<LinkId> = Column::new(
 );
 const CARRIES_FIRST: Column<LinkId> = Column::new(
     "Carries first",
-    76.0,
+    80.0,
     Cell::Control(|ui, view, id| orders::priority(ui, view, *id)),
 );
 const UPGRADE: Column<LinkId> = Column::new(
     "",
-    62.0,
+    58.0,
     Cell::Control(|ui, view, id| orders::upgrade(ui, view, *id)),
 );
 

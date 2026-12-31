@@ -45,7 +45,12 @@ impl View<'_> {
         self.link_to(ui, RichText::new(text), subject);
     }
 
-    pub fn link_to(&mut self, ui: &mut egui::Ui, text: RichText, to: impl Into<Selection>) {
+    pub fn link_to(
+        &mut self,
+        ui: &mut egui::Ui,
+        text: RichText,
+        to: impl Into<Selection>,
+    ) -> egui::Response {
         let to = to.into();
         let visuals = ui.visuals();
         let color = if self.shell.selection == Some(to) {
@@ -67,5 +72,6 @@ impl View<'_> {
         if response.clicked() {
             self.shell.select(to);
         }
+        response
     }
 }
