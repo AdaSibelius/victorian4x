@@ -102,16 +102,32 @@ impl Traffic {
 
     /// Tons of the busiest seven days in a row that include the day `ahead` days from today.
     pub(crate) fn busiest_week(&self, ahead: usize) -> f64 {
+        let len = self.by_day.len();
+        if ahead >= len {
+            return 0.0;
+        }
+        let (head, tail) = self.by_day.as_slices();
+        let get = |i: usize| {
+            if i < head.len() {
+                head[i]
+            } else {
+                tail[i - head.len()]
+            }
+        };
         // Bookings lie on few days, so most of these weeks need not be added up.
         let mut busiest: f64 = 0.0;
         // The first of these weeks ends on that day, the last begins on it.
-        for first in ahead..=ahead + TODAY {
-            let begins_empty = self.by_day.get(first).is_none_or(|tons| *tons <= 0.0);
-            if begins_empty && first < ahead + TODAY {
+        let end_first = (ahead + TODAY).min(len - 1);
+        for first in ahead..=end_first {
+            if first < ahead + TODAY && get(first) <= 0.0 {
                 continue;
             }
-            let week = self.by_day.iter().skip(first).take(WEEK);
-            busiest = busiest.max(week.fold(0.0, |sum, tons| sum + tons));
+            let stop = (first + WEEK).min(len);
+            let mut sum = 0.0;
+            for i in first..stop {
+                sum += get(i);
+            }
+            busiest = busiest.max(sum);
         }
         busiest
     }

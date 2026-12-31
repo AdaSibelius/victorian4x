@@ -41,6 +41,7 @@ pub(crate) fn explain_link_cost(
 }
 
 /// What a ton pays on a link, whatever is on it already.
+#[derive(Clone, Copy)]
 pub(super) struct Fare {
     /// Pounds for the way at the price level of 1836.
     distance: f64,

@@ -13,7 +13,7 @@ use maps::{below, random_defs, shuffle_borders};
 
 use super::network::Network;
 use super::outlook::Outlook;
-use super::standing::{Place, Standing};
+use super::standing::Place;
 use super::suppliers::{Answer, Hop, Offer, Suppliers};
 use super::terms::Map;
 use crate::diplomacy::Borders;
@@ -54,13 +54,15 @@ impl Trial {
         let borders = Borders::new(&state, &defs);
         let mut network = Network::new(&state, &defs, &roster, &borders);
         network.update(&state, &defs, CEILING, state.links.level.ids());
-        let map = Map {
-            standing: Standing::new(&borders),
-            borders,
-            network,
-        };
+        let map = Map { borders, network };
         let outlook = Outlook::new(&state, &defs, &roster);
-        let suppliers = Suppliers::new(&defs, &outlook, GOOD, &sellers, &map);
+        let tons = defs.goods[GOOD].tons_per_unit;
+        let limit = outlook
+            .prices(GOOD)
+            .iter()
+            .map(|p| p / tons)
+            .fold(0.0, f64::max);
+        let suppliers = Suppliers::new(&defs, &outlook, GOOD, &sellers, &map, limit);
         Self {
             dice,
             defs,
@@ -120,13 +122,13 @@ impl Trial {
 
     /// The best offer that a market ends up with, and its way, if that earns anything.
     fn offer(&mut self, market: NodeId) -> Option<(Offer, Vec<Hop>)> {
-        let places: Vec<Place> = self.map.standing.at(market).collect();
+        let places: Vec<Place> = self.suppliers.standing().at(market).collect();
         let offers = places.into_iter().filter_map(|place| self.offer_at(place));
         offers.min_by(|(a, _), (b, _)| a.landed.total_cmp(&b.landed))
     }
 
     fn offer_at(&mut self, place: Place) -> Option<(Offer, Vec<Hop>)> {
-        let pays = self.price(self.map.standing.spot(place).node);
+        let pays = self.price(self.suppliers.standing().node_of(place));
         loop {
             let Answer::Offer(offer) = self.suppliers.ask(&self.map, place, 0.0) else {
                 return None;

@@ -11,7 +11,7 @@ use defs::{Defs, GoodId, IdVec, NodeId};
 
 use super::booking::{Booking, Desk};
 use super::network::Network;
-use super::standing::{Place, Standing};
+use super::standing::Place;
 use super::suppliers::{Answer, Suppliers};
 use super::terms::Map;
 use super::trades::Trade;
@@ -44,32 +44,52 @@ impl<'a> Exchange<'a> {
     pub(super) fn new(desk: &Desk<'a>, ceiling: f64) -> Self {
         let (state, defs) = (&*desk.state, desk.defs);
         let borders = Borders::new(state, defs);
-        let standing = Standing::new(&borders);
         let mut network = Network::new(state, defs, desk.roster, &borders);
         network.update(state, defs, ceiling, state.links.level.ids());
         let nodes = || state.nodes.owner.ids();
-        let map = Map {
-            borders,
-            standing,
-            network,
-        };
-        let suppliers = defs.goods.ids().map(|good| {
-            let sellers = nodes().filter(|node| desk.outlook.sends(state, defs, *node, good));
-            let sellers: Vec<NodeId> = sellers.collect();
-            let any = !sellers.is_empty();
-            any.then(|| Suppliers::new(defs, &desk.outlook, good, &sellers, &map))
-        });
-        let suppliers = suppliers.collect();
-        let none = vec![false; map.standing.places()];
+        let map = Map { borders, network };
+        let suppliers: IdVec<GoodId, Option<Suppliers>> = defs
+            .goods
+            .ids()
+            .map(|good| {
+                let sellers: Vec<NodeId> = nodes()
+                    .filter(|node| desk.outlook.sends(defs, *node, good))
+                    .collect();
+                if sellers.is_empty() {
+                    return None;
+                }
+                let tons = defs.goods[good].tons_per_unit;
+                let prices = desk.outlook.prices(good);
+                let limit = nodes()
+                    .filter(|node| desk.outlook.can_want(*node, good))
+                    .map(|node| prices[node] / tons)
+                    .fold(0.0, f64::max);
+                Some(Suppliers::new(
+                    defs,
+                    &desk.outlook,
+                    good,
+                    &sellers,
+                    &map,
+                    limit,
+                ))
+            })
+            .collect();
+        let supplied = suppliers
+            .iter()
+            .map(|s| vec![false; s.as_ref().map_or(0, |s| s.standing().places())])
+            .collect();
         let mut exchange = Self {
             defs,
             map,
             suppliers,
-            supplied: defs.goods.iter().map(|_| none.clone()).collect(),
+            supplied,
             calls: BinaryHeap::new(),
         };
         for good in defs.goods.ids() {
-            for place in 0..exchange.map.standing.places() {
+            let places = exchange.suppliers[good]
+                .as_ref()
+                .map_or(0, |s| s.standing().places());
+            for place in 0..places {
                 exchange.call(desk, good, Place(place as u32));
             }
         }
@@ -88,7 +108,7 @@ impl<'a> Exchange<'a> {
             let Some(suppliers) = &mut self.suppliers[good] else {
                 continue;
             };
-            match desk.book(&trade, ceiling) {
+            match desk.book(&self.map.network, &trade, ceiling) {
                 Booking::Sent => {
                     let used = trade.route.iter().map(|hop| hop.link);
                     self.map
@@ -119,7 +139,7 @@ impl<'a> Exchange<'a> {
         let Call { good, market, .. } = call;
         let suppliers = self.suppliers[good].as_mut()?;
         let prices = desk.outlook.prices(good);
-        let node = self.map.standing.spot(market).node;
+        let node = suppliers.standing().node_of(market);
         let pays = prices[node] / self.defs.goods[good].tons_per_unit;
         let next = self.calls.peek().filter(|next| next.waits == call.waits);
         let next = next.map_or(0.0, |next| next.profit);
@@ -134,13 +154,10 @@ impl<'a> Exchange<'a> {
             }
         };
         if pays - offer.landed < call.profit {
-            self.call(desk, good, market);
+            self.call_with_offer(desk, good, market, Answer::Offer(offer));
             return None;
         }
-        if !desk
-            .outlook
-            .sends(desk.state, self.defs, offer.seller, good)
-        {
+        if !desk.outlook.sends(self.defs, offer.seller, good) {
             suppliers.sold_out(offer.seller);
         }
         let Some(route) = suppliers.route(&self.map, &offer) else {
@@ -188,10 +205,22 @@ impl<'a> Exchange<'a> {
         let Some(suppliers) = &mut self.suppliers[good] else {
             return;
         };
-        let profit = match suppliers.ask(&self.map, market, f64::INFINITY) {
+        let node = suppliers.standing().node_of(market);
+        if !desk.outlook.can_want(node, good) {
+            return;
+        }
+        let answer = suppliers.ask(&self.map, market, f64::INFINITY);
+        self.call_with_offer(desk, good, market, answer);
+    }
+
+    fn call_with_offer(&mut self, desk: &Desk, good: GoodId, market: Place, answer: Answer) {
+        let profit = match answer {
             Answer::AtMost(profit) => profit,
             Answer::Offer(offer) => {
-                let node = self.map.standing.spot(market).node;
+                let Some(suppliers) = &self.suppliers[good] else {
+                    return;
+                };
+                let node = suppliers.standing().node_of(market);
                 let tons = self.defs.goods[good].tons_per_unit;
                 let (at, landed) = ((node, good), offer.landed * tons);
                 let wanted = desk

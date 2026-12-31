@@ -7,6 +7,7 @@
 mod booking;
 mod exchange;
 mod flows;
+mod frontier;
 mod links;
 mod network;
 mod outlook;

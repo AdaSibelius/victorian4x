@@ -68,6 +68,8 @@ pub(crate) struct Borders {
     relations: IdVec<CountryId, IdVec<CountryId, Relation>>,
     /// Nodes where one country sells freely, though another one governs them.
     treaty_ports: BTreeSet<(NodeId, CountryId)>,
+    has_treaty_ports: bool,
+    is_treaty_port: IdVec<NodeId, bool>,
 }
 
 struct Relation {
@@ -102,24 +104,38 @@ impl Borders {
             }
         };
         let nodes = || state.nodes.owner.ids();
-        let treaty_ports = diplomacy.in_force().filter_map(|(_, treaty)| {
-            let TreatyTerms::TreatyPort(node) = treaty.terms else {
-                return None;
-            };
-            Some((node, treaty.countries[0]))
-        });
+        let treaty_ports: BTreeSet<(NodeId, CountryId)> = diplomacy
+            .in_force()
+            .filter_map(|(_, treaty)| {
+                let TreatyTerms::TreatyPort(node) = treaty.terms else {
+                    return None;
+                };
+                Some((node, treaty.countries[0]))
+            })
+            .collect();
+        let mut is_treaty_port: IdVec<NodeId, bool> = nodes().map(|_| false).collect();
+        for &(node, _) in &treaty_ports {
+            is_treaty_port[node] = true;
+        }
+        let has_treaty_ports = !treaty_ports.is_empty();
         Self {
             holders: nodes().map(|node| state.holder(node)).collect(),
             governors: nodes().map(|node| state.governor(node)).collect(),
             relations: countries()
                 .map(|origin| countries().map(|host| relation(origin, host)).collect())
                 .collect(),
-            treaty_ports: treaty_ports.collect(),
+            treaty_ports,
+            has_treaty_ports,
+            is_treaty_port,
         }
     }
 
     pub(crate) fn countries(&self) -> impl Iterator<Item = CountryId> {
         self.relations.ids()
+    }
+
+    pub(crate) fn country_count(&self) -> usize {
+        self.relations.len()
     }
 
     pub(crate) fn nodes(&self) -> impl Iterator<Item = NodeId> {
@@ -129,6 +145,20 @@ impl Borders {
     /// See [`State::holder`].
     pub(crate) fn holder(&self, node: NodeId) -> Option<CountryId> {
         self.holders[node]
+    }
+
+    pub(crate) fn governor(&self, node: NodeId) -> Option<CountryId> {
+        self.governors[node]
+    }
+
+    pub(crate) fn relation_duty(&self, origin: CountryId, host: CountryId, good: GoodId) -> f64 {
+        self.relations[origin][host].duty[good]
+    }
+
+    pub(crate) fn exempt_treaty_port(&self, market: NodeId, partner: CountryId) -> bool {
+        self.has_treaty_ports
+            && self.is_treaty_port[market]
+            && self.treaty_ports.contains(&(market, partner))
     }
 
     /// Enemies do not trade with each other.
@@ -153,7 +183,7 @@ impl Borders {
     pub(crate) fn duty_rate(&self, good: GoodId, from: NodeId, to: NodeId) -> f64 {
         match (self.governors[from], self.governors[to]) {
             (Some(partner), Some(importer))
-                if partner != importer && !self.treaty_ports.contains(&(to, partner)) =>
+                if partner != importer && !self.exempt_treaty_port(to, partner) =>
             {
                 self.relations[partner][importer].duty[good]
             }
