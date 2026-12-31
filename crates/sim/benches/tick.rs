@@ -11,6 +11,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
+use defs::{CountryId, Pact, TreatyTerms, WorldCommand};
 use sim::World;
 
 const SEED: u64 = 42;
@@ -121,8 +122,49 @@ fn year(criterion: &mut Criterion) {
 /// By then as many shipments arrive as leave.
 const WARM_UP_WEEKS: u64 = 5;
 
+/// Sign three bidirectional transit pacts per country (150 total across 50 countries), matching
+/// `crates/runner/tests/full_size.rs`.
+fn sign_transit_pacts(world: &mut World) {
+    let count = world.state().countries.treasury.len() as u16;
+    for ahead in 1..=3 {
+        for country in 0..count {
+            let offer = WorldCommand::ProposePact {
+                country: CountryId(country),
+                partner: CountryId((country + ahead) % count),
+                pact: Pact::Transit,
+            };
+            assert!(world.submit(offer).is_ok(), "{offer:?}");
+        }
+        world.tick_day();
+        let treaties = &world.state().diplomacy.treaties;
+        let answers: Vec<_> = treaties
+            .ids()
+            .filter(|id| !treaties[*id].is_in_force())
+            .map(|id| (id, treaties[id].countries[1]))
+            .collect();
+        for (treaty, country) in answers {
+            let reply = WorldCommand::AnswerPact {
+                country,
+                treaty,
+                accept: true,
+            };
+            assert!(world.submit(reply).is_ok(), "{reply:?}");
+        }
+        world.tick_day();
+    }
+    let in_force = world
+        .state()
+        .diplomacy
+        .treaties
+        .iter()
+        .filter(|it| it.is_in_force() && it.terms == TreatyTerms::Pact(Pact::Transit))
+        .count();
+    assert_eq!(in_force, 3 * usize::from(count));
+}
+
 fn full_size(criterion: &mut Criterion) {
-    let mut world = World::new(Arc::new(world_scale::world_scale_defs()), SEED);
+    let defs = Arc::new(world_scale::world_scale_defs());
+    let mut world = World::new(Arc::clone(&defs), SEED);
     while world.state().days_elapsed < 7 * WARM_UP_WEEKS {
         world.tick_day();
     }
@@ -140,6 +182,24 @@ fn full_size(criterion: &mut Criterion) {
             );
         });
     }
+    let mut with_pacts = World::new(defs, SEED);
+    while with_pacts.state().days_elapsed < 7 {
+        with_pacts.tick_day();
+    }
+    sign_transit_pacts(&mut with_pacts);
+    while with_pacts.state().days_elapsed < 7 * WARM_UP_WEEKS {
+        with_pacts.tick_day();
+    }
+    while next_day(&with_pacts) != CADENCES[1].1 {
+        with_pacts.tick_day();
+    }
+    group.bench_function("weekly_150_transit_pacts", |bencher| {
+        bencher.iter_batched_ref(
+            || with_pacts.clone(),
+            |world| black_box(world.tick_day()),
+            BatchSize::LargeInput,
+        );
+    });
     group.finish();
 }
 

@@ -4,10 +4,16 @@ use std::time::{Duration, Instant};
 
 use defs::TickSpeed;
 
+/// Quiet days in a week that can absorb a slow market day.
+const CATCH_UP_DAYS: u32 = 6;
+/// Even at slow speeds, never keep more lag than this (e.g. after a sleep stall).
+const MAX_CATCH_UP: Duration = Duration::from_secs(2);
+
 pub(crate) struct Pacer {
     speed: TickSpeed,
     resume_speed: TickSpeed,
     due: Option<Instant>,
+    behind: bool,
 }
 
 impl Pacer {
@@ -16,6 +22,7 @@ impl Pacer {
             speed: TickSpeed::Pause,
             resume_speed: TickSpeed::X1,
             due: None,
+            behind: false,
         }
     }
 
@@ -34,6 +41,7 @@ impl Pacer {
             self.resume_speed = speed;
         }
         self.due = interval(speed).map(|wait| now + wait);
+        self.behind = false;
     }
 
     pub(crate) fn toggle_pause(&mut self, now: Instant) {
@@ -44,18 +52,26 @@ impl Pacer {
         self.set_speed(speed, now);
     }
 
-    /// Schedule the day after one that was just ticked. A late tick keeps the average rate,
-    /// but a long stall is dropped instead of being replayed as a burst.
+    /// Schedule the day after one that was just ticked. A slow day keeps up to one week of quiet
+    /// days' lag (capped at `MAX_CATCH_UP`) so quiet days catch up, while a long stall is capped
+    /// instead of being replayed as an unbounded burst.
     pub(crate) fn ticked(&mut self, now: Instant) {
         self.due = match (self.due, interval(self.speed)) {
-            (Some(due), Some(wait)) => Some((due + wait).max(now)),
+            (Some(due), Some(wait)) => {
+                // `due == now` is itself an immediate catch-up tick, so subtract one interval.
+                let lag = (wait * (CATCH_UP_DAYS - 1)).min(MAX_CATCH_UP);
+                let floor = now.checked_sub(lag).unwrap_or(due);
+                Some((due + wait).max(floor))
+            }
             _ => None,
         };
+        self.behind = self.due.is_some_and(|due| due <= now);
     }
 
-    /// True when days can pass faster than a display refreshes.
+    /// True when days can pass faster than a display refreshes, or while catching up after a slow
+    /// tick so unread snapshots are skipped instead of starving UI frames.
     pub(crate) fn outruns_ui(&self) -> bool {
-        matches!(self.speed, TickSpeed::X5 | TickSpeed::RunToInterrupt)
+        self.behind || matches!(self.speed, TickSpeed::X5 | TickSpeed::RunToInterrupt)
     }
 }
 
@@ -107,10 +123,18 @@ mod tests {
         let mut pacer = Pacer::paused();
         pacer.set_speed(TickSpeed::X3, start);
         let woke = start + Duration::from_secs(60);
-        pacer.ticked(woke);
-        assert_eq!(pacer.due(), Some(woke));
+        // A 60 s stall at X3 misses 600 days; catch-up is bounded to CATCH_UP_DAYS (6).
+        for i in 0..CATCH_UP_DAYS {
+            pacer.ticked(woke);
+            assert!(
+                pacer.due().is_some_and(|due| due <= woke),
+                "catch-up tick {i} should remain due immediately"
+            );
+            assert!(pacer.outruns_ui());
+        }
         pacer.ticked(woke);
         assert_eq!(pacer.due(), Some(woke + Duration::from_millis(100)));
+        assert!(!pacer.outruns_ui());
     }
 
     #[test]
@@ -125,5 +149,74 @@ mod tests {
         assert_eq!((pacer.speed(), pacer.due()), (TickSpeed::Pause, None));
         pacer.toggle_pause(now);
         assert_eq!(pacer.speed(), TickSpeed::X4);
+    }
+
+    #[test]
+    fn quiet_days_catch_up_after_a_slow_market_day() {
+        let quiet = Duration::from_millis(2);
+        for (speed, market_day, week_budget) in [
+            (
+                TickSpeed::X3,
+                Duration::from_millis(350),
+                Duration::from_millis(705),
+            ),
+            (
+                TickSpeed::X4,
+                Duration::from_millis(150),
+                Duration::from_millis(238),
+            ),
+        ] {
+            let start = Instant::now();
+            let mut pacer = Pacer::paused();
+            pacer.set_speed(speed, start);
+            let mut now = start;
+            for day in 1..=7 {
+                let due = pacer.due().expect("running speed has a due time");
+                now = due.max(now) + if day == 1 { market_day } else { quiet };
+                pacer.ticked(now);
+            }
+            let elapsed = now.duration_since(start);
+            assert!(
+                elapsed <= week_budget,
+                "{speed:?}: 7-day week took {elapsed:?}, expected <= {week_budget:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn outruns_ui_is_true_while_catching_up_and_clears_once_caught_up() {
+        let start = Instant::now();
+        let mut pacer = Pacer::paused();
+        pacer.set_speed(TickSpeed::X3, start);
+        assert!(!pacer.outruns_ui());
+
+        // Market day at t=100ms finishes at t=450ms (350ms overrun -> due was 100ms, next 200ms).
+        let after_market = start + Duration::from_millis(450);
+        pacer.ticked(after_market);
+        assert!(pacer.outruns_ui(), "behind after slow market day");
+
+        // Quiet days of 2ms catch up until due > now.
+        let mut now = after_market;
+        for _ in 0..2 {
+            now += Duration::from_millis(2);
+            pacer.ticked(now);
+            assert!(pacer.outruns_ui(), "still behind while catching up");
+        }
+        now += Duration::from_millis(2);
+        pacer.ticked(now);
+        assert!(
+            !pacer.outruns_ui(),
+            "cleared once next due time is in the future"
+        );
+
+        // Changing speed or pausing resets catch-up state immediately.
+        pacer.ticked(now + Duration::from_millis(500));
+        assert!(pacer.outruns_ui());
+        pacer.set_speed(TickSpeed::X3, now + Duration::from_millis(500));
+        assert!(!pacer.outruns_ui());
+        pacer.ticked(now + Duration::from_millis(1000));
+        assert!(pacer.outruns_ui());
+        pacer.toggle_pause(now + Duration::from_millis(1000));
+        assert!(!pacer.outruns_ui());
     }
 }
