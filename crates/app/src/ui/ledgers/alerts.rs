@@ -22,12 +22,12 @@ struct Worst {
 }
 
 const HEAPS: [Column<Heap>; 5] = [
-    Heap::title("Alert", 145.0),
-    Heap::extent("How far", 225.0),
-    Column::new("Worst", 250.0, Cell::Control(worst)),
+    Heap::title("Alert", 130.0),
+    Heap::extent("How far", 210.0),
+    Column::new("Worst", 240.0, Cell::Control(worst)),
     Column::new(
         "Value",
-        60.0,
+        52.0,
         Cell::Number(|_, heap| {
             let worst = &heap.details;
             worst.part.is_none().then_some(worst.alert.measure)
@@ -35,7 +35,7 @@ const HEAPS: [Column<Heap>; 5] = [
     ),
     Column::new(
         "",
-        90.0,
+        80.0,
         Cell::Control(|ui, view, heap| open_screen(ui, view, &heap.details.alert)),
     ),
 ];

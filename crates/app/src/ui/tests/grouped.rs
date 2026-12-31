@@ -1,6 +1,7 @@
-//! Groups of rows on F1 and F3: what they hold, how they open, and how they are ordered.
+//! Groups of rows on F1 and F3: what they say, how they are ordered, and which stand out.
 
-use std::collections::BTreeSet;
+mod alerts;
+mod opening;
 
 use defs::{GoodId, Measure, NodeId, Snapshot};
 use egui::Pos2;
@@ -9,13 +10,13 @@ use super::ledgers::pane;
 use super::{Drawn, Window, CAMPAIGN, CHANNEL_1836};
 use crate::facts::Facts;
 use crate::selection::Subject;
-use crate::shell::{DockSide, MarketsBy, OpenMarkets, Scope, Screen, ShellState};
+use crate::shell::{DockSide, MarketsBy, Scope, Screen, ShellState};
 
-const LONDON: NodeId = NodeId(0);
-const GRAIN: GoodId = GoodId(0);
-const COAL: GoodId = GoodId(1);
+pub const LONDON: NodeId = NodeId(0);
+pub const GRAIN: GoodId = GoodId(0);
+pub const COAL: GoodId = GoodId(1);
 
-fn markets(snapshot: Snapshot, by: MarketsBy, scope: Scope) -> Window {
+pub fn markets(snapshot: Snapshot, by: MarketsBy, scope: Scope) -> Window {
     let shell = ShellState {
         docked: Some(Screen::Markets),
         dock_side: DockSide::Below,
@@ -50,13 +51,22 @@ pub fn first_column(drawn: &Drawn, name: &str) -> Vec<String> {
     rows.map(|row| row[0].text.clone()).collect()
 }
 
-fn set(snapshot: &mut Snapshot, measure: Measure, value: f64) {
+/// What the row that starts with `name` says, from left to right.
+fn row(drawn: &Drawn, name: &str) -> Vec<String> {
+    let line = drawn.position(name).y;
+    let texts = pane(drawn, Screen::Markets).into_iter();
+    let mut texts: Vec<_> = texts.filter(|t| (t.center.y - line).abs() < 8.0).collect();
+    texts.sort_by(|a, b| a.center.x.total_cmp(&b.center.x));
+    texts.iter().map(|text| text.text.clone()).collect()
+}
+
+pub fn set(snapshot: &mut Snapshot, measure: Measure, value: f64) {
     let figure = snapshot.figures.get_mut(&measure);
     figure.expect("it is projected").value = value;
 }
 
 /// Prices at their normal level everywhere.
-fn calm() -> Snapshot {
+pub fn calm() -> Snapshot {
     let mut snapshot = CAMPAIGN.clone();
     for (measure, figure) in &mut snapshot.figures {
         match measure {
@@ -66,53 +76,6 @@ fn calm() -> Snapshot {
         }
     }
     snapshot
-}
-
-#[test]
-fn every_market_is_in_one_group_and_can_be_reached_through_it() {
-    let defs = &CHANNEL_1836;
-    let facts = Facts {
-        defs,
-        snapshot: &CAMPAIGN,
-    };
-    for scope in [Scope::Ours, Scope::World] {
-        let listed = CAMPAIGN.markets.iter();
-        let listed = listed.filter(|row| scope == Scope::World || facts.is_ours(row.node));
-        let listed: BTreeSet<_> = listed
-            .map(|row| (facts.good(row.good), facts.node(row.node)))
-            .collect();
-        for (by, title, all) in [
-            (MarketsBy::Good, "Good", "⏴ All goods"),
-            (MarketsBy::Place, "Place", "⏴ All places"),
-        ] {
-            let mut window = markets(CAMPAIGN.clone(), by, scope);
-            let groups = first_column(&window.settled(), title);
-            let mut reached = Vec::new();
-            for group in &groups {
-                window.click(group);
-                let of_group = if by == MarketsBy::Good {
-                    "Place"
-                } else {
-                    "Good"
-                };
-                let name = group.trim_start_matches("⏵ ");
-                for row in first_column(&window.settled(), of_group) {
-                    reached.push(match by {
-                        MarketsBy::Good => (name.to_owned(), row),
-                        _ => (row, name.to_owned()),
-                    });
-                }
-                window.click(all);
-            }
-            assert_eq!(first_column(&window.settled(), title), groups);
-            assert_eq!(reached.len(), listed.len(), "{scope:?} {by:?}");
-            let reached: BTreeSet<_> = reached
-                .iter()
-                .map(|(good, place)| (good.as_str(), place.as_str()))
-                .collect();
-            assert_eq!(reached, listed, "{scope:?} {by:?}");
-        }
-    }
 }
 
 #[test]
@@ -140,11 +103,7 @@ fn a_group_names_its_two_ends_and_says_how_far_a_shortage_goes() {
 
     let mut window = markets(snapshot, MarketsBy::Good, Scope::Ours);
     let drawn = window.settled();
-    let row = drawn.position("⏵ Grain").y;
-    let texts = pane(&drawn, Screen::Markets).into_iter();
-    let mut texts: Vec<_> = texts.filter(|t| (t.center.y - row).abs() < 8.0).collect();
-    texts.sort_by(|a, b| a.center.x.total_cmp(&b.center.x));
-    let texts: Vec<_> = texts.iter().map(|text| text.text.as_str()).collect();
+    let texts = row(&drawn, "⏵ Grain");
     let extent = format!("2 of {} places", ours.len());
     let (dearest, cheapest) = (facts.node(ours[2]), facts.node(ours[3]));
     let expected = [
@@ -240,34 +199,31 @@ fn first_row_of(drawn: &Drawn, name: &str) -> Pos2 {
     found.expect(name).center
 }
 
-#[test]
-fn a_group_out_of_scope_gives_way_to_the_list_of_groups() {
-    let paris = CHANNEL_1836.scenario.nodes.ids();
-    let mut paris = paris.filter(|node| CHANNEL_1836.scenario.nodes[*node].name == "Paris");
-    let paris = paris.next().expect("it is on the map");
-    let mut window = markets(CAMPAIGN.clone(), MarketsBy::Place, Scope::World);
-    window.click("⏵ Paris");
-    assert_eq!(window.shell.open_markets, Some(OpenMarkets::At(paris)));
-    assert!(window.settled().shows("⏴ All places"));
-    window.click("Own country");
-    let drawn = window.settled();
-    assert!(drawn.shows("⏵ London") && !drawn.shows("⏵ Paris"));
-    assert!(!drawn.shows("⏴ All places"));
-}
+/// Raw cotton is the dearest good here in pounds, but the furthest from its normal price is coal.
 
 #[test]
-fn an_alert_that_is_selected_marks_its_kind_and_its_good_on_f1() {
+fn a_place_names_the_goods_furthest_from_their_normal_price() {
+    const COTTON: GoodId = GoodId(3);
     let mut snapshot = calm();
-    set(&mut snapshot, Measure::PriceOverNormal(LONDON, GRAIN), 0.6);
-    set(&mut snapshot, Measure::PriceOverNormal(LONDON, COAL), 0.6);
-    let mut window = markets(snapshot, MarketsBy::Good, Scope::Ours);
-    window.shell.docked = Some(Screen::Cabinet);
-    let fill = window.ctx.style().visuals.selection.bg_fill;
-    let before = window.settled().count_fill(fill);
-    window.shell.selection = Some(Subject::Market(LONDON, COAL).into());
-    let marked = window.settled().count_fill(fill) - before;
-    assert_eq!(marked, 5, "the row of shortages");
-    window.click("⏵ Shortage");
-    let marked = window.settled().count_fill(fill) - before;
-    assert_eq!(marked, 5, "the row of coal, and not that of grain");
+    for (good, price, rise) in [(GRAIN, 5.0, -0.4), (COAL, 16.0, 0.6), (COTTON, 90.0, 0.55)] {
+        set(&mut snapshot, Measure::Price(LONDON, good), price);
+        let rise_there = Measure::PriceOverNormal(LONDON, good);
+        set(&mut snapshot, rise_there, rise);
+    }
+    // The cheapest good in pounds is at its normal price.
+    set(&mut snapshot, Measure::Price(LONDON, GoodId(2)), 1.0);
+    let mut window = markets(snapshot, MarketsBy::Place, Scope::Ours);
+    let extent = format!("2 of {} goods", CHANNEL_1836.goods.len());
+    let expected = [
+        "⏵ London",
+        &extent,
+        "Coal",
+        "£16.00",
+        "+60.0%",
+        "Grain",
+        "−40.0%",
+    ];
+    assert_eq!(row(&window.settled(), "⏵ London"), expected);
+    window.click("⏵ London");
+    assert!(window.settled().shows(&format!("Short of {extent}")));
 }
