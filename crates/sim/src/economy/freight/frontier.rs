@@ -50,7 +50,14 @@ impl Frontier {
     pub(super) fn pop(&mut self) -> Option<(f64, Place)> {
         let key = *self.keys.first()?;
         let place = self.places[0];
-        self.remove_at(0);
+        self.pos[place.0 as usize] = ABSENT;
+        let last_key = self.keys.pop().expect("non-empty");
+        let last_place = self.places.pop().expect("non-empty");
+        if !self.keys.is_empty() {
+            self.keys[0] = last_key;
+            self.places[0] = last_place;
+            self.sift_down(0);
+        }
         Some((key_to_cost(key), place))
     }
 

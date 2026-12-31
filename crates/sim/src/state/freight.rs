@@ -106,20 +106,20 @@ impl Traffic {
         if ahead >= len {
             return 0.0;
         }
-        let (head, tail) = self.by_day.as_slices();
-        if tail.is_empty() {
-            return busiest_in_slice(head, ahead);
-        }
         let count = len.min(ahead + TODAY + WEEK) - ahead;
-        let mut window = [0.0; TODAY + WEEK];
-        let h_start = ahead.min(head.len());
-        let h_end = (ahead + count).min(head.len());
-        let h_len = h_end - h_start;
-        window[..h_len].copy_from_slice(&head[h_start..h_end]);
-        let t_start = ahead.saturating_sub(head.len());
-        let t_len = count - h_len;
-        window[h_len..count].copy_from_slice(&tail[t_start..t_start + t_len]);
-        busiest_in_slice(&window[..count], 0)
+        let (head, tail) = self.by_day.as_slices();
+        if ahead + count <= head.len() {
+            busiest_in_window(&head[ahead..ahead + count])
+        } else if ahead >= head.len() {
+            let t = ahead - head.len();
+            busiest_in_window(&tail[t..t + count])
+        } else {
+            let mut window = [0.0; TODAY + WEEK];
+            let h_len = head.len() - ahead;
+            window[..h_len].copy_from_slice(&head[ahead..]);
+            window[h_len..count].copy_from_slice(&tail[..count - h_len]);
+            busiest_in_window(&window[..count])
+        }
     }
 
     pub(crate) fn book(&mut self, ahead: usize, tons: f64) {
@@ -136,18 +136,22 @@ impl Traffic {
 }
 
 /// Same left-to-right sum as summing each 7-day slice directly.
-fn busiest_in_slice(days: &[f64], ahead: usize) -> f64 {
-    let len = days.len();
+fn busiest_in_window(days: &[f64]) -> f64 {
+    if days.len() <= WEEK {
+        let mut sum = 0.0;
+        for &tons in days {
+            sum += tons;
+        }
+        return sum;
+    }
+    let end_first = days.len() - WEEK;
     let mut busiest: f64 = 0.0;
-    let last_start = ahead + TODAY;
-    let end_first = last_start.min(len - 1);
-    for first in ahead..=end_first {
-        if first < last_start && days[first] <= 0.0 {
+    for first in 0..=end_first {
+        if first < end_first && days[first] <= 0.0 {
             continue;
         }
-        let stop = (first + WEEK).min(len);
         let mut sum = 0.0;
-        for &tons in &days[first..stop] {
+        for &tons in &days[first..first + WEEK] {
             sum += tons;
         }
         busiest = busiest.max(sum);
@@ -192,5 +196,37 @@ mod tests {
         assert_eq!(traffic.busiest_week(2), 11.0);
         assert_eq!(traffic.busiest_week(7), 5.0);
         assert_eq!(traffic.busiest_week(15), 0.0);
+    }
+
+    #[test]
+    fn busiest_week_matches_naive_sums_across_wrapped_ring_buffer() {
+        let mut traffic = Traffic::default();
+        traffic.book(20, 1.0);
+        for step in 0..80 {
+            traffic.next_day();
+            traffic.book(12, f64::from(step % 5 + 1));
+            if step % 3 == 0 {
+                traffic.book(3, 2.5);
+            }
+        }
+        let (_, tail) = traffic.by_day.as_slices();
+        assert!(!tail.is_empty(), "expected VecDeque to wrap around");
+        let flat: Vec<f64> = traffic.by_day.iter().copied().collect();
+        for ahead in 0..20 {
+            let mut expected = 0.0f64;
+            for first in ahead..=ahead + TODAY {
+                if first >= flat.len() {
+                    break;
+                }
+                let stop = (first + WEEK).min(flat.len());
+                let sum = flat[first..stop].iter().fold(0.0, |acc, &x| acc + x);
+                expected = expected.max(sum);
+            }
+            assert_eq!(
+                traffic.busiest_week(ahead).to_bits(),
+                expected.to_bits(),
+                "ahead={ahead}"
+            );
+        }
     }
 }

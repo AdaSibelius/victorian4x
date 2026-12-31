@@ -69,16 +69,19 @@ impl<'a> Exchange<'a> {
             map,
             suppliers,
             supplied,
-            calls: CallQueue::new(),
+            calls: CallQueue::new(defs.goods.len()),
         };
         for good in defs.goods.ids() {
             let places = exchange.suppliers[good]
                 .as_ref()
                 .map_or(0, |s| s.standing().places());
             for place in 0..places {
-                exchange.call(desk, good, Place(place as u32));
+                if let Some(call) = exchange.prepare_call(desk, good, Place(place as u32)) {
+                    exchange.calls.push_initial(call);
+                }
             }
         }
+        exchange.calls.finish_init();
         exchange
     }
 
@@ -184,27 +187,41 @@ impl<'a> Exchange<'a> {
 
     /// Let a market ask for a good, if there may be a supplier that pays off and it wants any.
     fn call(&mut self, desk: &Desk, good: GoodId, market: Place) {
-        if self.supplied[good][market.0 as usize] {
-            return;
+        if let Some(call) = self.prepare_call(desk, good, market) {
+            self.calls.push(call);
         }
-        let Some(suppliers) = &mut self.suppliers[good] else {
-            return;
-        };
+    }
+
+    fn prepare_call(&mut self, desk: &Desk, good: GoodId, market: Place) -> Option<Call> {
+        if self.supplied[good][market.0 as usize] {
+            return None;
+        }
+        let suppliers = self.suppliers[good].as_mut()?;
         let node = suppliers.standing().node_of(market);
         if !desk.outlook.can_want(node, good) {
-            return;
+            return None;
         }
         let answer = suppliers.ask(&self.map, market, f64::INFINITY);
-        self.call_with_offer(desk, good, market, answer);
+        self.evaluate_offer(desk, good, market, answer)
     }
 
     fn call_with_offer(&mut self, desk: &Desk, good: GoodId, market: Place, answer: Answer) {
+        if let Some(call) = self.evaluate_offer(desk, good, market, answer) {
+            self.calls.push(call);
+        }
+    }
+
+    fn evaluate_offer(
+        &mut self,
+        desk: &Desk,
+        good: GoodId,
+        market: Place,
+        answer: Answer,
+    ) -> Option<Call> {
         let profit = match answer {
             Answer::AtMost(profit) => profit,
             Answer::Offer(offer) => {
-                let Some(suppliers) = &self.suppliers[good] else {
-                    return;
-                };
+                let suppliers = self.suppliers[good].as_ref()?;
                 let node = suppliers.standing().node_of(market);
                 let tons = self.defs.goods[good].tons_per_unit;
                 let (at, landed) = ((node, good), offer.landed * tons);
@@ -213,18 +230,16 @@ impl<'a> Exchange<'a> {
                     .wanted(desk.state, self.defs, at, landed, offer.days);
                 if wanted * tons < self.defs.economy.freight.smallest_shipment {
                     self.supplied[good][market.0 as usize] = true;
-                    return;
+                    return None;
                 }
                 desk.outlook.prices(good)[node] / tons - offer.landed
             }
         };
-        if profit > 0.0 {
-            self.calls.push(Call {
-                waits: false,
-                profit,
-                good,
-                market,
-            });
-        }
+        (profit > 0.0).then_some(Call {
+            waits: false,
+            profit,
+            good,
+            market,
+        })
     }
 }

@@ -22,6 +22,7 @@ pub(super) type Party = u16;
 const SHUT: u32 = u32::MAX;
 const MAY_LEAVE_BIT: u32 = 1 << 31;
 const NODE_MASK: u32 = !MAY_LEAVE_BIT;
+const NO_ORIGIN: Party = Party::MAX;
 
 #[derive(Clone, Copy)]
 struct NodeInfo {
@@ -34,14 +35,12 @@ pub(super) struct Standing {
     parties: usize,
     /// First place offset and holder party per node, plus one sentinel entry at the end.
     nodes: Vec<NodeInfo>,
-    /// `node.0 | (may_leave << 31)`.
+    /// Hot `node.0 | (may_leave << 31)` array (4 bytes/place).
     meta: Vec<u32>,
-    /// By origin and host: slot offset inside host's nodes, or `SHUT`.
+    /// Cold origin party per place (`NO_ORIGIN` for non-leaving slot `0`), read only on repair.
+    origin: Vec<Party>,
+    /// By origin and host: `slot | (may_leave << 31)`, or `SHUT`.
     slot: Vec<u32>,
-    /// Whether `host` has a non-leaving slot at offset `0`.
-    has_zero: Vec<bool>,
-    /// By host: origins of the guest slots (starting at offset `u32::from(has_zero[host])`).
-    guests: Vec<Vec<Party>>,
     /// CSR indexed by `there * parties + host`: guest slot offsets at `there` whose origin maps
     /// to slot `0` at `host`.
     entering_zero_first: Vec<u32>,
@@ -62,6 +61,7 @@ impl Standing {
         let all: Vec<_> = borders.countries().map(Some).chain([None]).collect();
         let parties = all.len();
         debug_assert_eq!(active.len(), parties);
+        debug_assert!(parties < usize::from(NO_ORIGIN));
         let mut slot = vec![SHUT; parties * parties];
         let mut has_zero = vec![false; parties];
         let mut guests = vec![Vec::new(); parties];
@@ -80,7 +80,8 @@ impl Standing {
                 if !active[origin] || borders.at_war(all[origin], all[host]) {
                     slot[origin * parties + host] = SHUT;
                 } else if borders.lets_through(all[origin], all[host]) {
-                    slot[origin * parties + host] = zero + guest_list.len() as u32;
+                    slot[origin * parties + host] =
+                        (zero + guest_list.len() as u32) | MAY_LEAVE_BIT;
                     guest_list.push(origin as Party);
                 } else {
                     slot[origin * parties + host] = 0;
@@ -105,15 +106,24 @@ impl Standing {
         entering_zero_first.push(entering_zero_slots.len() as u32);
         let mut nodes = Vec::with_capacity(borders.nodes().count() + 1);
         let mut meta = Vec::new();
+        let mut origin = Vec::new();
         for node in borders.nodes() {
             let host = Self::holder_of(borders, node);
+            let h = usize::from(host);
             nodes.push(NodeInfo {
                 first: meta.len() as u32,
                 holder: host,
             });
-            let zero = usize::from(has_zero[usize::from(host)]);
-            let total = zero + guests[usize::from(host)].len();
-            meta.extend((0..total).map(|s| node.0 | if s >= zero { MAY_LEAVE_BIT } else { 0 }));
+            let zero = usize::from(has_zero[h]);
+            debug_assert!(zero + guests[h].len() <= usize::from(u16::MAX));
+            if has_zero[h] {
+                meta.push(node.0);
+                origin.push(NO_ORIGIN);
+            }
+            for &party in &guests[h] {
+                meta.push(node.0 | MAY_LEAVE_BIT);
+                origin.push(party);
+            }
         }
         debug_assert!(nodes.len() <= NODE_MASK as usize);
         nodes.push(NodeInfo {
@@ -124,9 +134,8 @@ impl Standing {
             parties,
             nodes,
             meta,
+            origin,
             slot,
-            has_zero,
-            guests,
             entering_zero_first,
             entering_zero_slots,
         }
@@ -138,6 +147,11 @@ impl Standing {
 
     pub(super) fn at(&self, node: NodeId) -> impl Iterator<Item = Place> {
         (self.nodes[node.index()].first..self.nodes[node.index() + 1].first).map(Place)
+    }
+
+    pub(super) fn meta(&self, place: Place) -> (NodeId, bool) {
+        let raw = self.meta[place.0 as usize];
+        (NodeId(raw & NODE_MASK), (raw & MAY_LEAVE_BIT) != 0)
     }
 
     pub(super) fn node_of(&self, place: Place) -> NodeId {
@@ -161,7 +175,7 @@ impl Standing {
         let info = self.nodes[seller.index()];
         let s = self.slot(info.holder, info.holder);
         debug_assert_ne!(s, SHUT);
-        Place(info.first + s)
+        Place(info.first + (s & NODE_MASK))
     }
 
     /// Slot lookup row for `origin` across all hosts.
@@ -182,15 +196,21 @@ impl Standing {
         if info.holder != from_host && !from_may_leave {
             return None;
         }
-        let slot = self.slot(origin, info.holder);
-        (slot != SHUT).then(|| Place(info.first + slot))
+        let s = self.slot(origin, info.holder);
+        (s != SHUT).then(|| Place(info.first + (s & NODE_MASK)))
     }
 
     /// Fast onward lookup when `origin` may leave its current node and `slot_row` is hoisted.
-    pub(super) fn onward_from_row(&self, slot_row: &[u32], to: NodeId) -> Option<Place> {
+    /// Returns `(place, may_leave)`.
+    pub(super) fn onward_from_row(&self, slot_row: &[u32], to: NodeId) -> Option<(Place, bool)> {
         let info = self.nodes[to.index()];
-        let slot = slot_row[usize::from(info.holder)];
-        (slot != SHUT).then(|| Place(info.first + slot))
+        let raw = slot_row[usize::from(info.holder)];
+        (raw != SHUT).then(|| {
+            (
+                Place(info.first + (raw & NODE_MASK)),
+                (raw & MAY_LEAVE_BIT) != 0,
+            )
+        })
     }
 
     /// Fast onward lookup for a same-host neighbor when `place` occupies non-leaving slot `0`.
@@ -200,18 +220,10 @@ impl Standing {
 
     /// Pre-resolves `place`'s origin info once before scanning neighbors in `look_around`.
     pub(super) fn leading_info(&self, place: Place) -> (NodeId, Party, bool, u32, Option<&[u32]>) {
-        let meta = self.meta[place.0 as usize];
-        let node = NodeId(meta & NODE_MASK);
-        let may_leave = (meta & MAY_LEAVE_BIT) != 0;
+        let (node, may_leave) = self.meta(place);
         let info = self.nodes[node.index()];
         let slot = place.0 - info.first;
-        let row = if may_leave {
-            let zero = u32::from(self.has_zero[usize::from(info.holder)]);
-            let origin = self.guests[usize::from(info.holder)][(slot - zero) as usize];
-            Some(self.slot_row(origin))
-        } else {
-            None
-        };
+        let row = may_leave.then(|| self.slot_row(self.origin[place.0 as usize]));
         (node, info.holder, may_leave, slot, row)
     }
 
@@ -229,8 +241,8 @@ impl Standing {
             visit(Place(first + slot));
         } else if let Some(row) = origin_row {
             let s = row[usize::from(there)];
-            if s != SHUT && s >= u32::from(self.has_zero[usize::from(there)]) {
-                visit(Place(first + s));
+            if s != SHUT && (s & MAY_LEAVE_BIT) != 0 {
+                visit(Place(first + (s & NODE_MASK)));
             }
         } else {
             let pair = usize::from(there) * self.parties + usize::from(host);

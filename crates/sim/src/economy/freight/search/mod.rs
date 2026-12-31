@@ -35,14 +35,14 @@ const NOTHING: Label = Label {
 
 /// Intrusive parent/child/sibling links packed into 16 bytes per place.
 #[derive(Clone, Copy)]
-struct TreeLinks {
+pub(super) struct TreeLinks {
     parent: Place,
     first_child: Place,
     prev_sibling: Place,
     next_sibling: Place,
 }
 
-const EMPTY_TREE: TreeLinks = TreeLinks {
+pub(super) const EMPTY_TREE: TreeLinks = TreeLinks {
     parent: Place::NONE,
     first_child: Place::NONE,
     prev_sibling: Place::NONE,
@@ -119,9 +119,9 @@ impl Search {
             if let Some(out) = reached.as_deref_mut() {
                 out.push(place);
             }
-            let node = standing.node_of(place);
+            let (node, may_leave) = standing.meta(place);
             let label = self.labels[idx];
-            if standing.may_leave(place) {
+            if may_leave {
                 debug_assert_eq!(label.toll, 0.0);
                 let slot_row = standing.slot_row(label.origin);
                 for &exit in map.network.graph.exits(node) {
@@ -134,13 +134,14 @@ impl Search {
                     if freight >= limit {
                         continue;
                     }
-                    let Some(next) = standing.onward_from_row(slot_row, exit.to) else {
+                    let Some((next, next_may_leave)) = standing.onward_from_row(slot_row, exit.to)
+                    else {
                         continue;
                     };
                     if freight >= self.cost[next.0 as usize] {
                         continue;
                     }
-                    let (next_cost, next_label) = if standing.may_leave(next) {
+                    let (next_cost, next_label) = if next_may_leave {
                         let days = label.days + map.network.days(exit.link);
                         (
                             freight,
