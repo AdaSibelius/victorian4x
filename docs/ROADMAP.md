@@ -85,6 +85,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 | `#19` | Expanded Great-Power Diplomacy, Concert of Europe & Crisis Escalation | `crates/defs`, `crates/sim`, `crates/app` | `#16`, `#17` | **Claude** (high-reasoning) |
 | no issue yet | Categories of Laws With Variations, as Levers for the Player | `crates/defs`, `crates/sim`, `data/`, `crates/app` | `#46`; before the balance pass | **Claude** (high-reasoning) |
 | `#50` | Balance Pass: Employment, Economies, Budgets, and Historical Shares | `data/`, `docs/`; rules only where a target cannot be met | `#46`, `#47`, `#17`, `#18`; after `#19` or beside it | **Claude** (high-reasoning) |
+| `#61` | Lists on Earth With One Row for Each Group, in Three Parts: `#69` (`F1`, `F3`), `#70` (`F2`, `F4`–`F6`), `#71` (Look and Top Bar) | `crates/app`, `docs/` | `#58`; beside `#50` | **Claude** (high-reasoning) |
 
 - **`#16`:** One search per good from all its sellers, repaired only where something changed, replaces Floyd-Warshall (ADR-053). Tested and benchmarked on a made-up world of 2,500 nodes, 6,000 links, and 50 goods.
 - **`#17`, first step (done):** Preparing the figures of a full-size snapshot took 227 s and now takes 0.20 to 0.35 s in a container (ADR-054). `crates/runner` holds it to 1 s with a full-size test in the `stability` stage.
@@ -95,6 +96,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 - **`#18`:** Complete 1836–1914 Industry, Society, and Military/Naval tech trees, era production methods, and Aurora-style components with zero dead-end prerequisites or deflation spirals across 78-year / 20-seed campaigns.
 - **`#19` (done; ADR-074 to ADR-078):** Multi-party diplomatic plays & crisis conferences, spheres of influence / customs unions, colonial partition agreements, debt/gunboat diplomacy, alliance cascades, and multi-theater Great-Power AI with inspectable `explain_*` scoring.
 - **Categories of laws (at the operator's request, no issue yet):** Each category offers several variations with their own effects, similar to Victoria 3. The six kinds of today (trade, taxation, colonies, land, labor, business) are the start. Limits on taxes, poor relief, schools, and the note-issuing bank belong here; `#46` adds no laws.
+- **`#61`, first part `#69` (done; ADR-082):** `F1` and `F3` share a table with one row for each group, and a sorted list keeps its order until the next snapshot. Construction, treaties, and `F9` keep their short lists.
 - **`#50` (at the operator's request):** Building list, technologies, budgets, companies, and the full map each shift the balance, so targets set before them are only provisional. Once they are in, compare each country with history and set new targets, for the operator to approve:
   - Employment: shares on the land, in industry, transport, building, service, and the state. Today the share on the land grows until 1914, while it fell in history.
   - Economies: people, output, prices, and trade between countries.

@@ -200,7 +200,6 @@ fn first_row_of(drawn: &Drawn, name: &str) -> Pos2 {
 }
 
 /// Raw cotton is the dearest good here in pounds, but the furthest from its normal price is coal.
-
 #[test]
 fn a_place_names_the_goods_furthest_from_their_normal_price() {
     const COTTON: GoodId = GoodId(3);
