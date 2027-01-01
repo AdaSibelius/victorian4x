@@ -1,6 +1,6 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#82 is complete on its branch. The balance pass ends with #89. Beside it #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
+focus: "#82 is complete. The balance pass ends with #89. Beside it #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
 next_issue: "#89 — rivals use subsidies and charters, real starting revenue, budget targets on Earth, save v16 (Balance Pass #50, last part; rules, numbers, and save change approved 1 January 2027). #87 (armies) and #88 (navies) wait for a design decision."

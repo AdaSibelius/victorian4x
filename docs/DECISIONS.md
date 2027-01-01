@@ -1134,7 +1134,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - New 1-year Earth CLI hashes, changed on purpose: state `b832f8e538bdc02401520694fc39911deb45ae1089bc38d0c3eed7a8e4be5828`, data `054f8a669def972fd05a34835936bd0427b504710ec6e57b7af95b8788e99ced`.
 
 ## ADR-093: Tighter Budget Targets, and Crises When Nobody Is Played
-- **Status:** Accepted (`#82`; the operator approved the targets on 1 January 2027, and `risk_of_war: 36` for item 3, which `peace_years: 18` replaced for the reason given there). Amends ADR-064, and ADR-044 item 1 for the small map.
+- **Status:** Accepted (`#82`; the operator approved the targets on 1 January 2027, and `peace_years: 18` in place of the `risk_of_war: 36` approved first, for the reason given under Rejected). Amends ADR-064, and ADR-044 item 1 for the small map.
 - **Context:** The drift that `#82` was to mend, Prussia at 1.26 years of debt and an idle France with 28 weeks of spending in its treasury, had gone with the faster treasuries of ADR-091: none of 80 campaigns missed a target. With nobody played there was not one crisis in 20 seeds. The strongest threat stayed 12 to 24 points short, since three powers about as strong as each other get little for strength, and 24 points for peace do not outweigh 60 for the risk of war.
 - **Decision:**
   1. **Averages:** with Britain, France, Prussia, or nobody idle, the average of 20 seeds meets these in 1836–65, 1866–1905, and 1906–13. Measured over 60 seeds:
