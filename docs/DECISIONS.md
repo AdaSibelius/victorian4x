@@ -1162,16 +1162,16 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   3. **Starting averages:** `CountryDef::weekly` in the scenario holds what each country on Earth takes in and regularly spends in a week, in place of a guess from its treasury. `scripts/earth/budgets_1836.csv` has the means of seeds 0 to 2 over the first year; `scripts/earth/budgets.py` measures them again. The small map has none and keeps the guess.
   4. **The first week does not count** toward the averages. It ends with the first settlement, so its ledger is empty.
   5. **Targets on Earth,** averages of 1836 to 1838 over 20 seeds with nobody played: see the table. The 20 campaigns fit no stage of the gate and were run once by hand. In `stability`, seed 42 has to meet the same numbers (`earth_three_years.rs`), since seeds differ by less than a tenth of a year of revenue.
-  6. **Changed tests,** each asked for with what had been measured: the treasury of the United States may hold 40 weeks of spending on average instead of 30. A country that acts may owe 4.5 years of revenue in a campaign and spend 17% on interest instead of 3.5 and 12%. What a tax on profits does to buildings is added up over 60 seeds instead of 20. One test each in `crates/app` and `crates/cli` starts from another campaign.
+  6. **Changed tests,** each asked for with what had been measured: the treasury of the United States may hold 40 weeks of spending on average instead of 30. A country that acts may owe 4.5 years of revenue in a campaign and spend 17% on interest instead of 3.5 and 12%. What a tax on profits does to buildings is added up over 60 seeds instead of 20. One test each in `crates/app` and `crates/cli` starts from another campaign. Not asked for: what trade pacts bring is added up over 20 seeds instead of judged in each of 6.
   7. **Save version 16** adds `CountryDef::weekly` and `AiDef::companies`. Older campaigns load without the first, which only the first day reads, and with the numbers of items 1 and 2, so their rivals follow the new rules from then on. The state has the same shape. `save_v16.bin` joins the fixtures that must never be regenerated.
 - **Measured on Earth:** `cli --measure --years 3 --seeds 0-19 --play nobody`, lowest and highest seed in brackets. No bankruptcies in any country.
-  | | Debt, years of revenue | Target | Interest, share of revenue (≤ 12%) |
-  |---|---|---|---|
-  | Britain | 1.42 (1.41–1.43) | ≤ 1.7 | 4.5% |
-  | France | 0.44 (0.42–0.46) | ≤ 1.0 | 1.3% |
-  | Prussia | 0.68 (0.66–0.69) | ≤ 1.0 | 2.1% |
-  | Spain | 2.42 (2.39–2.44) | ≤ 3.0 | 8.5% |
-  | Netherlands | 2.74 (2.67–2.80) | ≤ 3.0 | 9.6% |
+  | | Debt before | Debt, years of revenue | Target | Interest, share of revenue (≤ 12%) |
+  |---|---|---|---|---|
+  | Britain | 1.28 | 1.42 (1.41–1.43) | ≤ 1.7 | 4.5% |
+  | France | 0.52 | 0.44 (0.42–0.46) | ≤ 1.0 | 1.3% |
+  | Prussia | 0.67 | 0.68 (0.66–0.69) | ≤ 1.0 | 2.1% |
+  | Spain | 2.06 | 2.42 (2.39–2.44) | ≤ 3.0 | 8.5% |
+  | Netherlands | 2.32 | 2.74 (2.67–2.80) | ≤ 3.0 | 9.6% |
 - **Measured on the small map:** `scripts/compare.py 5b67708`, 60 seeds for each case.
   - 21 of 532 figures moved, debts by 0.02 years of revenue at most. Few enough campaigns miss a target of their own, as before.
   - Subsidies cost 0.09% of revenue and fees bring 0.24%, as in the scratch copy of the issue. Each rival sells a charter every 7 to 10 years.
