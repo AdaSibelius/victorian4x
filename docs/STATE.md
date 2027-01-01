@@ -1,10 +1,10 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#89 is complete on its branch, and with it the balance pass #50. Next are #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
+focus: "#89 is complete, and with it the balance pass #50. Next are #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
 next_issue: "#76 — Start Screen, country and seed picker, Save/Load (`crates/app`, `crates/runner`); it writes save v16. #87 (armies) and #88 (navies) wait for a design decision."
-next_step: "Land #89, then draw mockups for #76 and have them approved before any code. #78 awaits operator approval on ADR-054 on-demand snapshots."
+next_step: "Draw mockups for #76 and have them approved before any code. #78 awaits operator approval on ADR-054 on-demand snapshots."
 awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has \"–\" under No living and `F3` has \"untraded\" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
 
 ## Last Completed
