@@ -5,7 +5,7 @@ phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
 next_issue: "#87 — Armies: decide their depth (the design first, then `data/` and `crates/sim`). #88 (navies) after it."
 next_step: "Show the operator 2-3 designs for armies (#87): size of a unit, cavalry, reserves, obsolete armies. No code before one is approved."
-awaiting_operator: "One check of #78 that the operator has not reported on: with `F3` open, press `Space`, then click a price: the Inspector lists terms that add up to its Total, and a line over the weeks. The other two passed on the Mac on 1 January 2027: 60 days at speed `3` took about 5 s, timed by hand, and with `F3` on World, grouped by Nothing, by price, p95 was 4.10 ms CPU and 4.57 ms GPU."
+awaiting_operator: "Nothing. All three checks of #78 passed on the Mac on 1 January 2027: 60 days at speed `3` took about 5 s, timed by hand; with `F3` on World, grouped by Nothing, by price, p95 was 4.10 ms CPU and 4.57 ms GPU; and the Inspector explains a price of that list."
 
 ## Last Completed
 - #78 (ADR-096): a snapshot keeps its 1.31 million figures of Earth in a few flat arrays. In the container it takes 209 ms instead of 315, freeing it 1.6 ms instead of 59 to 85, and its memory is 181 MB instead of 282. The history shares the figures of its last day. First frame of a day on `F3`, World, not grouped, by price: 9 ms instead of 23. All figures and terms are the same bit by bit. Save v16, rules, `data/`, and hashes unchanged.
