@@ -1,5 +1,7 @@
 //! Saves that the player has not asked for.
 
+use defs::WorldCommand;
+
 use super::*;
 
 #[test]
@@ -93,4 +95,44 @@ fn quitting_waits_for_a_save_that_is_on_its_way() {
     save(&mut game);
     assert_eq!(saved_world(&folder, "Mine").state().days_elapsed, 1);
     assert_eq!(saved_world(&folder, autosave).state().days_elapsed, 2);
+}
+
+#[test]
+fn an_order_given_while_the_game_is_paused_is_worth_saving() {
+    let folder = TestFolder::new("order");
+    let mut game = Game::open(&folder);
+    let start = chosen(Map::NorthAtlantic, &SMALL, "france", 7);
+    game.start(&start);
+    assert_eq!(game.session.next_autosave(), None);
+    let country = start.chosen().country.expect("France was chosen");
+    let permille = 200;
+    let tax = WorldCommand::SetIncomeTax { country, permille };
+    let campaign = game.session.campaign.as_mut().expect("a campaign runs");
+    let sent = campaign.send(Command::World(tax));
+    sent.expect("the thread listens");
+    game.session.close().expect("the folder is writable");
+
+    // The order waits for the next day, so both are worlds of the first.
+    let mut saved = saved_world(&folder, "Autosave France, North Atlantic 1");
+    let mut idle = start.setup(Some(country)).expect("as above").world();
+    assert_eq!(saved.state().days_elapsed, 0);
+    for world in [&mut saved, &mut idle] {
+        world.tick_day();
+    }
+    assert_ne!(saved.state_hash(), idle.state_hash());
+}
+
+#[test]
+fn leaving_right_after_a_save_still_notices_that_it_failed() {
+    let folder = TestFolder::new("right-after");
+    fs::create_dir_all(&folder.0).expect("the disk is writable");
+    let mut game = Game::open(&folder);
+    game.start(&chosen(Map::NorthAtlantic, &SMALL, "france", 7));
+    game.pass(1);
+    fs::write(folder.saves().0, "a file").expect("the disk is writable");
+    // The autosave goes out first, and its answer is not there yet.
+    game.session.autosave(game.now);
+    game.ask(Request::ToStartScreen);
+    game.until(|game| game.desk.notice.is_some() || game.session.campaign.is_none());
+    assert!(game.session.campaign.is_some());
 }

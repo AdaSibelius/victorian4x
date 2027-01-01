@@ -190,3 +190,35 @@ fn macos_worker(receiver: crossbeam_channel::Receiver<AudioCue>) {
             .status();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use runner::Projector;
+    use sim::World;
+
+    use super::*;
+    use crate::saves::tests::SMALL;
+
+    #[test]
+    fn what_happened_before_a_campaign_was_loaded_makes_no_sound() {
+        let world = World::new(Arc::clone(&SMALL), 42);
+        let quiet = Projector::default().snapshot(&world, defs::TickSpeed::Pause, None);
+        let mut loud = quiet.clone();
+        loud.refusal = Some("Not enough credit".to_owned());
+        let facts = |snapshot| Facts {
+            defs: &SMALL,
+            snapshot,
+        };
+        let mut engine = AudioEngine::new();
+        engine.update(facts(&quiet), 0, false);
+        engine.start_over();
+        let cues = engine.tracker.observe(facts(&loud), 1, false);
+        assert_eq!(cues, []);
+        engine.start_over();
+        engine.update(facts(&quiet), 0, false);
+        let cues = engine.tracker.observe(facts(&loud), 1, false);
+        assert_eq!(cues, [AudioCue::Refusal]);
+    }
+}

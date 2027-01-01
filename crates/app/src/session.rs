@@ -139,7 +139,9 @@ impl Session {
 
     /// Save the campaign first, if it would lose something.
     fn leave(&mut self, departure: Departure, desk: &mut FileDesk) -> bool {
-        if self.campaign.as_ref().is_some_and(Campaign::needs_saving) {
+        // A save that is still on its way may fail, and by then the campaign would be gone.
+        let is_unsaved = self.campaign.as_ref().is_some_and(Campaign::needs_saving);
+        if is_unsaved || self.unanswered > 0 {
             self.departure = Some(departure);
             self.autosave(Instant::now());
             return false;

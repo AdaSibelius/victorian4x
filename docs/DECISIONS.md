@@ -1189,8 +1189,8 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Context:** A campaign could be chosen only with `--play`, and saves existed only as bytes in tests.
 - **Decision:**
   1. **Start screen** unless `--play`, `--seed`, or `--stress` says what to start: the newest campaign that can be loaded, recent saves, and a new campaign with map, country, and seed. The seed is random each time and can be typed. `--play` without `--seed` keeps 42. `--seed` is new in `app`; only `cli` had it.
-  2. **Folder:** `~/Library/Application Support/Iron Ledger/Saves`, one file of `.ironledger` for each campaign saved. On Linux, where only developers run it, `$XDG_DATA_HOME` or `~/.local/share`.
-  3. **Autosave** every 5 minutes of real time if something has changed, and before loading, leaving, or quitting. The last three are kept for each country and map, the oldest is replaced. If it fails on the way out, the player stays in the campaign and may leave without saving.
+  2. **Folder:** `~/Library/Application Support/Iron Ledger/Saves`, one file of `.ironledger` for each campaign saved. On Linux, where only developers run it, `~/.local/share/Iron Ledger/Saves`.
+  3. **Autosave** every 5 minutes of real time if something has changed, and before loading, leaving, or quitting. The last three are kept for each country and map, the oldest is replaced. If it fails before loading or leaving, the player stays in the campaign and may go on without saving. `⌘Q` cannot be held up, so there the reason goes to the terminal.
   4. **Files that cannot be loaded** stay listed with the reason (damaged, from a newer version, no save) and are never changed or deleted. The game asks before it replaces a save.
   5. **No half files:** bytes go to a file of another name, are forced to the disk, and then take the place of the old save in one step.
   6. **Each campaign gets a new `Runner`,** built away from the window, which then swaps the two. The running thread never changes its world, so a file that fails to load cannot touch the running campaign, and definitions and snapshot always belong together.

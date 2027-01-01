@@ -254,3 +254,24 @@ fn audio_cues_detect_events_respect_mute_and_synthesize_valid_wav() {
     assert!(window.shell.audio_muted);
     assert!(window.settled().shows("🔇"));
 }
+
+#[test]
+fn another_campaign_shows_nothing_of_the_last_one() {
+    let mut window = Window::new(CAMPAIGN.clone(), ShellState::default());
+    window.shell.select(Subject::Node(PARIS));
+    window.shell.toggle_screen(Screen::Markets);
+    window.shell.event_search = "grain".to_owned();
+    window.shell.audio_muted = true;
+    window.shell.overlay_open = true;
+    window.shell.files.folder = "~/Saves".into();
+    window.settled();
+    assert!(window.shell.problems.started() > 0, "it has had problems");
+
+    window.shell.start_over();
+    let shell = &window.shell;
+    assert_eq!((&shell.selection, shell.docked), (&None, None));
+    assert_eq!((shell.problems.started(), &*shell.event_search), (0, ""));
+    // These belong to the app and not to the campaign.
+    assert!(shell.audio_muted && shell.overlay_open);
+    assert_eq!(shell.files.folder.to_str(), Some("~/Saves"));
+}
