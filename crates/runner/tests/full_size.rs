@@ -107,7 +107,7 @@ fn full_size_world() -> (World, Projector) {
 fn the_figures_of_a_world_of_full_size_add_up_and_match_a_search() {
     let (world, projector) = full_size_world();
     let published = projector.snapshot(&world, TickSpeed::X1, None);
-    assert!(published.figures.len() > 1_000_000);
+    assert!(published.figures.count() > 1_000_000);
     for (measure, figure) in published.figures.iter() {
         let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();
         let value = figure.value;
