@@ -76,6 +76,12 @@ pub const TARGETS: [Targets; 3] = [
 const MOST_DEBT: f64 = 3.5;
 const MOST_INTEREST: f64 = 0.12;
 
+/// Whose player does nothing. The targets are for these cases together.
+pub const PLAYED: [&str; 4] = ["britain", "france", "prussia", "nobody"];
+/// The share of campaigns that may miss a target of their own, over all cases: 4 of 80. Rivals who
+/// lose provinces in a crisis owe more for years.
+const MOST_MISSES: f64 = 0.05;
+
 /// New Year's Days between which everything is averaged.
 pub const PERIODS: [i32; 4] = [1836, 1866, 1906, 1914];
 
@@ -111,6 +117,11 @@ impl Targets {
 /// Every target of its own that a single campaign missed.
 pub fn missed(results: &Results) -> Vec<String> {
     missed_of(&TARGETS, results)
+}
+
+/// Whether more campaigns than a few missed targets of their own, where `all` are those of all cases.
+pub fn too_many_miss(misses: usize, all: usize) -> bool {
+    misses as f64 > MOST_MISSES * all as f64
 }
 
 /// Every target that the average of these campaigns missed. All cover the same periods.

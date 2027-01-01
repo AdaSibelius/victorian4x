@@ -135,6 +135,9 @@ def report(base, new, together, show_all):
             print(f"        {name}: {sum(pair[side]['seconds'] for pair in chosen.values()):.0f} s simulated, slowest day "
                   f"{slowest['ms']:.0f} ms ({slowest['date']}), {sum(len(p[side]['slow_days']) for p in chosen.values())} "
                   "slow days")
+    for name, missed_by_all in zip(("base", "new"), together):
+        if "all" in missed_by_all:
+            print(f"{name}: campaigns that may miss targets of their own: {'; '.join(missed_by_all['all']) or 'few enough'}")
     print(f"\n{moved} of {compared} figures moved: by more than {STANDARD_ERRORS} standard errors of the "
           "difference between the same seeds; misses by more than 2")
     if seeds < ENOUGH:

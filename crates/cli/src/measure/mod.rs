@@ -25,6 +25,7 @@ use campaign::Campaign;
 use defs::{Date, Defs};
 use options::Options;
 use serde::Serialize;
+use together::Outcome;
 
 #[derive(Serialize)]
 struct Report<'a> {
@@ -34,7 +35,7 @@ struct Report<'a> {
     slow_ms: Option<u32>,
     /// Campaigns that ran at the same time.
     jobs: usize,
-    /// By who was played. An average says little with fewer than 20 seeds.
+    /// By who was played, and for all cases. An average says little with fewer than 20 seeds.
     missed_together: BTreeMap<String, Vec<String>>,
     campaigns: &'a [Campaign],
 }
@@ -70,6 +71,12 @@ pub fn run(options: &Options) -> anyhow::Result<String> {
             .unwrap_or_else(|_| Err(anyhow!("it broke down")))
             .map_err(|error| error.context(format!("{played}, seed {seed}")))
     })?;
+    let outcomes = campaigns.iter().map(|campaign| Outcome {
+        played: &campaign.played,
+        seed: campaign.seed,
+        results: &campaign.results,
+        crises: campaign.crises.len(),
+    });
     let report = Report {
         data: options.data.display().to_string(),
         set: options
@@ -80,7 +87,7 @@ pub fn run(options: &Options) -> anyhow::Result<String> {
         years: options.years,
         slow_ms: options.slow_ms,
         jobs,
-        missed_together: together::missed(&campaigns),
+        missed_together: together::missed(&outcomes.collect::<Vec<_>>()),
         campaigns: &campaigns,
     };
     Ok(serde_json::to_string_pretty(&report)?)

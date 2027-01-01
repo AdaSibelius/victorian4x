@@ -7,8 +7,9 @@ mod budget_targets;
 
 use std::sync::{Arc, OnceLock};
 
+pub use budget_targets::PLAYED;
 use budget_targets::{
-    beyond_limits, missed, missed_on_average, money, Results, Sums, PERIODS, TARGETS,
+    beyond_limits, missed, missed_on_average, money, too_many_miss, Results, Sums, PERIODS, TARGETS,
 };
 use defs::Date;
 use sim::World;
@@ -16,12 +17,7 @@ use sim::World;
 use crate::livings::{self, Courses};
 use crate::CHANNEL_1836;
 
-/// Whose player does nothing.
-pub const PLAYED: [&str; 4] = ["britain", "france", "prussia", "nobody"];
 pub const SEEDS: usize = 20;
-/// Campaigns that may miss a target of their own, of all of them. Rivals who lose provinces in a
-/// crisis owe more for years.
-const MOST_MISSES: usize = 4;
 /// The most of all money that a treasury may hold on average, in every campaign.
 const MOST_IN_A_TREASURY: f64 = 0.10;
 
@@ -67,7 +63,8 @@ pub fn check_all() {
     }
     println!("missed a target: {misses:#?}");
     assert!(failed.is_empty(), "{failed:#?}");
-    assert!(misses.len() <= MOST_MISSES, "{misses:#?}");
+    let all = PLAYED.len() * SEEDS;
+    assert!(!too_many_miss(misses.len(), all), "{misses:#?}");
 }
 
 /// `played` is a country whose player does nothing, or nobody.

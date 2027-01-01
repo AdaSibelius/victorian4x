@@ -1,5 +1,6 @@
 //! Gate #2 of the design brief, on the shipped scenario: repeating or replaying
-//! `cli --years 10 --seed 42` leads to the same hash (`full-size`), while wall-clock timing budgets
+//! `cli --years 10 --seed 42` leads to the same hash, and `cli --measure` judges campaigns too long for
+//! `cargo test` (`full-size`), while wall-clock timing budgets
 //! and the ADR-053 budgets for a world of 2,500 nodes and 6,000 links run in `perf-cli`.
 //!
 //! `cargo test --profile qa -p cli --test ten_years`
@@ -9,10 +10,13 @@ mod common;
 #[path = "../../sim/tests/common/world_scale.rs"]
 mod world_scale;
 
+use std::path::Path;
+use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{cli, state_hash, temp_file};
+use serde_json::Value;
 use sim::World;
 
 const DATA: &str = "../../data/north_atlantic";
@@ -32,6 +36,31 @@ fn ten_years_repeat_and_replay_to_the_same_hash() {
     let recorded = cli(DATA, &[&run[..], &["--record", log]].concat());
     assert_eq!(state_hash(&recorded), hash);
     assert_eq!(state_hash(&cli(DATA, &["--replay", log])), hash);
+}
+
+/// Targets count once a campaign covers their first thirty years. Treasuries that aim for three years
+/// of debt miss them.
+#[test]
+fn measured_campaigns_are_judged_together() {
+    let run = "--years 30 --seeds 0-1 --play nobody --set budget.automation.debt_years=3";
+    let output = Command::new(env!("CARGO_BIN_EXE_cli"))
+        .args(["--measure", "--data"])
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join(DATA))
+        .args(run.split(' '))
+        .output()
+        .expect("the cli starts");
+    let report: Value = serde_json::from_slice(&output.stdout).expect("it prints JSON");
+    let campaigns = report["campaigns"].as_array().expect("a list");
+    let rows = campaigns
+        .iter()
+        .flat_map(|campaign| campaign["budgets"].as_array().expect("a list"));
+    let debts = rows.filter(|row| row["country"] == "britain");
+    let debts: Vec<f64> = debts.filter_map(|row| row["debt_years"].as_f64()).collect();
+    assert_eq!(debts.len(), 2, "one period in each of two campaigns");
+    let average = (debts[0] + debts[1]) / 2.0;
+    let words = format!("1836-1866 britain: {average:.3} years of revenue owed");
+    let missed = report["missed_together"]["nobody"].as_array();
+    assert!(missed.expect("a list").contains(&words.into()), "{report}");
 }
 
 #[test]
