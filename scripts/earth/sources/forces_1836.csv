@@ -1,0 +1,58 @@
+country,kind,year,count,use,source,read,note
+britain,regulars,1836,143000,yes,cow,direct,Army. Separate colonial armies are left out
+britain,colonial,1823,237371,yes,eic,summary,"Bengal 129,473, Madras 71,423, Bombay 36,475"
+britain,colonial,1844,250020,yes,eic_wiki,summary,"235,446 native and 14,584 European troops"
+britain,ships_of_line_all,1830,106,no,bogazici,summary,
+britain,ships_of_line_fit,1830,71,no,bogazici,summary,Suitable for war service
+britain,frigates_all,1830,144,no,bogazici,summary,
+france,regulars,1836,294000,yes,cow,direct,
+france,ships_of_line_all,1834,51,no,shipscribe,summary,December; the summary does not say how many were still building
+france,ships_of_line_fit,1835,35,no,bogazici,summary,
+france,frigates_all,1835,67,no,bogazici,summary,
+prussia,regulars,1836,134000,no,cow,direct,Part of the war strength below
+prussia,war_strength,1831,298187,yes,jedrysiak,summary,Army and first call of the Landwehr in the plan of 21 March 1831; the extract was garbled
+austria,regulars,1836,281000,yes,cow,direct,
+austria,regulars,1837,286000,no,fenn,direct,Peace establishment; confirms the figure above
+russia,regulars,1835,668000,yes,cow,direct,
+russia,regulars,1836,1020000,yes,cow,direct,"A spike, so the mean of three years counts"
+russia,regulars,1837,574000,yes,cow,direct,
+russia,ships_of_line_all,1837,26,no,hansard,summary,Baltic; a claim quoted in a debate by advocates of a larger British fleet
+russia,ships_of_line_fit,1827,9,no,wiki_azov,summary,Baltic; with 8 frigates
+russia,ships_of_line_all,1836,12,no,daly,summary,Black Sea; Napier's count and not dated in the extract
+russia,frigates_all,1836,10,no,daly,summary,Black Sea; of 60 guns
+ottoman_empire,regulars,1836,129000,yes,cow,direct,A thesis puts the reformed regular army alone at 45000 for 1826-1837
+ottoman_empire,ships_of_line_fit,1836,7,no,daly,summary,
+ottoman_empire,frigates_fit,1836,8,no,daly,summary,
+united_states,regulars,1836,17000,yes,cow,direct,
+united_states,ships_of_line_all,1836,7,no,mariners_mirror,summary,Year not given in the extract
+united_states,frigates_all,1836,10,no,mariners_mirror,summary,Year not given in the extract
+qing_china,regulars,1820,600000,yes,wiki_qing,summary,"Green Standard Army under Qianlong and Jiaqing; 611,200 in 1851"
+qing_china,banners,1850,250000,no,wiki_qing,summary,Garrisons of the Eight Banners; estimates run from 200000 to 350000
+spain,regulars,1836,95000,yes,cow,direct,During the First Carlist War
+spain,ships_of_line_fit,1833,3,no,revista_naval,summary,"Guerrero, Soberano, Heroe"
+spain,frigates_fit,1833,5,no,revista_naval,summary,
+portugal,regulars,1836,54000,yes,cow,direct,
+netherlands,regulars,1836,32000,yes,cow,direct,The army of the East Indies is not in it
+belgium,regulars,1836,30000,yes,cow,direct,46000 in 1837
+piedmont_sardinia,regulars,1836,38000,yes,cow,direct,
+two_sicilies,regulars,1836,35000,yes,cow,direct,
+papal_states,regulars,1836,15000,yes,cow,direct,
+tuscany,regulars,1836,3000,yes,cow,direct,
+greece,regulars,1836,9000,yes,cow,direct,
+bavaria,regulars,1836,17000,yes,cow,direct,"Baden 11,000 and Wuerttemberg 6,000 only; the dataset has no figure for Bavaria"
+saxony,regulars,1836,15000,yes,cow,direct,
+hanover,regulars,1836,14000,yes,cow,direct,"Both Hesses only, 8,000 and 6,000; the dataset has no figure for Hanover"
+switzerland,regulars,1836,0,yes,cow,direct,Militia only
+denmark,regulars,1836,41000,yes,cow,direct,
+denmark,ships_of_line_fit,1836,3,no,navalhistory_dk,summary,"At least: Skjold, Waldemar, Frederik VI"
+sweden_norway,regulars,1837,40000,yes,cow,direct,Total army in the notes of the dataset; its own column is empty
+sweden_norway,ships_of_line_all,1836,3,no,wiki_sweden,summary,"At least: Prins Oscar, Gustav den Store, Carl XIII"
+tunisia,regulars,1836,9000,yes,cow,direct,
+egypt,regulars,1835,140000,yes,mariners_mirror,summary,Year not given in the extract
+egypt,ships_of_line_all,1837,11,no,mariners_mirror,summary,Named one by one; years of building run to 1837
+sikh_empire,regulars,1838,60000,yes,wiki_sikh,summary,"45,000 infantry, 10,000 cavalry, 5,000 artillery"
+sikh_empire,irregulars,1838,60000,yes,wiki_sikh,summary,"The rest of a peak of 120,000"
+japan,retainers,1705,22544,yes,minpaku,summary,Direct retainers of the shogun; the armies of the domains were never one force
+mexico,regulars,1836,25000,yes,cow,direct,
+brazil,regulars,1836,15000,yes,cow,direct,
+new_granada,regulars,1836,3000,yes,cow,direct,

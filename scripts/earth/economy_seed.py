@@ -432,8 +432,8 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
             add_b(nkey, bkey, _best_method(bkey, mkey, techs), lvl)
 
     # Every garrison and naval base has an arsenal of its own, so that its forces find arms there.
-    for armies, ships in FORCES.values():
-        for nkey in [*armies, *ships]:
+    for places in FORCES.values():
+        for nkey in dict.fromkeys(nkey for nodes in places for nkey in nodes):
             add_b(nkey, "arsenal", "musket_smithing", 1)
 
     # 4b) Ensure every country has sufficient staple grain, cloth, and clothing capacity
