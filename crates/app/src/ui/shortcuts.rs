@@ -3,6 +3,7 @@
 use defs::{Command, TickSpeed};
 use egui::{Event, Key, Modifiers};
 
+use crate::files::{Dialog, LoadDialog, SaveDialog};
 use crate::shell::{Screen, ShellState};
 
 const SPEED_KEYS: [Key; 5] = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5];
@@ -14,11 +15,16 @@ enum Shortcut {
     ToggleOverlay,
     CloseInspector,
     TogglePalette,
+    Save,
+    Load,
     NavBack,
     NavForward,
 }
 
 pub fn handle(ctx: &egui::Context, shell: &mut ShellState, commands: &mut Vec<Command>) {
+    if shell.files.covers_screens() {
+        return;
+    }
     let typing = ctx.wants_keyboard_input();
     let popup_open = egui::Popup::is_any_open(ctx);
     let palette_open = shell.palette_open;
@@ -35,10 +41,10 @@ pub fn handle(ctx: &egui::Context, shell: &mut ShellState, commands: &mut Vec<Co
             else {
                 return true;
             };
-            // `⌘K` toggles the palette from anywhere, including focused text fields.
-            if *key == Key::K && *modifiers == Modifiers::COMMAND {
+            // These work from anywhere, including focused text fields.
+            if let Some(shortcut) = from_anywhere(*key, *modifiers) {
                 if !repeat {
-                    pressed.push(Shortcut::TogglePalette);
+                    pressed.push(shortcut);
                 }
                 return false;
             }
@@ -68,11 +74,20 @@ pub fn handle(ctx: &egui::Context, shell: &mut ShellState, commands: &mut Vec<Co
             Shortcut::CloseInspector => shell.inspector_open = false,
             Shortcut::TogglePalette => {
                 if shell.palette_open {
-                    ctx.memory_mut(|memory| memory.surrender_focus(super::palette::input_id()));
-                    shell.close_palette();
+                    close_palette(ctx, shell);
                 } else {
                     shell.open_palette();
                 }
+            }
+            Shortcut::Save => {
+                close_palette(ctx, shell);
+                let dialog = Dialog::Save(SaveDialog::default());
+                shell.files.open(dialog, commands);
+            }
+            Shortcut::Load => {
+                close_palette(ctx, shell);
+                let dialog = Dialog::Load(LoadDialog::default());
+                shell.files.open(dialog, commands);
             }
             Shortcut::NavBack => {
                 shell.navigate_back();
@@ -84,8 +99,28 @@ pub fn handle(ctx: &egui::Context, shell: &mut ShellState, commands: &mut Vec<Co
     }
 }
 
+fn close_palette(ctx: &egui::Context, shell: &mut ShellState) {
+    ctx.memory_mut(|memory| memory.surrender_focus(super::palette::input_id()));
+    shell.close_palette();
+}
+
+/// Whether ⌘ is held and nothing else. On a Mac this sets two fields, so `==` would not do.
+fn is_command(modifiers: Modifiers) -> bool {
+    modifiers.matches_exact(Modifiers::COMMAND)
+}
+
+fn from_anywhere(key: Key, modifiers: Modifiers) -> Option<Shortcut> {
+    let shortcut = match key {
+        Key::K => Shortcut::TogglePalette,
+        Key::S => Shortcut::Save,
+        Key::O => Shortcut::Load,
+        _ => return None,
+    };
+    is_command(modifiers).then_some(shortcut)
+}
+
 fn shortcut_for(key: Key, modifiers: Modifiers) -> Option<Shortcut> {
-    if modifiers == Modifiers::COMMAND {
+    if is_command(modifiers) {
         return match key {
             Key::OpenBracket => Some(Shortcut::NavBack),
             Key::CloseBracket => Some(Shortcut::NavForward),

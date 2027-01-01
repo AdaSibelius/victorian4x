@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+chrono.workspace = true
 crossbeam-channel.workspace = true
 defs.workspace = true
 eframe.workspace = true
@@ -17,3 +18,4 @@ puffin.workspace = true
 puffin_egui.workspace = true
 runner.workspace = true
 sim.workspace = true
+thiserror.workspace = true

@@ -1183,3 +1183,19 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - `F8` says on the first day that Britain owes 1.36 years of revenue instead of 0.70, and there is no jump later.
   - On Earth hardly any company builds in the first three years, so subsidies cost almost nothing there.
   - New 1-year Earth CLI hashes, changed on purpose: state `6136c9a509b0ba075a0097290b719fd0d0a3da64ea501c1a29f242404dac9ae8`, data `9d9d724bfc7fe4ef8304c0be2a8cc8fb03450f5691783fb126a5f4457d3111fc`.
+
+## ADR-095: Start Screen, and Saves in a Folder of the Player
+- **Status:** Accepted (`#76`; the operator approved the mockups of 1 January 2027, and with them items 1 to 4)
+- **Context:** A campaign could be chosen only with `--play`, and saves existed only as bytes in tests.
+- **Decision:**
+  1. **Start screen** unless `--play`, `--seed`, or `--stress` says what to start: the newest campaign that can be loaded, recent saves, and a new campaign with map, country, and seed. The seed is random each time and can be typed. `--play` without `--seed` keeps 42. `--seed` is new in `app`; only `cli` had it.
+  2. **Folder:** `~/Library/Application Support/Iron Ledger/Saves`, one file of `.ironledger` for each campaign saved. On Linux, where only developers run it, `$XDG_DATA_HOME` or `~/.local/share`.
+  3. **Autosave** every 5 minutes of real time if something has changed, and before loading, leaving, or quitting. The last three are kept for each country and map, the oldest is replaced. If it fails on the way out, the player stays in the campaign and may leave without saving.
+  4. **Files that cannot be loaded** stay listed with the reason (damaged, from a newer version, no save) and are never changed or deleted. The game asks before it replaces a save.
+  5. **No half files:** bytes go to a file of another name, are forced to the disk, and then take the place of the old save in one step.
+  6. **Each campaign gets a new `Runner`,** built away from the window, which then swaps the two. The running thread never changes its world, so a file that fails to load cannot touch the running campaign, and definitions and snapshot always belong together.
+  7. **The runner gives the bytes** between two days, in order with the commands sent before (`Runner::save`). `app` reads and writes the files on a thread of their own.
+- **Not in a save:** charts, the Watch list, and the place of the map start anew after loading, and the seed is not shown. All of it would need a new format, and version 16 stays as it is.
+- **New dependency:** `chrono` with the feature `clock` only, for the local time of day when a file was saved. The standard library has no time zones.
+- **Also fixed:** `⌘K`, `⌘[`, and `⌘]` compared the keys held with `==`. On a Mac `⌘` sets two fields, so they could not match there.
+- **Consequences:** A save of Earth has 32 MB on the first day and 42 MB after eight months, where it stays; writing and loading take less than 0.3 s in the container. Figures on the start screen and about files belong to no running campaign, so they are plain text without a derivation. No change to rules, `data/`, saves, or hashes.

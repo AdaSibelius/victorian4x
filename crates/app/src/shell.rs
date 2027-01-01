@@ -7,6 +7,7 @@ use defs::GoodId;
 
 use crate::alerts::ProblemLog;
 use crate::designer::DesignerDraft;
+use crate::files::FileDesk;
 use crate::history::NavHistory;
 use crate::negotiation::Negotiation;
 use crate::selection::Selection;
@@ -140,6 +141,8 @@ pub struct ShellState {
     pub negotiation: Negotiation,
     pub diplomacy_page: DiplomacyPage,
     pub talks: Talks,
+    /// Saving and loading. It outlives the campaign, as does all that is set for the whole app.
+    pub files: FileDesk,
 }
 
 impl Default for ShellState {
@@ -172,11 +175,22 @@ impl Default for ShellState {
             negotiation: Negotiation::default(),
             diplomacy_page: DiplomacyPage::default(),
             talks: Talks::default(),
+            files: FileDesk::default(),
         }
     }
 }
 
 impl ShellState {
+    /// For another campaign: nothing of the last one is open or selected.
+    pub fn start_over(&mut self) {
+        *self = Self {
+            files: std::mem::take(&mut self.files),
+            audio_muted: self.audio_muted,
+            overlay_open: self.overlay_open,
+            ..Self::default()
+        };
+    }
+
     /// Open a screen in the docked pane, or close the pane if it already shows that screen.
     pub fn toggle_screen(&mut self, screen: Screen) {
         self.docked = (self.docked != Some(screen)).then_some(screen);

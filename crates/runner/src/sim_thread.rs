@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use arc_swap::ArcSwap;
-use crossbeam_channel::{Receiver, RecvTimeoutError};
+use crossbeam_channel::{Receiver, RecvTimeoutError, Sender};
 use defs::{Command, Interrupt, Snapshot, TickSpeed};
 use sim::World;
 
@@ -42,19 +42,26 @@ impl Published {
     }
 }
 
+/// What the handle asks of the thread.
+pub(crate) enum Message {
+    Command(Command),
+    /// Answer with the bytes of a save.
+    Save(Sender<Vec<u8>>),
+}
+
 pub(crate) struct SimThread<F> {
     pub(crate) world: World,
     pub(crate) projector: Projector,
     /// Why the latest world command was refused.
     pub(crate) refusal: Option<String>,
     pub(crate) pacer: Pacer,
-    pub(crate) commands: Receiver<Command>,
+    pub(crate) messages: Receiver<Message>,
     pub(crate) published: Arc<Published>,
     pub(crate) on_publish: F,
 }
 
 impl<F: Fn()> SimThread<F> {
-    /// Runs until every command sender is dropped. A crash is reported to the UI before the
+    /// Runs until every sender of messages is dropped. A crash is reported to the UI before the
     /// thread ends, since no snapshot would wake it any more.
     pub(crate) fn run(mut self) {
         // The world is never used again after a panic, so it may be left half changed.
@@ -70,14 +77,19 @@ impl<F: Fn()> SimThread<F> {
         loop {
             let received = match self.pacer.due() {
                 None => self
-                    .commands
+                    .messages
                     .recv()
                     .map_err(|_| RecvTimeoutError::Disconnected),
-                // Returns a waiting command even when the deadline has already passed.
-                Some(due) => self.commands.recv_deadline(due),
+                // Returns a waiting message even when the deadline has already passed.
+                Some(due) => self.messages.recv_deadline(due),
             };
             match received {
-                Ok(command) => self.apply(command),
+                Ok(Message::Command(command)) => self.apply(command),
+                Ok(Message::Save(reply)) => {
+                    // Whoever asked may have given up. Nothing changed, so nothing is published.
+                    let _ = reply.send(self.world.save());
+                    continue;
+                }
                 Err(RecvTimeoutError::Timeout) => self.tick(),
                 Err(RecvTimeoutError::Disconnected) => return,
             }

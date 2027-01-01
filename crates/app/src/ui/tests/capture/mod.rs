@@ -7,9 +7,10 @@
 //!   between them
 //! - `CAPTURE_SAVE` to a file that `cli --measure --save-on` wrote, for a crisis or a later year
 
+mod files;
 mod paint;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::{env, fs, thread};
 
@@ -19,6 +20,7 @@ use egui::{Color32, ColorImage, IconData, Pos2, RawInput, Rect, Vec2};
 use runner::Projector;
 use sim::World;
 
+use super::click_at;
 use super::drawn::Drawn;
 use super::earth_map::EARTH_1836;
 use super::layout::{assert_nothing_covered, assert_nothing_cut_off, USUAL};
@@ -123,35 +125,54 @@ fn world() -> World {
     World::new(Arc::clone(&EARTH_1836), 42)
 }
 
-/// The window once nothing moves any more.
-fn picture(name: &str, mut shell: ShellState, size: Vec2, facts: Facts<'_>) -> ColorImage {
+/// The window once nothing moves any more, after a click on the text `click` if there is one.
+fn picture(
+    size: Vec2,
+    click: Option<&str>,
+    mut draw: impl FnMut(&egui::Context),
+) -> (Drawn, ColorImage) {
     let ctx = egui::Context::default();
     use_theme(&ctx);
     let mut atlas = ColorImage::default();
-    let mut shapes = Vec::new();
-    for _ in 0..12 {
+    let mut frame = |events: Vec<egui::Event>| {
         let input = RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+            events,
             ..Default::default()
         };
-        let output = ctx.run(input, |ctx| {
-            show(ctx, &mut shell, facts);
-        });
+        let output = ctx.run(input, &mut draw);
         paint::update(&mut atlas, output.textures_delta);
-        shapes = output.shapes;
+        let mut drawn = Drawn::default();
+        drawn.read(&output.shapes);
+        (drawn, output.shapes)
+    };
+    let mut settled = || (0..12).map(|_| frame(Vec::new())).last();
+    let (mut drawn, mut shapes) = settled().expect("twelve frames");
+    if let Some(label) = click {
+        let position = drawn.position(label);
+        for event in click_at(position) {
+            frame(vec![event]);
+        }
+        let mut settled = || (0..12).map(|_| frame(Vec::new())).last();
+        (drawn, shapes) = settled().expect("twelve frames");
     }
-    let mut drawn = Drawn::default();
-    drawn.read(&shapes);
+    let shapes = ctx.tessellate(shapes, 1.0);
+    let picture = paint::paint([size.x as usize, size.y as usize], &atlas, &shapes);
+    (drawn, picture)
+}
+
+fn screen(name: &str, mut shell: ShellState, size: Vec2, facts: Facts<'_>) -> ColorImage {
+    let (drawn, picture) = picture(size, None, |ctx| {
+        show(ctx, &mut shell, facts);
+    });
     let name = format!("{name} at {size}");
     assert_nothing_covered(&drawn, shell.docked, &name);
     // Long tables are scrolled sideways in a smaller one.
     if size == USUAL {
         assert_nothing_cut_off(&drawn, shell.docked, &name);
     }
-    let shapes = ctx.tessellate(shapes, 1.0);
-    let picture = paint::paint([size.x as usize, size.y as usize], &atlas, &shapes);
     // Background of the panels, so the theme is there, and enough drawn on it.
-    let panel = ctx.style().visuals.panel_fill;
+    let panel = Color32::from_rgb(20, 25, 34);
     let empty = picture.pixels.iter().filter(|pixel| **pixel == panel);
     let empty = empty.count() as f32 / picture.pixels.len() as f32;
     assert!((0.05..0.95).contains(&empty), "{empty} of it is empty");
@@ -170,6 +191,18 @@ fn png(picture: &ColorImage) -> Vec<u8> {
     icon.to_png_bytes().expect("the picture has its size")
 }
 
+fn captures() -> PathBuf {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/captures");
+    fs::create_dir_all(&folder).expect("the target folder is writable");
+    folder.canonicalize().expect("it was just created")
+}
+
+fn write(folder: &Path, name: &str, size: Vec2, picture: &ColorImage) {
+    let path = folder.join(format!("{name}-{}x{}.png", size.x, size.y));
+    println!("{}", path.display());
+    fs::write(&path, png(picture)).expect("the target folder is writable");
+}
+
 #[test]
 #[ignore = "writes files: the stage `app-ignored` of the full gate runs it, and whoever needs them"]
 fn capture_screens_at_both_review_sizes() {
@@ -186,9 +219,7 @@ fn capture_screens_at_both_review_sizes() {
             projector.day_passed(&world);
         }
     }
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/captures");
-    fs::create_dir_all(&folder).expect("the target folder is writable");
-    let folder = folder.canonicalize().expect("it was just created");
+    let folder = captures();
     let snapshot = projector.snapshot(&world, TickSpeed::Pause, None);
     let facts = Facts {
         defs: world.defs(),
@@ -196,10 +227,12 @@ fn capture_screens_at_both_review_sizes() {
     };
     let draw_all = |size: Vec2| {
         for (name, shell) in names.iter().zip(&shells) {
-            let path = folder.join(format!("{name}-{}x{}.png", size.x, size.y));
-            println!("{}", path.display());
-            let picture = picture(name, shell.clone(), size, facts);
-            fs::write(&path, png(&picture)).expect("the target folder is writable");
+            write(
+                &folder,
+                name,
+                size,
+                &screen(name, shell.clone(), size, facts),
+            );
         }
     };
     thread::scope(|scope| {

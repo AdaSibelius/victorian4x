@@ -8,6 +8,7 @@ mod diplomacy;
 mod drawn;
 mod earth_ledgers;
 pub(super) mod earth_map;
+mod files;
 mod first_weeks;
 mod fleets;
 mod forces;
@@ -24,6 +25,7 @@ mod politics;
 mod problems;
 mod shell;
 mod sparkline;
+mod start;
 mod stress;
 mod untraded;
 mod ux;
@@ -159,14 +161,10 @@ impl Window {
     }
 
     fn click_at(&mut self, position: Pos2) -> Vec<Command> {
-        [
-            Event::PointerMoved(position),
-            button(position, true),
-            button(position, false),
-        ]
-        .into_iter()
-        .flat_map(|event| self.frame(vec![event]).commands)
-        .collect()
+        let frames = click_at(position).into_iter();
+        frames
+            .flat_map(|event| self.frame(vec![event]).commands)
+            .collect()
     }
 
     /// Drag from `start` to the right. Returns what was ordered on the way, and on letting go.
@@ -188,6 +186,15 @@ impl Window {
         self.frame(vec![Event::PointerMoved(pos2(1.0, 1.0))]);
         self.settled()
     }
+}
+
+/// One event for each frame.
+fn click_at(position: Pos2) -> [Event; 3] {
+    [
+        Event::PointerMoved(position),
+        button(position, true),
+        button(position, false),
+    ]
 }
 
 fn button(pos: Pos2, pressed: bool) -> Event {

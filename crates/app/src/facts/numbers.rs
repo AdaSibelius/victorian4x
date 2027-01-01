@@ -17,13 +17,26 @@ pub fn rounded(measure: Measure, value: f64) -> String {
     write(unit, value, decimals, is_signed(measure))
 }
 
+/// What a number is divided by, what then stands behind it, and its most decimals.
+type Scale = (f64, &'static str, usize);
+const LARGE: [Scale; 4] = [(1.0, "", 0), (1e3, "k", 2), (1e6, "M", 2), (1e9, "bn", 2)];
+
 /// No more than three digits, for the top bar. Only a count of a thousand or more needs four.
 pub fn short(measure: Measure, value: f64) -> String {
     let unit = unit(measure);
-    let scales: &[(f64, &str, usize)] = match unit {
-        Unit::Pounds => &[(1.0, "", 0), (1e3, "k", 2), (1e6, "M", 2), (1e9, "bn", 2)],
+    let scales: &[Scale] = match unit {
+        Unit::Pounds => &LARGE,
         _ => &[(1.0, "", 1)],
     };
+    scaled(unit, value, is_signed(measure), scales)
+}
+
+/// The same for a total that is no [`Measure`], such as the people of a country before a campaign.
+pub fn short_count(total: f64) -> String {
+    scaled(Unit::Count, total, false, &LARGE)
+}
+
+fn scaled(unit: Unit, value: f64, signed: bool, scales: &[Scale]) -> String {
     let shown = if unit == Unit::Share { 100.0 } else { 1.0 };
     let digits = |scale: f64, decimals: usize| {
         let text = format!("{:.decimals$}", (value * shown / scale).abs());
@@ -35,7 +48,7 @@ pub fn short(measure: Measure, value: f64) -> String {
     });
     let found = forms.find(|(scale, _, decimals)| digits(*scale, *decimals) <= 3);
     let (scale, suffix, decimals) = found.unwrap_or((1.0, "", 0));
-    let text = write(unit, value / scale, decimals, is_signed(measure));
+    let text = write(unit, value / scale, decimals, signed);
     format!("{text}{suffix}")
 }
 
@@ -139,6 +152,8 @@ mod tests {
         // Rounding must not make a fourth digit.
         assert_eq!(treasury(999_600.0), "£1.00M");
         assert_eq!(treasury(999.6), "£1.00k");
+        assert_eq!(short_count(4_323_081.0), "4.32M");
+        assert_eq!(short_count(3_298.0), "3.30k");
         let bureaucracy = |value| short(Measure::Bureaucracy(CountryId(0)), value);
         assert_eq!(bureaucracy(-578.6), "−579");
         assert_eq!(bureaucracy(-1234.4), "−1,234");

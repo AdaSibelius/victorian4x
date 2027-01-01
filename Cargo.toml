@@ -32,6 +32,8 @@ puffin_egui = "=0.30.0"
 anyhow = "1.0"
 arc-swap = "1.9"
 blake3 = "1.8"
+# Local time of day, for when a file was saved. Only `clock`, without its default features.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 criterion = "0.8"
 crossbeam-channel = "0.5.17"
 postcard = "1.2"

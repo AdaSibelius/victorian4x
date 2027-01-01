@@ -62,6 +62,11 @@ fn triangle(
     if area == 0.0 || !bounds.is_positive() {
         return;
     }
+    // Most of the window has one color, which is worth mixing only once.
+    let is_plain = corners
+        .iter()
+        .all(|corner| (corner.uv, corner.color) == (corners[0].uv, corners[0].color));
+    let plain = is_plain.then(|| color(&corners, [1.0, 0.0, 0.0], atlas));
     // Pixels count by their centers.
     let centers = |from: f32, to: f32| (from - 0.5).ceil() as usize..(to - 0.5).ceil() as usize;
     for y in centers(bounds.top(), bounds.bottom()) {
@@ -70,24 +75,29 @@ fn triangle(
             let Some(shares) = shares(&corners, center) else {
                 continue;
             };
-            let mix = |part: &dyn Fn(&Vertex) -> f32| -> f32 {
-                let parts = corners.iter().zip(shares);
-                parts.map(|(corner, share)| share * part(corner)).sum()
-            };
-            let texel = sample(
-                atlas,
-                mix(&|corner| corner.uv.x),
-                mix(&|corner| corner.uv.y),
-            );
-            let color: Rgba = std::array::from_fn(|channel| {
-                let tint = mix(&|corner| f32::from(corner.color.to_array()[channel]));
-                tint * texel[channel] / 255.0
-            });
+            let color = plain.unwrap_or_else(|| color(&corners, shares, atlas));
             for (below, above) in canvas[y * width + x].iter_mut().zip(color) {
                 *below = above + *below * (1.0 - color[3] / 255.0);
             }
         }
     }
+}
+
+/// Where each corner counts as much as `shares` says.
+fn color(corners: &[Vertex; 3], shares: [f32; 3], atlas: &ColorImage) -> Rgba {
+    let mix = |part: &dyn Fn(&Vertex) -> f32| -> f32 {
+        let parts = corners.iter().zip(shares);
+        parts.map(|(corner, share)| share * part(corner)).sum()
+    };
+    let texel = sample(
+        atlas,
+        mix(&|corner| corner.uv.x),
+        mix(&|corner| corner.uv.y),
+    );
+    std::array::from_fn(|channel| {
+        let tint = mix(&|corner| f32::from(corner.color.to_array()[channel]));
+        tint * texel[channel] / 255.0
+    })
 }
 
 /// Above 0 on one side of the line through both points, below on the other. Twice the area of the

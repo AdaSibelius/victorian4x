@@ -23,8 +23,11 @@ Dependencies point strictly inward (`app -> runner -> sim -> defs`, `cli -> sim 
 Requires Rust stable. On macOS, release builds target Apple Silicon Metal via `egui-wgpu`.
 
 ```sh
-# Run the native desktop console (defaults to data/, Britain, seed 42)
+# Run the native desktop console; the start screen asks for map, country, and seed
 cargo run --release -p app
+
+# Skip the start screen (without --seed: 42)
+cargo run --release -p app -- --play france --seed 7
 
 # Run the 500+ row virtualized table stress mode with F12 frame-time overlay
 cargo run --release -p app -- --stress

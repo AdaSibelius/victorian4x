@@ -5,6 +5,7 @@ use egui::{Align, Align2, Atom, Button, Color32, FontId, Id, Layout, TextStyle};
 use crate::alerts::{self, Problem};
 use crate::facts::numbers::amount;
 use crate::shell::{Screen, ShellState};
+use crate::ui::files;
 use crate::ui::view::View;
 
 pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
@@ -16,7 +17,10 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>) {
         }
     }
     let rest = Layout::right_to_left(Align::Center);
-    ui.with_layout(rest, |ui| view_toggles(ui, view.shell));
+    ui.with_layout(rest, |ui| {
+        view_toggles(ui, view.shell);
+        files::menu(ui, view);
+    });
 }
 
 /// How many kinds of problems a screen lists: the Cabinet all of them, and Diplomacy those that

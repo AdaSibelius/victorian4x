@@ -18,14 +18,14 @@ use std::io;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
-use crossbeam_channel::Sender;
+use crossbeam_channel::{Receiver, Sender};
 use defs::{Command, Snapshot, TickSpeed};
 use sim::World;
 
 pub use projector::Projector;
 
 use pacing::Pacer;
-use sim_thread::{Published, SimThread};
+use sim_thread::{Message, Published, SimThread};
 
 /// The simulation thread ended early, which only happens when it panicked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -34,7 +34,7 @@ pub struct SimStopped;
 
 /// Handle to the simulation thread. Dropping it stops and joins the thread.
 pub struct Runner {
-    commands: Option<Sender<Command>>,
+    messages: Option<Sender<Message>>,
     published: Arc<Published>,
     thread: Option<JoinHandle<()>>,
 }
@@ -53,7 +53,7 @@ impl Runner {
             projector,
             refusal: None,
             pacer: Pacer::paused(),
-            commands: receiver,
+            messages: receiver,
             published: Arc::clone(&published),
             on_publish,
         };
@@ -61,7 +61,7 @@ impl Runner {
             .name("simulation".to_owned())
             .spawn(move || sim_thread.run())?;
         Ok(Self {
-            commands: Some(sender),
+            messages: Some(sender),
             published,
             thread: Some(thread),
         })
@@ -69,8 +69,21 @@ impl Runner {
 
     /// Queue a command. Never blocks.
     pub fn send(&self, command: Command) -> Result<(), SimStopped> {
-        let sender = self.commands.as_ref().ok_or(SimStopped)?;
-        sender.send(command).map_err(|_| SimStopped)
+        self.tell(Message::Command(command))
+    }
+
+    /// Ask for a save of the world after all commands sent so far. Never blocks: the bytes arrive
+    /// once the day that is being simulated is over, and the receiver fails if the thread stops
+    /// before. The simulation goes on at its speed.
+    pub fn save(&self) -> Result<Receiver<Vec<u8>>, SimStopped> {
+        let (reply, bytes) = crossbeam_channel::bounded(1);
+        self.tell(Message::Save(reply))?;
+        Ok(bytes)
+    }
+
+    fn tell(&self, message: Message) -> Result<(), SimStopped> {
+        let sender = self.messages.as_ref().ok_or(SimStopped)?;
+        sender.send(message).map_err(|_| SimStopped)
     }
 
     /// The latest snapshot. Never blocks. Call once per UI frame: at speed 5 each call lets the
@@ -91,7 +104,7 @@ impl Runner {
     }
 
     fn stop(&mut self) -> Result<(), SimStopped> {
-        self.commands = None;
+        self.messages = None;
         match self.thread.take() {
             Some(thread) => thread.join().map_err(|_| SimStopped),
             None => Ok(()),

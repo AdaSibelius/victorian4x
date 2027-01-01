@@ -49,7 +49,10 @@ fn panels(drawn: &Drawn, screen: Option<Screen>) -> Vec<&Text> {
 }
 
 pub fn assert_nothing_covered(drawn: &Drawn, screen: Option<Screen>, name: &str) {
-    let texts = panels(drawn, screen);
+    assert_apart(&panels(drawn, screen), name);
+}
+
+pub fn assert_apart(texts: &[&Text], name: &str) {
     for (index, text) in texts.iter().enumerate() {
         for other in &texts[index + 1..] {
             let shared = text.area.intersect(other.area).size();
@@ -119,7 +122,7 @@ fn the_top_bar_has_two_rows_in_the_smallest_window() {
         assert!(apart < 3.0, "{name} is {apart} below the date");
     }
     let screens = Screen::ALL.map(|it| format!("{} {}", it.key().name(), it.label()));
-    let others = ["M Map", "⌘K", "Watch list", "Inspector", "🔊"].map(str::to_owned);
+    let others = ["M Map", "Game", "⌘K", "Watch list", "Inspector", "🔊"].map(str::to_owned);
     for name in screens.iter().chain(&others) {
         let apart = (row_of(name) - row_of("F1 Cabinet")).abs();
         assert!(apart < 3.0, "{name} is {apart} below the first button");
@@ -129,7 +132,7 @@ fn the_top_bar_has_two_rows_in_the_smallest_window() {
 
     // Each of the two numbers of alerts can grow by a digit.
     let named = |name: &str| drawn.texts.iter().find(|it| it.text == name);
-    let [last, next] = ["F11 Research", "⌘K"].map(|name| named(name).expect("a button").x);
+    let [last, next] = ["F11 Research", "Game"].map(|name| named(name).expect("a button").x);
     let paddings = 8.0;
     let free = next.min - last.max - paddings;
     let digits = [

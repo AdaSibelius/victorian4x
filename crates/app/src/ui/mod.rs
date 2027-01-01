@@ -3,13 +3,16 @@
 
 mod dock;
 mod event_log;
+mod files;
 mod inspector;
 mod ledgers;
 pub mod map;
 mod orders;
 pub mod palette;
 mod rates;
+mod rows;
 mod shortcuts;
+mod start;
 #[cfg(test)]
 mod tests;
 mod top_bar;
@@ -17,10 +20,11 @@ mod view;
 mod watch_list;
 
 use defs::Command;
-use egui::{Color32, Stroke};
+use egui::{Color32, Stroke, TextEdit, TextStyle};
 
 use crate::facts::Facts;
 use crate::shell::ShellState;
+pub use start::show as show_start;
 use view::View;
 
 /// The top bar takes two rows in it, and the map stays visible with all panels open.
@@ -48,6 +52,29 @@ pub fn use_theme(ctx: &egui::Context) {
     ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
 }
 
+/// Larger text and buttons, for screens and dialogs that are no table of the campaign.
+fn use_roomy_style(ui: &mut egui::Ui) {
+    let style = ui.style_mut();
+    for text in [TextStyle::Body, TextStyle::Button, TextStyle::Monospace] {
+        if let Some(font) = style.text_styles.get_mut(&text) {
+            font.size = 14.0;
+        }
+    }
+    style.spacing.button_padding = egui::vec2(9.0, 3.0);
+    style.spacing.interact_size.y = 24.0;
+    style.visuals.widgets.noninteractive.fg_stroke.color = Color32::from_rgb(195, 200, 208);
+}
+
+/// A text field with an edge, so that it is seen before it is used.
+fn field(ui: &mut egui::Ui, edit: TextEdit<'_>) -> egui::Response {
+    ui.scope(|ui| {
+        let visuals = ui.visuals_mut();
+        visuals.widgets.inactive.bg_stroke = visuals.window_stroke;
+        ui.add(edit.margin(egui::vec2(8.0, 4.0)))
+    })
+    .inner
+}
+
 pub fn show(ctx: &egui::Context, shell: &mut ShellState, facts: Facts<'_>) -> Vec<Command> {
     puffin::profile_function!();
     let mut commands = Vec::new();
@@ -67,7 +94,10 @@ pub fn show(ctx: &egui::Context, shell: &mut ShellState, facts: Facts<'_>) -> Ve
     inspector::show(ctx, &mut view);
     dock::show(ctx, &mut view);
     map::show(ctx, &mut view);
+    let map = ctx.available_rect();
+    files::notices(ctx, &mut view.shell.files, map, view.commands);
     palette::show(ctx, &mut view);
+    files::dialogs(ctx, &mut shell.files, Some(facts));
     commands
 }
 

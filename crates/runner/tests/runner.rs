@@ -236,3 +236,21 @@ fn a_crashed_simulation_is_reported_instead_of_hidden() {
     send(&runner, &[Command::StepDay]);
     assert_eq!(runner.shutdown(), Err(SimStopped));
 }
+
+#[test]
+fn a_save_holds_every_command_sent_before_it_and_the_run_goes_on() {
+    let (runner, published) = spawn();
+    send(&runner, &[Command::StepDay; 3]);
+    let saved = runner.save().expect("the thread is listening");
+    send(&runner, &[Command::StepDay; 2]);
+
+    let bytes = saved.recv_timeout(PATIENCE).expect("the save arrives");
+    let loaded = World::load(&bytes).expect("it is a save");
+    let mut expected = empty_world();
+    for _ in 0..3 {
+        expected.tick_day();
+    }
+    assert_eq!(loaded.state_hash(), expected.state_hash());
+    let after = wait_for(&runner, &published, |s| s.days_elapsed >= 5);
+    assert_eq!(after.days_elapsed, 5);
+}

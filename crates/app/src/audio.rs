@@ -143,6 +143,11 @@ impl AudioEngine {
         }
     }
 
+    /// Another campaign runs now, and its past is no news.
+    pub fn start_over(&mut self) {
+        self.tracker = CueTracker::default();
+    }
+
     fn play(&self, _cue: AudioCue) {
         #[cfg(target_os = "macos")]
         if let Some(sender) = &self.sender {
