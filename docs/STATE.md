@@ -5,7 +5,7 @@ phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
 next_issue: "#87 — Armies: decide their depth (the design first, then `data/` and `crates/sim`). #88 (navies) after it."
 next_step: "Show the operator 2-3 designs for armies (#87): size of a unit, cavalry, reserves, obsolete armies. No code before one is approved."
-awaiting_operator: "#78 on the Mac (M5 Pro), in one session, built and not yet seen running there: (1) `cargo run --release -p app`, start a new campaign on Earth as Britain, press `3`, and time it from 1 February to 1 April 1836: 60 days, so about 6 s. (2) Press `F12`, then `F3`, choose World and group by Nothing, click the title Price, and let it run at speed `3` for 20 s: CPU p95 stays at or below 8.3 ms. One frame in twelve is the first of a day, so p95 shows them. (3) Press `Space`, then click a price in that list: the Inspector lists terms that add up to its Total, and a line over the weeks. Send the time of step 1 and a screenshot of step 2. If step 1 takes more than 7 s, the frozen world of ADR-096 is next."
+awaiting_operator: "One check of #78 that the operator has not reported on: with `F3` open, press `Space`, then click a price: the Inspector lists terms that add up to its Total, and a line over the weeks. The other two passed on the Mac on 1 January 2027: 60 days at speed `3` took about 5 s, timed by hand, and with `F3` on World, grouped by Nothing, by price, p95 was 4.10 ms CPU and 4.57 ms GPU."
 
 ## Last Completed
 - #78 (ADR-096): a snapshot keeps its 1.31 million figures of Earth in a few flat arrays. In the container it takes 209 ms instead of 315, freeing it 1.6 ms instead of 59 to 85, and its memory is 181 MB instead of 282. The history shares the figures of its last day. First frame of a day on `F3`, World, not grouped, by price: 9 ms instead of 23. All figures and terms are the same bit by bit. Save v16, rules, `data/`, and hashes unchanged.
@@ -25,10 +25,9 @@ awaiting_operator: "#78 on the Mac (M5 Pro), in one session, built and not yet s
 | problem | impact | evidence |
 |---|---|---|
 | A full-size week takes `1.384 s` on Linux (`2.539 s` with 150 transit pacts; was `2.049 s` / `3.912 s`) | Speeds 4–5 still run slower than labeled on full Earth map | ADR-053, ADR-087; `cli --years 1` (`41.0 s` on Linux) |
-| A full-size snapshot takes 209 ms in the container: 63 for the index in `sim::Overview`, 46 to list and sort what there is to measure, 75 for the figures | About 1.5 s of every week there, beside 1.4 s for the simulation | ADR-096; a frozen world would take 100 ms, if the Mac needs it |
+| A full-size snapshot takes 209 ms in the container: 63 for the index in `sim::Overview`, 46 to list and sort what there is to measure, 75 for the figures | About 1.5 s of every week there, beside 1.4 s for the simulation | ADR-096; the Mac keeps up with speed 3, so the frozen world is not needed now |
 | Japan, closed to the world, threatens Hawaii in every campaign, and no crisis on Earth became a war | Implausible target; other targets are plausible | `cli --measure --years 3 --seeds 0-7 --play nobody`: first crisis Sep 1836 to Apr 1838, 4 to 6 a campaign; the same with the data before ADR-089 |
 | The Inspector shows "Demand against supply" without effect while stock is within the usual reserve | A player may wonder why stock does not lower the price | ADR-088; needs a word in `crates/app/src/facts/` |
-| `F3` on World, grouped by nothing, takes 9 ms by price in the first frame of each game day | Just over a frame of 8.3 ms in the container | ADR-096; optimized build |
 | A rival that loses provinces keeps its whole debt | In about 1 of 200 campaigns on the small map Prussia owes 4.2 years of revenue by 1906 | ADR-094; the limit for single campaigns is 4.5 |
 | Every country on Earth has far more ore mines than its smelters need (one mine feeds six levels), and idle arsenals, which the operator accepted | Mines hire in the first months only to fill their stores | ADR-091; mended for Russia only |
 | Where serfdom ends, employment doubles within 15 months (Russia, seed 4, from 17% to 37%) | A reform in one country outweighs years of growth | ADR-091 |

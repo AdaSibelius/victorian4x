@@ -1227,4 +1227,5 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:**
   - All 1.31 million figures of Earth on five days, all those of a war on the small map on six days up to its tenth year, and the weeks of their histories are the same as before, bit by bit, terms included. Rules, `data/`, saves, and both hashes did not change.
   - The flat list of World by price takes a little more than the 8.3 ms of a frame in the container. By stock it takes 7 ms.
+  - On the operator's Mac, 60 days of Earth at speed 3 took about 5 s, timed by hand. With that list open at speed 3, p95 was 4.10 ms on the CPU and 4.57 ms on the GPU, in January 1837. The frozen world is therefore not needed now.
   - Tests that need other numbers pack them anew with the helpers in `crates/app/src/ui/tests/figures.rs`.
