@@ -998,3 +998,15 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - `earth_war` sets `proposal_months` to 1: rivals who wait for a chance had no large war within the year.
   - No shape of `State` or `Defs` changed, so saves stay at version 14. A campaign that was saved with normal prices of 80% keeps that number and its wages. Its price level then drifts up until money is scarce, and its people grow 6% to 16% less by 1914 (40 seeds). Nobody has one yet: there is no screen to save on.
   - The Inspector's line on demand and supply shows no effect while stock is within the reserve.
+
+## ADR-089: Armies of 1836 From a Table of Sourced Head Counts
+- **Status:** Provisional (issue #80). The operator asked to keep the raw figures and may still move the forces themselves to #87 and #88; commit "start with the armies and fleets that sources give" can be reverted alone. Replaces the rounded forces of ADR-075. Starting debts moved to #86, deeper armies to #87, deeper navies to #88.
+- **Context:** Forces were rounded from common knowledge. Japan and Spain had nearly the same score, so Spain became a great power in Japan's place on 29 January 1836 in 20 of 20 seeds, and Prussia was 12th.
+- **Decision:**
+  1. **Raw figures stay:** `scripts/earth/sources/forces_1836.csv` keeps men and ships by country, year, and source, in the units of the source. `README.md` beside it has the links, and which figures were only read in the summary of a search.
+  2. **Armies follow from it** by the scale of the population, 56,000 men with a battery and 50,000 without. The generator refuses a country that is off by more than half an army. One with a single army is exempt, and the Netherlands, whose army of the East Indies has no figure.
+  3. **Judgment calls:** Prussia counts the first call of its Landwehr as standing. With its 134,000 regulars alone it would not be a great power. Russia counts the mean of 1835 to 1837, since 1836 alone is a spike. Armies without a modern train of field guns are infantry alone, which has three tenths of the power.
+  4. **Ships are judgment calls within the sources,** about one for three ships of the line fit for sea. Sources count too differently for a rule, and eight fleets have no figure.
+- **Rejected:** *Seven great powers,* which would have avoided a close eighth place, but ADR-075 wants eight. *Egypt with two armies:* eighth place changed hands from 30 January.
+- **Measured:** the scratch probe, 20 seeds, first 35 days: the great powers are Britain, Qing China, Russia, France, Austria, the Ottoman Empire, Prussia, and Egypt, without a change. Japan is 12th. The closest that the ninth comes to Egypt is 0.08 points.
+- **Consequences:** New 1-year Earth CLI hashes, changed on purpose: state `2085400ca2095bb72de005f69531260af74a0e268443c472d45cd430472203b4`, data `c83e0f488edc969417fc1cb0a6c2918b48c5874ef726e926fde4607aac4bbe10`. Saves keep their own definitions, so none changes.
