@@ -11,6 +11,7 @@ use defs::{Defs, WarPhase};
 use serde::Serialize;
 use sim::{defs_hash, World};
 
+use super::budget_targets::{missed, Results};
 use super::budgets::{Budget, Budgets};
 use super::iso;
 use super::living_targets::in_bondage;
@@ -20,8 +21,8 @@ use super::supplies::Supplies;
 
 #[derive(Serialize)]
 pub struct Campaign {
-    played: String,
-    seed: u64,
+    pub played: String,
+    pub seed: u64,
     data_hash: String,
     state_hash: String,
     end: String,
@@ -32,10 +33,12 @@ pub struct Campaign {
     /// All days that took `--slow-ms` or longer.
     slow_days: Vec<Day>,
     /// All conflicts, from the first demands on.
-    crises: Vec<Crisis>,
+    pub crises: Vec<Crisis>,
     /// How many of them came to war.
     wars: usize,
     budgets: Vec<Budget>,
+    #[serde(skip)]
+    pub results: Results,
     livings: Vec<Living>,
     /// Laws on serfdom and slavery that gave way, of all that were in force at the start.
     bondage_ended: [usize; 2],
@@ -55,7 +58,7 @@ struct Day {
 }
 
 #[derive(Serialize)]
-struct Crisis {
+pub struct Crisis {
     demands_on: String,
     conference_on: Option<String>,
     war_on: Option<String>,
@@ -115,7 +118,8 @@ pub fn run(
         let times = state.countries.debt[country].bankruptcies;
         (countries[country].key.clone(), times)
     });
-    let (budgets, mut missed_targets) = budgets.finish(&defs.scenario, end);
+    let results = budgets.results(&defs.scenario, end);
+    let mut missed_targets = missed(&results);
     let (livings, missed) = livings.finish(&world, played);
     missed_targets.extend(missed);
     Ok(Campaign {
@@ -130,7 +134,8 @@ pub fn run(
         slow_days,
         wars: crises.iter().filter(|c| c.war_on.is_some()).count(),
         crises,
-        budgets,
+        budgets: budgets.rows(&defs.scenario, end),
+        results,
         livings,
         bondage_ended: [bound.saturating_sub(in_bondage(&world)), bound],
         supplies_received: supplies.finish(defs),

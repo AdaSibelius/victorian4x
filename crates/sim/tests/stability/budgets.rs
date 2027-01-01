@@ -1,13 +1,15 @@
-//! The operator's targets for treasuries, debts, and prices from 1836 to 1914 (issue #46, ADR-064):
-//! each country has to meet its own on average over all seeds, whoever is played, while its treasury
-//! sets the rates. A few campaigns may miss one, by a little.
+//! The operator's targets for treasuries, debts, and prices from 1836 to 1914 (issues #46 and #82,
+//! ADR-064 and ADR-093): each country has to meet its own on average over all seeds, whoever is
+//! played, while its treasury sets the rates. Single campaigns have wider ones, which a few may miss.
 
 #[path = "../common/budget_targets.rs"]
 mod budget_targets;
 
 use std::sync::{Arc, OnceLock};
 
-use budget_targets::{money, Figures, Sums, PERIODS, TARGETS};
+use budget_targets::{
+    beyond_limits, missed, missed_on_average, money, Results, Sums, PERIODS, TARGETS,
+};
 use defs::Date;
 use sim::World;
 
@@ -17,65 +19,50 @@ use crate::CHANNEL_1836;
 /// Whose player does nothing.
 pub const PLAYED: [&str; 4] = ["britain", "france", "prussia", "nobody"];
 pub const SEEDS: usize = 20;
-/// Campaigns that may miss a target, of all of them.
-const MOST_MISSES: usize = 2;
-/// By how much of a bound they may miss it.
-const LEEWAY: f64 = 0.10;
+/// Campaigns that may miss a target of their own, of all of them. Rivals who lose provinces in a
+/// crisis owe more for years.
+const MOST_MISSES: usize = 4;
 /// The most of all money that a treasury may hold on average, in every campaign.
 const MOST_IN_A_TREASURY: f64 = 0.10;
 
-/// By period and country.
-type Results = [[Figures; 3]; 3];
-
-/// Every campaign runs once, for the test of its seed and for those of all, here and in `livings`.
-static CAMPAIGNS: [[OnceLock<(Results, Courses)>; SEEDS]; PLAYED.len()] =
-    [const { [const { OnceLock::new() }; SEEDS] }; PLAYED.len()];
-
-/// Every target that a country with a `leeway` misses by more than that share of its bound.
-fn missed(results: &Results, leeway: impl Fn(&str) -> Option<f64>) -> Vec<String> {
-    let mut missed = Vec::new();
-    for (period, results) in PERIODS.windows(2).zip(results) {
-        for (targets, figures) in TARGETS.iter().zip(results) {
-            if let Some(leeway) = leeway(targets.country) {
-                missed.extend(targets.missed(period, figures, leeway));
-            }
-        }
-    }
-    missed
+/// What became of a whole campaign.
+pub struct Campaign {
+    budgets: Results,
+    pub courses: Courses,
+    pub crises: usize,
 }
 
-pub fn campaign(played: &str, seed: usize) -> &'static (Results, Courses) {
+/// Every campaign runs once, for the test of its seed and for those of all, here, in `livings`, and
+/// in `crises`.
+static CAMPAIGNS: [[OnceLock<Campaign>; SEEDS]; PLAYED.len()] =
+    [const { [const { OnceLock::new() }; SEEDS] }; PLAYED.len()];
+
+pub fn campaign(played: &str, seed: usize) -> &'static Campaign {
     let row = PLAYED.iter().position(|name| *name == played);
     let row = row.expect("it is one of those played");
     CAMPAIGNS[row][seed].get_or_init(|| run(played, seed as u64))
 }
 
-/// No campaign misses a target by much. A country that never acts may be down to one province by
-/// 1914, so its own results only count in [`check_all`].
+/// No country that acts drowns in debt, and none goes bankrupt or hoards money, which [`run`] checks.
 pub fn check(played: &str, seed: usize) {
-    let leeway = |country: &str| (country != played).then_some(LEEWAY);
-    let missed = missed(&campaign(played, seed).0, leeway);
-    assert!(missed.is_empty(), "seed {seed}: {}", missed.join("; "));
+    let beyond = beyond_limits(played, &campaign(played, seed).budgets);
+    assert!(beyond.is_empty(), "seed {seed}: {}", beyond.join("; "));
 }
 
-/// The average over all seeds meets every target, and so do all campaigns but a few.
+/// The average over all seeds meets every target, and all campaigns but a few meet their own.
 pub fn check_all() {
-    let exact = |_: &str| Some(0.0);
     let (mut failed, mut misses) = (Vec::new(), Vec::new());
     for played in PLAYED {
-        let mut averages = Results::default();
-        for seed in 0..SEEDS {
-            let (results, _) = campaign(played, seed);
-            let sums = averages.iter_mut().flatten().flatten();
-            for (sum, value) in sums.zip(results.iter().flatten().flatten()) {
-                *sum += value / SEEDS as f64;
-            }
-            let missed = missed(results, exact);
+        let campaigns: Vec<Results> = (0..SEEDS)
+            .map(|seed| campaign(played, seed).budgets.clone())
+            .collect();
+        for (seed, results) in campaigns.iter().enumerate() {
+            let missed = missed(results);
             if !missed.is_empty() {
                 misses.push(format!("{played} {seed}: {}", missed.join("; ")));
             }
         }
-        let missed = missed(&averages, exact).into_iter();
+        let missed = missed_on_average(&campaigns).into_iter();
         failed.extend(missed.map(|what| format!("{played} on average: {what}")));
     }
     println!("missed a target: {misses:#?}");
@@ -84,7 +71,7 @@ pub fn check_all() {
 }
 
 /// `played` is a country whose player does nothing, or nobody.
-fn run(played: &str, seed: u64) -> (Results, Courses) {
+fn run(played: &str, seed: u64) -> Campaign {
     let mut defs = (**CHANNEL_1836).clone();
     let chosen = defs.scenario.choose_player(played);
     chosen.expect("it is a country, or nobody");
@@ -96,7 +83,7 @@ fn run(played: &str, seed: u64) -> (Results, Courses) {
     let mut world = World::new(Arc::new(defs), seed);
     let mut lives = livings::Watch::new(&world);
     let mut results = Results::default();
-    for (results, until) in results.iter_mut().zip(&PERIODS[1..]) {
+    for until in &PERIODS[1..] {
         let end = Date::new(*until, 1, 1).expect("New Year's Day");
         let mut sums = [Sums::default(); 3];
         while world.state().date < end {
@@ -115,8 +102,8 @@ fn run(played: &str, seed: u64) -> (Results, Courses) {
                 assert!(treasury > -1e-3, "seed {seed}, {}: {treasury}", state.date);
             }
         }
-        for ((results, sums), country) in results.iter_mut().zip(&sums).zip(countries) {
-            *results = sums.figures();
+        results.push(sums.map(|sums| sums.figures()));
+        for (sums, country) in sums.iter().zip(countries) {
             let share = sums.share_of_all_money();
             let key = &world.defs().scenario.countries[country].key;
             assert!(
@@ -127,5 +114,9 @@ fn run(played: &str, seed: u64) -> (Results, Courses) {
     }
     let debts = countries.map(|country| world.state().countries.debt[country].bankruptcies);
     assert_eq!(debts, [0; 3], "seed {seed}: bankruptcies");
-    (results, lives.finish(&world))
+    Campaign {
+        budgets: results,
+        courses: lives.finish(&world),
+        crises: world.state().diplomacy.wars.len(),
+    }
 }

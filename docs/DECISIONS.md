@@ -378,7 +378,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Saves of older versions get rivals that act from the day they are loaded.
 
 ## ADR-044: When Rivals Threaten, Give In, and Make Peace
-- **Status:** Accepted (`#13`; the operator chose the temper "opportunistic"); items 1 and 2 amended by ADR-075 and ADR-077, item 4 by ADR-074 and ADR-088
+- **Status:** Accepted (`#13`; the operator chose the temper "opportunistic"); items 1 and 2 amended by ADR-075 and ADR-077, item 1 on the small map by ADR-093, item 4 by ADR-074 and ADR-088
 - **Decision:**
   1. `threat = 40 * advantage - 1.5 * relations - 60 + 3 * years of peace (up to 5)`. From 0 on, a country makes demands. `advantage` runs from -1 to 1 and compares the fighting power of both sides with their allies, so a player without forces is a target sooner or later.
   2. `submission = 40 * advantage - 20 - the cost of each demand`. From 0 on, a country gives in without a war. The costs are those of a peace treaty (ADR-041).
@@ -623,7 +623,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** All money less all notes is constant, which the conservation tests and the long runs check. The limit on notes ends what a goal can do: with 3% from the start, notes reach half of all money around 1850, and by 1906 people pay 1.1 to 1.3 times base prices instead of 0.8. Raising them further takes a higher `most_notes`: prices rose about sevenfold in a prototype with 90%. Screens compare a price with its normal price; the index in the top bar compares with base prices.
 
 ## ADR-064: Targets for Budgets
-- **Status:** Accepted (`#46`; the operator approved the targets). Amended in `#19` with the operator's approval: every target holds for the average of the seeds, no longer for each seed.
+- **Status:** Accepted (`#46`; the operator approved the targets). Amended in `#19` with the operator's approval: every target holds for the average of the seeds, no longer for each seed. Since ADR-093 the average has tighter ones, and those below are for single campaigns.
 - **Decision:** With Britain, France, or Prussia idle or nobody played, on average over 1836–65, 1866–1905, and 1906–13. The average of 20 seeds meets every target. At most 2 of the 80 campaigns may miss one, by no more than 10% of its bound. For the idle country itself there is no such limit, since it may be down to one province by then. Behind each target is the range of all campaigns in `#46`, and then in `#19`:
 
   | | Britain | France | Prussia |
@@ -1132,3 +1132,24 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - `F8` says on the first day that Britain owes 0.70 years of revenue, and 1.57 on 1 December 1836 (seed 42). The average revenue starts at twice the real one, as the treasury suggests, and Britain sells £538k of new bonds from May to October, since its first year has a deficit, with starting debts or without. Taxes then bring the debt down to 1.21 years by June 1838. So Britain is above the 1.5 of ADR-064 for some months, but not on average, which is what the target counts.
   - Treasuries still aim for one year of debt, so the differences between countries fade over decades.
   - New 1-year Earth CLI hashes, changed on purpose: state `b832f8e538bdc02401520694fc39911deb45ae1089bc38d0c3eed7a8e4be5828`, data `054f8a669def972fd05a34835936bd0427b504710ec6e57b7af95b8788e99ced`.
+
+## ADR-093: Tighter Budget Targets, and Crises When Nobody Is Played
+- **Status:** Accepted (`#82`; the operator approved the targets on 1 January 2027, and `risk_of_war: 36` for item 3, which `peace_years: 18` replaced for the reason given there). Amends ADR-064, and ADR-044 item 1 for the small map.
+- **Context:** The drift that `#82` was to mend, Prussia at 1.26 years of debt and an idle France with 28 weeks of spending in its treasury, had gone with the faster treasuries of ADR-091: none of 80 campaigns missed a target. With nobody played there was not one crisis in 20 seeds. The strongest threat stayed 12 to 24 points short, since three powers about as strong as each other get little for strength, and 24 points for peace do not outweigh 60 for the risk of war.
+- **Decision:**
+  1. **Averages:** with Britain, France, Prussia, or nobody idle, the average of 20 seeds meets these in 1836–65, 1866–1905, and 1906–13. Measured over 60 seeds:
+     | | Target | Before (ADR-064) | Measured |
+     |---|---|---|---|
+     | Treasury, weeks of regular spending | 8–17 | 6–20 | 9.7–15.1 |
+     | Debt, years of revenue | 0.6–1.3 | 0.3–1.5, France 3.5 | 0.73–1.12 |
+     | Interest, share of revenue | ≤ 4.5% | ≤ 6%, France 12% | up to 3.6% |
+     | Prices, share of base: Britain and Prussia; France | 0.75–1.0; 0.8–1.25 | 0.6–1.0; 0.6–1.35 | 0.82–0.95; 0.86–1.11 |
+  2. **Single campaigns** keep the ranges of ADR-064. At most 4 of 80 may miss one instead of 2, and no longer by at most 10%. Instead, no country that acts owes more than 3.5 years of revenue or spends more than 12% of it on interest. That nobody goes bankrupt and no treasury holds more than 10% of all money stays. A rival that loses provinces in a crisis needs years to pay its debts.
+  3. **Crises:** on the small map, years of peace count up to 18 instead of 8 (`peace_years` in its `ai.ron`). With nobody played, there are 2 to 6 crises a campaign on average, and at least 70% of seeds have one.
+  4. **One measure:** `cli --measure` lists under `missed_together` what all seeds of a case missed of items 1 to 3, and `scripts/compare.py` prints it. Both take the numbers from the files that the `stability` tests use (`crates/sim/tests/common/`). `compare.py` runs campaigns that nobody plays by default too.
+- **Measured:** `scripts/compare.py 310bbb3`, 60 seeds for each case. The 180 campaigns with an idle country end in exactly the same states as before, since somebody fights an idle country long before 18 years have passed. With nobody played: 3.7 crises (1 to 6) and 0.4 wars a campaign, in every seed, the first between December 1849 and June 1867. Eight of 240 campaigns miss a target of their own, 6 of them an idle France itself, and 6 did before.
+- **Rejected:** *`risk_of_war` of 36 instead of 60* gave about as many crises. But a country with the only army has 40 points for strength, so rivals made demands in April 1836, and an idle Britain had lost two provinces by 1837. The French then had more people on the land in 1906–13 than in 1836–45 (31.2% against 30.9%), which breaks a target of ADR-091. *`peace_years` of 14 and 16:* 0.6 and 1.8 crises, below the target. *Earth:* it has crises already (ADR-088) and keeps its rules.
+- **Consequences:**
+  - Rivals' subsidies and charters, real starting revenue, and budget targets on Earth are `#89`, since they need save v16.
+  - With crises, and nobody played, Britain and Prussia have more people in industry by 1906–13 (41% instead of 37% in Britain) and fewer on the land. Every target of ADR-091 still holds.
+  - Nothing in `data/` for Earth changed, so its 1-year hashes are those of ADR-092. No change to saves.

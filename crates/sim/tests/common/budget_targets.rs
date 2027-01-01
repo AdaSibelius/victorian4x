@@ -1,7 +1,8 @@
 //! The operator's targets for treasuries, debts, and prices from 1836 to 1914 on the small map
-//! (issue #46, ADR-064), and how a campaign is measured against them. The `stability` tests and
-//! `cli --measure` share it, so that both mean the same by a miss.
+//! (issues #46 and #82, ADR-064 and ADR-093), and how campaigns are measured against them. The
+//! `stability` tests and `cli --measure` share it, so that both mean the same by a miss.
 
+use std::array::from_fn;
 use std::ops::RangeInclusive;
 
 use defs::{CountryId, Posting};
@@ -20,6 +21,32 @@ pub struct Targets {
     prices: RangeInclusive<f64>,
 }
 
+/// What the average of all seeds has to meet.
+const AVERAGES: [Targets; 3] = [
+    Targets {
+        country: "britain",
+        treasury: 8.0..=17.0,
+        debt: 0.6..=1.3,
+        interest: 0.045,
+        prices: 0.75..=1.0,
+    },
+    Targets {
+        country: "france",
+        treasury: 8.0..=17.0,
+        debt: 0.6..=1.3,
+        interest: 0.045,
+        prices: 0.8..=1.25,
+    },
+    Targets {
+        country: "prussia",
+        treasury: 8.0..=17.0,
+        debt: 0.6..=1.3,
+        interest: 0.045,
+        prices: 0.75..=1.0,
+    },
+];
+
+/// What a single campaign should meet. Few may miss it.
 pub const TARGETS: [Targets; 3] = [
     Targets {
         country: "britain",
@@ -44,11 +71,19 @@ pub const TARGETS: [Targets; 3] = [
     },
 ];
 
+/// Years of revenue that no country that acts may owe in any campaign, and the most of its revenue
+/// that interest may take. One that never acts may be down to one province by 1914.
+const MOST_DEBT: f64 = 3.5;
+const MOST_INTEREST: f64 = 0.12;
+
 /// New Year's Days between which everything is averaged.
 pub const PERIODS: [i32; 4] = [1836, 1866, 1906, 1914];
 
 /// Weeks in the treasury, years of debt, share of interest, and prices paid.
 pub type Figures = [f64; 4];
+
+/// For every period that a campaign covers, what each country had, in the order of the targets.
+pub type Results = Vec<[Figures; 3]>;
 
 impl Targets {
     /// In the order of [`Figures`].
@@ -61,19 +96,58 @@ impl Targets {
         ]
     }
 
-    /// Every target that is missed by more than `leeway`, a share of its bound, between two New
-    /// Year's Days.
-    pub fn missed(&self, period: &[i32], figures: &Figures, leeway: f64) -> Vec<String> {
+    /// Every target that is missed between two New Year's Days.
+    pub fn missed(&self, period: &[i32], figures: &Figures) -> Vec<String> {
         let (from, until, country) = (period[0], period[1], self.country);
         let bounds = self.bounds();
-        let missed = bounds.iter().zip(figures).filter(|((_, bounds), value)| {
-            let (least, most) = (bounds.start(), bounds.end());
-            !(least * (1.0 - leeway)..=most * (1.0 + leeway)).contains(value)
-        });
+        let figures = bounds.iter().zip(figures);
+        let missed = figures.filter(|((_, bounds), value)| !bounds.contains(value));
         let named =
             missed.map(|((what, _), value)| format!("{from}-{until} {country}: {value:.3} {what}"));
         named.collect()
     }
+}
+
+/// Every target of its own that a single campaign missed.
+pub fn missed(results: &Results) -> Vec<String> {
+    missed_of(&TARGETS, results)
+}
+
+/// Every target that the average of these campaigns missed. All cover the same periods.
+pub fn missed_on_average(campaigns: &[Results]) -> Vec<String> {
+    let average = |period: usize, country: usize, figure: usize| {
+        let all = campaigns.iter().map(|all| all[period][country][figure]);
+        all.sum::<f64>() / campaigns.len() as f64
+    };
+    let periods = 0..campaigns.first().map_or(0, Vec::len);
+    let averages =
+        periods.map(|period| from_fn(|country| from_fn(|figure| average(period, country, figure))));
+    missed_of(&AVERAGES, &averages.collect())
+}
+
+/// What no campaign may come to, where `played` is a country whose player does nothing, or nobody.
+pub fn beyond_limits(played: &str, results: &Results) -> Vec<String> {
+    let mut beyond = Vec::new();
+    for (period, results) in PERIODS.iter().zip(results) {
+        for (targets, [_, debt, interest, _]) in TARGETS.iter().zip(results) {
+            let country = targets.country;
+            if country != played && (*debt > MOST_DEBT || *interest > MOST_INTEREST) {
+                beyond.push(format!(
+                    "{country} from {period} on: {debt:.2} years of revenue owed, {interest:.3} of it spent on interest"
+                ));
+            }
+        }
+    }
+    beyond
+}
+
+fn missed_of(targets: &[Targets; 3], results: &Results) -> Vec<String> {
+    let periods = PERIODS.windows(2).zip(results);
+    let missed = periods.flat_map(|(period, results)| {
+        let countries = targets.iter().zip(results);
+        countries.flat_map(|(targets, figures)| targets.missed(period, figures))
+    });
+    missed.collect()
 }
 
 /// Sums over the weeks of a period.

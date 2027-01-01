@@ -6,7 +6,7 @@ use defs::{CountryId, Date, Scenario};
 use serde::Serialize;
 use sim::World;
 
-use super::budget_targets::{money, Sums, PERIODS, TARGETS};
+use super::budget_targets::{money, Results, Sums, PERIODS, TARGETS};
 use super::iso;
 
 /// Averages over the weeks of one period.
@@ -45,24 +45,13 @@ impl Budgets {
         }
     }
 
-    /// The figures, and every target that was missed. There are none to miss where not each country
-    /// has its own, nor in a period that the campaign does not cover.
-    pub fn finish(&self, scenario: &Scenario, end: Date) -> (Vec<Budget>, Vec<String>) {
-        let targets_of = |key: &str| TARGETS.iter().find(|targets| targets.country == key);
-        let mut countries = scenario.countries.iter();
-        let has_targets = countries.all(|country| targets_of(&country.key).is_some());
-        let (mut budgets, mut missed) = (Vec::new(), Vec::new());
-        for ((period, country), sums) in &self.sums {
-            let period = &PERIODS[*period..=period + 1];
-            let [from, until] = [period[0], period[1]].map(new_year);
-            let key = &scenario.countries[*country].key;
-            let figures = sums.figures();
-            if has_targets && scenario.start <= from && until <= end {
-                missed.extend(targets_of(key).map(|t| t.missed(period, &figures, 0.0)));
-            }
-            let [treasury_weeks, debt_years, interest_share, prices_paid] = figures;
-            budgets.push(Budget {
-                country: key.clone(),
+    /// The figures of every country.
+    pub fn rows(&self, scenario: &Scenario, end: Date) -> Vec<Budget> {
+        let rows = self.sums.iter().map(|((period, country), sums)| {
+            let [from, until] = [*period, period + 1].map(|at| new_year(PERIODS[at]));
+            let [treasury_weeks, debt_years, interest_share, prices_paid] = sums.figures();
+            Budget {
+                country: scenario.countries[*country].key.clone(),
                 from: iso(from.max(scenario.start)),
                 until: iso(until.min(end)),
                 treasury_weeks,
@@ -70,9 +59,31 @@ impl Budgets {
                 interest_share,
                 prices_paid,
                 treasury_share_of_all_money: sums.share_of_all_money(),
-            });
+            }
+        });
+        rows.collect()
+    }
+
+    /// What the targets are about, in each period that the campaign covers. Nothing where not every
+    /// country has its own.
+    pub fn results(&self, scenario: &Scenario, end: Date) -> Results {
+        let of = |key: &str| {
+            let mut countries = scenario.countries.ids();
+            countries.find(|id| scenario.countries[*id].key == key)
+        };
+        let found = TARGETS.map(|targets| of(targets.country));
+        let [Some(a), Some(b), Some(c)] = found else {
+            return Results::new();
+        };
+        if scenario.countries.len() != found.len() {
+            return Results::new();
         }
-        (budgets, missed.concat())
+        let periods = PERIODS.windows(2).enumerate().filter(|(_, period)| {
+            scenario.start <= new_year(period[0]) && new_year(period[1]) <= end
+        });
+        let figures = |period, country| self.sums[&(period, country)].figures();
+        let results = periods.map(|(period, _)| [a, b, c].map(|id| figures(period, id)));
+        results.collect()
     }
 }
 

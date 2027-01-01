@@ -6,6 +6,7 @@
 
 mod budgets;
 mod companies;
+mod crises;
 mod earth;
 mod earth_debts;
 mod earth_opening;
@@ -120,6 +121,12 @@ fn budgets_hold_until_1914_on_average() {
 #[test]
 fn people_keep_their_work_and_their_standard_of_living_until_1914_on_average() {
     livings::check_all();
+}
+
+/// And these.
+#[test]
+fn rivals_come_into_conflict_until_1914_if_nobody_plays() {
+    crises::check();
 }
 
 seeds! {

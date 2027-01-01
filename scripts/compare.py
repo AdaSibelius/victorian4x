@@ -5,7 +5,7 @@
 
 NEW is the folder as it is, uncommitted changes included, unless given. MEASURE goes to
 `cli --measure` on both sides (`cargo run --release -p cli` prints its options). Without any:
---data data/north_atlantic --years 78 --seeds 0-59, with Britain, France, and Prussia idle in turn.
+--data data/north_atlantic --years 78 --seeds 0-59, with Britain, France, Prussia, and nobody idle in turn.
 A relative --data is read from each commit. --all lists every figure, not only those that moved.
 
 Both sides are built from their own copy of the sources, with the `crates/cli` of this folder: the
@@ -25,9 +25,9 @@ from verify import ROOT, content_ids, git
 WORK = ROOT / "target" / "compare"
 # What measures: it has to be the same on both sides.
 MEASURING = ["crates/cli", "crates/sim/tests/common/budget_targets.rs",
-             "crates/sim/tests/common/living_targets.rs"]
+             "crates/sim/tests/common/crisis_targets.rs", "crates/sim/tests/common/living_targets.rs"]
 DEFAULT = ["--data", "data/north_atlantic", "--years", "78", "--seeds", "0-59",
-           "--play", "britain", "--play", "france", "--play", "prussia"]
+           "--play", "britain", "--play", "france", "--play", "prussia", "--play", "nobody"]
 FIGURES = {"budgets": ["treasury_weeks", "debt_years", "interest_share", "prices_paid"],
            "livings": ["on_land", "in_industry", "in_transport", "without_living", "living_standard", "people"]}
 ENOUGH = 60
@@ -71,7 +71,8 @@ def measure(side, options):
     if done.returncode != 0:
         sys.exit(f"compare: {side} could not be measured")
     (folder / "result.json").write_text(done.stdout)
-    return {(c["played"], c["seed"]): c for c in json.loads(done.stdout)["campaigns"]}
+    result = json.loads(done.stdout)
+    return {(c["played"], c["seed"]): c for c in result["campaigns"]}, result["missed_together"]
 
 
 def figures(campaign):
@@ -103,7 +104,7 @@ def compare_figures(pairs):
         yield name, sides, mean, error, abs(mean) > STANDARD_ERRORS * error
 
 
-def report(base, new, show_all):
+def report(base, new, together, show_all):
     pairs = {key: (base[key], new[key]) for key in base}
     same = sum(a["state_hash"] == b["state_hash"] for a, b in pairs.values())
     print(f"{len(pairs)} campaigns, {same} of them end in exactly the same state")
@@ -124,6 +125,10 @@ def report(base, new, show_all):
         compared, moved = compared + 1, moved + has_moved
         print(f"  {'moved' if has_moved else '     '} campaigns that miss a target: {len(missed[0])} -> "
               f"{len(missed[1])}; no longer {gone}, now {came}")
+        for name, missed_by_all in zip(("base", "new"), together):
+            if played in missed_by_all:
+                print(f"        {name}: targets that all seeds have to meet together: "
+                      f"{'; '.join(missed_by_all[played]) or 'all met'}")
         for name, side in (("base", 0), ("new", 1)):
             slowest = max((pair[side]["slowest_day"] for pair in chosen.values() if pair[side]["slowest_day"]),
                           key=lambda day: day["ms"], default={"ms": 0, "date": "no day"})
@@ -163,8 +168,8 @@ def main():
         for side, tree in trees.items():
             build(side, tree)
         # One after the other, so that neither slows the days of the other.
-        base, new = (measure(side, options or DEFAULT) for side in trees)
-    report(base, new, asked.all)
+        (base, *of_base), (new, *of_new) = (measure(side, options or DEFAULT) for side in trees)
+    report(base, new, of_base + of_new, asked.all)
 
 
 if __name__ == "__main__":

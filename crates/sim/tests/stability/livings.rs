@@ -64,7 +64,8 @@ pub fn check_all() {
     let mut failed = Vec::new();
     for played in budgets::PLAYED.iter().filter(|played| **played != "nobody") {
         for (place, targets) in TARGETS.iter().enumerate() {
-            let courses = (0..budgets::SEEDS).map(|seed| budgets::campaign(played, seed).1[place]);
+            let courses =
+                (0..budgets::SEEDS).map(|seed| budgets::campaign(played, seed).courses[place]);
             let average = average(&courses.collect::<Vec<_>>());
             println!("idle {played}, {}: {average:?}", targets.country);
             let loses = targets.country == *played && *played != "britain";

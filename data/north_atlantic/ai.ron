@@ -36,7 +36,9 @@
         risk_of_war: 60.0,
         // For each year since the last war of the country that makes them, up to so many years.
         peace_weight: 3.0,
-        peace_years: 8.0,
+        // More than on Earth: three powers about as strong as each other need the patience of a
+        // generation to run out before one of them makes demands (ADR-093).
+        peace_years: 18.0,
         // Points that superior strength must be worth before a country grants anything at all.
         pride: 20.0,
         // Of the fleets of its strongest rival, a great power wants this share as far as it can pay.

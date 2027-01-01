@@ -4,13 +4,17 @@
 mod budget_targets;
 mod budgets;
 mod campaign;
+#[path = "../../../sim/tests/common/crisis_targets.rs"]
+mod crisis_targets;
 #[path = "../../../sim/tests/common/living_targets.rs"]
 mod living_targets;
 mod livings;
 pub mod options;
 mod overrides;
 mod supplies;
+mod together;
 
+use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -30,6 +34,8 @@ struct Report<'a> {
     slow_ms: Option<u32>,
     /// Campaigns that ran at the same time.
     jobs: usize,
+    /// By who was played. An average says little with fewer than 20 seeds.
+    missed_together: BTreeMap<String, Vec<String>>,
     campaigns: &'a [Campaign],
 }
 
@@ -74,6 +80,7 @@ pub fn run(options: &Options) -> anyhow::Result<String> {
         years: options.years,
         slow_ms: options.slow_ms,
         jobs,
+        missed_together: together::missed(&campaigns),
         campaigns: &campaigns,
     };
     Ok(serde_json::to_string_pretty(&report)?)
