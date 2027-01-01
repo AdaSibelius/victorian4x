@@ -128,9 +128,13 @@ fn a_snapshot_and_history_of_full_size_keep_to_their_budgets() {
         projector.day_passed(&world);
     }
 
-    // The history has worked out the figures of this day already, which a snapshot then shares.
+    // A snapshot of this day would take next to nothing, since it shares the figures of the
+    // history. On the next day, each snapshot has to work out all of its own.
     let mut next_day = world.clone();
     next_day.tick_day();
+    let [one, other] = [(); 2].map(|()| projector.snapshot(&next_day, TickSpeed::X1, None));
+    assert!(!Arc::ptr_eq(&one.figures, &other.figures));
+    drop((one, other));
     // Each time gets rid of the snapshot too, as whoever publishes the next one has to.
     let snapshot = median(|| drop(projector.snapshot(&next_day, TickSpeed::X1, None)));
     let history = median(|| projector.day_passed(&world));
