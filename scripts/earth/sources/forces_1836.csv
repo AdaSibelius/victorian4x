@@ -39,9 +39,10 @@ two_sicilies,regulars,1836,35000,yes,cow,direct,
 papal_states,regulars,1836,15000,yes,cow,direct,
 tuscany,regulars,1836,3000,yes,cow,direct,
 greece,regulars,1836,9000,yes,cow,direct,
-bavaria,regulars,1836,17000,yes,cow,direct,"Baden 11,000 and Wuerttemberg 6,000 only; the dataset has no figure for Bavaria"
+baden,regulars,1836,11000,no,cow,direct,Part of a larger country on the map of the game
+wuerttemberg,regulars,1836,6000,no,cow,direct,Part of a larger country on the map of the game
 saxony,regulars,1836,15000,yes,cow,direct,
-hanover,regulars,1836,14000,yes,cow,direct,"Both Hesses only, 8,000 and 6,000; the dataset has no figure for Hanover"
+hesse,regulars,1836,14000,no,cow,direct,"Both Hesses, 8,000 and 6,000; part of a larger country on the map of the game"
 switzerland,regulars,1836,0,yes,cow,direct,Militia only
 denmark,regulars,1836,41000,yes,cow,direct,
 denmark,ships_of_line_fit,1836,3,no,navalhistory_dk,summary,"At least: Skjold, Waldemar, Frederik VI"

@@ -1004,11 +1004,11 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Context:** Forces were rounded from common knowledge. Japan and Spain had nearly the same score, so Spain became a great power in Japan's place on 29 January 1836 in 20 of 20 seeds, and Prussia was 12th.
 - **Decision:**
   1. **Raw figures stay:** `scripts/earth/sources/forces_1836.csv` keeps men and ships by country, year, and source, in the units of the source. `README.md` beside it has the links, and which figures were only read in the summary of a search.
-  2. **Armies follow from it** by the scale of the population, 56,000 men with a battery and 50,000 without. The generator refuses a country that is off by more than half an army. One with a single army is exempt, and the Netherlands, whose army of the East Indies has no figure.
+  2. **Armies follow from it** by the scale of the population, 56,000 men with a battery and 50,000 without. The generator refuses a country that is off by more than half an army. The United States and Brazil are named exceptions: they get one army although theirs were smaller than half of one. The Dutch army of the East Indies has no figure, so it is not checked.
   3. **Judgment calls:** Prussia counts the first call of its Landwehr as standing. With its 134,000 regulars alone it would not be a great power. Russia counts the mean of 1835 to 1837, since 1836 alone is a spike. Armies without a modern train of field guns are infantry alone, which has three tenths of the power.
   4. **Ships are judgment calls within the sources,** about one for three ships of the line fit for sea. Sources count too differently for a rule, and eight fleets have no figure.
 - **Rejected:** *Seven great powers,* which would have avoided a close eighth place, but ADR-075 wants eight. *Egypt with two armies:* eighth place changed hands from 30 January.
-- **Measured:** the scratch probe, 20 seeds, first 35 days: the great powers are Britain, Qing China, Russia, France, Austria, the Ottoman Empire, Prussia, and Egypt, without a change. Japan is 12th. The closest that the ninth comes to Egypt is 0.08 points, and 0.05 with the yards of ADR-090.
+- **Measured:** the scratch probe, 20 seeds, first 35 days: the great powers are Britain, Qing China, Russia, France, Austria, the Ottoman Empire, Prussia, and Egypt, without a change. All seeds gave the same numbers in those weeks, so they count as one sample. Japan is 12th. The closest that the ninth comes to Egypt is 0.08 points, and 0.05 with the yards of ADR-090.
 - **Consequences:** New 1-year Earth CLI hashes, changed on purpose: state `2085400ca2095bb72de005f69531260af74a0e268443c472d45cd430472203b4`, data `c83e0f488edc969417fc1cb0a6c2918b48c5874ef726e926fde4607aac4bbe10`. Saves keep their own definitions, so none changes.
 
 ## ADR-090: Workers for the Yards of 1836
@@ -1019,7 +1019,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   2. **Arsenals start with one level.** All of them together need far fewer hands than they had jobs.
   3. **Muskets are forged with charcoal:** `musket_smithing` takes 4 iron and 10 timber instead of 8 iron, 6 timber, and 4 coal. Halving the iron is tuning, without a source.
 - **Rejected:** *Moving ironworks too,* and *moving workshops without item 3:* arsenals and shipyards ran out of coal and iron after three months, and armies got 75% to 84% of their arms after a year.
-- **Measured:** the scratch probe on Earth. Before is the data of ADR-088. Staffing in the first five weeks was the same in all 20 seeds.
+- **Measured:** the scratch probe on Earth. Before is the data of ADR-088. Staffing in the first five weeks was the same in all 20 seeds, so they count as one sample.
   | | before | after |
   |---|---|---|
   | shipyards, day 7, day 35 (20 seeds) | 5%, 6% | 17%, 20% |

@@ -8,7 +8,7 @@
 | `use` | `yes`: counts toward the armies of the game. Several years of one kind are averaged, different kinds are added. Ships are all `no`: the sources count them too differently to convert by one rule |
 | `read` | `direct`: read in the source itself. `summary`: only in the summary of a web search, so check it before relying on it |
 
-No figure was found for the armies of Persia, Morocco, Oman, Afghanistan, Bukhara, Burma, Nepal, Korea, Siam, Dai Nam, Peru-Bolivia, Ethiopia, and Sokoto, nor for the fleets of the Netherlands, Portugal, Piedmont-Sardinia, the Two Sicilies, Austria, Oman, Brazil, and China.
+No figure was found for the armies of Bavaria, Hanover, the Dutch East Indies, Persia, Morocco, Oman, Afghanistan, Bukhara, Burma, Nepal, Korea, Siam, Dai Nam, Peru-Bolivia, Ethiopia, and Sokoto, nor for the fleets of the Netherlands, Portugal, Piedmont-Sardinia, the Two Sicilies, Austria, Oman, Brazil, and China.
 
 | key | source |
 |---|---|

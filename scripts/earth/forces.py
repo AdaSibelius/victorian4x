@@ -88,8 +88,10 @@ FORCES: dict[str, Places] = {
     "sokoto": Places(foot={"sokoto_city": 1}),
 }
 
-# The army of the East Indies is not in the table, and lies at Batavia.
-NOT_IN_TABLE = {"netherlands"}
+# The army of the East Indies, which the table has no figure for.
+NOT_IN_TABLE = {("netherlands", "batavia")}
+# Real armies far smaller than one of the game, which they get all the same, so that they can defend themselves.
+ROUNDED_UP = {"united_states", "brazil"}
 
 
 def historical_men() -> dict[str, float]:
@@ -106,14 +108,19 @@ def historical_men() -> dict[str, float]:
 
 
 def check_armies() -> None:
-    """Armies stand for the men in the table, to within half an army. One that is smaller may be there or not."""
+    """Armies stand for the men in the table, to within half an army."""
     for country, men in historical_men().items():
         places = FORCES.get(country, Places())
-        line, foot = sum(places.line.values()), sum(places.foot.values())
-        off = line * LINE_MEN + foot * FOOT_MEN - men
-        lone = line + foot == 1 and men > 0
-        if country not in NOT_IN_TABLE and not lone and abs(off) > LINE_MEN / 2:
-            raise ValueError(f"{country}: armies stand for {off:+,.0f} men more than the {men:,.0f} in {RAW.name}")
+        stand_for = sum(
+            count * size
+            for nodes, size in ((places.line, LINE_MEN), (places.foot, FOOT_MEN))
+            for node, count in nodes.items()
+            if (country, node) not in NOT_IN_TABLE
+        )
+        off = stand_for - men
+        is_one_rounded_up = country in ROUNDED_UP and stand_for <= LINE_MEN and off > 0
+        if abs(off) > LINE_MEN / 2 and not is_one_rounded_up:
+            raise ValueError(f"{country}: armies stand for {stand_for:,.0f} men, not for the {men:,.0f} in {RAW.name}")
 
 
 def render_forces_ron(owners: dict[str, str | None]) -> list[str]:
