@@ -96,6 +96,7 @@ impl DefsV8 {
             &techs,
             &self.interest_groups,
         );
+        let standard = AiDef::standard();
         let scenario = self.scenario.migrate(&self.economy);
         let (economy, budget) = self.economy.migrate();
         Defs {
@@ -117,7 +118,8 @@ impl DefsV8 {
                 statecraft: self.ai.statecraft.migrate(),
                 armament: self.ai.armament,
                 campaigns: self.ai.campaigns,
-                crises: AiDef::standard().crises,
+                crises: standard.crises,
+                reforms: standard.reforms,
             },
             goods: self.goods,
             buildings: self.buildings,

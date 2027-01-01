@@ -4,11 +4,9 @@ use super::budget::BudgetDef;
 use super::check::{Entry, Keys};
 use super::error::DefsError;
 use super::governance::GovernanceDef;
-use super::scenario::{
-    Control, CountryDef, LinkDef, NodeDef, RawScenario, Scenario, StartBuilding, StartPop,
-};
+use super::scenario::{Control, LinkDef, NodeDef, RawScenario, Scenario, StartBuilding, StartPop};
 use super::schema::{BuildingDef, ComponentDef, LinkModeDef, TechDef};
-use super::start_forces;
+use super::{start_country, start_forces};
 use crate::{
     BuildingTypeId, ComponentId, CountryId, IdVec, LawEffect, LawId, LinkModeId, MethodId, NodeId,
     ProfessionId, TechId,
@@ -47,7 +45,7 @@ pub(super) fn scenario(
     let country_defs = raw
         .countries
         .into_iter()
-        .map(|raw| country(file, raw, &countries, &nodes, &node_defs, refs))
+        .map(|raw| start_country::country(file, raw, &countries, &nodes, &node_defs, refs))
         .collect::<Result<_, _>>()?;
 
     let at = Entry {
@@ -170,68 +168,6 @@ fn lawful(at: Entry, pop: &StartPop, scenario: &Scenario, refs: &Refs) -> Result
         return Err(DefsError::EnslavedAgainstTheLaw { site: at.site() });
     }
     Ok(())
-}
-
-fn country(
-    file: &'static str,
-    raw: CountryDef<String, String, String>,
-    countries: &Keys<CountryId>,
-    nodes: &Keys<NodeId>,
-    node_defs: &IdVec<NodeId, NodeDef>,
-    refs: &Refs,
-) -> Result<CountryDef, DefsError> {
-    let entry = &raw.key;
-    let at = Entry { file, entry };
-    at.not_negative("treasury", raw.treasury)?;
-
-    let capital = at.id("capital", nodes, &raw.capital)?;
-    let own_id = at.id("key", countries, &raw.key)?;
-    if node_defs[capital].control != Control::Country(own_id) {
-        return Err(DefsError::CapitalNotControlled {
-            site: at.site(),
-            node: raw.capital,
-        });
-    }
-
-    let techs = at.ids("techs", refs.techs, &raw.techs)?;
-    for tech in techs.iter().map(|id| &refs.tech_defs[*id]) {
-        if let Some(missing) = tech.requires.iter().find(|id| !techs.contains(id)) {
-            return Err(DefsError::MissingPrerequisite {
-                site: at.site(),
-                tech: tech.key.clone(),
-                missing: refs.tech_defs[*missing].key.clone(),
-            });
-        }
-    }
-    let laws = at.ids("laws", refs.laws, &raw.laws)?;
-    for (law, key) in laws.iter().zip(&raw.laws) {
-        if refs.governance.laws[*law].unlocked_by.is_some() {
-            return Err(DefsError::NotAStartingLaw {
-                site: at.site(),
-                field: "laws",
-                law: key.clone(),
-            });
-        }
-    }
-    let kinds = laws
-        .iter()
-        .map(|law| refs.governance.laws[*law].effect.kind());
-    at.distinct("laws", kinds)?;
-    at.distinct("rates", raw.rates.iter().map(|(rate, _)| *rate))?;
-    for (rate, value) in &raw.rates {
-        let rules = refs.budget.rates[*rate];
-        at.not_below("rates", *value, rules.least)?;
-        at.not_below("rates", rules.most, *value)?;
-    }
-    Ok(CountryDef {
-        laws,
-        rates: raw.rates,
-        capital,
-        treasury: raw.treasury,
-        techs,
-        key: raw.key,
-        name: raw.name,
-    })
 }
 
 fn link(

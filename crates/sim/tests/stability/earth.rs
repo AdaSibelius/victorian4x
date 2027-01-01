@@ -10,6 +10,7 @@ use std::sync::{Arc, LazyLock};
 use defs::{Date, Defs, LawEffect};
 use sim::{CommandLog, State, World};
 
+use crate::earth_debts::Revenues;
 use crate::earth_opening::Opening;
 use crate::earth_targets::{assert_targets, resolve_great_powers, sample_month, sample_week, Acc};
 
@@ -102,10 +103,12 @@ pub fn check(seed: u64, years: u16) {
     let end = Date::new(1836 + i32::from(years), 1, 1).expect("New Year");
     let mut acc = [Acc::default(); 8];
     let mut opening = Opening::new(&world, &gps, years);
+    let mut revenues = Revenues::new(&world);
 
     while world.state().date < end {
         world.tick_day();
         opening.day_passed(&world);
+        revenues.day_passed(&world);
         let state = world.state();
         if state.date.is_first_of_month() {
             sample_month(state, &gps, &mut acc);
@@ -129,6 +132,7 @@ pub fn check(seed: u64, years: u16) {
 
     assert_targets(seed, &acc);
     opening.assert_targets(&world, seed);
+    revenues.assert_debts(&world, seed);
 }
 
 #[test]

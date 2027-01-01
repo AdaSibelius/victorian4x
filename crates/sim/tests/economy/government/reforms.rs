@@ -73,6 +73,18 @@ fn how_soon_bondage_ends_is_up_to_the_seed_and_to_how_much_it_is_hated() {
 }
 
 #[test]
+fn the_rules_of_rivals_say_how_likely_the_end_of_bondage_is() {
+    for (per_point, expected) in [(0.0, [SERFDOM, SLAVERY]), (0.04, [OWN_LAND, FREE_LABOR])] {
+        let mut defs = (**bondage(-25.0, true).defs()).clone();
+        defs.ai.reforms.abolition_per_point = per_point;
+        // 4% for each of 25 points: certain.
+        let mut world = World::new(Arc::new(defs), 42);
+        run(&mut world, 367);
+        assert_eq!(in_force(&world), expected, "{per_point} a point");
+    }
+}
+
+#[test]
 fn a_rival_keeps_bondage_that_those_with_a_say_want() {
     let mut world = bondage(1.0, true);
     run(&mut world, 3 * 366);

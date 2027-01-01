@@ -1,0 +1,59 @@
+country,kind,lender,amount,unit,year,use,page,note
+britain,debt,,788.4,million pounds,1837,yes,20,"5 January; funded and unfunded"
+britain,revenue,,52.895,million pounds,1836,yes,39,Year ending 5 January 1837
+france,debt,,4797.3,million francs,1834,yes,61,"1 January; the loans were ""principally contracted in France"" (p. 62)"
+france,revenue,,1076.4,million francs,1837,yes,61,Estimate; usually about £40 million
+prussia,debt,,29,million pounds,,yes,80,
+prussia,loan,britain,3.8,million pounds,1830,yes,79,Rothschild in London
+prussia,revenue,,8,million pounds,,yes,80,
+austria,debt,,78,million pounds,,yes,52,Between 76 and 80
+austria,loan,britain,3.5,million pounds,1823,yes,52,Rothschild in London; the Metallic Stock is a domestic debt
+austria,revenue,,14.25,million pounds,,yes,52,Less the expenses of collection
+russia,debt,,50,million pounds,,yes,81,
+russia,loan,britain,3.5,million pounds,1822,yes,80,Rothschild in London
+russia,loan,britain,15.42,million pounds,1833,yes,80,"Metallics of 1820, 1832, and 1833: 100 million silver roubles at 3s. 1d., traded in London. Fenn names no other place; only the inscriptions of 1817 are domestic"
+russia,revenue,,16,million pounds,,yes,81,
+spain,debt,,202.03,million pounds,1835,yes,84,"Summary by a correspondent of the Times, with the loan of 1834-5"
+spain,loan,netherlands,4.8,million pounds,1832,yes,84,"Loans of 1804 and 1806, and the addition of 1832"
+spain,loan,france,19.6,million pounds,1833,yes,84,"Loans of 1820 and 1821, the royal loan of 1823, perpetual rents (also those supposed since 1828), and the indemnity"
+spain,loan,britain,2.0,million pounds,1828,yes,84,Loan of 1823 and the indemnity
+spain,loan,france,11.95,million pounds,1835,yes,84,"Half of what came from France and England together: 12.9 of the 1820s, 4.0 of 1834-5, and 7.0 of arrears on such bonds"
+spain,loan,britain,11.95,million pounds,1835,yes,84,The other half
+spain,revenue,,5.7,million pounds,1833,yes,85,"The minister of finance said about 4.0, net (p. 85)"
+portugal,debt,,18.653,million pounds,1837,yes,79,Without the deficit of the year that followed
+portugal,loan,britain,9.835,million pounds,1837,yes,79,"The foreign debt; all loans listed were contracted in London (p. 76)"
+portugal,revenue,,2.091,million pounds,1838,yes,78,Budget of the year ending 30 June 1838
+netherlands,debt,,1100,million florins,1833,yes,70,1 October
+netherlands,loan,britain,6,million florins,1831,yes,70,The only Dutch loan contracted in England
+netherlands,revenue,,43,million florins,1834,yes,70,
+two_sicilies,debt,,20,million pounds,,yes,74,
+two_sicilies,loan,britain,2.5,million pounds,1824,yes,74,Rothschild in London
+two_sicilies,loan,france,,million pounds,,no,74,"A loan was contracted in Paris, but Fenn gives no amount"
+two_sicilies,revenue,,3.3,million pounds,,yes,74,
+denmark,debt,,10,million pounds,,yes,59,Upwards of 10
+denmark,loan,britain,5.5,million pounds,1825,yes,59,"Wilson in London; 2.0 of it reserved for the king to sell"
+denmark,revenue,,1.5,million pounds,,yes,59,
+mexico,debt,,102.4,million dollars,1836,yes,73,"The loans from London with their arrears, and a domestic debt of more than 50"
+mexico,loan,britain,52.4,million dollars,1836,yes,73,"£10.48 million at the 5 dollars to a pound that Fenn uses on p. 57"
+mexico,revenue,,12.5,million dollars,,yes,73,"Gross; collecting it costs 2.5"
+brazil,debt,,7.486,million pounds,,yes,54,The loans from England and an internal debt of about 3
+brazil,loan,britain,4.486,million pounds,1829,yes,54,"Three loans, of 1824, 1825, and 1829"
+brazil,revenue,,2.5,million pounds,,yes,54,
+peru_bolivia,debt,,25,million dollars,,yes,76,Of Peru alone
+peru_bolivia,loan,britain,9.08,million dollars,1825,yes,76,"£1.816 million in three loans, at 5 dollars to a pound"
+peru_bolivia,revenue,,5,million dollars,,yes,76,Of Peru alone
+chile,debt,,6,million pounds,,yes,56,The loan of 1822 and a domestic debt of more than 5
+chile,loan,britain,1,million pounds,1822,yes,55,
+chile,revenue,,0.32,million pounds,,yes,56,
+united_states,debt,,0,million dollars,1836,no,40,Paid off but for a trifle; 25.5 in hand on 1 January 1836
+new_granada,loan,britain,3.375,million pounds,1834,no,57,Half of the loans of Colombia in a division that was only proposed; a domestic debt of about 0.6
+new_granada,revenue,,2.53,million dollars,1834,no,57,With the balance of the year before
+venezuela,loan,britain,1.924,million pounds,1834,no,57,"28.5% of them, in the same proposal; a domestic debt of about 1 million dollars"
+venezuela,revenue,,1.29,million dollars,1835,no,58,
+ecuador,loan,britain,1.451,million pounds,1834,no,57,"21.5% of them, in the same proposal; no revenue given"
+greece,loan,britain,2.8,million pounds,1825,no,68,Interest unpaid since 1827
+greece,loan,,2.344,million pounds,1833,no,68,"Guaranteed by England, France, and Russia"
+greece,revenue,,12.38,million drachmas,,no,68,"The home debt is not given, only its interest"
+belgium,loan,britain,2,million pounds,1832,no,52,No total debt given
+argentina,debt,,5,million pounds,,no,54,The loan of 1824 from London and a domestic debt of more than 4; no revenue given
+central_america,loan,britain,0.167,million pounds,1825,no,69,A domestic debt of about 3.5 million dollars; no total of the revenue given

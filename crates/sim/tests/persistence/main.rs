@@ -8,6 +8,7 @@ mod campaign;
 mod common;
 mod companies;
 mod crises;
+mod debts;
 mod eras;
 mod livings;
 mod old_versions;

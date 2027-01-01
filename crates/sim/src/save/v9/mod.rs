@@ -147,6 +147,7 @@ impl CountryDefV9 {
             techs: old.techs,
             laws: Vec::new(),
             rates: Vec::new(),
+            debts: Vec::new(),
         };
         old.into_iter().map(migrate).collect()
     }

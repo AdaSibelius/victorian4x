@@ -77,4 +77,10 @@
         // Days after the first demands before a leader calls a conference, so that others can join.
         talks_after_days: 21,
     ),
+    reforms: (
+        // The chance at every New Year that serfdom or slavery ends, for each point by which those
+        // against it outweigh those for it. How many points they are is up to the stances in
+        // `governance.ron`.
+        abolition_per_point: 0.02,
+    ),
 )

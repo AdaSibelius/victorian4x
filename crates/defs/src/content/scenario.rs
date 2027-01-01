@@ -14,7 +14,7 @@ pub(crate) struct RawScenario {
     pub(crate) start: Date,
     #[serde(default)]
     pub(crate) player: Option<String>,
-    pub(crate) countries: Vec<CountryDef<String, String, String>>,
+    pub(crate) countries: Vec<CountryDef<String, String, String, String>>,
     pub(crate) nodes: Vec<NodeDef<String>>,
     pub(crate) links: Vec<LinkDef<String, String>>,
     pub(crate) buildings: Vec<StartBuilding<String, String, String>>,
@@ -68,7 +68,7 @@ impl Scenario {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct CountryDef<N = NodeId, T = TechId, L = LawId> {
+pub struct CountryDef<N = NodeId, T = TechId, L = LawId, C = CountryId> {
     pub key: String,
     pub name: String,
     /// A node this country controls.
@@ -83,6 +83,10 @@ pub struct CountryDef<N = NodeId, T = TechId, L = LawId> {
     /// Set here at the start instead of the usual rates in `budget.ron`.
     #[serde(default)]
     pub rates: Vec<(Rate, f64)>,
+    /// Pounds that the state owes at the start, by the country whose owners lent them. Nobody gets
+    /// any money for them on the first day.
+    #[serde(default = "Vec::new")]
+    pub debts: Vec<(C, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

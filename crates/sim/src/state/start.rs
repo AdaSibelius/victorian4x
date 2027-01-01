@@ -12,7 +12,7 @@ use rand_chacha::ChaCha8Rng;
 
 use super::{
     Averages, Bank, Buildings, Census, Companies, Countries, Depot, Diplomacy, Forces, Goods,
-    Ledger, Links, Livings, Market, Nodes, Pops, PublicDebt, Research, Savings, Shipments,
+    Ledger, Links, Livings, Loan, Market, Nodes, Pops, PublicDebt, Research, Savings, Shipments,
     Standing, State, Traffic, Unpaid,
 };
 use crate::{economy, forces, government};
@@ -92,14 +92,33 @@ impl State {
             state.forces.formations.stores[force] = forces::full_stores(&state, defs, force);
         }
         state.companies = Companies::start(defs, &economy::owners_by_node(&state, defs));
+        state.owe_starting_debts(defs);
         government::count_politics(&mut state, defs);
         state
+    }
+
+    /// Lenders hold bonds from before the first day, at the interest that they would ask today.
+    fn owe_starting_debts(&mut self, defs: &Defs) {
+        let countries = &defs.scenario.countries;
+        for country in countries.ids() {
+            for (lender, owed) in &countries[country].debts {
+                let loan = Loan {
+                    owed: *owed,
+                    interest: 0.0,
+                };
+                self.countries.debt[country].loans.insert(*lender, loan);
+            }
+            let interest = economy::explain_interest_asked(self, defs, country, None);
+            for loan in self.countries.debt[country].loans.values_mut() {
+                loan.interest = interest;
+            }
+        }
     }
 }
 
 impl Countries {
     /// Every country starts with the laws and rates of the scenario, the same tariff on everything, and
-    /// no debt. `active` is the one tech it may be working on. Interest groups take their
+    /// no debt yet. `active` is the one tech it may be working on. Interest groups take their
     /// stand at the first count, which needs the people of the country.
     pub(crate) fn new(
         defs: &Defs,

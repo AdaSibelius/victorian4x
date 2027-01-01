@@ -8,7 +8,7 @@ use crate::conservation::money;
 
 /// Britain has 1,300 pounds, so it starts as if it spent and earned 100 a week. The 40,000 clerks
 /// of London have 6,400 pounds, and the 20,000 in Paris half of that.
-fn lenders(change: impl FnOnce(&mut Defs)) -> World {
+pub fn lenders(change: impl FnOnce(&mut Defs)) -> World {
     still(|defs| {
         defs.budget.bonds.lending_share = 0.2;
         defs.scenario.buildings.clear();

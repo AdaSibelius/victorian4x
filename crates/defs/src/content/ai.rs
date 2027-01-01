@@ -20,6 +20,7 @@ pub struct AiDef {
     pub armament: ArmamentRules,
     pub campaigns: CampaignRules,
     pub crises: CrisisPlans,
+    pub reforms: ReformPlans,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -115,6 +116,14 @@ pub struct CrisisPlans {
     pub talks_after_days: u32,
 }
 
+/// The end of serfdom and slavery in countries that nobody plays.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReformPlans {
+    /// The chance at every New Year, for each point by which those against it outweigh those for it.
+    pub abolition_per_point: f64,
+}
+
 impl AiDef {
     /// The built-in numbers, for definitions that came without any.
     pub fn standard() -> Self {
@@ -159,6 +168,8 @@ impl AiDef {
         crises.not_negative("relations_weight", rules.relations_weight)?;
         crises.not_negative("ally_duty", rules.ally_duty)?;
         crises.not_negative("balance_weight", rules.balance_weight)?;
-        crises.not_negative("cost_of_war", rules.cost_of_war)
+        crises.not_negative("cost_of_war", rules.cost_of_war)?;
+
+        at("reforms").not_negative("abolition_per_point", self.reforms.abolition_per_point)
     }
 }

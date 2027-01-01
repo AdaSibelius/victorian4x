@@ -12,6 +12,7 @@
             techs: ["puddling", "steam_engine", "locomotives", "power_looms", "joint_stock_companies"],
             laws: ["tenancy"],
             rates: [(LandTax, 0.03), (Comforts, 0.06)],
+            debts: [("britain", 1626140.0)],
         ),
         (
             key: "france",
@@ -20,6 +21,7 @@
             treasury: 114000.0,
             techs: ["puddling", "steam_engine", "joint_stock_companies", "percussion_caps"],
             laws: ["slavery"],
+            debts: [("france", 121220.0)],
         ),
         (
             key: "prussia",
@@ -29,6 +31,7 @@
             techs: ["puddling", "percussion_caps", "joint_stock_companies", "central_statistics"],
             laws: ["tenancy"],
             rates: [(Schools, 0.9)],
+            debts: [("prussia", 29230.0), ("britain", 4410.0)],
         ),
         (
             key: "austria",
@@ -38,6 +41,7 @@
             techs: ["puddling", "percussion_caps", "joint_stock_companies"],
             laws: ["protectionism", "serfdom", "no_colonies"],
             rates: [(LandTax, 0.07), (Schools, 0.5)],
+            debts: [("austria", 85220.0), ("britain", 4000.0)],
         ),
         (
             key: "russia",
@@ -47,6 +51,7 @@
             techs: ["puddling", "percussion_caps"],
             laws: ["protectionism", "serfdom"],
             rates: [(IncomeTax, 0.03), (LandTax, 0.09), (Comforts, 0.03), (PoorRelief, 0.15), (Schools, 0.2)],
+            debts: [("russia", 41570.0), ("britain", 25310.0)],
         ),
         (
             key: "ottoman_empire",
@@ -83,6 +88,7 @@
             techs: ["puddling", "percussion_caps"],
             laws: ["protectionism", "tenancy", "slavery"],
             rates: [(LandTax, 0.07), (Schools, 0.25)],
+            debts: [("spain", 338070.0), ("britain", 31080.0), ("france", 70300.0), ("netherlands", 10690.0)],
         ),
         (
             key: "portugal",
@@ -92,6 +98,7 @@
             techs: ["percussion_caps"],
             laws: ["tenancy", "slavery"],
             rates: [(LandTax, 0.07), (Schools, 0.2)],
+            debts: [("portugal", 19150.0), ("britain", 21350.0)],
         ),
         (
             key: "netherlands",
@@ -101,6 +108,7 @@
             techs: ["puddling", "steam_engine", "joint_stock_companies"],
             laws: ["free_trade", "slavery"],
             rates: [(LandTax, 0.04), (Comforts, 0.05), (Schools, 0.8)],
+            debts: [("netherlands", 295130.0), ("britain", 1620.0)],
         ),
         (
             key: "belgium",
@@ -137,6 +145,7 @@
             techs: ["percussion_caps"],
             laws: ["protectionism", "tenancy", "no_colonies"],
             rates: [(LandTax, 0.08), (Schools, 0.2)],
+            debts: [("two_sicilies", 33410.0), ("britain", 4770.0)],
         ),
         (
             key: "papal_states",
@@ -191,6 +200,7 @@
             techs: ["joint_stock_companies", "central_statistics"],
             laws: ["tenancy"],
             rates: [(Schools, 0.9)],
+            debts: [("denmark", 5550.0), ("britain", 6780.0)],
         ),
         (
             key: "sweden_norway",
@@ -362,6 +372,7 @@
             techs: ["percussion_caps"],
             laws: ["tenancy", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.35), (PoorRelief, 0.1), (Schools, 0.2)],
+            debts: [("mexico", 17720.0), ("britain", 18570.0)],
         ),
         (
             key: "central_america",
@@ -389,6 +400,7 @@
             techs: ["percussion_caps"],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.35), (PoorRelief, 0.1), (Schools, 0.2)],
+            debts: [("brazil", 4330.0), ("britain", 6480.0)],
         ),
         (
             key: "argentina",
@@ -407,6 +419,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.05), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.2)],
+            debts: [("peru_bolivia", 3280.0), ("britain", 1870.0)],
         ),
         (
             key: "chile",
@@ -416,6 +429,7 @@
             techs: [],
             laws: ["tenancy"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.25)],
+            debts: [("chile", 10670.0), ("britain", 2130.0)],
         ),
         (
             key: "new_granada",

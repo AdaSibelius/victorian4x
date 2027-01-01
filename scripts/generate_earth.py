@@ -11,6 +11,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.earth.countries import COUNTRIES, COUNTRY_BY_KEY
+from scripts.earth.debts import starting_debts
 from scripts.earth.economy_defs import (
     GOODS,
     render_buildings_ron,
@@ -32,6 +33,7 @@ def render_scenario_ron() -> tuple[str, dict]:
     nodes = build_nodes()
     links = build_links(nodes, target_links=6000)
     seeded = seed_economy(nodes, links)
+    debts = starting_debts()
 
     lines: list[str] = [
         "// Full 1836-1914 Earth — 2,500 nodes, ~6,000 links, 56 countries, 50 goods.",
@@ -57,6 +59,9 @@ def render_scenario_ron() -> tuple[str, dict]:
             lines.append(f"            laws: [{laws}],")
         if c["rates"]:
             lines.append(f"            rates: [{rates}],")
+        if ckey in debts:
+            owed = ", ".join(f'("{lender}", {pounds:.1f})' for lender, pounds in debts[ckey])
+            lines.append(f"            debts: [{owed}],")
         lines.append("        ),")
     lines.append("    ],")
 

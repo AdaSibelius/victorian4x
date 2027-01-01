@@ -7,6 +7,7 @@
 mod budgets;
 mod companies;
 mod earth;
+mod earth_debts;
 mod earth_opening;
 mod earth_targets;
 mod livings;

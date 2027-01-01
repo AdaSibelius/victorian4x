@@ -1,4 +1,4 @@
-"""Allocate 1836 populations (1:50 scale), plots, bondage, buildings, and zero-debt treasuries."""
+"""Allocate 1836 populations (1:50 scale), plots, bondage, buildings, and treasuries."""
 
 from __future__ import annotations
 
@@ -113,7 +113,7 @@ def _best_method(building_key: str, preferred: str, techs: set[str]) -> str:
 
 
 def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
-    """Build starting pops, plots, buildings, and 13-week zero-debt treasuries for Earth 1836."""
+    """Build starting pops, plots, buildings, and 13-week treasuries for Earth 1836."""
     sea_nodes: set[str] = set()
     for l in links:
         if l.mode == "sea_lane":
@@ -523,7 +523,7 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
     missing = all_goods - day1_goods
     assert not missing, f"Goods with zero starting buildings on day 1: {sorted(missing)}"
 
-    # 5) Compute zero-debt starting treasuries = max(20_000, 13 weeks of estimated regular spending)
+    # 5) Compute starting treasuries = max(20_000, 13 weeks of estimated regular spending)
     w_clerk = reference_wage("clerks")
     w_lab = reference_wage("laborers")
     public_types = {"port", "shipyard", "university"}

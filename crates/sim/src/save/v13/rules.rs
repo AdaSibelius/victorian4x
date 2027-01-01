@@ -2,18 +2,19 @@
 //! same rivals.
 
 use defs::{
-    AiDef, ArmamentRules, CampaignRules, ColonialPlans, CountryDef, CountryId, Date, DiplomacyDef,
-    FrontRules, IdVec, IndustryPlans, LinkDef, LinkId, NodeDef, NodeId, PactRules, PeaceRules,
-    PlayRules, RecoveryRules, RelationRules, Scenario, SeaRules, StartBuilding, StartPop,
-    StatecraftRules,
+    AiDef, ArmamentRules, CampaignRules, ColonialPlans, CountryId, Date, DiplomacyDef, FrontRules,
+    IdVec, IndustryPlans, LinkDef, LinkId, NodeDef, NodeId, PactRules, PeaceRules, PlayRules,
+    RecoveryRules, RelationRules, Scenario, SeaRules, StartBuilding, StartPop, StatecraftRules,
 };
 use serde::Deserialize;
+
+use crate::save::v14::CountryDefV14;
 
 #[derive(Deserialize)]
 pub(in crate::save) struct ScenarioV13 {
     start: Date,
     player: Option<CountryId>,
-    countries: IdVec<CountryId, CountryDef>,
+    countries: IdVec<CountryId, CountryDefV14>,
     nodes: IdVec<NodeId, NodeDef>,
     links: IdVec<LinkId, LinkDef>,
     buildings: Vec<StartBuilding>,
@@ -58,7 +59,7 @@ impl ScenarioV13 {
         Scenario {
             start: self.start,
             player: self.player,
-            countries: self.countries,
+            countries: CountryDefV14::migrate_all(self.countries),
             nodes: self.nodes,
             links: self.links,
             buildings: self.buildings,
@@ -102,6 +103,7 @@ impl DiplomacyDefV13 {
 
 impl AiDefV13 {
     pub(in crate::save) fn migrate(self) -> AiDef {
+        let standard = AiDef::standard();
         AiDef {
             enabled: self.enabled,
             industry: self.industry,
@@ -109,7 +111,8 @@ impl AiDefV13 {
             statecraft: self.statecraft.migrate(),
             armament: self.armament,
             campaigns: self.campaigns,
-            crises: AiDef::standard().crises,
+            crises: standard.crises,
+            reforms: standard.reforms,
         }
     }
 }

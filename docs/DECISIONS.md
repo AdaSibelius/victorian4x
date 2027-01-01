@@ -652,7 +652,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Decision:**
   1. **Data layout:** Full 1836 Earth scenario lives in `data/*.ron` (generated deterministically by `scripts/generate_earth.py` and `scripts/earth/*.py`). The Phase 1 12-node North Atlantic slice is preserved untouched in `data/north_atlantic/*.ron`, and existing slice-specific tests/benches read from `data/north_atlantic/`.
   2. **Geography & network:** Exact 2,500 uniquely named nodes (zero numeric duplicate suffixes) across 12 macro-regions (including 298 uncolonized `Frontier` nodes), projected from real lat/lon (`x = lon * 5.0, y = -lat * 5.0`) with 350+ historical city coordinates (`scripts/earth/city_coords.py`) and Natural Earth 110m land-mask snapping. 6,113 deduplicated links with haversine `distance_km` (4,583 road, 1,078 sea lane, 442 canal/river, 10 early 1836 rail); Suez and Panama start as level-1 overland road portages; single connected component verified at the `defs` edge.
-  3. **Countries, goods, and scale:** 56 historical 1836 polities (Texas inside `mexico` on 1 Jan 1836) and 50 historical goods (original 10 keys preserved; `opium` as good #50; 40 buildings, 71 production methods, 13 seasonal crops). Uniform 1:50 population scale (~21.62M simulated people = ~1.08B historical 1836 Earth). All 56 countries start debt-free (ADR-061) with starting treasuries scaled to `max(£20,000, 13 weeks of estimated regular spending)` per ADR-062.
+  3. **Countries, goods, and scale:** 56 historical 1836 polities (Texas inside `mexico` on 1 Jan 1836) and 50 historical goods (original 10 keys preserved; `opium` as good #50; 40 buildings, 71 production methods, 13 seasonal crops). Uniform 1:50 population scale (~21.62M simulated people = ~1.08B historical 1836 Earth). All 56 countries start debt-free (ADR-061; since ADR-092, 14 of them owe a tenth of their historical debt) with starting treasuries scaled to `max(£20,000, 13 weeks of estimated regular spending)` per ADR-062.
   4. **Historical sources:** Populations and GDP shares from Maddison Project Database (2020) and Mitchell (*International Historical Statistics*); city ranks from Chandler & Bairoch; industrial/sectoral shares from Broadberry, Hoffmann, and Toutain; land/cropland from HYDE 3.2; serfdom/unfree tenure from Blum (*Lord and Peasant in Russia*, *The End of the Old Order in Rural Europe*); slavery from Drescher (*Abolition*) and Eltis (Trans-Atlantic Slave Trade Database); fiscal regimes from Cardoso & Lains (*Paying for the Liberal State*); vector landmasses and major lakes from public-domain Natural Earth 110m (`scripts/build_coastlines.py` -> `crates/app/src/ui/map/coastlines.bin`).
   5. **1836 serfdom and slavery:** `britain` (1834 abolition) and `qing_china` start on `free_labor` + `tenancy`. `serfdom` applies in the 5 approved polities: `austria`, `russia`, `danubian_principalities`, `korea`, and `japan`. `slavery` applies in 28 polities (`france`, `spain`, `portugal`, `netherlands` with `enslaved: true` pops placed strictly on overseas slave-holding nodes and 0% in Europe, plus `united_states`, `brazil`, `ottoman_empire`, `egypt`, `persia`, `morocco`, `tunisia`, `oman`, `afghanistan`, `bukhara`, `burma`, `korea`, `siam`, `argentina`, `peru_bolivia`, `new_granada`, `venezuela`, `ecuador`, `paraguay`, `uruguay`, `ethiopia`, `sokoto`, `ashanti`, and `madagascar` — 982 `enslaved: true` pop rows total).
   6. **Scalable map rendering (`crates/app`):** Embedded pre-triangulated Natural Earth 110m landmass/lake meshes and coastline outlines (`coastlines.rs`), precomputed static `MapIndex` spatial grid with 3-tier `Lod` (`World`, `Regional`, `Local`), viewport frustum culling, O(1) spatial hit-testing, non-bleeding ownership styling on large maps (suppressing overlapping per-node halos in favor of crisp node fills + domestic link tinting), dense-link fast path, bounded spatial label collision, and snapshot-keyed caches for alerts, shortages, congestion, and blockades (bypassed on `<= 200`-node maps). Verified `3.61 ms` p95 (`1.64 ms` median, `4.23 ms` max) across all 6 lenses × 3 zooms in release builds, and live on macOS Metal at Speed 5 (`7.65 ms` CPU / `3.66 ms` GPU prior to halo removal).
@@ -1040,7 +1040,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   1. **Averages:** targets for 1906 to 1913 hold for the average of 20 seeds (ADR-064), with Britain, France, and Prussia idle in turn. Targets for the years until 1845, needs met, debts, and emigrants still bind every seed. `crates/sim/tests/common/living_targets.rs` holds them, for the tests and `cli --measure`.
   2. **Transport from 1906 on** keeps the bounds of ADR-058 and is judged the same way. Six of 20 seeds missed it by up to 1.4 points. About 35 tunings did not mend that without missing another target.
   3. **Stores open with what sellers keep** beyond a week's sales: `stock_weeks` less one. That is a week on the small map and three quarters on Earth. After a full week, stores on Earth had room for a fifth of a week's work, wages came from ports alone, and the Netherlands replaced Egypt as a great power from 8 to 15 January.
-  4. **Abolition by chance:** each New Year, a country that nobody plays ends serfdom or slavery with a chance of 2% for each point by which opponents outweigh supporters, drawn from the generator in the state. The 2% is a constant in `ai/reforms.rs`, because a field of `Defs` would need save v15, which #86 has claimed. It belongs in `ai.ron`.
+  4. **Abolition by chance:** each New Year, a country that nobody plays ends serfdom or slavery with a chance of 2% for each point by which opponents outweigh supporters, drawn from the generator in the state. The 2% is in `ai.ron` since save v15 (ADR-092).
 - **Targets from 1906 to 1913, and what was measured** (60 seeds; each cell: Britain, France, Prussia with Britain idle):
   | | Target | Before | After |
   |---|---|---|---|
@@ -1086,3 +1086,49 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - `cli --measure` reports what people live on, arms, and laws on bondage, and `scripts/compare.py` compares them.
   - Three quarters of a week in store also means that prices on Earth ignore three eighths of a week of stock instead of half a week (ADR-088).
   - New 1-year Earth CLI hashes, changed on purpose: state `32e19cfd5c16a1f30970c73ca1347dfcd2534e43800a36b992054c246ff3163b`, data `8c30e2273cb02d8c31dbe244d8fa579e7e91f982d44eeb839b640d4263ab4547`. A repeat gives the same. No change to the save format.
+
+## ADR-092: Debts of 1836, a Tenth of What the Sources Give (Save v15)
+- **Status:** Accepted (operator approval 1 January 2027, issue #86: a tenth, save version 15, and lenders by source). Replaces the debt-free start of ADR-061 and item 3 of ADR-066 for 14 countries.
+- **Context:** Every country started without debt. Income in the game is about right: Britain takes in £1.09M in 1836, and a fiftieth of its historical £52.9M is £1.06M. But it spends more than that from the first week, while the real Britain paid £29.2M of it as interest. Lenders also ask a quarter of a point more for each year of revenue owed (ADR-062). With all 14.9 years of its debt Britain would pay 6.7%, which is all of its revenue, and Spain went bankrupt within the year.
+- **Decision:**
+  1. **A tenth** of historical debt over historical revenue, times the revenue that the game measures in 1836. `scripts/earth/debts.py` holds the share and the measured revenues, and `scripts/earth/sources/debts_1836.csv` the raw figures. The starting treasury suggests about twice the real revenue, so nothing is computed from it.
+  2. **Lenders follow the source:** owners in a country hold what Fenn says was raised there, and owners at home the rest. Loans without an amount, such as that of the Two Sicilies in Paris, count as held at home.
+  3. **No money moves on the first day,** so I6 holds: lenders start with a claim and not with less savings. Interest is what lenders would ask on that day, so the scenario names only the lender and the pounds.
+  4. **Save version 15** adds `CountryDef::debts` and `AiDef::reforms`. Version 14 loads without starting debts, with the debts that its countries have by then, and with the 2% of ADR-091, which was a constant until now. The state has the same shape. `save_v15.bin` joins the fixtures that must never be regenerated.
+- **Beyond the table of the issue:** Fenn also has a total debt and a revenue for Denmark, Portugal, Mexico, Brazil, and Chile, so they start with debts too. `use` in the table switches one off. Left out, with their figures in the table: New Granada and Venezuela (the division of Colombia's loans was only proposed), Ecuador, Greece, Belgium, Argentina, and Central America (no total debt or no revenue), and the United States, which owed nothing.
+- **Judgment calls:** Spanish loans "from France and England" are split in halves, and so are the arrears on them. The Russian metallics count as British, since Fenn names London alone. Five dollars are a pound, as Fenn has it for New Granada. Peru's debt counts for Peru-Bolivia.
+- **Debts at the start** (pounds of the game):
+  | | Years of revenue | At home | Britain | France | Netherlands |
+  |---|---|---|---|---|---|
+  | Britain | 1.49 | 1,626,140 | | | |
+  | France | 0.45 | 121,220 | | | |
+  | Prussia | 0.36 | 29,230 | 4,410 | | |
+  | Austria | 0.55 | 85,220 | 4,000 | | |
+  | Russia | 0.31 | 41,570 | 25,310 | | |
+  | Spain | 3.54 | 338,070 | 31,080 | 70,300 | 10,690 |
+  | Portugal | 0.89 | 19,150 | 21,350 | | |
+  | Netherlands | 2.56 | 295,130 | 1,620 | | |
+  | Two Sicilies | 0.61 | 33,410 | 4,770 | | |
+  | Denmark | 0.67 | 5,550 | 6,780 | | |
+  | Mexico | 0.82 | 17,720 | 18,570 | | |
+  | Brazil | 0.30 | 4,330 | 6,480 | | |
+  | Peru-Bolivia | 0.50 | 3,280 | 1,870 | | |
+  | Chile | 1.88 | 10,670 | 2,130 | | |
+- **Measured:** `cli --measure --years 1 --seeds 0-19 --play britain`, before and after. Averages over the year and all seeds:
+  | | Target (ADR-064) | Before | After |
+  |---|---|---|---|
+  | Bankruptcies | 0 | 0 | 0 |
+  | Debt of Britain, France, Prussia, years | ≤ 1.5, 3.5, 1.5 | 0.18, 0.08, 0.28 | 1.19, 0.43, 0.58 |
+  | Interest of the three, share of revenue | ≤ 6%, 12%, 6% | 0.4%, 0.2%, 0.8% | 3.3%, 1.2%, 1.6% |
+  | Interest of Spain and the Netherlands | – | 0%, 0.5% | 5.7%, 4.7% |
+  | Crises in all 20 campaigns | – | 6 | 7 |
+  - Nobody is bankrupt after three years either (seeds 0–2).
+  - The targets of ADR-064 are for the small map, which has no starting debts. Its campaigns until 1914 end in the same states as before (seeds 0–3).
+  - Treasuries answer with taxes. Spain takes in 16% more in 1836 than without its debt, the Netherlands 8%, and Britain 7%. So by the revenue that comes in, Spain owes 3.05 years.
+  - **The first five weeks as Britain** (`first_five_weeks`, seed 42) show the same top bar as in ADR-091, but for £4k of interest on 1 February: the treasury goes from £579k to £491k instead of £494k.
+- **Proof:** the `stability` tests compare each debt with the revenue that comes in, and allow 20%, for seeds 0, 1, 2, and 42. The 20 seeds fit no stage of the gate, so they were run once by hand.
+- **Rejected:** *All of the debt* needs other starting budgets, another price of debt, and another aim for treasuries first, which is work for #82 if at all. Since the share is not in the save format, raising it takes no new version. *Interest by source:* the rates of Fenn are on the nominal value of bonds sold at 60 to 90.
+- **Consequences:**
+  - `F8` says on the first day that Britain owes 0.70 years of revenue, and 1.57 on 1 December 1836 (seed 42). The average revenue starts at twice the real one, as the treasury suggests, and Britain sells £538k of new bonds from May to October, since its first year has a deficit, with starting debts or without. Taxes then bring the debt down to 1.21 years by June 1838. So Britain is above the 1.5 of ADR-064 for some months, but not on average, which is what the target counts.
+  - Treasuries still aim for one year of debt, so the differences between countries fade over decades.
+  - New 1-year Earth CLI hashes, changed on purpose: state `b832f8e538bdc02401520694fc39911deb45ae1089bc38d0c3eed7a8e4be5828`, data `054f8a669def972fd05a34835936bd0427b504710ec6e57b7af95b8788e99ced`.

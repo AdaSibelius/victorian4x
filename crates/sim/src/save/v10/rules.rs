@@ -127,6 +127,7 @@ impl EconomyDefV10 {
 
 impl AiDefV10 {
     pub(in crate::save) fn migrate(self) -> AiDef {
+        let standard = AiDef::standard();
         AiDef {
             enabled: self.enabled,
             industry: self.industry.migrate(),
@@ -134,7 +135,8 @@ impl AiDefV10 {
             statecraft: self.statecraft.migrate(),
             armament: self.armament,
             campaigns: self.campaigns,
-            crises: AiDef::standard().crises,
+            crises: standard.crises,
+            reforms: standard.reforms,
         }
     }
 }

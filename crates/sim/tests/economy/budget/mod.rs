@@ -4,6 +4,7 @@ mod automation;
 mod bank;
 mod bonds;
 mod spending;
+mod starting_debts;
 mod taxes;
 
 use defs::{CountryId, Defs, NodeId, PopId, Posting, Rate, StartPop, WorldCommand};

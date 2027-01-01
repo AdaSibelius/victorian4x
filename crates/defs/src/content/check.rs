@@ -29,7 +29,7 @@ macro_rules! keyed {
 
 keyed! {
     GoodDef<> BuildingDef<G, M> MethodDef<G, P, T> TechDef<T> ComponentDef<G, T>
-    LinkModeDef<G, T> ProfessionDef<G> InterestGroupDef<P> CountryDef<N, T, L> NodeDef<C>
+    LinkModeDef<G, T> ProfessionDef<G> InterestGroupDef<P> CountryDef<N, T, L, C> NodeDef<C>
     LawDef<T, I> IndustryDef<B>
 }
 

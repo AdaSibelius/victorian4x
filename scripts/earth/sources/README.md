@@ -1,4 +1,6 @@
-# Sources of 1836 forces
+# Sources of 1836
+
+## Forces
 
 `forces_1836.csv` holds what the sources say, in men and ships, untouched by the scale of the game. `scripts/earth/forces.py` turns it into armies and fleets. Whoever gives armies or navies more depth starts from the table, not from those units.
 
@@ -29,3 +31,14 @@ No figure was found for the armies of Bavaria, Hanover, the Dutch East Indies, P
 | `wiki_sikh` | https://en.wikipedia.org/wiki/Sikh_Khalsa_Army |
 | `wiki_azov` | https://en.wikipedia.org/wiki/Russian_ship_of_the_line_Azov_(1826) |
 | `wiki_sweden` | https://en.wikipedia.org/wiki/List_of_ships_of_the_line_of_the_Royal_Swedish_Navy |
+
+## Debts
+
+`debts_1836.csv` holds what states owed and took in. `scripts/earth/debts.py` turns it into starting debts (ADR-092). Everything is from [Fenn on the Funds, 3rd edition (1840)](https://s3.amazonaws.com/escoe-website/wp-content/uploads/2018/10/15174353/Fenn-on-the-Funds-3rd-Edition-1840.pdf), read in the source itself; `page` is the printed number.
+
+| column | meaning |
+|---|---|
+| `kind` | `debt`: all that a state owes. `loan`: the part of it that was raised in the country of `lender`. `revenue`: of one year |
+| `amount`, `unit` | as in the source, but all rows of a country in one unit |
+| `year` | that the figure is for, or in which the loan was raised; empty where the source does not say |
+| `use` | `yes`: counts. A country needs one debt and one revenue, and everything no loan accounts for is owed at home. `no`: kept for whoever finds the missing figure |

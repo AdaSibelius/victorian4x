@@ -40,6 +40,7 @@ fn numbers_outside_their_range_are_rejected() {
         ("wartime", "0.5"),
         ("attack_margin", "0.0"),
         ("fit_to_fight", "1.1"),
+        ("abolition_per_point", "-0.02"),
     ];
     for (field, wrong) in cases {
         let line = STANDARD

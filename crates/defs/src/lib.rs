@@ -29,10 +29,11 @@ pub use content::{
     LinkModeDef, LivelihoodDef, MarketRules, MethodDef, MilitaryDef, MonopolyRules, NoSuchCountry,
     NodeDef, OfficialRules, OwnerRules, PactRules, PactTerms, PeaceRules, PerThousand, PlayRules,
     PoliticsRules, PopulationRules, PressureRules, ProfessionDef, RateRules, RateSteps,
-    RecoveryRules, RelationRules, ResearchRules, ResearchShares, ReserveRules, RetrainingRules,
-    Scenario, School, SchoolRules, SeaRules, ServiceRules, ShipRules, Site, SlaveryRules,
-    SoldierRules, Staff, Stance, StartBuilding, StartForce, StartPop, StatecraftRules, SupplyRules,
-    Support, TariffInterest, TechBonus, TechBranch, TechDef, TransportRules, Yard,
+    RecoveryRules, ReformPlans, RelationRules, ResearchRules, ResearchShares, ReserveRules,
+    RetrainingRules, Scenario, School, SchoolRules, SeaRules, ServiceRules, ShipRules, Site,
+    SlaveryRules, SoldierRules, Staff, Stance, StartBuilding, StartForce, StartPop,
+    StatecraftRules, SupplyRules, Support, TariffInterest, TechBonus, TechBranch, TechDef,
+    TransportRules, Yard,
 };
 pub use crisis::CrisisMeasure;
 pub use date::{Date, NoSuchDate};
