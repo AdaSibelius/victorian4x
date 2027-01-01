@@ -493,7 +493,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Ten years of history would hold 522 values of each figure, 4.9 GB at full size. ADR-071 bounds that.
 
 ## ADR-055: A Living for Everyone, Not Only a Job
-- **Status:** Accepted (`#41`; the operator approved the model and the targets); a business that ran out of cash no longer stays closed, as item 4 of ADR-018 had it; ends item 4 of ADR-020 (nobody changes profession)
+- **Status:** Accepted (`#41`; the operator approved the model and the targets); targets from 1906 on for people without a living and for growth replaced by ADR-091; a business that ran out of cash no longer stays closed, as item 4 of ADR-018 had it; ends item 4 of ADR-020 (nobody changes profession)
 - **Context:** 65 to 80% of all workers had no job, and whoever had none had no income. Britain shrank to 72% of its people by 1914. Jobs alone cannot fix that: most people of 1836 lived on land, service, or the state.
 - **Decision:**
   1. Workers are asked in this order: jobs of buildings, state offices, the army, service, a plot of their own. Owners live on their property. Only who is left has no living, and `explain_unemployment` lists all of these.
@@ -538,7 +538,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** `save_v9.bin` joins the fixtures that must never be regenerated.
 
 ## ADR-058: Who Earns Freight and Building Money, and Where People Live
-- **Status:** Accepted (`#45`; the operator approved the list and the targets); amends ADR-055 items 1, 6, and 8, and ends "migration abroad waits" of ADR-020 item 3
+- **Status:** Accepted (`#45`; the operator approved the list and the targets); targets for the land and for transport from 1906 on replaced by ADR-091; amends ADR-055 items 1, 6, and 8, and ends "migration abroad waits" of ADR-020 item 3
 - **Context:** Freight money went to everyone at both ends of a link, projects built themselves, and extra farmers ended up as servants and soldiers instead of on the land.
 - **Decision:**
   1. No new professions. The eight there are cover the work of 1836 to 1914, and a ninth everywhere would add 1.7% to the figures of a full-size world. What is new are ways to earn a living.
@@ -567,7 +567,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - The French share of the trade of Le Havre is smaller before a war than it was. The test of its conquest now asks that it shrinks for every seed, and by a tenth on average over all of them.
 
 ## ADR-059: Terms of Work Are Laws
-- **Status:** Accepted (`#45`; the operator approved the terms, their names, and how they are shown)
+- **Status:** Accepted (`#45`; the operator approved the terms, their names, and how they are shown); item 9 replaced by ADR-091
 - **Decision:**
   1. A **land law** says who gets what a plot yields: *Smallholding* (no rent, France), *Tenancy* (a third, Britain and Prussia), or *Serfdom* (half, and whoever lives on a plot cannot leave it or change trade). Landowners receive it. Nobody owes more than they have.
   2. A **labor law** says whether people can be held in slavery. Enslaved people are a pop of their own next to the free people of their trade. Whoever they work for pays for their keep and no wage; those that no building uses are kept by the owners of the place. They cannot move, change trade, or hold an office or serve in the army.
@@ -954,7 +954,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - No save-format, `data/`, `crates/defs`, or `crates/app` changes; zero cross-week route caching; `Pacer::ticked` absorbs slow market-day overruns across quiet days without starving UI frames.
 
 ## ADR-088: Rivals Act by the Seed, a Usual Reserve Is No Glut, and Trade Pacts Allow Crises
-- **Status:** Accepted (`#79`; the operator approved the reserve of half a week and normal prices of 90% on 31 Dec 2026); amends ADR-006 item 2, ADR-020 item 1, ADR-044 item 4, ADR-053, ADR-063 item 1, and ADR-077
+- **Status:** Accepted (`#79`; the operator approved the reserve of half a week and normal prices of 90% on 31 Dec 2026); amends ADR-006 item 2, ADR-020 item 1, ADR-044 item 4, ADR-053, ADR-063 item 1, and ADR-077; what sellers keep on Earth amended by ADR-091
 - **Context:** Three faults that `#50` would otherwise have tuned `data/` around.
   - Rivals looked for treaties in fixed months and made demands as soon as a score allowed it, so every seed had the same first crisis on the same day.
   - Sellers stock two weeks of what a market uses in one (ADR-053), and the price of ADR-006 took all of it for a glut: `1 - 0.75 * 1/2` = 62.5% of the normal price in a market that lacks nothing.
@@ -1032,3 +1032,56 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Shipyards now lack materials at times: they get about 70% after a year, and got all while they stood nearly empty.
   - New 1-year Earth CLI hashes, changed on purpose: state `edce2f7bf9a6e490691cf465d33c0660c61eb01b23f0f5f17a2ac810c87e9abc`, data `360fcaf753bf673021b5269d454203492fe53554fe8944ae7f5ac60045eb3c4d`. A replay gives the same.
   - The test of column widths asks for "Expand" only in lists of our own buildings. The list of the world starts with the first places in the alphabet, which are all foreign now.
+
+## ADR-091: Work, Living Standards, and the End of Bondage, by Approved Averages
+- **Status:** Accepted (operator approval 1 January 2027, issue #81: targets, sources, and both rules first, then items 2 and 3 of the decision in their present form). Replaces the targets of ADR-055 for people without a living from 1906 on and for growth, those of ADR-058 for the land and for transport from 1906 on, and item 9 of ADR-059. Amends ADR-088: on Earth sellers keep three quarters of a week beyond a week's sales instead of a whole one.
+- **Context:** Britain had 28–33% of its workers in industry by 1914 against 42% in the census of 1911, and unrest of 20% on 1 February 1836, since stores opened empty. In countries that nobody plays, serfdom and slavery ended on the first New Year on which their opponents outweighed their supporters. On Earth, industry shrank in several countries: one powder mill served the world, and the sulfur of Naples reached no foreign port, so coal mines ran out of explosives.
+- **Decision:**
+  1. **Averages:** targets for 1906 to 1913 hold for the average of 20 seeds (ADR-064), with Britain, France, and Prussia idle in turn. Targets for the years until 1845, needs met, debts, and emigrants still bind every seed. `crates/sim/tests/common/living_targets.rs` holds them, for the tests and `cli --measure`.
+  2. **Transport from 1906 on** keeps the bounds of ADR-058 and is judged the same way. Six of 20 seeds missed it by up to 1.4 points. About 35 tunings did not mend that without missing another target.
+  3. **Stores open with what sellers keep** beyond a week's sales: `stock_weeks` less one. That is a week on the small map and three quarters on Earth. After a full week, stores on Earth had room for a fifth of a week's work, wages came from ports alone, and the Netherlands replaced Egypt as a great power from 8 to 15 January.
+  4. **Abolition by chance:** each New Year, a country that nobody plays ends serfdom or slavery with a chance of 2% for each point by which opponents outweigh supporters, drawn from the generator in the state. The 2% is a constant in `ai/reforms.rs`, because a field of `Defs` would need save v15, which #86 has claimed. It belongs in `ai.ron`.
+- **Targets from 1906 to 1913, and what was measured** (60 seeds; each cell: Britain, France, Prussia with Britain idle):
+  | | Target | Before | After |
+  |---|---|---|---|
+  | On the land | ≤ 24%, –, ≤ 38%, and below 1836–45 | 23%, 35%, 40% | 19%, 29%, 33% |
+  | In industry | ≥ 38%, ≥ 30%, ≥ 22% | 33%, 28%, 19% | 50%, 38%, 26% |
+  | In transport | 2.5–7%, 2–9%, 2.5–9% | 3.7%, 3.5%, 4.3% | 4.1%, 5.3%, 6.9% |
+  | Without a living | ≤ 8% | 7.1%, 2.7%, 0.7% | 1.6%, 0.8%, 0.2% |
+  | Living standard of 1836–45 kept | ≥ 90% | 91%, 85%, 93% | 108%, 97%, 97% |
+  | People in 1914 for each in 1836 (20 seeds) | ≥ 1.2, 1.2 (was 2.2), 1.5 (was 1.75) | – | 1.33, 1.92, 1.66 |
+  - An idle France or Prussia loses provinces. It needs at most 45% on the land, 15% in industry, at most 12% without a living, and 85% of its living standard. Measured: France 41%, 28%, 6%, and 87%; Prussia 43%, 21%, 9%, and 91%. Of the nine pairs of an idle country and a country measured, one met every target before, and all do now. Single campaigns still miss: 143 of 180, against 180 before.
+- **Targets on Earth, and what was measured** (seeds 0–7, three years):
+  | | Target | Before | After |
+  |---|---|---|---|
+  | Unrest of Britain on 1 February (seed 42) | ≤ 5% | 20.2% | 2.7% |
+  | Most that a living standard falls in a week of January or February | ≤ 1 point, from the first count on | – | met (4 seeds) |
+  | Industry in the third year for each in the first, lowest great powers on average | ≥ 90% | United States 62%, France 72%, Britain 91% | Austria 103%, Russia 110% (93% at the least), United States 119% |
+  | Arms that armies get | ≥ 90% | 93% | 99% |
+  | Laws on serfdom and slavery that end, of 33 | ≤ 6 on average | 33 | 3.4 (1–7) |
+- **Data, small map:** steam threshing takes 500 farmers instead of 900 for 140 grain instead of 95; 4,900 plots in Paris (5,490) and 4,500 in Berlin (5,680); three quarters of profits are invested (half); comforts half as large again; 31 births for 1,000 people a year (35). `budget.ron` is new there: treasuries move twice as fast towards their goal, which keeps debts within ADR-064. All of this is tuning.
+- **Data, Earth** (`scripts/earth/`):
+  - Landmarks work by the method that their list names. The rules for other towns had overwritten some, such as the powder mill of Berlin.
+  - Seven towns get powder mills and Budapest saltpeter. Naples, Valparaiso, London, and St. Petersburg get sea lanes that carry sulfur, nitrates, and grain.
+  - Inland waterways and roads join what was cut apart inside Austria, Prussia, and Russia.
+  - Ukraine and central Russia lose their ore mines but for one at Lipetsk. 47 mines stood against smelters that use little more than one, and hired only to fill their own stores, so that Russia kept 88% of its first year's industry.
+- **Sources.** All were read in the summary of a search only, not in full:
+  - Britain: agriculture [22% in 1840](https://www.bancaditalia.it/pubblicazioni/altri-atti-seminari/2005/CRAFTS_22_03_2005.pdf) or [25% in 1841](https://researchonline.lse.ac.uk/id/eprint/22368/1/wp67.pdf); [11.4%, and industry 42.1%, in 1911](https://pure.coventry.ac.uk/ws/files/43191990/Binder6.pdf), perhaps for the whole United Kingdom.
+  - France: agriculture [50% in 1870 and 40% in 1913](https://publications.banque-france.fr/sites/default/files/medias/documents/rdb47-en.pdf). No figure for industry was found. Growth from 30 to 40 million comes from a blog only.
+  - Prussia: agriculture [54.6% in 1849](https://www.nber.org/system/files/chapters/c7434/c7434.pdf); 35%, and industry 40%, in 1907, from [German History in Documents and Images](https://germanhistorydocs.org). Both are for all of Germany.
+  - Real wages: [Feinstein 1998](https://econpapers.repec.org/RePEc:cup:jechis:v:58:y:1998:i:03:p:625-658_02), [Allen 2001](http://piketty.pse.ens.fr/files/Allen2001.pdf).
+  - Abolition: Austria 1848, Russia 1861, Dutch West Indies 1863, United States 1865, Cuba 1886, Brazil 1888 (Wikipedia).
+  - Sulfur, nitrates, and powder: [Sicily](https://en.wikipedia.org/wiki/Sulphur_Crisis_of_1840), [Waltham Abbey in Essex](https://en.wikipedia.org/wiki/Waltham_Abbey_Royal_Gunpowder_Mills), [Okhta in St. Petersburg](https://encspb.ru/object/2803999987), [Hungarian saltpeter](https://www.zobodat.at/pdf/JbGeolReichsanst_001_0324-0342.pdf); nitrate of Peru was exported from 1830 on.
+  - Russia: [Volga to Neva](https://en.wikipedia.org/wiki/Vyshny_Volochyok_Waterway), [charcoal in the Urals](https://en.wikipedia.org/wiki/History_of_metallurgy_in_the_Urals), [Krivoy Rog from 1881](https://en.wikipedia.org/wiki/Alexander_Pol), [Yuzovka from 1872](https://en.wikipedia.org/wiki/Donetsk_Metallurgical_Plant).
+  - **Without a source, by judgment:** powder mills at Versailles, Ghent, Bautzen, and Vienna; the canals of Prussia and the Danube, the Kama, the roads Moscow–Kharkov, Moscow–Warsaw, and Kiev–Odessa, and the way into Siberia; the sea lanes to Antwerp, Amsterdam, and Königsberg; the mine at Lipetsk.
+- **Rejected:** *Fixed dates for abolition* contradict D6. *A full week in the stores of Earth with larger stores* kept Egypt among the great powers, but Russia kept only 83% of its industry. *Mills, ports, or looms for Egypt, and fewer works in the Dutch Indies:* no more than a tie on 8 January. *More ironworks or workshops in Russia:* no effect.
+- **The first five weeks as Britain** (`first_five_weeks`, seed 42):
+  - **Living standard 10.0, 2.3, 7.0, 7.7, 7.8:** the start assumes that all basic needs are met. The first market, on 8 January, sells only what was made on the spot, since no freight has run. People have the money, and a week later goods have come. It was 1.6 on 8 January before. The target for weekly falls counts from this first figure on.
+  - **Prices +1.2%, +12.0%, +18.3%, +21.0%, +22.6%:** comforts that few or no works in Britain make, such as silk, tobacco, and furniture, climb towards their highest price, each by about the same.
+  - **Treasury £579k to £494k:** £13k to £19k less each week. Officials and soldiers cost about £14k each and public works £6–7k in wages, against about £24k from taxes, dues, and tariffs.
+  - **Unrest 2.7%** on 1 February, the first count, against 20.2% before.
+- **Consequences:**
+  - The target for unrest is for the player's country. On 1 February Austria, Russia, and the United States have 31%, 36%, and 12%, of which 26, 30, and 10 points are a grievance about serfdom and slavery that stands from the first day.
+  - `cli --measure` reports what people live on, arms, and laws on bondage, and `scripts/compare.py` compares them.
+  - Three quarters of a week in store also means that prices on Earth ignore three eighths of a week of stock instead of half a week (ADR-088).
+  - New 1-year Earth CLI hashes, changed on purpose: state `32e19cfd5c16a1f30970c73ca1347dfcd2534e43800a36b992054c246ff3163b`, data `8c30e2273cb02d8c31dbe244d8fa579e7e91f982d44eeb839b640d4263ab4547`. A repeat gives the same. No change to the save format.

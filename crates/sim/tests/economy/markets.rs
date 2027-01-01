@@ -20,6 +20,17 @@ fn a_price_moves_halfway_to_the_target_set_by_the_shortage() {
 }
 
 #[test]
+fn stores_open_with_what_sellers_keep_beyond_a_weeks_sales() {
+    let in_store = |stock_weeks: f64| {
+        let world = world(|defs| defs.economy.freight.stock_weeks = stock_weeks);
+        world.state().buildings.outputs[WIGAN_MINE][COAL]
+    };
+    // The mine makes 150 a week (see above), and sellers keep three quarters of a week.
+    assert_close(in_store(1.75), 112.5);
+    assert_close(in_store(1.0), 0.0);
+}
+
+#[test]
 fn buyers_and_sellers_settle_at_the_new_price() {
     let mut world = world(staff_the_ironworks);
     let before = world.state().buildings.cash.clone();
