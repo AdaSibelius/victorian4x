@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use defs::{
-    Amount, BuildingId, BuildingTypeId, CarriedMode, CompanyId, GoodId, IndustryId, LinkId,
+    Amount, BuildingId, BuildingTypeId, CarriedMode, CompanyId, Defs, GoodId, IndustryId, LinkId,
     LinkModeId, MethodId, NodeId, Posting, ProfessionId, Rate, StartBuilding, StartPop,
     WorldCommand,
 };
@@ -27,9 +27,8 @@ const CARRIER: CompanyId = CompanyId(0);
 const MINERS: CompanyId = CompanyId(2);
 const MINING: IndustryId = IndustryId(0);
 
-/// Six months in which the owners of two mines become a company that buys or builds, pays a tax on
-/// its profits, and has a charter, while carriers look for iron that nobody makes.
-pub fn incorporated_campaign() -> World {
+/// Two mines whose owners will make them a company, while carriers look for iron that nobody makes.
+pub fn incorporated_defs() -> Defs {
     let mut defs = (*fixture_defs()).clone();
     defs.companies.founding.rivals = 1;
     defs.companies.growth.premium_weeks = 1.0;
@@ -62,7 +61,12 @@ pub fn incorporated_campaign() -> World {
             enslaved: false,
         });
     }
-    let mut world = World::new(Arc::new(defs), 42);
+    defs
+}
+
+/// Six months in which that company buys or builds, pays a tax on its profits, and has a charter.
+pub fn incorporated_campaign() -> World {
+    let mut world = World::new(Arc::new(incorporated_defs()), 42);
     run(&mut world, 61);
     let country = BRITAIN;
     let company = MINERS;

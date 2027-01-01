@@ -10,9 +10,11 @@ use std::sync::{Arc, LazyLock};
 use defs::{Date, Defs, LawEffect};
 use sim::{CommandLog, State, World};
 
-use crate::earth_debts::Revenues;
+use crate::earth_budgets::Budgets;
+use crate::earth_debts::assert_debts;
 use crate::earth_opening::Opening;
 use crate::earth_targets::{assert_targets, resolve_great_powers, sample_month, sample_week, Acc};
+use crate::earth_three_years::ThreeYears;
 
 const COIN_ROUNDING: f64 = 1e-1;
 const MOST_IN_A_TREASURY: f64 = 0.10;
@@ -103,12 +105,14 @@ pub fn check(seed: u64, years: u16) {
     let end = Date::new(1836 + i32::from(years), 1, 1).expect("New Year");
     let mut acc = [Acc::default(); 8];
     let mut opening = Opening::new(&world, &gps, years);
-    let mut revenues = Revenues::new(&world);
+    let mut budgets = Budgets::new(&world);
+    let mut three_years = ThreeYears::new(&world);
 
     while world.state().date < end {
         world.tick_day();
         opening.day_passed(&world);
-        revenues.day_passed(&world);
+        budgets.day_passed(&world);
+        three_years.day_passed(&world);
         let state = world.state();
         if state.date.is_first_of_month() {
             sample_month(state, &gps, &mut acc);
@@ -130,9 +134,11 @@ pub fn check(seed: u64, years: u16) {
         );
     }
 
+    budgets.assert_starting_budgets(&world, seed);
+    three_years.assert_targets(&world, seed);
     assert_targets(seed, &acc);
     opening.assert_targets(&world, seed);
-    revenues.assert_debts(&world, seed);
+    assert_debts(&world, &budgets, seed);
 }
 
 #[test]

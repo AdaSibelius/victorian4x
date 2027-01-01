@@ -67,6 +67,7 @@ pub fn theater(change: impl FnOnce(&mut Defs)) -> World {
             laws: Vec::new(),
             rates: Vec::new(),
             debts: Vec::new(),
+            weekly: None,
         });
         defs.scenario.nodes[WIGAN].control = Control::Country(FRANCE);
         defs.scenario.nodes[CAPE].control = Control::Country(PRUSSIA);

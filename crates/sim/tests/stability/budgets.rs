@@ -3,7 +3,7 @@
 //! played, while its treasury sets the rates. Single campaigns have wider ones, which a few may miss.
 
 #[path = "../common/budget_targets.rs"]
-mod budget_targets;
+pub mod budget_targets;
 
 use std::sync::{Arc, OnceLock};
 

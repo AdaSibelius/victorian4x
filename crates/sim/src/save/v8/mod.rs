@@ -120,6 +120,7 @@ impl DefsV8 {
                 campaigns: self.ai.campaigns,
                 crises: standard.crises,
                 reforms: standard.reforms,
+                companies: standard.companies,
             },
             goods: self.goods,
             buildings: self.buildings,

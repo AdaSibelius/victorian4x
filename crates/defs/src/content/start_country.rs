@@ -6,7 +6,7 @@ use super::scenario::{Control, CountryDef, NodeDef};
 use super::start::Refs;
 use crate::{CountryId, IdVec, NodeId};
 
-/// Its capital, techs, laws, rates, and debts have to fit together and to the rest.
+/// Its capital, techs, laws, rates, debts, and budget have to fit together and to the rest.
 pub(super) fn country(
     file: &'static str,
     raw: CountryDef<String, String, String, String>,
@@ -63,11 +63,16 @@ pub(super) fn country(
     for (_, pounds) in &raw.debts {
         at.positive("debts", *pounds)?;
     }
+    if let Some(weekly) = raw.weekly {
+        at.positive("revenue", weekly.revenue)?;
+        at.positive("regular_spending", weekly.regular_spending)?;
+    }
     let owed = raw.debts.iter().map(|(_, pounds)| *pounds);
     Ok(CountryDef {
         debts: lenders.into_iter().zip(owed).collect(),
         laws,
         rates: raw.rates,
+        weekly: raw.weekly,
         capital,
         treasury: raw.treasury,
         techs,

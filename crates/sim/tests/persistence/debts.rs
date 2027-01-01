@@ -37,7 +37,12 @@ fn a_version_15_save_loads_with_its_starting_debts_and_its_chance_of_abolition()
     assert!([BRITAIN, FRANCE]
         .iter()
         .all(|lender| loans[lender].owed > 0.0));
-    assert_eq!(world, owing_campaign());
+    let rerun = owing_campaign();
+    assert_eq!(rerun.defs(), world.defs());
+    // Until version 16, the first week counted as one without revenue and spending.
+    let mut state = rerun.state().clone();
+    state.countries.averages = world.state().countries.averages.clone();
+    assert_eq!(state, *world.state());
 }
 
 #[test]
@@ -51,7 +56,7 @@ fn a_version_14_save_goes_on_with_the_debts_it_has_and_the_chance_of_its_time() 
     assert_eq!(world.defs().ai.reforms.abolition_per_point, 0.02);
     let owed = |world: &World| world.explain_debt(BRITAIN, None);
     assert_eq!(owed(&world), 0.0);
-    let again = World::load(&world.save()).expect("it is a version 15 save now");
+    let again = World::load(&world.save()).expect("it is a version 16 save now");
     assert_eq!(again, world);
     run(&mut world, 30);
 }

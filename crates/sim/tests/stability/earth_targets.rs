@@ -142,6 +142,16 @@ pub fn sample_week(world: &World, defs: &Defs, gps: &[CountryId], acc: &mut [Acc
     }
 }
 
+/// The most weeks of regular spending that a treasury may hold on average. The United States start
+/// without debts and with 49, and spend them slowly (issue #89, ADR-094).
+fn most_in_treasury(key: &str) -> f64 {
+    if key == "united_states" {
+        40.0
+    } else {
+        30.0
+    }
+}
+
 pub fn assert_targets(seed: u64, acc: &[Acc]) {
     let mut missed = Vec::new();
     for (slot, &(key, max_nl, min_fed, min_land)) in GREAT_POWERS.iter().enumerate() {
@@ -174,7 +184,7 @@ pub fn assert_targets(seed: u64, acc: &[Acc]) {
             ),
             (emig <= 0.003, format!("{key}: emigrants {emig:.4}")),
             (
-                (3.0..=30.0).contains(&tw),
+                (3.0..=most_in_treasury(key)).contains(&tw),
                 format!("{key}: treasury_weeks {tw:.2}"),
             ),
             (debt <= 2.0, format!("{key}: debt_years {debt:.2}")),

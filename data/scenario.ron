@@ -13,6 +13,7 @@
             laws: ["tenancy"],
             rates: [(LandTax, 0.03), (Comforts, 0.06)],
             debts: [("britain", 1626140.0)],
+            weekly: (revenue: 23000.0, regular_spending: 36800.0),
         ),
         (
             key: "france",
@@ -22,6 +23,7 @@
             techs: ["puddling", "steam_engine", "joint_stock_companies", "percussion_caps"],
             laws: ["slavery"],
             debts: [("france", 121220.0)],
+            weekly: (revenue: 6090.0, regular_spending: 6810.0),
         ),
         (
             key: "prussia",
@@ -32,6 +34,7 @@
             laws: ["tenancy"],
             rates: [(Schools, 0.9)],
             debts: [("prussia", 29230.0), ("britain", 4410.0)],
+            weekly: (revenue: 1970.0, regular_spending: 3030.0),
         ),
         (
             key: "austria",
@@ -42,6 +45,7 @@
             laws: ["protectionism", "serfdom", "no_colonies"],
             rates: [(LandTax, 0.07), (Schools, 0.5)],
             debts: [("austria", 85220.0), ("britain", 4000.0)],
+            weekly: (revenue: 3280.0, regular_spending: 5560.0),
         ),
         (
             key: "russia",
@@ -52,6 +56,7 @@
             laws: ["protectionism", "serfdom"],
             rates: [(IncomeTax, 0.03), (LandTax, 0.09), (Comforts, 0.03), (PoorRelief, 0.15), (Schools, 0.2)],
             debts: [("russia", 41570.0), ("britain", 25310.0)],
+            weekly: (revenue: 4360.0, regular_spending: 10700.0),
         ),
         (
             key: "ottoman_empire",
@@ -61,6 +66,7 @@
             techs: ["percussion_caps"],
             laws: ["tenancy", "slavery"],
             rates: [(IncomeTax, 0.03), (LandTax, 0.1), (Comforts, 0.03), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 3070.0, regular_spending: 4540.0),
         ),
         (
             key: "united_states",
@@ -70,6 +76,7 @@
             techs: ["puddling", "steam_engine", "locomotives", "joint_stock_companies", "percussion_caps"],
             laws: ["light_taxation", "slavery"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.03), (PortDues, 0.36), (PoorRelief, 0.15), (Schools, 0.8)],
+            weekly: (revenue: 2550.0, regular_spending: 2840.0),
         ),
         (
             key: "qing_china",
@@ -79,6 +86,7 @@
             techs: [],
             laws: ["protectionism", "light_taxation", "no_colonies", "tenancy"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.09), (Comforts, 0.02), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 31000.0, regular_spending: 49200.0),
         ),
         (
             key: "spain",
@@ -89,6 +97,7 @@
             laws: ["protectionism", "tenancy", "slavery"],
             rates: [(LandTax, 0.07), (Schools, 0.25)],
             debts: [("spain", 338070.0), ("britain", 31080.0), ("france", 70300.0), ("netherlands", 10690.0)],
+            weekly: (revenue: 2910.0, regular_spending: 3680.0),
         ),
         (
             key: "portugal",
@@ -99,6 +108,7 @@
             laws: ["tenancy", "slavery"],
             rates: [(LandTax, 0.07), (Schools, 0.2)],
             debts: [("portugal", 19150.0), ("britain", 21350.0)],
+            weekly: (revenue: 965.0, regular_spending: 1480.0),
         ),
         (
             key: "netherlands",
@@ -109,6 +119,7 @@
             laws: ["free_trade", "slavery"],
             rates: [(LandTax, 0.04), (Comforts, 0.05), (Schools, 0.8)],
             debts: [("netherlands", 295130.0), ("britain", 1620.0)],
+            weekly: (revenue: 2430.0, regular_spending: 4390.0),
         ),
         (
             key: "belgium",
@@ -118,6 +129,7 @@
             techs: ["puddling", "steam_engine", "locomotives", "power_looms", "joint_stock_companies"],
             laws: ["no_colonies"],
             rates: [(LandTax, 0.04), (Schools, 0.6)],
+            weekly: (revenue: 1020.0, regular_spending: 1270.0),
         ),
         (
             key: "switzerland",
@@ -127,6 +139,7 @@
             techs: ["puddling", "steam_engine", "joint_stock_companies"],
             laws: ["free_trade", "light_taxation", "no_colonies"],
             rates: [(IncomeTax, 0.03), (LandTax, 0.04), (Schools, 0.9)],
+            weekly: (revenue: 323.0, regular_spending: 322.0),
         ),
         (
             key: "piedmont_sardinia",
@@ -136,6 +149,7 @@
             techs: ["puddling", "percussion_caps", "joint_stock_companies"],
             laws: ["tenancy", "no_colonies"],
             rates: [(Schools, 0.45)],
+            weekly: (revenue: 752.0, regular_spending: 1530.0),
         ),
         (
             key: "two_sicilies",
@@ -146,6 +160,7 @@
             laws: ["protectionism", "tenancy", "no_colonies"],
             rates: [(LandTax, 0.08), (Schools, 0.2)],
             debts: [("two_sicilies", 33410.0), ("britain", 4770.0)],
+            weekly: (revenue: 1350.0, regular_spending: 1960.0),
         ),
         (
             key: "papal_states",
@@ -155,6 +170,7 @@
             techs: [],
             laws: ["tenancy", "no_colonies"],
             rates: [(LandTax, 0.07), (Schools, 0.25)],
+            weekly: (revenue: 412.0, regular_spending: 767.0),
         ),
         (
             key: "tuscany",
@@ -164,6 +180,7 @@
             techs: ["joint_stock_companies"],
             laws: ["free_trade", "tenancy", "no_colonies"],
             rates: [(Schools, 0.4)],
+            weekly: (revenue: 447.0, regular_spending: 790.0),
         ),
         (
             key: "bavaria",
@@ -173,6 +190,7 @@
             techs: ["puddling", "steam_engine", "locomotives", "joint_stock_companies"],
             laws: ["no_colonies"],
             rates: [(Schools, 0.8)],
+            weekly: (revenue: 792.0, regular_spending: 999.0),
         ),
         (
             key: "hanover",
@@ -182,6 +200,7 @@
             techs: ["puddling", "steam_engine", "joint_stock_companies"],
             laws: ["tenancy", "no_colonies"],
             rates: [(Schools, 0.8)],
+            weekly: (revenue: 680.0, regular_spending: 723.0),
         ),
         (
             key: "saxony",
@@ -191,6 +210,7 @@
             techs: ["puddling", "steam_engine", "power_looms", "joint_stock_companies"],
             laws: ["no_colonies"],
             rates: [(Schools, 0.9)],
+            weekly: (revenue: 462.0, regular_spending: 502.0),
         ),
         (
             key: "denmark",
@@ -201,6 +221,7 @@
             laws: ["tenancy"],
             rates: [(Schools, 0.9)],
             debts: [("denmark", 5550.0), ("britain", 6780.0)],
+            weekly: (revenue: 397.0, regular_spending: 861.0),
         ),
         (
             key: "sweden_norway",
@@ -210,6 +231,7 @@
             techs: ["puddling", "joint_stock_companies"],
             laws: ["no_colonies"],
             rates: [(Schools, 0.8)],
+            weekly: (revenue: 590.0, regular_spending: 1480.0),
         ),
         (
             key: "greece",
@@ -219,6 +241,7 @@
             techs: [],
             laws: ["no_colonies"],
             rates: [(LandTax, 0.08), (Schools, 0.25)],
+            weekly: (revenue: 162.0, regular_spending: 468.0),
         ),
         (
             key: "serbia",
@@ -228,6 +251,7 @@
             techs: [],
             laws: ["no_colonies"],
             rates: [(LandTax, 0.08), (Schools, 0.2)],
+            weekly: (revenue: 105.0, regular_spending: 108.0),
         ),
         (
             key: "danubian_principalities",
@@ -237,6 +261,7 @@
             techs: [],
             laws: ["serfdom", "no_colonies"],
             rates: [(LandTax, 0.08), (Schools, 0.15)],
+            weekly: (revenue: 337.0, regular_spending: 718.0),
         ),
         (
             key: "egypt",
@@ -246,6 +271,7 @@
             techs: ["percussion_caps"],
             laws: ["tenancy", "slavery"],
             rates: [(IncomeTax, 0.03), (LandTax, 0.11), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 1270.0, regular_spending: 2240.0),
         ),
         (
             key: "persia",
@@ -255,6 +281,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.1), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 682.0, regular_spending: 1690.0),
         ),
         (
             key: "morocco",
@@ -264,6 +291,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.09), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 434.0, regular_spending: 1090.0),
         ),
         (
             key: "tunisia",
@@ -273,6 +301,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.03), (LandTax, 0.09), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 165.0, regular_spending: 484.0),
         ),
         (
             key: "oman",
@@ -282,6 +311,7 @@
             techs: [],
             laws: ["tenancy", "slavery"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.07), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 362.0, regular_spending: 602.0),
         ),
         (
             key: "afghanistan",
@@ -291,6 +321,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.09), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 238.0, regular_spending: 511.0),
         ),
         (
             key: "bukhara",
@@ -300,6 +331,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.1), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 308.0, regular_spending: 573.0),
         ),
         (
             key: "sikh_empire",
@@ -309,6 +341,7 @@
             techs: ["percussion_caps"],
             laws: ["tenancy", "no_colonies"],
             rates: [(IncomeTax, 0.03), (LandTax, 0.1), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 894.0, regular_spending: 1750.0),
         ),
         (
             key: "burma",
@@ -318,6 +351,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.09), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 587.0, regular_spending: 1120.0),
         ),
         (
             key: "nepal",
@@ -327,6 +361,7 @@
             techs: [],
             laws: ["tenancy", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.09), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 271.0, regular_spending: 385.0),
         ),
         (
             key: "korea",
@@ -336,6 +371,7 @@
             techs: [],
             laws: ["protectionism", "serfdom", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.1), (PoorRelief, 0.1), (Schools, 0.25)],
+            weekly: (revenue: 1120.0, regular_spending: 1780.0),
         ),
         (
             key: "japan",
@@ -345,6 +381,7 @@
             techs: [],
             laws: ["protectionism", "serfdom", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.11), (Comforts, 0.03), (PoorRelief, 0.15), (Schools, 0.5)],
+            weekly: (revenue: 3890.0, regular_spending: 5090.0),
         ),
         (
             key: "siam",
@@ -354,6 +391,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.08), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 575.0, regular_spending: 1290.0),
         ),
         (
             key: "dai_nam",
@@ -363,6 +401,7 @@
             techs: [],
             laws: ["protectionism", "tenancy", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.09), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 1140.0, regular_spending: 1930.0),
         ),
         (
             key: "mexico",
@@ -373,6 +412,7 @@
             laws: ["tenancy", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.35), (PoorRelief, 0.1), (Schools, 0.2)],
             debts: [("mexico", 17720.0), ("britain", 18570.0)],
+            weekly: (revenue: 958.0, regular_spending: 2050.0),
         ),
         (
             key: "central_america",
@@ -382,6 +422,7 @@
             techs: [],
             laws: ["tenancy", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 227.0, regular_spending: 640.0),
         ),
         (
             key: "haiti",
@@ -391,6 +432,7 @@
             techs: [],
             laws: ["no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.05), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 143.0, regular_spending: 400.0),
         ),
         (
             key: "brazil",
@@ -401,6 +443,7 @@
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.35), (PoorRelief, 0.1), (Schools, 0.2)],
             debts: [("brazil", 4330.0), ("britain", 6480.0)],
+            weekly: (revenue: 773.0, regular_spending: 1340.0),
         ),
         (
             key: "argentina",
@@ -410,6 +453,7 @@
             techs: [],
             laws: ["tenancy", "slavery"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.35), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 199.0, regular_spending: 424.0),
         ),
         (
             key: "peru_bolivia",
@@ -420,6 +464,7 @@
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.05), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.2)],
             debts: [("peru_bolivia", 3280.0), ("britain", 1870.0)],
+            weekly: (revenue: 230.0, regular_spending: 773.0),
         ),
         (
             key: "chile",
@@ -430,6 +475,7 @@
             laws: ["tenancy"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.25)],
             debts: [("chile", 10670.0), ("britain", 2130.0)],
+            weekly: (revenue: 161.0, regular_spending: 327.0),
         ),
         (
             key: "new_granada",
@@ -439,6 +485,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 239.0, regular_spending: 575.0),
         ),
         (
             key: "venezuela",
@@ -448,6 +495,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 155.0, regular_spending: 447.0),
         ),
         (
             key: "ecuador",
@@ -457,6 +505,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.05), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.15)],
+            weekly: (revenue: 89.0, regular_spending: 267.0),
         ),
         (
             key: "paraguay",
@@ -466,6 +515,7 @@
             techs: [],
             laws: ["protectionism", "tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.06), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 51.0, regular_spending: 53.0),
         ),
         (
             key: "uruguay",
@@ -475,6 +525,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.04), (PortDues, 0.3), (PoorRelief, 0.1), (Schools, 0.2)],
+            weekly: (revenue: 31.0, regular_spending: 93.0),
         ),
         (
             key: "ethiopia",
@@ -484,6 +535,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.08), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 391.0, regular_spending: 573.0),
         ),
         (
             key: "sokoto",
@@ -493,6 +545,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.08), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 611.0, regular_spending: 825.0),
         ),
         (
             key: "ashanti",
@@ -502,6 +555,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.08), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 166.0, regular_spending: 180.0),
         ),
         (
             key: "madagascar",
@@ -511,6 +565,7 @@
             techs: [],
             laws: ["tenancy", "slavery", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.08), (PoorRelief, 0.1), (Schools, 0.1)],
+            weekly: (revenue: 230.0, regular_spending: 802.0),
         ),
         (
             key: "hawaii",
@@ -520,6 +575,7 @@
             techs: [],
             laws: ["tenancy", "no_colonies"],
             rates: [(IncomeTax, 0.02), (LandTax, 0.05), (PortDues, 0.25), (PoorRelief, 0.1), (Schools, 0.3)],
+            weekly: (revenue: 42.0, regular_spending: 80.0),
         ),
     ],
     nodes: [

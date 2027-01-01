@@ -59,7 +59,9 @@ fn owners(world: &World, shipment: &Shipment) -> [Option<CountryId>; 2] {
 
 #[test]
 fn a_trade_pact_lowers_tariffs_and_brings_more_freight_across_the_border() {
-    for seed in SEEDS {
+    // In a single campaign, what else differs by then can outweigh the pact.
+    let mut tons = [0.0, 0.0];
+    for seed in 0..20 {
         let mut without = scenario(seed);
         // Harvests, and with them the seeds, differ from the first New Year on.
         run(&mut without, 380);
@@ -76,12 +78,15 @@ fn a_trade_pact_lowers_tariffs_and_brings_more_freight_across_the_border() {
             let owners = owners(world, shipment);
             owners.contains(&Some(BRITAIN)) && owners.contains(&Some(FRANCE))
         };
-        let [before, after] = [&mut without, &mut with].map(|w| tons_in(w, 26, between));
-        assert!(
-            before > 0.0 && after > 1.05 * before,
-            "seed {seed}: {before} tons without, {after} with the pact"
-        );
+        for (tons, world) in tons.iter_mut().zip([&mut without, &mut with]) {
+            *tons += tons_in(world, 26, between);
+        }
     }
+    let [before, after] = tons;
+    assert!(
+        before > 0.0 && after > 1.05 * before,
+        "{before} tons without, {after} with the pact"
+    );
 }
 
 /// Britain with two frigates and an army of 8,000 at London, in the second year or later.

@@ -601,7 +601,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Tests in `crates/sim/tests/economy/budget/taxes.rs` show what each tax costs. In Britain from 1838 to 1845, 20 seeds, in the prototype: 10 points more income tax lower needs met by 3%; 20 on land, the savings of farmers by 8%; 20 on comforts, dividends by 17%; 10 on necessities, needs met by 3%; £1 a ton more in port dues, the tons in ports by 49%.
 
 ## ADR-062: Bonds, Bankruptcy, and a Treasury That Sets Its Own Rates
-- **Status:** Accepted (`#46`; the operator approved the rules)
+- **Status:** Accepted (`#46`; the operator approved the rules); since ADR-094 the first week does not count toward the averages of item 1
 - **Decision:**
   1. **Reserve:** 13 weeks of regular spending, averaged over 26 weeks, without what the state builds. Every week, a treasury below half of it sells bonds to fill it, and one above 1.5 times it repays 5% of what is over the reserve. Both also happen while a player sets the rates.
   2. **Lenders:** owners at home first, then those of every country the state is not at war with, each with at most 20% of their savings a week, to all states together and less what they got back. This replaces the £500,000 that nobody lent, so a treasury never goes below zero.
@@ -682,10 +682,10 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** In 12 of 20 seeds, carriers of the small map widen links before 1914; most links there never fill up. A blockade or war costs a carrier money and, in time, capacity.
 
 ## ADR-069: Taxes on Profits, Subsidies, Charters, and Ruling a Market
-- **Status:** Accepted (`#47`; the operator approved the rules, and later the numbers of item 5); closes item 9 of ADR-061 except for state land
+- **Status:** Accepted (`#47`; the operator approved the rules, and later the numbers of item 5); closes item 9 of ADR-061 except for state land; item 2 amended by ADR-094, which also says when rivals sell charters
 - **Decision:**
   1. **Profit tax:** a share of what every private business and carrier passes on, taken by the state that governs the place. It starts at 0%, and treasuries that set their own rates go up to 25%.
-  2. **Subsidy:** the state pays a share of what companies build, up to 50%. Only players use it.
+  2. **Subsidy:** the state pays a share of what companies build, up to 50%. Only players use it (since ADR-094 rivals do too, up to 25%).
   3. **Charter:** for 5% of its worth, a company alone may open new places of its industry in its country for ten years. One for each industry.
   4. **Law on business**, a sixth kind: Partnerships (at the start; three places at most), Joint-Stock Companies, Regulated Companies (nothing held back), and State Companies (nothing held back, half of the dividends to the state). Rivals adopt them like other laws.
   5. **Ruling a market:** a company with more than 60% of what is offered of a good in its country holds back 0.1% of its output for each point above that, at most 4%. The proposal had 0.375% and 15%.
@@ -1088,7 +1088,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - New 1-year Earth CLI hashes, changed on purpose: state `32e19cfd5c16a1f30970c73ca1347dfcd2534e43800a36b992054c246ff3163b`, data `8c30e2273cb02d8c31dbe244d8fa579e7e91f982d44eeb839b640d4263ab4547`. A repeat gives the same. No change to the save format.
 
 ## ADR-092: Debts of 1836, a Tenth of What the Sources Give (Save v15)
-- **Status:** Accepted (operator approval 1 January 2027, issue #86: a tenth, save version 15, and lenders by source). Replaces the debt-free start of ADR-061 and item 3 of ADR-066 for 14 countries.
+- **Status:** Accepted (operator approval 1 January 2027, issue #86: a tenth, save version 15, and lenders by source). Replaces the debt-free start of ADR-061 and item 3 of ADR-066 for 14 countries; starting averages and the debts shown on the first day amended by ADR-094
 - **Context:** Every country started without debt. Income in the game is about right: Britain takes in £1.09M in 1836, and a fiftieth of its historical £52.9M is £1.06M. But it spends more than that from the first week, while the real Britain paid £29.2M of it as interest. Lenders also ask a quarter of a point more for each year of revenue owed (ADR-062). With all 14.9 years of its debt Britain would pay 6.7%, which is all of its revenue, and Spain went bankrupt within the year.
 - **Decision:**
   1. **A tenth** of historical debt over historical revenue, times the revenue that the game measures in 1836. `scripts/earth/debts.py` holds the share and the measured revenues, and `scripts/earth/sources/debts_1836.csv` the raw figures. The starting treasury suggests about twice the real revenue, so nothing is computed from it.
@@ -1134,7 +1134,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - New 1-year Earth CLI hashes, changed on purpose: state `b832f8e538bdc02401520694fc39911deb45ae1089bc38d0c3eed7a8e4be5828`, data `054f8a669def972fd05a34835936bd0427b504710ec6e57b7af95b8788e99ced`.
 
 ## ADR-093: Tighter Budget Targets, and Crises When Nobody Is Played
-- **Status:** Accepted (`#82`; the operator approved the targets on 1 January 2027, and `peace_years: 18` in place of the `risk_of_war: 36` approved first, for the reason given under Rejected). Amends ADR-064, and ADR-044 item 1 for the small map.
+- **Status:** Accepted (`#82`; the operator approved the targets on 1 January 2027, and `peace_years: 18` in place of the `risk_of_war: 36` approved first, for the reason given under Rejected). Amends ADR-064, and ADR-044 item 1 for the small map. ADR-094 raises the limits for single campaigns in item 2 to 4.5 years and 17%.
 - **Context:** The drift that `#82` was to mend, Prussia at 1.26 years of debt and an idle France with 28 weeks of spending in its treasury, had gone with the faster treasuries of ADR-091: none of 80 campaigns missed a target. With nobody played there was not one crisis in 20 seeds. The strongest threat stayed 12 to 24 points short, since three powers about as strong as each other get little for strength, and 24 points for peace do not outweigh 60 for the risk of war.
 - **Decision:**
   1. **Averages:** with Britain, France, Prussia, or nobody idle, the average of 20 seeds meets these in 1836–65, 1866–1905, and 1906–13. Measured over 60 seeds:
@@ -1153,3 +1153,33 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Rivals' subsidies and charters, real starting revenue, and budget targets on Earth are `#89`, since they need save v16.
   - With crises, and nobody played, Britain and Prussia have more people in industry by 1906–13 (41% instead of 37% in Britain) and fewer on the land. Every target of ADR-091 still holds.
   - Nothing in `data/` for Earth changed, so its 1-year hashes are those of ADR-092. No change to saves.
+
+## ADR-094: Rivals That Favor Companies, Measured Starting Budgets, Debt Targets on Earth, and Save Version 16
+- **Status:** Accepted (`#89`; the operator approved the rules, numbers, targets, and the save change on 1 January 2027, and later that day the four changes to tests under item 6). Amends ADR-062, ADR-069 item 2, ADR-092, and the limits for single campaigns of ADR-093 item 2.
+- **Decision:**
+  1. **Subsidy of rivals:** once a month, 5 points more of what companies build, up to 25%, while the treasury holds its full reserve and the state owes at most 1 year of revenue. 5 points less below three quarters of the reserve or above 1.25 years. In between it stays.
+  2. **Charters by rivals:** while the treasury is below its reserve, it sells one to the only company in an industry, the one that pays the most first, and the next one a year later at the earliest. The numbers of both rules are in `ai.ron` under `companies`.
+  3. **Starting averages:** `CountryDef::weekly` in the scenario holds what each country on Earth takes in and regularly spends in a week, in place of a guess from its treasury. `scripts/earth/budgets_1836.csv` has the means of seeds 0 to 2 over the first year; `scripts/earth/budgets.py` measures them again. The small map has none and keeps the guess.
+  4. **The first week does not count** toward the averages. It ends with the first settlement, so its ledger is empty.
+  5. **Targets on Earth,** averages of 1836 to 1838 over 20 seeds with nobody played: see the table. The 20 campaigns fit no stage of the gate and were run once by hand. In `stability`, seed 42 has to meet the same numbers (`earth_three_years.rs`), since seeds differ by less than a tenth of a year of revenue.
+  6. **Changed tests,** each asked for with what had been measured: the treasury of the United States may hold 40 weeks of spending on average instead of 30. A country that acts may owe 4.5 years of revenue in a campaign and spend 17% on interest instead of 3.5 and 12%. What a tax on profits does to buildings is added up over 60 seeds instead of 20. One test each in `crates/app` and `crates/cli` starts from another campaign.
+  7. **Save version 16** adds `CountryDef::weekly` and `AiDef::companies`. Older campaigns load without the first, which only the first day reads, and with the numbers of items 1 and 2, so their rivals follow the new rules from then on. The state has the same shape. `save_v16.bin` joins the fixtures that must never be regenerated.
+- **Measured on Earth:** `cli --measure --years 3 --seeds 0-19 --play nobody`, lowest and highest seed in brackets. No bankruptcies in any country.
+  | | Debt, years of revenue | Target | Interest, share of revenue (≤ 12%) |
+  |---|---|---|---|
+  | Britain | 1.42 (1.41–1.43) | ≤ 1.7 | 4.5% |
+  | France | 0.44 (0.42–0.46) | ≤ 1.0 | 1.3% |
+  | Prussia | 0.68 (0.66–0.69) | ≤ 1.0 | 2.1% |
+  | Spain | 2.42 (2.39–2.44) | ≤ 3.0 | 8.5% |
+  | Netherlands | 2.74 (2.67–2.80) | ≤ 3.0 | 9.6% |
+- **Measured on the small map:** `scripts/compare.py 5b67708`, 60 seeds for each case.
+  - 21 of 532 figures moved, debts by 0.02 years of revenue at most. Few enough campaigns miss a target of their own, as before.
+  - Subsidies cost 0.09% of revenue and fees bring 0.24%, as in the scratch copy of the issue. Each rival sells a charter every 7 to 10 years.
+  - **Prussia owes 4.2 years in 2 of 60 campaigns** that nobody plays (seeds 0 and 58), after giving in to France twice without a war, with about a third fewer people than usual. That is chance and not the new rules: over seeds 60 to 359 it is none of 300 with them, none before `#89`, and 2 with both switched off.
+  - **An idle France misses its average for the treasury** in 1906–13 over 60 seeds: 18.5 weeks instead of at most 17. Two campaigns with 100 and 152 weeks make up the difference. Over 200 other seeds it is 17.2 (standard error 1.1), and was 16.7 before. The 20 seeds of the gate have 16.5.
+- **Why the United States hold so much:** they still start with £140,000, but really spend £2,840 a week and not £10,800, as the guess from the treasury had it. That is 49 weeks. They owe nothing, as in 1836, and spend the rest slowly.
+- **Rejected:** *One factor for all guesses:* they are 1.3 (Prussia) to 5.4 (United States) times the real revenue. *A smaller treasury for the United States* would change the opening. *Charters without the yearly limit:* China sold six in three years.
+- **Consequences:**
+  - `F8` says on the first day that Britain owes 1.36 years of revenue instead of 0.70, and there is no jump later.
+  - On Earth hardly any company builds in the first three years, so subsidies cost almost nothing there.
+  - New 1-year Earth CLI hashes, changed on purpose: state `6136c9a509b0ba075a0097290b719fd0d0a3da64ea501c1a29f242404dac9ae8`, data `9d9d724bfc7fe4ef8304c0be2a8cc8fb03450f5691783fb126a5f4457d3111fc`.

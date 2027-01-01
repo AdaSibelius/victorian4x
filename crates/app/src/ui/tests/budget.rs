@@ -5,7 +5,7 @@ use std::sync::Arc;
 use defs::{Cause, Command, CountryId, Defs, Interrupt, Measure, Posting, Rate, WorldCommand};
 use sim::World;
 
-use super::{campaign, watched, Window, CAMPAIGN, QUIET_1836};
+use super::{campaign, watched, Window, CAMPAIGN, CHANNEL_1836, QUIET_1836};
 use crate::facts::numbers::rounded;
 use crate::shell::{Screen, ShellState};
 
@@ -49,6 +49,8 @@ fn the_treasury_is_told_to_set_the_rates_or_to_stop() {
 fn bonds_are_sold_and_bought_back_for_the_amount_in_the_field() {
     let (country, pounds) = (BRITAIN, 10_000);
     let mut window = treasury(&[]);
+    // A week into the campaign, when the treasury has not had to borrow yet.
+    window.snapshot = watched(World::new(Arc::clone(&CHANNEL_1836), 42), 7);
     assert!(window.settled().shows("The state owes nothing."));
     let borrow = WorldCommand::Borrow { country, pounds };
     assert_eq!(window.click("Borrow"), [Command::World(borrow)]);

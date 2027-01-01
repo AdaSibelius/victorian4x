@@ -61,7 +61,7 @@ fn is_open_to_all(
 }
 
 /// Companies with an industry whose home is in the country.
-fn open_companies(state: &State, country: CountryId) -> Vec<CompanyId> {
+pub(super) fn open_companies(state: &State, country: CountryId) -> Vec<CompanyId> {
     let companies = &state.companies;
     let ids = companies.home.ids().filter(|id| {
         companies.industry[*id].is_some()

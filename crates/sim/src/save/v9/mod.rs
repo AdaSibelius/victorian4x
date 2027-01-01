@@ -148,6 +148,7 @@ impl CountryDefV9 {
             laws: Vec::new(),
             rates: Vec::new(),
             debts: Vec::new(),
+            weekly: None,
         };
         old.into_iter().map(migrate).collect()
     }

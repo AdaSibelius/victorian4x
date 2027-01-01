@@ -45,7 +45,10 @@ fn a_version_13_save_loads_with_its_tech_eras() {
     assert_eq!(world.defs().techs[TechId(0)].era, 1);
     assert_eq!(world.defs().techs[TechId(1)].era, 2);
     let rerun = era_campaign();
-    assert_eq!(rerun.state(), world.state());
+    // Until version 16, the first week counted as one without revenue and spending.
+    let mut state = rerun.state().clone();
+    state.countries.averages = world.state().countries.averages.clone();
+    assert_eq!(state, *world.state());
     let mut defs = (**rerun.defs()).clone();
     defs.economy.freight.stock_weeks = world.defs().economy.freight.stock_weeks;
     assert_eq!(defs, **world.defs());

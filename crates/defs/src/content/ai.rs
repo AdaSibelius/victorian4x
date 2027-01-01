@@ -21,6 +21,7 @@ pub struct AiDef {
     pub campaigns: CampaignRules,
     pub crises: CrisisPlans,
     pub reforms: ReformPlans,
+    pub companies: CompanyPlans,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -124,6 +125,38 @@ pub struct ReformPlans {
     pub abolition_per_point: f64,
 }
 
+/// What states do for companies, and sell to them, in countries that nobody plays.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompanyPlans {
+    pub subsidy: SubsidyPlans,
+    pub charters: CharterPlans,
+}
+
+/// Reserves are in times of what the treasury wants to hold, and debts in years of revenue.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SubsidyPlans {
+    /// Change in a month.
+    pub step: f64,
+    pub most: f64,
+    /// It rises from this reserve on and up to this debt.
+    pub raise_at_reserve: f64,
+    pub raise_at_debt: f64,
+    /// It falls below this reserve or above this debt.
+    pub cut_at_reserve: f64,
+    pub cut_at_debt: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CharterPlans {
+    /// Below so many times its reserve, a treasury sells them.
+    pub sell_at_reserve: f64,
+    /// Years from one that a country sells to the next.
+    pub years_between: u32,
+}
+
 impl AiDef {
     /// The built-in numbers, for definitions that came without any.
     pub fn standard() -> Self {
@@ -170,6 +203,20 @@ impl AiDef {
         crises.not_negative("balance_weight", rules.balance_weight)?;
         crises.not_negative("cost_of_war", rules.cost_of_war)?;
 
-        at("reforms").not_negative("abolition_per_point", self.reforms.abolition_per_point)
+        at("reforms").not_negative("abolition_per_point", self.reforms.abolition_per_point)?;
+
+        let (subsidy, rules) = (at("companies.subsidy"), &self.companies.subsidy);
+        subsidy.positive("step", rules.step)?;
+        subsidy.share("most", rules.most)?;
+        subsidy.not_negative("cut_at_reserve", rules.cut_at_reserve)?;
+        subsidy.not_below(
+            "raise_at_reserve",
+            rules.raise_at_reserve,
+            rules.cut_at_reserve,
+        )?;
+        subsidy.not_negative("raise_at_debt", rules.raise_at_debt)?;
+        subsidy.not_below("cut_at_debt", rules.cut_at_debt, rules.raise_at_debt)?;
+        let (charters, rules) = (at("companies.charters"), &self.companies.charters);
+        charters.not_negative("sell_at_reserve", rules.sell_at_reserve)
     }
 }

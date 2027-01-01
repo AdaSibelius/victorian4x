@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use defs::{BudgetDef, CountryId};
+use defs::{BudgetDef, CountryDef, CountryId, WeeklyBudget};
 use serde::{Deserialize, Serialize};
 
 /// Pounds a week, averaged over the last months. Loans and what pays them back do not count.
@@ -14,8 +14,19 @@ pub struct Averages {
 }
 
 impl Averages {
-    /// Of a state that has just the reserve it wants and spends what it earns.
-    pub(crate) fn of_treasury(rules: &BudgetDef, treasury: f64) -> Self {
+    /// What the scenario says, or else those of a state that has just the reserve it wants and spends
+    /// what it earns.
+    pub(crate) fn at_start(rules: &BudgetDef, country: &CountryDef, treasury: f64) -> Self {
+        if let Some(WeeklyBudget {
+            revenue,
+            regular_spending,
+        }) = country.weekly
+        {
+            return Self {
+                revenue,
+                regular_spending,
+            };
+        }
         let weekly = treasury.max(0.0) / rules.reserve.weeks.max(1.0);
         Self {
             revenue: weekly,

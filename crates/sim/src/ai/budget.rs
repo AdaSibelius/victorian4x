@@ -67,7 +67,7 @@ fn wanted_surplus(state: &State, defs: &Defs, country: CountryId) -> f64 {
 
 /// The rate after one step up or down, unless it is at its end already. The law of the country may
 /// stop it earlier than the rules do.
-fn next(
+pub(super) fn next(
     state: &State,
     defs: &Defs,
     country: CountryId,

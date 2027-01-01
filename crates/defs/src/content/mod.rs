@@ -24,8 +24,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 pub use ai::{
-    AiDef, ArmamentRules, CampaignRules, ColonialPlans, CrisisPlans, IndustryPlans, ReformPlans,
-    StatecraftRules,
+    AiDef, ArmamentRules, CampaignRules, CharterPlans, ColonialPlans, CompanyPlans, CrisisPlans,
+    IndustryPlans, ReformPlans, StatecraftRules, SubsidyPlans,
 };
 pub use budget::{
     AutomationRules, BankRules, BondRules, BudgetDef, RateRules, RateSteps, ReserveRules,
@@ -57,7 +57,7 @@ pub use military::{ArmyRules, MilitaryDef, ShipRules, SupplyRules, Yard};
 pub use pressure::PressureRules;
 pub use scenario::{
     Control, CountryDef, LinkDef, NoSuchCountry, NodeDef, Scenario, StartBuilding, StartForce,
-    StartPop,
+    StartPop, WeeklyBudget,
 };
 pub use schema::{
     Amount, BuildingDef, ComponentDef, ComponentKind, GoodDef, InterestGroupDef, LinkModeDef,

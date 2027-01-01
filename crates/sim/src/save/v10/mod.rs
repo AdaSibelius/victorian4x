@@ -105,6 +105,7 @@ impl DefsV10 {
             laws: old.laws,
             rates: Vec::new(),
             debts: Vec::new(),
+            weekly: None,
         });
         Defs {
             companies: CompaniesDef::standard(

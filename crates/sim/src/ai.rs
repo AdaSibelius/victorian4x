@@ -12,6 +12,7 @@ mod colonies;
 mod companies;
 mod crises;
 mod demands;
+mod favors;
 mod industry;
 mod owners;
 mod peace;
@@ -38,6 +39,8 @@ pub(crate) fn monthly(state: &mut State, defs: &Defs) {
     let reach = Reach::new(state, defs);
     let nations = Nations::new(state, defs);
     for country in countries.into_iter().filter(|id| !is_played(defs, *id)) {
+        favors::set_subsidy(state, defs, country);
+        favors::sell_charter(state, defs, country);
         industry::invest(state, defs, &roster, country);
         colonies::claim(state, defs, country);
         armament::arm(state, defs, &nations, country);

@@ -72,9 +72,10 @@ pub const TARGETS: [Targets; 3] = [
 ];
 
 /// Years of revenue that no country that acts may owe in any campaign, and the most of its revenue
-/// that interest may take. One that never acts may be down to one province by 1914.
-const MOST_DEBT: f64 = 3.5;
-const MOST_INTEREST: f64 = 0.12;
+/// that interest may take. One that never acts may be down to one province by 1914. In about one of
+/// 200 campaigns Prussia gives in to France twice, and then owes up to 4.2 years (ADR-094).
+const MOST_DEBT: f64 = 4.5;
+const MOST_INTEREST: f64 = 0.17;
 
 /// Whose player does nothing. The targets are for these cases together.
 pub const PLAYED: [&str; 4] = ["britain", "france", "prussia", "nobody"];

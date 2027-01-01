@@ -10,6 +10,7 @@ mod companies;
 mod crises;
 mod debts;
 mod eras;
+mod favors;
 mod livings;
 mod old_versions;
 mod reforms;

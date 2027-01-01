@@ -4,6 +4,7 @@ mod automation;
 mod bank;
 mod bonds;
 mod spending;
+mod starting_budgets;
 mod starting_debts;
 mod taxes;
 

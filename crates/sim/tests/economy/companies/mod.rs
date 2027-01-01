@@ -2,11 +2,13 @@
 
 mod carriers;
 mod charters;
+mod favors;
 mod growth;
 mod rule;
 
 use defs::{
-    BuildingId, CompanyId, CountryId, Defs, LawId, NodeId, Posting, StartBuilding, StartPop,
+    BuildingId, BuildingTypeId, CompanyId, CountryId, Defs, LawId, NodeId, Posting, StartBuilding,
+    StartPop,
 };
 use sim::World;
 

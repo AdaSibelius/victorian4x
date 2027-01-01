@@ -10,6 +10,7 @@ from collections import Counter
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
+from scripts.earth.budgets import weekly_budgets
 from scripts.earth.countries import COUNTRIES, COUNTRY_BY_KEY
 from scripts.earth.debts import starting_debts
 from scripts.earth.economy_defs import (
@@ -34,6 +35,7 @@ def render_scenario_ron() -> tuple[str, dict]:
     links = build_links(nodes, target_links=6000)
     seeded = seed_economy(nodes, links)
     debts = starting_debts()
+    budgets = weekly_budgets()
 
     lines: list[str] = [
         "// Full 1836-1914 Earth — 2,500 nodes, ~6,000 links, 56 countries, 50 goods.",
@@ -62,6 +64,8 @@ def render_scenario_ron() -> tuple[str, dict]:
         if ckey in debts:
             owed = ", ".join(f'("{lender}", {pounds:.1f})' for lender, pounds in debts[ckey])
             lines.append(f"            debts: [{owed}],")
+        revenue, spending = budgets[ckey]
+        lines.append(f"            weekly: (revenue: {revenue:.1f}, regular_spending: {spending:.1f}),")
         lines.append("        ),")
     lines.append("    ],")
 

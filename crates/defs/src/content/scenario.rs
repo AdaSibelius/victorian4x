@@ -87,6 +87,19 @@ pub struct CountryDef<N = NodeId, T = TechId, L = LawId, C = CountryId> {
     /// any money for them on the first day.
     #[serde(default = "Vec::new")]
     pub debts: Vec<(C, f64)>,
+    /// What the state takes in and spends at the start. Where nobody measured it, the state counts as
+    /// one that spends what it earns and has just the reserve it wants.
+    #[serde(default)]
+    pub weekly: Option<WeeklyBudget>,
+}
+
+/// Pounds a week, without loans and what pays them back.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeeklyBudget {
+    pub revenue: f64,
+    /// Without what the state builds.
+    pub regular_spending: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

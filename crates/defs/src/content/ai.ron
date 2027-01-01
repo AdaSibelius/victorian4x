@@ -84,4 +84,26 @@
         // `governance.ron`.
         abolition_per_point: 0.02,
     ),
+    companies: (
+        // The share of what companies build that the state pays moves once a month by a step, and not
+        // beyond the most.
+        subsidy: (
+            step: 0.05,
+            most: 0.25,
+            // Up while the treasury holds so many times its reserve, and the state owes at most so many
+            // years of revenue.
+            raise_at_reserve: 1.0,
+            raise_at_debt: 1.0,
+            // Down below so many times the reserve, or above so many years. In between it stays.
+            cut_at_reserve: 0.75,
+            cut_at_debt: 1.25,
+        ),
+        charters: (
+            // While the treasury holds less than so many times its reserve, the only company of an
+            // industry may buy a charter: the one that pays the most, and the next one so many years
+            // later.
+            sell_at_reserve: 1.0,
+            years_between: 1,
+        ),
+    ),
 )

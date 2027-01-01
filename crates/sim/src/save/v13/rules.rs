@@ -113,6 +113,7 @@ impl AiDefV13 {
             campaigns: self.campaigns,
             crises: standard.crises,
             reforms: standard.reforms,
+            companies: standard.companies,
         }
     }
 }

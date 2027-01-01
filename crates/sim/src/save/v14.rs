@@ -140,6 +140,7 @@ impl CountryDefV14 {
             laws: old.laws,
             rates: old.rates,
             debts: Vec::new(),
+            weekly: None,
         };
         old.into_iter().map(migrate).collect()
     }
@@ -147,6 +148,7 @@ impl CountryDefV14 {
 
 impl AiDefV14 {
     fn migrate(self) -> AiDef {
+        let standard = AiDef::standard();
         AiDef {
             enabled: self.enabled,
             industry: self.industry,
@@ -155,7 +157,8 @@ impl AiDefV14 {
             armament: self.armament,
             campaigns: self.campaigns,
             crises: self.crises,
-            reforms: AiDef::standard().reforms,
+            reforms: standard.reforms,
+            companies: standard.companies,
         }
     }
 }

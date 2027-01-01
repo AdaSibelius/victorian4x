@@ -88,8 +88,8 @@ mod tests {
         [(key.to_owned(), vec![missed.to_owned()])].into()
     }
 
-    // The bounds are those of ADR-093: 1.3 years on average, 1.5 in a campaign of which 4 of 80 may
-    // miss it, 3.5 at most, and 2 to 6 crises in 70% of campaigns.
+    // The bounds are those of ADR-093 and ADR-094: 1.3 years on average, 1.5 in a campaign of which 4
+    // of 80 may miss it, 4.5 at most, and 2 to 6 crises in 70% of campaigns.
     #[test]
     fn what_many_campaigns_miss_together_is_named_by_case() {
         assert!(judge(|_, _| 1.0, |_| 3).is_empty());
@@ -103,13 +103,13 @@ mod tests {
         let one = |case: &'static str| {
             move |played: &str, seed| {
                 if (played, seed) == (case, 7) {
-                    3.6
+                    4.6
                 } else {
                     1.0
                 }
             }
         };
-        let words = "seed 7: prussia from 1906 on: 3.60 years of revenue owed, 0.030 of it spent on interest";
+        let words = "seed 7: prussia from 1906 on: 4.60 years of revenue owed, 0.030 of it spent on interest";
         assert_eq!(judge(one("nobody"), |_| 3), named("nobody", words));
         assert!(
             judge(one("prussia"), |_| 3).is_empty(),

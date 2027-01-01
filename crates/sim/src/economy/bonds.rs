@@ -11,7 +11,7 @@ use crate::state::{Loan, Source, State};
 
 const WEEKS_PER_YEAR: f64 = 52.0;
 const MONTHS_PER_YEAR: f64 = 12.0;
-pub(super) const DAYS_PER_YEAR: u64 = 365;
+pub(crate) const DAYS_PER_YEAR: u64 = 365;
 /// Pounds.
 const TRACE: f64 = 1e-6;
 

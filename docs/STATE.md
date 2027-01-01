@@ -1,13 +1,14 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#82 is complete. The balance pass ends with #89. Beside it #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
+focus: "#89 is complete on its branch, and with it the balance pass #50. Next are #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#89 — rivals use subsidies and charters, real starting revenue, budget targets on Earth, save v16 (Balance Pass #50, last part; rules, numbers, and save change approved 1 January 2027). #87 (armies) and #88 (navies) wait for a design decision."
-next_step: "#89 can start: its issue has the approved numbers and what was measured. #76 (`crates/app`, `crates/runner`) needs mockups approved before code, and writes save v16 once #89 is in; #78 awaits operator approval on ADR-054 on-demand snapshots."
+next_issue: "#76 — Start Screen, country and seed picker, Save/Load (`crates/app`, `crates/runner`); it writes save v16. #87 (armies) and #88 (navies) wait for a design decision."
+next_step: "Land #89, then draw mockups for #76 and have them approved before any code. #78 awaits operator approval on ADR-054 on-demand snapshots."
 awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has \"–\" under No living and `F3` has \"untraded\" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
 
 ## Last Completed
+- #89 (ADR-094): rivals use subsidies and charters, every country on Earth starts with its measured weekly revenue and spending, and Earth has targets for debts, all met (20 seeds, three years: Britain owes 1.42 years of revenue, interest at most 9.6%, no bankruptcies). The operator raised three limits of tests that it broke. Save v16: older campaigns load and get the new rules for rivals. 1-year Earth CLI hashes (changed on purpose): state `6136c9a509b0ba075a0097290b719fd0d0a3da64ea501c1a29f242404dac9ae8`, data `9d9d724bfc7fe4ef8304c0be2a8cc8fb03450f5691783fb126a5f4457d3111fc`.
 - #82 (ADR-093): tighter targets for budgets on the small map, held by the average of the seeds, and wider limits for single campaigns. Rivals there have crises when nobody is played, the first in December 1849 or later. `cli --measure` and `compare.py` say whether all seeds together meet the targets. Only `data/north_atlantic/` changed, so the 1-year Earth CLI hashes are those of #86. No change to saves.
 - #86 (ADR-092): 14 countries on Earth start with a tenth of the debts that Fenn gives for 1836, held by owners at home and abroad; the chance of abolition is in `ai.ron`. Nobody goes bankrupt in a year (20 seeds) or in three (3 seeds), and campaigns on the small map end as before. Save v15: version 14 loads with the debts it has. 1-year Earth CLI hashes (changed on purpose): state `b832f8e538bdc02401520694fc39911deb45ae1089bc38d0c3eed7a8e4be5828`, data `054f8a669def972fd05a34835936bd0427b504710ec6e57b7af95b8788e99ced`.
 - #81 (ADR-091): on the small map work, land, living standards, and transport until 1914 meet approved averages (60 seeds: Britain has 50% in industry instead of 33%, and nobody's living standard falls by more than 13%). On Earth stores open with goods, so unrest on 1 February is 2.7% instead of 20.2%; works keep at least 90% of their staff for three years; armies get 99% of their arms. Rivals end serfdom and slavery by chance. 1-year Earth CLI hashes (changed on purpose): state `32e19cfd5c16a1f30970c73ca1347dfcd2534e43800a36b992054c246ff3163b`, data `8c30e2273cb02d8c31dbe244d8fa579e7e91f982d44eeb839b640d4263ab4547`. No change to saves.
@@ -27,8 +28,7 @@ awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` st
 | The Inspector shows "Demand against supply" without effect while stock is within the usual reserve | A player may wonder why stock does not lower the price | ADR-088; needs a word in `crates/app/src/facts/` |
 | `F3` on World, grouped by nothing and sorted, takes 14 ms in the first frame of each game day, and 29 ms by price, which also looks up whether each good is traded | One late frame a day | ADR-082, ADR-086; optimized build in the container |
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
-| `F8` says on the first day that Britain owes 0.70 years of revenue, and 1.57 in December 1836 | Half of the climb is no new debt: average revenue starts at twice the real one, since it follows from the treasury | ADR-092; for #89 |
-| Rivals use neither subsidies nor charters | Only players have these two levers | For #89 |
+| A rival that loses provinces keeps its whole debt | In about 1 of 200 campaigns on the small map Prussia owes 4.2 years of revenue by 1906 | ADR-094; the limit for single campaigns is 4.5 |
 | Every country on Earth has far more ore mines than its smelters need (one mine feeds six levels), and idle arsenals, which the operator accepted | Mines hire in the first months only to fill their stores | ADR-091; mended for Russia only |
 | Where serfdom ends, employment doubles within 15 months (Russia, seed 4, from 17% to 37%) | A reform in one country outweighs years of growth | ADR-091 |
 | "Living std" opens at 10.0, which assumes that all basic needs are met, and the first count on 8 January says 2.3, since no freight has run yet | It looks like a collapse in the first week | ADR-091; needs a word or a "–" in `crates/app` |
@@ -39,6 +39,6 @@ awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` st
 | Move optional `economy/governance/military/diplomacy/ai.ron` to required | Needs `crates/defs` fallback removal |
 | On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
 | Build time per link mode | `Cargo.toml` tuning outside `#77` scope |
-| Full-Earth 1914 balance | Deferred to `#50` per ADR-066 |
+| Full-Earth 1914 balance | No campaigns of 78 years on Earth (ADR-066) |
 | Debts of New Granada, Venezuela, Greece, and others | `debts_1836.csv` has figures, but no total or no revenue (ADR-092) |
 | Splitting `crates/sim` into crates | `cargo check` of it takes 11 s, and its parts share `State`, whose internals would become public. Worth it once checks slow the fast gate past its 30 s, or two agents often need the crate at once |

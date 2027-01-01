@@ -14,7 +14,9 @@ pub(super) use carriers::{collect_fares, repair};
 pub(crate) use carriers::{
     explain_link_condition, explain_link_earnings, is_carried, runs, supplies,
 };
-pub(crate) use charters::{chartered, explain_fee as explain_charter_fee, grant, in_force};
+pub(crate) use charters::{
+    chartered, explain_fee as explain_charter_fee, grant, in_force, last_granted,
+};
 pub(crate) use figures::{explain_cash, explain_profit, explain_profit_tax, explain_sites};
 pub(crate) use holdings::Holdings;
 pub(crate) use projects::{can_raise, pay_for, start as start_project};

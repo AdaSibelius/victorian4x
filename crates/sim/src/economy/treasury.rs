@@ -6,6 +6,8 @@ use super::explain_tariff_revenue;
 use crate::explain::Sum;
 use crate::state::{Source, State};
 
+const DAYS_PER_WEEK: u64 = 7;
+
 pub(crate) fn explain_treasury(
     state: &State,
     country: CountryId,
@@ -59,8 +61,12 @@ pub(crate) fn explain_posting(
 }
 
 /// What a state earned and spent in the week that ends now moves its averages. Before the ledgers
-/// are opened again.
+/// are opened again. The first week does not count: it ends with the first settlement, so nobody has
+/// paid or earned anything yet.
 pub(super) fn average(state: &mut State, defs: &Defs) {
+    if state.days_elapsed <= DAYS_PER_WEEK {
+        return;
+    }
     let countries = &mut state.countries;
     for country in defs.scenario.countries.ids() {
         let week = countries.ledger[country].averages();

@@ -90,7 +90,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 | `#77` | Earth Speed, Part A: Transit-Pact Market-Day Optimization & Pacer Catch-Up | done | `crates/sim`, `crates/runner`, `docs/` | None *(parallel with `#71`)* | **Claude** (high-reasoning) |
 | `#78` | Earth Speed, Part B: On-Demand Snapshot Figures (`ADR-054`) | open | `crates/defs`, `crates/runner`, `crates/app`, `docs/` | `#71`, `#77` | **Claude** (high-reasoning) |
 | `#79` | Pre-Balance Sim & AI Fixes: Seed Variance, Price Formula & Earth Crisis Timing | done | `crates/sim`, `crates/defs`, `docs/` | None *(serial with `#77`)* | **Claude** (high-reasoning) |
-| `#50` | Balance Pass (Parent Epic): `#80` (Part A, done), `#81` (Part B), `#86` (starting debts, save v15), `#82` (Part C) | open | `data/`, `scripts/earth/`, `crates/sim`, `docs/` | `#79` | **Claude** (high-reasoning) |
+| `#50` | Balance Pass (Parent Epic): `#80` (Part A, done), `#81` (Part B), `#86` (starting debts, save v15), `#82` (Part C), `#89` (Part D, save v16) | done | `data/`, `scripts/earth/`, `crates/sim`, `docs/` | `#79` | **Claude** (high-reasoning) |
 
 ### Completed Phase 2 Foundations
 - **`#16` (done; ADR-053):** One Dijkstra search per good from all sellers at once, repaired only where capacity/prices changed, replaces Floyd-Warshall at 2,500-node / 6,000-link / 50-good scale.
@@ -102,7 +102,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 - **`#75` (done; ADR-086):** Six UI honesty bugs: `F8` bankruptcy and lender rate, necessities `Excise` link, living display before day 7, price of untraded goods, map labels just outside the view, and the give-in button for whoever started a crisis.
 
 ### Remaining Phase 2 Scope
-- **`#76`:** Playable Start Screen (country/seed picker without `--play`) and UI Save/Load for save v15; requires operator mockup approval first.
+- **`#76`:** Playable Start Screen (country/seed picker without `--play`) and UI Save/Load for save v16; requires operator mockup approval first.
 - **`#77` (done; ADR-087) & `#78` (Earth Speed):** Part A (`#77`) optimized 150-transit-pact market days and added `Pacer::ticked` catch-up with unchanged 1-year state hash; Part B (`#78`) implements on-demand snapshot figures (`ADR-054`) and fixes the 25 ms flat-World `F3` first-frame sort (requires `Snapshot` contract approval before coding).
 - **`#79` (done; ADR-088):** The seed decides when rivals act, a usual reserve of half a week no longer lowers prices, wages follow the new normal prices, and trade pacts leave room for crises on Earth from 1836 on.
 - **`#50` Balance Pass (`#80` Part A → `#81` Part B → `#82` Part C → `#89` Part D):** Settled policy (31 Dec 2026): evaluate targets on **20-seed averages** (`ADR-064`) using **78 years on `data/north_atlantic/`** plus **1–3 years on Earth** (`ADR-066` item 7 — no 78-year Earth runs in `stability`). Operator approves historical sources and target ranges before each part edits `data/`:
@@ -110,7 +110,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
   - **`#81` (Part B):** 1836–1914 employment share transitions (reversing rising land share), early-campaign SoL/unrest stability (`first_five_weeks`), idle Britain/France/Prussia slice targets, and serfdom/slavery abolition timing.
   - **`#86` (done; ADR-092):** 14 countries start with a tenth of their sourced debts of 1836, save v15, and the chance of abolition in `ai.ron`.
   - **`#82` (Part C, done; ADR-093):** Tighter budget targets for the small map, and crises there when nobody is played.
-  - **`#89` (Part D):** Rivals use company subsidies and charters, countries start with their real average revenue, and Earth gets budget targets (save v16). Closes `#50`.
+  - **`#89` (Part D, done; ADR-094):** Rivals use company subsidies and charters, countries start with their real average revenue, and Earth has targets for debts (save v16). Closes `#50`.
 
 ---
 

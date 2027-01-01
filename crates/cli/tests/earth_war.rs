@@ -1,5 +1,5 @@
 //! A war of many countries on the Earth map: its days stay short, and it ends the same after a save.
-//! Before `#19` looked up ways once a month, a day of this very war took 109 s.
+//! Before `#19` looked up ways once a month, a day of such a war, against the Ottomans, took 109 s.
 //!
 //! `cargo test --profile qa -p cli --test earth_war -- --nocapture`
 
@@ -20,7 +20,7 @@ const MANY: usize = 5;
 fn bold_rivals() -> World {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     let mut defs = defs::load_defs(&data).expect("the Earth map is valid");
-    let chosen = defs.scenario.choose_player("ottoman_empire");
+    let chosen = defs.scenario.choose_player("persia");
     chosen.expect("it is on the map");
     defs.ai.statecraft.risk_of_war = 0.0;
     defs.ai.crises.staying_out = 0.0;

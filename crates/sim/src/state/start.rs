@@ -130,8 +130,8 @@ impl Countries {
         let governance = &defs.governance;
         let countries = || defs.scenario.countries.iter();
         let budget = &defs.budget;
-        let averages = treasury.iter();
-        let averages = averages.map(|pounds| Averages::of_treasury(budget, *pounds));
+        let averages = countries().zip(treasury.iter());
+        let averages = averages.map(|(def, pounds)| Averages::at_start(budget, def, *pounds));
         let groups = defs.interest_groups.iter();
         let undecided: IdVec<IgId, _> = groups.map(|_| Standing::default()).collect();
         Self {

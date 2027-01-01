@@ -31,6 +31,19 @@ pub(crate) fn in_force(
     holds.then_some(charter)
 }
 
+/// `days_elapsed` of the day on which a country granted its latest charter.
+pub(crate) fn last_granted(state: &State, defs: &Defs, country: CountryId) -> Option<u64> {
+    let charters = state.companies.charters.iter();
+    let ours = charters.filter(|((of, _), _)| *of == country);
+    ours.map(|(_, charter)| charter.until - duration(defs))
+        .max()
+}
+
+/// Days.
+fn duration(defs: &Defs) -> u64 {
+    u64::from(defs.companies.charters.years) * DAYS_PER_YEAR
+}
+
 /// The company pays from its cash, and by selling shares.
 pub(crate) fn grant(state: &mut State, defs: &Defs, country: CountryId, company: CompanyId) {
     let industry = state.companies.industry[company];
@@ -44,8 +57,7 @@ pub(crate) fn grant(state: &mut State, defs: &Defs, country: CountryId, company:
     let source = Source::Company(company);
     let posting = Posting::CharterFees;
     state.countries.post(country, posting, source, fee);
-    let years = u64::from(defs.companies.charters.years);
-    let until = state.days_elapsed + years * DAYS_PER_YEAR;
+    let until = state.days_elapsed + duration(defs);
     let charter = Charter { company, until };
     state
         .companies

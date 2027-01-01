@@ -9,6 +9,8 @@ use sim::World;
 use crate::CHANNEL_1836;
 
 const SEEDS: std::ops::Range<u64> = 0..20;
+/// What a tax does to buildings needs more of them: in blocks of 20 seeds, chance can outweigh it.
+const TAXED_SEEDS: std::ops::Range<u64> = 0..60;
 /// Weeks before the tax changes.
 const YOUTH: u32 = 10 * 52;
 /// Thousandths of profits, under a law that allows up to half.
@@ -75,7 +77,7 @@ fn taxed(world: &World, country: CountryId, thousandths: i16) -> Outcome {
 /// by chance. So the seeds are added up, but revenue has to rise in each of them.
 fn answers_to_the_tax(key: &str) {
     let mut invested = [0.0; 2];
-    for seed in SEEDS {
+    for seed in TAXED_SEEDS {
         let mut world = World::new(Arc::clone(&CHANNEL_1836), seed);
         weeks(&mut world, YOUTH, |_| {});
         let countries = &world.defs().scenario.countries;

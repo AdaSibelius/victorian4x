@@ -149,9 +149,8 @@ fn a_state_short_of_its_reserve_sells_bonds_to_fill_it() {
     assert_eq!(owed(&world), [0.0, 0.0]);
     assert_close(world.state().countries.treasury[BRITAIN], 487.5);
     weeks(&mut world, 1);
-    // Spending averaged 100 * 25 / 26 after a week without any, and then 812.5 count for a 26th.
-    let average = 100.0 * 25.0 / 26.0;
-    let average = average + (812.5 - average) / 26.0;
+    // The first week, in which nobody is paid, does not count. Then 812.5 count for a 26th.
+    let average = 100.0 + (812.5 - 100.0) / 26.0;
     assert_close(world.explain_reserve(BRITAIN, None), 13.0 * average);
     let reserve = world.explain_reserve(BRITAIN, None);
     assert_explained(reserve, |out| world.explain_reserve(BRITAIN, out));
@@ -164,8 +163,8 @@ fn a_state_with_more_than_it_wants_to_keep_buys_bonds_back() {
     borrow(&mut world, 1400);
     let before = owed(&world);
     run(&mut world, 6);
-    // It has 2,700. Its reserve is now 13 weeks of 100 * 25 / 26, and it repays a 20th of the rest.
-    let paid = 0.05 * (2700.0 - 1250.0);
+    // It has 2,700. Its reserve is still 13 weeks of 100, and it repays a 20th of the rest.
+    let paid = 0.05 * (2700.0 - 1300.0);
     assert_close(posted(&world, Posting::Repayment), -paid);
     let after = owed(&world);
     for lender in [0, 1] {

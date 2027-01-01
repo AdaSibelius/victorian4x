@@ -41,6 +41,14 @@ fn numbers_outside_their_range_are_rejected() {
         ("attack_margin", "0.0"),
         ("fit_to_fight", "1.1"),
         ("abolition_per_point", "-0.02"),
+        ("step", "0.0"),
+        ("most", "1.1"),
+        // Below where it is cut, which could not stay.
+        ("raise_at_reserve", "0.5"),
+        ("cut_at_debt", "0.5"),
+        ("cut_at_reserve", "-1.0"),
+        ("raise_at_debt", "-1.0"),
+        ("sell_at_reserve", "-1.0"),
     ];
     for (field, wrong) in cases {
         let line = STANDARD
