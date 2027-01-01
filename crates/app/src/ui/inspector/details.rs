@@ -11,7 +11,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, subject: Subject) {
     actions(ui, view, subject);
     let figures = &view.facts.snapshot.figures;
     let player = view.facts.player();
-    for measure in figures.keys().copied() {
+    for measure in figures.measures() {
         // The Treasury screen lists tariffs by country and good.
         let hidden = match measure {
             Measure::TariffRate { .. } | Measure::AverageTariff(..) => true,

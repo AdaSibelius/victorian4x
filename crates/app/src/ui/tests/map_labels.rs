@@ -3,6 +3,7 @@
 use defs::Measure;
 use egui::Event;
 
+use super::figures::revalue;
 use super::{Window, CAMPAIGN, CHANNEL_1836};
 use crate::shell::{DockSide, MapLens, Screen, ShellState};
 use crate::ui::map::legend;
@@ -67,11 +68,11 @@ fn a_country_or_a_badge_outside_of_the_map_does_not_crowd_its_edge() {
         cape(link.from) || cape(link.to)
     });
     let to_cape = to_cape.next().expect("a lane leads there");
-    for (measure, figure) in &mut window.snapshot.figures {
-        if let Measure::LinkLoad(id) = measure {
-            figure.value = if *id == to_cape { 0.123 } else { 0.0 };
-        }
-    }
+    revalue(&mut window.snapshot, |measure, value| match measure {
+        Measure::LinkLoad(id) if id == to_cape => 0.123,
+        Measure::LinkLoad(_) => 0.0,
+        _ => value,
+    });
     let drawn = window.settled();
     let edge = drawn.map;
     for label in ["12.3%", "BRITAIN"] {

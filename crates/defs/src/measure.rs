@@ -3,7 +3,7 @@
 use crate::{
     BuildingId, CompanyId, CountryId, CrisisMeasure, Demand, DesignId, DesignStat, FormationId,
     FrontId, GoodId, IgId, LinkId, Livelihood, NodeId, Pact, PopId, Posting, ProjectId, Rate,
-    TechBranch, TechId, Term, TreatyId, WarId,
+    TechBranch, TechId, TreatyId, WarId,
 };
 
 /// Each variant is one kind of displayed number; its arguments say whose.
@@ -276,9 +276,17 @@ pub enum Measure {
 // The history holds millions of them (ADR-071).
 const _: () = assert!(size_of::<Measure>() == 16);
 
-/// A displayed number with the terms that sum to it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Figure {
-    pub value: f64,
-    pub terms: Vec<Term>,
+impl Measure {
+    /// The market that it is about, if it is one of the numbers that every market has.
+    pub(crate) fn market(self) -> Option<(NodeId, GoodId)> {
+        match self {
+            Self::Price(node, good)
+            | Self::PriceOverNormal(node, good)
+            | Self::Supply(node, good)
+            | Self::Demand(node, good)
+            | Self::Stock(node, good)
+            | Self::NetFlow(node, good) => Some((node, good)),
+            _ => None,
+        }
+    }
 }

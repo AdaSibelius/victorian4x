@@ -20,7 +20,7 @@ pub fn show(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure) {
     }
     // Only a price is still of use then: it is where trade would begin.
     if blank.is_none_or(|blank| blank == Blank::Untraded) {
-        terms(ui, view, measure, figure);
+        terms(ui, view, measure, &figure);
     }
 }
 
@@ -35,9 +35,9 @@ pub fn show_answer(ui: &mut egui::Ui, view: &mut View<'_>, draft: Draft) {
 }
 
 /// `figure` is in the unit of `measure`, and what its terms lead to belongs to that.
-fn terms(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure, figure: &Figure) {
+fn terms(ui: &mut egui::Ui, view: &mut View<'_>, measure: Measure, figure: &Figure<'_>) {
     ui.heading(exact(measure, figure.value));
-    for term in &figure.terms {
+    for term in figure.terms.iter() {
         line(ui, view, measure, term);
     }
     ui.separator();

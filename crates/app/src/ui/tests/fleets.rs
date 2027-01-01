@@ -3,6 +3,7 @@
 use defs::{CountryId, DesignId, FormationId, Measure, NodeId, WorldCommand};
 use sim::World;
 
+use super::figures::set;
 use super::forces::{building_at, sailing_frigate};
 use super::{watched, Window, CHANNEL_1836, QUIET_1836};
 use crate::shell::{Screen, ShellState};
@@ -35,7 +36,8 @@ fn a_fleet_shows_its_first_order_to_move_and_the_store_that_runs_out() {
     let fleet = FormationId(0);
     assert!(snap
         .figures
-        .contains_key(&Measure::NationalReadiness(BRITAIN)));
+        .value(Measure::NationalReadiness(BRITAIN))
+        .is_some());
 
     let shell = ShellState {
         docked: Some(Screen::Forces),
@@ -77,8 +79,7 @@ fn a_fleet_shows_its_first_order_to_move_and_the_store_that_runs_out() {
     let store = Measure::Stores(fleet, grain.last().expect("there is grain"));
     let warning = window.ctx.style().visuals.warn_fg_color;
     for (share, text, warns) in [(0.2, "Grain 20.0%", true), (0.3, "Grain 30.0%", false)] {
-        let figure = window.snapshot.figures.get_mut(&store);
-        figure.expect("a fleet eats").value = share;
+        set(&mut window.snapshot, store, share);
         let drawn = window.settled();
         let shown = drawn.texts.iter().find(|it| it.text == text);
         assert_eq!(shown.expect(text).color == warning, warns, "{text}");

@@ -1,10 +1,12 @@
 //! The line of the last ten years in the Inspector.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use defs::{CountryId, Date, Figure, GoodId, History, Measure, NodeId, Snapshot};
 
+use super::figures::packed;
 use super::{Window, CAMPAIGN};
 use crate::shell::ShellState;
 use crate::ui::inspector::sparkline::{label, series};
@@ -28,10 +30,10 @@ fn after_67_weeks() -> Snapshot {
         let net = if week < 15 { 100.0 } else { 40.0 };
         let figures = [(NET, net), (TREASURY, week.into())];
         let figures = figures.map(|(measure, value)| {
-            let terms = Vec::new();
+            let terms = Cow::default();
             (measure, Figure { value, terms })
         });
-        history = history.with_week(week.into(), ends, &BTreeMap::from(figures));
+        history = history.with_week(week.into(), ends, &packed(BTreeMap::from(figures)));
         ends = (0..7).fold(ends, |day, _| day.next_day());
     }
     let mut snapshot = Snapshot::clone(&CAMPAIGN);

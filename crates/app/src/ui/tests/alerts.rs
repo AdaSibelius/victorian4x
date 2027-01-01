@@ -6,6 +6,7 @@ use std::sync::Arc;
 use defs::{BuildingTypeId, CountryId, Measure, NodeId, Snapshot, WorldCommand};
 use sim::World;
 
+use super::figures::{revalue, set};
 use super::{watched, CHANNEL_1836, QUIET_1836};
 use crate::alerts::alerts;
 use crate::facts::Facts;
@@ -82,12 +83,12 @@ fn each_problem_at_home_is_reported_and_none_abroad() {
         world.submit(order).expect("the order is valid");
     }
     let mut snapshot = watched(world, 140);
-    for (measure, figure) in &mut snapshot.figures {
-        figure.value = healthy(*measure).unwrap_or(figure.value);
-    }
+    revalue(&mut snapshot, |measure, value| {
+        healthy(measure).unwrap_or(value)
+    });
     assert_eq!(reported(&snapshot), []);
 
-    let watched = snapshot.figures.keys().copied();
+    let watched = snapshot.figures.measures();
     let watched: Vec<_> = watched.filter_map(|m| Some((m, ill(m)?))).collect();
     let mut seen = BTreeSet::new();
     for (measure, (value, kind)) in watched {
@@ -102,19 +103,15 @@ fn each_problem_at_home_is_reported_and_none_abroad() {
         };
         let ours = is_ours(facts, measure);
         seen.insert((kind, ours, waits_its_turn));
-        let figure = snapshot.figures.get_mut(&measure).expect("listed above");
-        let before = std::mem::replace(&mut figure.value, value);
+        let before = Arc::clone(&snapshot.figures);
+        set(&mut snapshot, measure, value);
         let expected = if ours && !waits_its_turn {
             vec![(kind, measure)]
         } else {
             vec![]
         };
         assert_eq!(reported(&snapshot), expected);
-        snapshot
-            .figures
-            .get_mut(&measure)
-            .expect("listed above")
-            .value = before;
+        snapshot.figures = before;
     }
     // Seven kinds, at home and abroad, and projects further back at home and abroad.
     assert_eq!(seen.len(), 16, "{seen:?}");

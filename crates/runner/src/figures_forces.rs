@@ -1,9 +1,7 @@
 //! Military figures: yards, saved designs, formations, and national readiness.
 
-use defs::{Cause, CountryId, DesignStat, Figure, Measure, Term};
+use defs::{Cause, CountryId, DesignStat, Measure, Term};
 use sim::{explain_design, Overview};
-
-use crate::figures::Detail;
 
 const CORE_STATS: [DesignStat; 9] = [
     DesignStat::Load,
@@ -64,9 +62,8 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     }
 }
 
-pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Option<Figure> {
-    let mut terms = Vec::new();
-    let out = (detail == Detail::Terms).then_some(&mut terms);
+pub(crate) fn explain(world: &Overview, measure: Measure, terms: &mut Vec<Term>) -> Option<f64> {
+    let out = Some(&mut *terms);
     let value = match measure {
         Measure::YardWork(building) => world.explain_yard_work(building, out),
         Measure::DesignStat(design, stat) => {
@@ -74,13 +71,13 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
             explain_design(world.defs(), parts, stat, out)
         }
         Measure::Readiness(formation) => world.explain_readiness(formation, out),
-        Measure::NationalReadiness(country) => national_readiness(world, country, &mut terms),
+        Measure::NationalReadiness(country) => national_readiness(world, country, terms),
         Measure::Upkeep(formation, good) => world.explain_upkeep(formation, good, out),
         Measure::Stores(formation, good) => world.explain_stores(formation, good, out),
         Measure::Range(formation) => world.explain_range(formation, out),
         _ => return None,
     };
-    Some(Figure { value, terms })
+    Some(value)
 }
 
 fn national_readiness(world: &Overview, country: CountryId, terms: &mut Vec<Term>) -> f64 {

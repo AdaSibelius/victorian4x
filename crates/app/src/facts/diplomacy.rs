@@ -82,15 +82,23 @@ impl<'a> Facts<'a> {
 
     /// Everything that the player could demand of another country now.
     pub fn demandable(self, target: CountryId) -> Vec<Demand> {
-        let player = self.player();
-        let figures = self.snapshot.figures.keys();
-        figures
-            .filter_map(|measure| match measure {
+        let Some(player) = self.player() else {
+            return Vec::new();
+        };
+        // The first that there can be, in the order of demands.
+        let first = Measure::DemandCost {
+            country: player,
+            target,
+            demand: Demand::Cession(NodeId(0)),
+        };
+        let costs = self.snapshot.figures.values_from(first);
+        costs
+            .map_while(|(measure, _)| match measure {
                 Measure::DemandCost {
                     country,
                     target: of,
                     demand,
-                } if Some(*country) == player && *of == target => Some(*demand),
+                } if country == player && of == target => Some(demand),
                 _ => None,
             })
             .collect()

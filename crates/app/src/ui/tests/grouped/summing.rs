@@ -2,6 +2,7 @@
 
 use defs::{BuildingId, CompanyId, LinkId, Measure, NodeId, PopId, Snapshot};
 
+use super::super::figures::remove;
 use super::{ledger, row_on, set, LONDON};
 use crate::facts::Facts;
 use crate::shell::{BuildingsBy, Groups, PopsBy, Scope, Screen};
@@ -249,10 +250,8 @@ fn an_industry_names_its_most_profitable_company() {
 fn figures_read_in_one_go_are_those_that_are_looked_up() {
     let mut snapshot = CAMPAIGN.clone();
     let count = snapshot.pops.len();
-    for gone in [0, 3, 4, count as u32 - 1] {
-        let gone = snapshot.figures.remove(&Measure::PopSize(PopId(gone)));
-        assert!(gone.is_some());
-    }
+    let gone = [0, 3, 4, count as u32 - 1].map(|pop| Measure::PopSize(PopId(pop)));
+    remove(&mut snapshot, &gone);
     let facts = facts(&snapshot);
     let values = facts.values_of(count, Measure::PopSize);
     assert_eq!(values.len(), count);

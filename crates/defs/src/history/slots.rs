@@ -1,9 +1,7 @@
 //! One week of the history, and one quarter made of such weeks.
 
-use std::collections::BTreeMap;
-
-use super::keys::Keys;
-use crate::{Date, Downsample, Figure, Measure};
+use crate::keys::Keys;
+use crate::{Date, Downsample, Figures, Measure};
 
 #[derive(Debug, PartialEq)]
 pub struct Week {
@@ -33,21 +31,13 @@ pub struct Quarter {
 }
 
 impl Week {
-    pub(super) fn new(
-        number: u64,
-        ends: Date,
-        figures: &BTreeMap<Measure, Figure>,
-        before: Option<&Self>,
-    ) -> Self {
-        let entries = figures.iter();
-        let (sorted, values): (Vec<_>, Vec<_>) = entries
-            .map(|(measure, figure)| (*measure, figure.value))
-            .unzip();
+    pub(super) fn new(number: u64, ends: Date, figures: &Figures, before: Option<&Self>) -> Self {
+        let keys = figures.keys();
         Self {
             number,
             ends,
-            keys: Keys::new(&sorted, before.map(|week| &week.keys)),
-            values,
+            keys: before.map_or_else(|| keys.clone(), |week| keys.sharing(&week.keys)),
+            values: figures.values().to_vec(),
         }
     }
 

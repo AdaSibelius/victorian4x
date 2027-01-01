@@ -83,14 +83,14 @@ fn government_measures_and_state_project_accurately() {
         Measure::Bureaucracy(BRITAIN),
     ];
     for measure in expected_measures {
-        let fig = snapshot.figures.get(&measure).expect("measure projected");
+        let fig = snapshot.figures.get(measure).expect("measure projected");
         let sum: f64 = fig.terms.iter().map(|t| t.amount).sum();
         assert!((sum - fig.value).abs() < 0.01, "{measure:?}: {fig:?}");
     }
     let clout_sum: f64 = defs
         .interest_groups
         .ids()
-        .map(|ig| snapshot.figures[&Measure::Clout(BRITAIN, ig)].value)
+        .map(|ig| snapshot.figures.value(Measure::Clout(BRITAIN, ig)).unwrap())
         .sum();
     assert!((clout_sum - 1.0).abs() < 0.01, "clout sum = {clout_sum}");
 }

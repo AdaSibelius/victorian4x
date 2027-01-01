@@ -1,9 +1,7 @@
 //! Figures of companies, and of the links that some of them run.
 
-use defs::{CompanyId, Figure, LinkId, Measure};
+use defs::{CompanyId, LinkId, Measure, Term};
 use sim::Overview;
-
-use crate::figures::Detail;
 
 pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     let of_links: [fn(LinkId) -> Measure; 2] = [Measure::LinkEarnings, Measure::LinkCondition];
@@ -37,9 +35,8 @@ fn of_industry(world: &Overview, company: CompanyId, all: &mut Vec<Measure>) {
 }
 
 /// `None` if the measure is about something else.
-pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Option<Figure> {
-    let mut terms = Vec::new();
-    let out = (detail == Detail::Terms).then_some(&mut terms);
+pub(crate) fn explain(world: &Overview, measure: Measure, terms: &mut Vec<Term>) -> Option<f64> {
+    let out = Some(&mut *terms);
     let value = match measure {
         Measure::LinkEarnings(link) => world.explain_link_earnings(link, out),
         Measure::LinkCondition(link) => world.explain_link_condition(link, out),
@@ -54,5 +51,5 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
         Measure::CharterDays(company) => world.explain_charter_days(company, out),
         _ => return None,
     };
-    Some(Figure { value, terms })
+    Some(value)
 }

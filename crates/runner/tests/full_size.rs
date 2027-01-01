@@ -108,7 +108,7 @@ fn the_figures_of_a_world_of_full_size_add_up_and_match_a_search() {
     let (world, projector) = full_size_world();
     let published = projector.snapshot(&world, TickSpeed::X1, None);
     assert!(published.figures.len() > 1_000_000);
-    for (measure, figure) in &published.figures {
+    for (measure, figure) in published.figures.iter() {
         let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();
         let value = figure.value;
         assert!((sum - value).abs() < 0.01, "{measure:?}: {figure:?}");
@@ -128,8 +128,11 @@ fn a_snapshot_and_history_of_full_size_keep_to_their_budgets() {
         projector.day_passed(&world);
     }
 
+    // The history has worked out the figures of this day already, which a snapshot then shares.
+    let mut next_day = world.clone();
+    next_day.tick_day();
     // Each time gets rid of the snapshot too, as whoever publishes the next one has to.
-    let snapshot = median(|| drop(projector.snapshot(&world, TickSpeed::X1, None)));
+    let snapshot = median(|| drop(projector.snapshot(&next_day, TickSpeed::X1, None)));
     let history = median(|| projector.day_passed(&world));
     println!("a snapshot takes {snapshot:?}, a week of history {history:?}");
 

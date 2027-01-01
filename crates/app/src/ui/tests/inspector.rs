@@ -37,17 +37,17 @@ fn every_link_of_every_derivation_leads_somewhere() {
     let snapshot = campaign(&[build(0, 0), build(0, 1)]);
     let window = Window::new(snapshot, ShellState::default());
     let facts = window.facts();
-    for (measure, figure) in &facts.snapshot.figures {
-        for term in &figure.terms {
-            let Some(behind) = facts.behind(*measure, term.cause) else {
+    for (measure, figure) in facts.snapshot.figures.iter() {
+        for term in figure.terms.iter() {
+            let Some(behind) = facts.behind(measure, term.cause) else {
                 continue;
             };
             if let Some(deeper) = behind.measure {
                 assert!(facts.value(deeper).is_some(), "{measure:?} to {deeper:?}");
             }
-            assert_ne!(behind.measure, Some(*measure), "a link to itself");
+            assert_ne!(behind.measure, Some(measure), "a link to itself");
         }
-        for (title, rows) in links::groups(facts, Subject::of(*measure)) {
+        for (title, rows) in links::groups(facts, Subject::of(measure)) {
             for (_, number) in rows {
                 let known = number.is_none_or(|number| facts.value(number).is_some());
                 assert!(known, "{title} of {measure:?}: {number:?}");

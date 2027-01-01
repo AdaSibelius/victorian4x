@@ -191,7 +191,7 @@ fn a_world_command_waits_for_the_next_day_and_a_refusal_says_why() {
     );
     assert_eq!(ordered.refusal, None);
     let rate = Measure::Rate(country, defs::Rate::IncomeTax);
-    assert_ne!(ordered.figures[&rate].value, 0.2);
+    assert_ne!(ordered.figures.value(rate).unwrap(), 0.2);
 
     send(&runner, &[Command::World(tax(1001))]);
     let refused = wait_for(&runner, &published, |s| s.refusal.is_some());
@@ -201,7 +201,7 @@ fn a_world_command_waits_for_the_next_day_and_a_refusal_says_why() {
 
     send(&runner, &[Command::StepDay]);
     let applied = wait_for(&runner, &published, |s| s.days_elapsed == 1);
-    assert_eq!(applied.figures[&rate].value, 0.2);
+    assert_eq!(applied.figures.value(rate).unwrap(), 0.2);
     assert!(applied.waiting.is_empty());
     // The next accepted command clears the refusal.
     send(&runner, &[Command::World(tax(150))]);

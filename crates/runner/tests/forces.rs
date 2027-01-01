@@ -90,7 +90,8 @@ fn snapshot_projects_designs_unlocked_components_yard_orders_and_formations() {
     assert!(!snap0.unlocked_components[BRITAIN].contains(&component(&defs, "steam_turbine")));
     assert!(!snap0
         .figures
-        .contains_key(&Measure::NationalReadiness(BRITAIN)));
+        .value(Measure::NationalReadiness(BRITAIN))
+        .is_some());
 
     let frigate = sailing_frigate(&defs);
     world
@@ -121,16 +122,20 @@ fn snapshot_projects_designs_unlocked_components_yard_orders_and_formations() {
     assert_eq!(order.building, liverpool_yard);
     assert!(snap_queued
         .figures
-        .contains_key(&Measure::Progress(order.id)));
+        .value(Measure::Progress(order.id))
+        .is_some());
     assert!(snap_queued
         .figures
-        .contains_key(&Measure::Materials(order.id)));
+        .value(Measure::Materials(order.id))
+        .is_some());
     assert!(snap_queued
         .figures
-        .contains_key(&Measure::YardWork(liverpool_yard)));
+        .value(Measure::YardWork(liverpool_yard))
+        .is_some());
     assert!(snap_queued
         .figures
-        .contains_key(&Measure::DesignStat(DesignId(0), DesignStat::Displacement)));
+        .value(Measure::DesignStat(DesignId(0), DesignStat::Displacement))
+        .is_some());
 
     // Run until the frigate commissions (or fail if it stalls).
     let mut days = 0;
@@ -150,14 +155,15 @@ fn snapshot_projects_designs_unlocked_components_yard_orders_and_formations() {
     let snap_done = projector.snapshot(&world, TickSpeed::Pause, None);
     assert_eq!(snap_done.formations.len(), 1);
     let fleet = FormationId(0);
-    assert!(snap_done.figures.contains_key(&Measure::Readiness(fleet)));
-    assert!(snap_done.figures.contains_key(&Measure::Range(fleet)));
+    assert!(snap_done.figures.value(Measure::Readiness(fleet)).is_some());
+    assert!(snap_done.figures.value(Measure::Range(fleet)).is_some());
     assert!(snap_done
         .figures
-        .contains_key(&Measure::NationalReadiness(BRITAIN)));
+        .value(Measure::NationalReadiness(BRITAIN))
+        .is_some());
 
     // Every military figure sums to its terms within 0.01.
-    for (measure, figure) in &snap_done.figures {
+    for (measure, figure) in snap_done.figures.iter() {
         let sum: f64 = figure.terms.iter().map(|t| t.amount).sum();
         assert!((sum - figure.value).abs() < 0.01, "{measure:?}: {figure:?}");
     }

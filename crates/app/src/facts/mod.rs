@@ -49,7 +49,7 @@ impl<'a> Facts<'a> {
         (self.defs.scenario.nodes.len() > 200).then(|| Stamp {
             address: std::ptr::from_ref::<Snapshot>(self.snapshot) as usize,
             days_elapsed: self.snapshot.days_elapsed,
-            figures: self.snapshot.figures.len(),
+            figures: self.snapshot.figures.count(),
             player: self.player(),
         })
     }
@@ -79,25 +79,24 @@ impl<'a> Facts<'a> {
     }
 
     /// `None` for what is gone, such as a finished project.
-    pub fn figure(self, measure: Measure) -> Option<&'a Figure> {
-        self.snapshot.figures.get(&measure)
+    pub fn figure(self, measure: Measure) -> Option<Figure<'a>> {
+        self.snapshot.figures.get(measure)
     }
 
     pub fn value(self, measure: Measure) -> Option<f64> {
-        self.figure(measure).map(|figure| figure.value)
+        self.snapshot.figures.value(measure)
     }
 
     /// One figure of everything of a sort, such as the size of each of `count` pops. For large parts
     /// of them, to walk along the figures is much faster than to look up each one.
     pub fn values_of<I: Id>(self, count: usize, kind: fn(I) -> Measure) -> IdVec<I, Option<f64>> {
         let ids = (0..count).filter_map(I::from_index).map(kind);
-        let last = count.checked_sub(1).and_then(I::from_index).map(kind);
-        let ends = ids.clone().next().zip(last);
-        let figures = ends.map(|(first, last)| self.snapshot.figures.range(first..=last));
+        let first = ids.clone().next();
+        let figures = first.map(|first| self.snapshot.figures.values_from(first));
         let mut figures = figures.into_iter().flatten().peekable();
         let values = ids.map(|measure| {
-            let figure = figures.next_if(|(found, _)| **found == measure);
-            figure.map(|(_, figure)| figure.value)
+            let figure = figures.next_if(|(found, _)| *found == measure);
+            figure.map(|(_, value)| value)
         });
         values.collect()
     }
@@ -109,9 +108,9 @@ impl<'a> Facts<'a> {
         node: NodeId,
         kind: fn(NodeId, GoodId) -> Measure,
     ) -> impl Iterator<Item = (GoodId, f64)> + 'a {
-        let figures = self.snapshot.figures.range(kind(node, GoodId(0))..);
-        figures.map_while(move |(measure, figure)| match Subject::of(*measure) {
-            Subject::Market(_, good) if kind(node, good) == *measure => Some((good, figure.value)),
+        let figures = self.snapshot.figures.values_from(kind(node, GoodId(0)));
+        figures.map_while(move |(measure, value)| match Subject::of(measure) {
+            Subject::Market(_, good) if kind(node, good) == measure => Some((good, value)),
             _ => None,
         })
     }

@@ -2,6 +2,7 @@
 
 use defs::{GoodId, Measure, NodeId, Snapshot};
 
+use super::figures::set;
 use super::grouped::first_column;
 use super::ledgers::pane;
 use super::{Window, CAMPAIGN};
@@ -11,11 +12,6 @@ use crate::ui::map::{legend, lenses};
 
 const LONDON: NodeId = NodeId(0);
 const MACHINERY: GoodId = GoodId(7);
-
-fn set(snapshot: &mut Snapshot, measure: Measure, value: f64) {
-    let figure = snapshot.figures.get_mut(&measure);
-    figure.expect("every market is projected").value = value;
-}
 
 /// Machinery is traded at `prices`, one for each of the first places of Britain, and nowhere else.
 fn machinery(prices: &[f64]) -> Snapshot {

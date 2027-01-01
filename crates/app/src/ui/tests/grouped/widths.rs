@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use defs::{
-    BuildingTypeId, CompanyRow, Figure, GoodId, IndustryId, LinkModeId, Measure, NodeId,
-    ProfessionId, Snapshot,
+    BuildingTypeId, CompanyRow, GoodId, IndustryId, LinkModeId, Measure, NodeId, ProfessionId,
+    Snapshot,
 };
 
 use crate::shell::{
@@ -12,6 +12,7 @@ use crate::shell::{
     Scope, Screen, ShellState,
 };
 use crate::ui::tests::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
+use crate::ui::tests::figures::put;
 use crate::ui::tests::ledgers::is_number;
 use crate::ui::tests::Window;
 use crate::ui::{use_theme, MIN_WINDOW_SIZE};
@@ -74,7 +75,7 @@ fn with_a_company() -> Snapshot {
         main_good: Some(GoodId(0)),
         has_charter: false,
     });
-    for (measure, value) in [
+    let figures = [
         (Measure::Sites(id), 12.0),
         (Measure::CompanyCash(id), 45_000.0),
         (Measure::CompanyProfit(id), 1_500.0),
@@ -82,10 +83,8 @@ fn with_a_company() -> Snapshot {
         (Measure::MarketShare(id, GoodId(0)), 1.0),
         (Measure::HeldBack(id, GoodId(0)), 0.5),
         (Measure::CharterFee(id), 125_000.0),
-    ] {
-        let terms = Vec::new();
-        snapshot.figures.insert(measure, Figure { value, terms });
-    }
+    ];
+    put(&mut snapshot, figures);
     snapshot
 }
 

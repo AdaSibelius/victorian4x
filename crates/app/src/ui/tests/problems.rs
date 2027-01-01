@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock};
 use defs::{Date, Measure, PopId, Snapshot};
 use sim::World;
 
+use super::figures::{revalue, set};
 use super::ledgers::pane;
 use super::{watched, Window, QUIET_1836};
 use crate::alerts::{problems, Part, ProblemLog};
@@ -16,16 +17,14 @@ use crate::shell::{DockSide, OpenProblem, Screen, ShellState};
 /// Twenty weeks without rivals, with every problem at home and abroad solved by hand.
 static SOLVED: LazyLock<Snapshot> = LazyLock::new(|| {
     let mut snapshot = watched(World::new(Arc::clone(&QUIET_1836), 42), 140);
-    for (measure, figure) in &mut snapshot.figures {
-        match measure {
-            Measure::DebtYears(_) | Measure::CongestionSurcharge(_) => figure.value = 0.0,
-            Measure::StandardOfLiving(_) => figure.value = 10.0,
-            Measure::Workers(_) | Measure::Materials(_) => figure.value = 1.0,
-            Measure::PriceOverNormal(..) => figure.value = 0.0,
-            Measure::Threat { .. } => figure.value = -1.0,
-            _ => {}
-        }
-    }
+    revalue(&mut snapshot, |measure, value| match measure {
+        Measure::DebtYears(_) | Measure::CongestionSurcharge(_) => 0.0,
+        Measure::StandardOfLiving(_) => 10.0,
+        Measure::Workers(_) | Measure::Materials(_) => 1.0,
+        Measure::PriceOverNormal(..) => 0.0,
+        Measure::Threat { .. } => -1.0,
+        _ => value,
+    });
     snapshot
 });
 
@@ -34,11 +33,6 @@ fn facts(snapshot: &Snapshot) -> Facts<'_> {
         defs: &QUIET_1836,
         snapshot,
     }
-}
-
-fn set(snapshot: &mut Snapshot, measure: Measure, value: f64) {
-    let figure = snapshot.figures.get_mut(&measure);
-    figure.expect("it is projected").value = value;
 }
 
 /// The price rises of our markets, node by node and good by good.

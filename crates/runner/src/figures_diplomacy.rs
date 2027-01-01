@@ -1,11 +1,7 @@
 //! Figures between countries: relations, treaties, plays, wars, fronts, blockades, and colonies.
 
-use defs::{
-    Cause, CountryId, Demands, Figure, FrontId, Measure, Pact, Term, TreatyPhase, WarPhase,
-};
+use defs::{Cause, CountryId, Demands, Measure, Pact, Term, TreatyPhase, WarPhase};
 use sim::Overview;
-
-use crate::figures::Detail;
 
 const SIDES: [usize; 2] = [0, 1];
 
@@ -112,18 +108,18 @@ fn days_left(phase: TreatyPhase) -> Option<u64> {
     }
 }
 
-pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Option<Figure> {
+pub(crate) fn explain(world: &Overview, measure: Measure, terms: &mut Vec<Term>) -> Option<f64> {
     let state = world.state();
     let (treaties, wars) = (&state.diplomacy.treaties, &state.diplomacy.wars);
     let none = Demands::default();
-    let mut terms = Vec::new();
-    let out = (detail == Detail::Terms).then_some(&mut terms);
+    let out = Some(&mut *terms);
     let value = match measure {
         Measure::Power(formation) => world.explain_power(formation, out),
-        Measure::Strength(formation) => {
-            let strength = state.forces.formations.strength[formation];
-            return Some(single(Cause::AsSet, strength));
-        }
+        Measure::Strength(formation) => single(
+            Cause::AsSet,
+            state.forces.formations.strength[formation],
+            terms,
+        ),
         Measure::Relations(a, b) => world.explain_relations(a, b, out),
         Measure::NationalPower(country) => world.explain_national_power(country, out),
         Measure::PactAcceptance {
@@ -145,22 +141,12 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
             target,
             demand,
         } => world.explain_demand_cost(country, target, demand, out),
-        Measure::TreatyDays(treaty) => {
-            let until = days_left(treaties[treaty].phase)?;
-            return Some(days_until(world, until));
-        }
-        Measure::PlayDays(war) => {
-            return Some(days_until(world, wars[war].phase.war_on()?));
-        }
+        Measure::TreatyDays(treaty) => days_until(world, days_left(treaties[treaty].phase)?, terms),
+        Measure::PlayDays(war) => days_until(world, wars[war].phase.war_on()?, terms),
         Measure::WarScore { war, side } => {
-            let score = world.explain_war_score(war, out);
-            return Some(for_side(
-                side,
-                Figure {
-                    value: score,
-                    terms,
-                },
-            ));
+            let first = terms.len();
+            let score = world.explain_war_score(war, Some(&mut *terms));
+            for_side(side, score, &mut terms[first..])
         }
         Measure::PeaceAcceptance { war, side } => {
             world.explain_peace_acceptance(war, side, &none, out)
@@ -169,7 +155,9 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
             let offer = wars[war].sides[1 - side].offer?;
             world.explain_peace_acceptance(war, side, &offer.asks, out)
         }
-        Measure::FrontPosition(front) => return Some(position(world, front)),
+        Measure::FrontPosition(front) => {
+            single(Cause::AsSet, state.diplomacy.fronts[front].position, terms)
+        }
         Measure::FrontAdvance(front) => world.explain_advance(front, out),
         Measure::FrontAttack { front, side } => world.explain_attack(front, side, out),
         Measure::FrontDefense { front, side } => world.explain_defense(front, side, out),
@@ -178,43 +166,31 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
         Measure::ColonyGrowth(node) => world.explain_colony_growth(node, out),
         _ => return None,
     };
-    Some(Figure { value, terms })
+    Some(value)
 }
 
 /// The simulation keeps the score of the side that made the demands. The other side's is its
 /// opposite, line by line.
-fn for_side(side: usize, first: Figure) -> Figure {
+fn for_side(side: usize, score: f64, terms: &mut [Term]) -> f64 {
     if side == 0 {
-        return first;
+        return score;
     }
-    let terms = first.terms.into_iter().map(|term| Term {
-        amount: -term.amount,
-        ..term
-    });
-    Figure {
-        value: -first.value,
-        terms: terms.collect(),
+    for term in terms {
+        term.amount = -term.amount;
     }
+    -score
 }
 
-fn position(world: &Overview, front: FrontId) -> Figure {
-    let position = world.state().diplomacy.fronts[front].position;
-    single(Cause::AsSet, position)
-}
-
-pub(crate) fn days_until(world: &Overview, day: u64) -> Figure {
+pub(crate) fn days_until(world: &Overview, day: u64, terms: &mut Vec<Term>) -> f64 {
     let days = day.saturating_sub(world.state().days_elapsed);
-    single(Cause::DaysLeft, days as f64)
+    single(Cause::DaysLeft, days as f64, terms)
 }
 
-fn single(cause: Cause, amount: f64) -> Figure {
-    let term = Term {
+fn single(cause: Cause, amount: f64, terms: &mut Vec<Term>) -> f64 {
+    terms.push(Term {
         cause,
         factor: None,
         amount,
-    };
-    Figure {
-        value: amount,
-        terms: vec![term],
-    }
+    });
+    amount
 }

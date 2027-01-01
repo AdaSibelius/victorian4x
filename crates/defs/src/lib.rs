@@ -8,8 +8,10 @@ mod design;
 mod diplomacy;
 mod downsample;
 mod explain;
+mod figures;
 mod history;
 mod id;
+mod keys;
 mod livelihood;
 mod measure;
 mod news;
@@ -43,6 +45,7 @@ pub use diplomacy::{
 };
 pub use downsample::Downsample;
 pub use explain::{Cause, Concert, Corporate, Term};
+pub use figures::{Batch, Figure, Figures};
 pub use history::{History, Quarter, Week};
 pub use id::{
     BuildingId, BuildingTypeId, CompanyId, ComponentId, CountryId, DesignId, FormationId, FrontId,
@@ -50,7 +53,7 @@ pub use id::{
     ProfessionId, ProjectId, TechId, TreatyId, WarId,
 };
 pub use livelihood::Livelihood;
-pub use measure::{Figure, Measure};
+pub use measure::Measure;
 pub use news::{Interrupt, LogEntry};
 pub use posting::Posting;
 pub use rate::{Rate, Rates};

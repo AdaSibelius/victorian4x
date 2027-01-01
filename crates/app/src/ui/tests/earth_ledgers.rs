@@ -7,6 +7,7 @@ use defs::{GoodId, Measure};
 use egui::{pos2, Event, Modifiers, MouseWheelUnit};
 
 use super::earth_map::{earth_with_trade, EARTH_1836};
+use super::figures::set;
 use super::grouped::first_column;
 use super::ledgers::pane;
 use super::Window;
@@ -51,8 +52,7 @@ fn a_kept_order_follows_the_next_snapshot() {
     let name = |node| EARTH_1836.scenario.nodes[node].name.clone();
     let raise = |window: &mut Window, node, price| {
         let price_there = Measure::Price(node, GoodId(0));
-        let figure = window.snapshot.figures.get_mut(&price_there);
-        figure.expect("grain has a price").value = price;
+        set(&mut window.snapshot, price_there, price);
         window.snapshot.days_elapsed += 1;
     };
     raise(&mut window, first, 1_000.0);
@@ -149,5 +149,30 @@ fn earth_ledgers_keep_to_the_frame_budget() {
         let median = frames[frames.len() / 2];
         println!("{median:.2} ms: {name}");
         assert!(median <= limit_ms, "{name} takes {median:.1} ms a frame");
+    }
+}
+
+/// Each day brings a new snapshot, and the first frame after it works out every list anew. By
+/// price, it also looks up whether each good is traded. That took 23 ms in a release build in a
+/// container, where it now takes 9 ms; the display of the operator has 8.3 ms for a frame.
+#[test]
+#[ignore = "perf: the stage `perf-app` of the perf tier runs it"]
+fn the_first_frame_of_a_day_with_all_markets_keeps_to_the_frame_budget() {
+    let limit_ms = if cfg!(debug_assertions) { 120.0 } else { 12.0 };
+    for column in ["Price", "Stock"] {
+        let mut window = markets(MarketsBy::Nothing, None, Scope::World);
+        window.settled();
+        window.click(column);
+        window.settled();
+        let mut frames = [0; 9].map(|_| {
+            window.snapshot.days_elapsed += 1;
+            let start = Instant::now();
+            window.frame(Vec::new());
+            start.elapsed().as_secs_f64() * 1000.0
+        });
+        frames.sort_by(f64::total_cmp);
+        let median = frames[frames.len() / 2];
+        println!("{median:.2} ms: first frame of a day, all markets by {column}");
+        assert!(median <= limit_ms, "by {column}: {median:.1} ms");
     }
 }

@@ -3,18 +3,19 @@
 use std::sync::Arc;
 
 use defs::{
-    BuildingRow, DesignRow, FormationRow, History, MarketRow, PopRow, ProjectRow, ResearchRow,
-    Snapshot, TickSpeed, VoyageRow, YardOrderRow,
+    BuildingRow, DesignRow, Figures, FormationRow, History, MarketRow, PopRow, ProjectRow,
+    ResearchRow, Snapshot, TickSpeed, VoyageRow, YardOrderRow,
 };
 use sim::World;
 
-use crate::figures::{self, Detail};
-use crate::{companies, standing};
+use crate::{companies, figures, standing};
 
 /// Remembers the weeks it has seen. History is not saved with a campaign.
 #[derive(Default)]
 pub struct Projector {
     history: Arc<History>,
+    /// The figures of today, if the history needed them already.
+    today: Option<(u64, Arc<Figures>)>,
 }
 
 impl Projector {
@@ -22,12 +23,23 @@ impl Projector {
     /// history.
     pub fn day_passed(&mut self, world: &World) {
         let state = world.state();
+        self.today = None;
         if state.days_elapsed % 7 != 6 {
             return;
         }
-        let figures = figures::all(world, &self.history, Detail::ValueOnly);
+        let figures = Arc::new(figures::all(world, &self.history));
         let history = self.history.with_week(week_of(world), state.date, &figures);
         self.history = Arc::new(history);
+        self.today = Some((state.days_elapsed, figures));
+    }
+
+    /// Orders given since change nothing before the next day.
+    fn figures(&self, world: &World) -> Arc<Figures> {
+        let today = world.state().days_elapsed;
+        match &self.today {
+            Some((day, figures)) if *day == today => Arc::clone(figures),
+            _ => Arc::new(figures::all(world, &self.history)),
+        }
     }
 
     /// `speed` belongs to whoever drives the world, and `refusal` is why it refused the driver's
@@ -120,7 +132,7 @@ impl Projector {
             log: Arc::clone(&state.log),
             waiting,
             refusal,
-            figures: figures::all(world, &self.history, Detail::Terms),
+            figures: self.figures(world),
             history: Arc::clone(&self.history),
             owners: state.nodes.owner.clone(),
             techs: state.countries.techs.clone(),

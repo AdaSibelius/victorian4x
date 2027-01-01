@@ -8,6 +8,7 @@ mod diplomacy;
 mod drawn;
 mod earth_ledgers;
 pub(super) mod earth_map;
+pub(in crate::ui) mod figures;
 mod files;
 mod first_weeks;
 mod fleets;

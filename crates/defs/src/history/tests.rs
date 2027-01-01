@@ -1,5 +1,5 @@
 use super::*;
-use crate::{BuildingId, CountryId, GoodId, NodeId};
+use crate::{Batch, BuildingId, CountryId, GoodId, Measure, NodeId};
 
 const MADE: Measure = Measure::Output(BuildingId(0), GoodId(0));
 const NET: Measure = Measure::WeekNet(CountryId(0));
@@ -10,15 +10,19 @@ const OF_YEAR: Measure = Measure::YearNet(CountryId(0));
 
 /// One more week in which each measure has its value.
 fn add(history: &mut History, values: &[(Measure, f64)]) {
-    let figure = |value| Figure {
-        value,
-        terms: Vec::new(),
-    };
-    let figures = values
-        .iter()
-        .map(|(measure, value)| (*measure, figure(*value)));
     let number = history.weeks().last().map_or(0, |week| week.number + 1);
-    *history = history.with_week(number, day(number), &figures.collect());
+    *history = history.with_week(number, day(number), &figures(values));
+}
+
+fn figures(values: &[(Measure, f64)]) -> Figures {
+    let mut values = values.to_vec();
+    values.sort_by_key(|(measure, _)| *measure);
+    let (measures, values): (Vec<_>, Vec<_>) = values.into_iter().unzip();
+    let mut batch = Batch::default();
+    for value in values {
+        batch.push(|_| value);
+    }
+    Figures::new(&measures, vec![batch])
 }
 
 /// The last day of a week.
@@ -111,7 +115,7 @@ fn weeks_become_quarters_and_quarters_go_exactly_when_there_is_no_more_room() {
     ];
     let mut history = History::default();
     for recorded in 1..=534 {
-        history = history.with_week(recorded - 1, Date::CAMPAIGN_START, &BTreeMap::new());
+        history = history.with_week(recorded - 1, Date::CAMPAIGN_START, &Figures::default());
         // Each week is in one place, and in the order in which they came.
         let quarters = history.quarters().flat_map(|q| q.first..=q.last);
         let held: Vec<_> = quarters.chain(history.weeks().map(|w| w.number)).collect();

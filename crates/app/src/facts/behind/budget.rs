@@ -9,7 +9,7 @@ impl Facts<'_> {
     pub(super) fn main_excise(self, pop: PopId, country: CountryId) -> Rate {
         let figure = self.figure(Measure::Wealth(pop));
         let paid = |purchases: Cause, rate: Rate| {
-            let terms = figure.into_iter().flat_map(|figure| &figure.terms);
+            let terms = figure.iter().flat_map(|figure| figure.terms.iter());
             let spent = terms.filter(|term| term.cause == purchases);
             let spent: f64 = spent.map(|term| term.amount.abs()).sum();
             spent * self.value(Measure::Rate(country, rate)).unwrap_or(0.0)

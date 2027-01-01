@@ -3,6 +3,7 @@
 use defs::{CountryId, GoodId, LinkId, Measure, NodeId};
 use egui::{Event, Modifiers, Pos2, Rect};
 
+use super::figures::revalue;
 use super::{Window, CAMPAIGN};
 use crate::selection::Subject;
 use crate::shell::{DockSide, Groups, MapLens, Screen, ShellState};
@@ -42,21 +43,19 @@ fn all_six_lenses_render_with_legends_on_scenario_and_empty_worlds() {
 #[test]
 fn all_six_lenses_handle_extreme_and_non_finite_figures_cleanly() {
     let mut snapshot = CAMPAIGN.clone();
-    for (measure, figure) in &mut snapshot.figures {
-        figure.value = match measure {
-            Measure::PriceOverNormal(NodeId(0), _) => f64::NAN,
-            Measure::PriceOverNormal(NodeId(1), _) => f64::INFINITY,
-            Measure::PriceOverNormal(NodeId(2), _) => -50.0,
-            Measure::PriceOverNormal(..) => 12.5,
-            Measure::NodeStandardOfLiving(NodeId(0)) => f64::NAN,
-            Measure::NodeStandardOfLiving(NodeId(1)) => 999.0,
-            Measure::NodeStandardOfLiving(..) => -5.0,
-            Measure::LinkLoad(LinkId(0)) => f64::NAN,
-            Measure::LinkLoad(LinkId(1)) => 4.5,
-            Measure::LinkLoad(..) => -0.5,
-            _ => figure.value,
-        };
-    }
+    revalue(&mut snapshot, |measure, value| match measure {
+        Measure::PriceOverNormal(NodeId(0), _) => f64::NAN,
+        Measure::PriceOverNormal(NodeId(1), _) => f64::INFINITY,
+        Measure::PriceOverNormal(NodeId(2), _) => -50.0,
+        Measure::PriceOverNormal(..) => 12.5,
+        Measure::NodeStandardOfLiving(NodeId(0)) => f64::NAN,
+        Measure::NodeStandardOfLiving(NodeId(1)) => 999.0,
+        Measure::NodeStandardOfLiving(..) => -5.0,
+        Measure::LinkLoad(LinkId(0)) => f64::NAN,
+        Measure::LinkLoad(LinkId(1)) => 4.5,
+        Measure::LinkLoad(..) => -0.5,
+        _ => value,
+    });
     for lens in MapLens::ALL {
         let shell = ShellState {
             lens,

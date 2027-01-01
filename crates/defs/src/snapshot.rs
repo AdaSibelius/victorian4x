@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use crate::{
     Bargain, BuildingId, BuildingTypeId, Claim, CompanyId, ComponentId, CountryId, Date, Demand,
-    Demands, DesignId, Figure, FormationId, FrontId, GoodId, History, IdVec, IndustryId, LawSet,
-    LinkId, LinkPriority, LogEntry, Measure, MethodId, Mission, NodeId, Parts, PopId, ProfessionId,
+    Demands, DesignId, Figures, FormationId, FrontId, GoodId, History, IdVec, IndustryId, LawSet,
+    LinkId, LinkPriority, LogEntry, MethodId, Mission, NodeId, Parts, PopId, ProfessionId,
     ProjectId, ResearchShares, TechId, TickSpeed, TreatyId, TreatyPhase, TreatyTerms, WarId,
     WarPhase, Work, WorldCommand,
 };
@@ -24,8 +24,9 @@ pub struct Snapshot {
     /// Why the latest world command was refused; `None` when it was accepted.
     pub refusal: Option<String>,
 
-    /// Every number the UI shows, with its derivation.
-    pub figures: BTreeMap<Measure, Figure>,
+    /// Every number the UI shows, with its derivation. Shared, since the history of a week
+    /// takes its values from those of its last day.
+    pub figures: Arc<Figures>,
     pub history: Arc<History>,
 
     /// `None` is an uncolonized frontier.

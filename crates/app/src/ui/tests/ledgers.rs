@@ -1,5 +1,6 @@
 //! The management screens on the shipped scenario.
 
+use super::figures::set;
 use super::{Drawn, Text, Window, CAMPAIGN};
 use crate::facts::numbers::rounded;
 use crate::shell::{DockSide, Groups, Scope, Screen, ShellState};
@@ -126,8 +127,7 @@ fn an_alert_opens_the_screen_that_can_fix_it() {
     let mut window = ledger(Screen::Cabinet, Scope::Ours);
     let player = window.facts().player().expect("Britain is there");
     let debt = defs::Measure::DebtYears(player);
-    let figure = window.snapshot.figures.get_mut(&debt);
-    figure.expect("a debt, perhaps of 0").value = 500.0;
+    set(&mut window.snapshot, debt, 500.0);
 
     let drawn = window.settled();
     let row = drawn.position("Deep in debt").y;

@@ -1,17 +1,16 @@
 //! The values of every measure over the last ten years: week by week for the latest one, and by the
 //! quarter before that.
 
-mod keys;
 mod slots;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 pub use slots::{Quarter, Week};
 
-use crate::{Date, Figure, Measure};
+use crate::{Date, Figures};
 
 /// Shared by all snapshots of a week, and replaced when it is over. Successive histories share
 /// their weeks and quarters, so replacing one copies no values but those of the latest quarter.
@@ -33,7 +32,7 @@ impl History {
     /// This history and one more week. The oldest week moves on into the latest quarter once there
     /// are more than [`Self::MOST_WEEKS`], and the oldest quarter goes when there is no room for
     /// a new one.
-    pub fn with_week(&self, number: u64, ends: Date, figures: &BTreeMap<Measure, Figure>) -> Self {
+    pub fn with_week(&self, number: u64, ends: Date, figures: &Figures) -> Self {
         let mut history = self.clone();
         let before = self.weeks.back().map(|week| &**week);
         let week = Week::new(number, ends, figures, before);

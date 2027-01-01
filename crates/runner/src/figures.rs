@@ -1,8 +1,6 @@
 //! Every number the UI shows, computed by the derivation that explains it (ADR-005).
 
-use std::collections::BTreeMap;
-
-use defs::{Cause, CountryId, Figure, History, Measure, Posting, Term};
+use defs::{Batch, Cause, CountryId, Figures, History, Measure, Posting, Term};
 use sim::{Overview, World};
 
 use crate::projector::week_of;
@@ -10,37 +8,33 @@ use crate::{measures, parallel};
 
 const WEEKS_PER_YEAR: usize = 52;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Detail {
-    Terms,
-    ValueOnly,
-}
-
-/// Every figure, with its terms or without. Each follows from the world alone, so it does not
-/// matter which thread works it out.
-pub(crate) fn all(world: &World, history: &History, detail: Detail) -> BTreeMap<Measure, Figure> {
+/// Every figure with its terms. Each follows from the world alone, so it does not matter which
+/// thread works it out.
+pub(crate) fn all(world: &World, history: &History) -> Figures {
     let world = &Overview::new(world);
-    // Sorted before there is anything to carry along; the map then only has to line them up.
     let mut measures = measures::all(world);
     measures.sort();
-    let figures = parallel::map(&measures, |measure| {
-        (*measure, figure(world, history, *measure, detail))
+    let batches = parallel::map(&measures, |measures| {
+        let mut batch = Batch::default();
+        for measure in measures {
+            batch.push(|terms| explain(world, history, *measure, terms));
+        }
+        batch
     });
-    figures.into_iter().collect()
+    Figures::new(&measures, batches)
 }
 
-fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail) -> Figure {
-    let elsewhere = crate::figures_budget::figure(world, measure, detail);
-    let elsewhere = elsewhere.or_else(|| crate::figures_forces::figure(world, measure, detail));
-    let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::figure(world, measure, detail));
-    let elsewhere = elsewhere.or_else(|| crate::figures_companies::figure(world, measure, detail));
-    let elsewhere = elsewhere.or_else(|| crate::figures_crises::figure(world, measure, detail));
-    if let Some(figure) = elsewhere {
-        return figure;
+fn explain(world: &Overview, history: &History, measure: Measure, terms: &mut Vec<Term>) -> f64 {
+    let elsewhere = crate::figures_budget::explain(world, measure, terms);
+    let elsewhere = elsewhere.or_else(|| crate::figures_forces::explain(world, measure, terms));
+    let elsewhere = elsewhere.or_else(|| crate::figures_diplomacy::explain(world, measure, terms));
+    let elsewhere = elsewhere.or_else(|| crate::figures_companies::explain(world, measure, terms));
+    let elsewhere = elsewhere.or_else(|| crate::figures_crises::explain(world, measure, terms));
+    if let Some(value) = elsewhere {
+        return value;
     }
-    let mut terms = Vec::new();
-    let out = (detail == Detail::Terms).then_some(&mut terms);
-    let value = match measure {
+    let out = Some(&mut *terms);
+    match measure {
         Measure::Price(node, good) => world.explain_price(node, good, out),
         Measure::PriceOverNormal(node, good) => world.explain_price_over_normal(node, good, out),
         Measure::Supply(node, good) => world.explain_supply(node, good, out),
@@ -100,12 +94,14 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         Measure::TechProgress(country, tech) => world.explain_tech_progress(country, tech, out),
         Measure::Bureaucracy(country) => world.explain_bureaucracy(country, out),
         Measure::YearNet(country) => {
-            terms = net_of_year(world, history, country);
-            total(&terms)
+            let year = net_of_year(world, history, country);
+            terms.extend_from_slice(&year);
+            total(&year)
         }
         Measure::YearPosted(country, posting) => {
-            terms = quarters(world, history, country, posting);
-            total(&terms)
+            let year = quarters(world, history, country, posting);
+            terms.extend_from_slice(&year);
+            total(&year)
         }
         Measure::Debt(_)
         | Measure::DebtYears(_)
@@ -119,7 +115,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::NotesShare(_)
         | Measure::PricesPaid(_)
         | Measure::PricesWanted(_)
-        | Measure::Rate(..) => unreachable!("handled by figures_budget::figure"),
+        | Measure::Rate(..) => unreachable!("handled by figures_budget::explain"),
         Measure::LinkEarnings(_)
         | Measure::LinkCondition(_)
         | Measure::Sites(_)
@@ -130,9 +126,9 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::MarketShare(..)
         | Measure::HeldBack(..)
         | Measure::CharterFee(_)
-        | Measure::CharterDays(_) => unreachable!("handled by figures_companies::figure"),
+        | Measure::CharterDays(_) => unreachable!("handled by figures_companies::explain"),
         Measure::Standing(_) | Measure::Crisis(_) | Measure::Stake { .. } => {
-            unreachable!("handled by figures_crises::figure")
+            unreachable!("handled by figures_crises::explain")
         }
         Measure::YardWork(_)
         | Measure::DesignStat(..)
@@ -140,7 +136,7 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::NationalReadiness(_)
         | Measure::Upkeep(..)
         | Measure::Stores(..)
-        | Measure::Range(_) => unreachable!("handled by figures_forces::figure"),
+        | Measure::Range(_) => unreachable!("handled by figures_forces::explain"),
         Measure::Power(_)
         | Measure::Strength(_)
         | Measure::Relations(..)
@@ -161,9 +157,8 @@ fn figure(world: &Overview, history: &History, measure: Measure, detail: Detail)
         | Measure::FrontDefense { .. }
         | Measure::Blockade(_)
         | Measure::ColonyProgress(_)
-        | Measure::ColonyGrowth(_) => unreachable!("handled by figures_diplomacy::figure"),
-    };
-    Figure { value, terms }
+        | Measure::ColonyGrowth(_) => unreachable!("handled by figures_diplomacy::explain"),
+    }
 }
 
 fn net_of_year(world: &Overview, history: &History, country: CountryId) -> Vec<Term> {

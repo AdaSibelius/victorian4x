@@ -3,13 +3,14 @@
 use std::sync::Arc;
 
 use defs::{
-    Arm, CountryId, CrisisMeasure, Figure, FormationId, Measure, NodeId, ProjectId, SideRow,
-    Snapshot, VoyageRow, WarId, WarPhase, WarRow, YardOrderRow,
+    Arm, CountryId, CrisisMeasure, FormationId, Measure, NodeId, ProjectId, SideRow, Snapshot,
+    VoyageRow, WarId, WarPhase, WarRow, YardOrderRow,
 };
 use egui::Vec2;
 
 use super::drawn::{Drawn, Text};
 use super::earth_map::{EARTH_1836, EARTH_SNAPSHOT};
+use super::figures::put;
 use super::ledgers::is_number;
 use super::Window;
 use crate::facts::Facts;
@@ -76,7 +77,7 @@ pub fn assert_nothing_cut_off(drawn: &Drawn, screen: Option<Screen>, name: &str)
 /// The longest numbers of a year in which much goes wrong.
 fn in_trouble() -> Snapshot {
     let mut snapshot = EARTH_SNAPSHOT.clone();
-    for (measure, value) in [
+    let figures = [
         (Measure::Treasury(BRITAIN), -12_600_000.0),
         (Measure::WeekNet(BRITAIN), -113_000.0),
         (Measure::Bureaucracy(BRITAIN), -1_234.0),
@@ -86,10 +87,8 @@ fn in_trouble() -> Snapshot {
         (Measure::NationalFreightLoad(BRITAIN), 0.995),
         (Measure::NationalReadiness(BRITAIN), 0.948),
         (Measure::Unrest(BRITAIN), 0.103),
-    ] {
-        let terms = Vec::new();
-        snapshot.figures.insert(measure, Figure { value, terms });
-    }
+    ];
+    put(&mut snapshot, figures);
     snapshot
 }
 
@@ -176,16 +175,14 @@ fn armed() -> Snapshot {
     snapshot.formations[ours[0]].voyage = Some(VoyageRow { to: far, arrives });
     snapshot.formations[ours[1]].node = far;
     snapshot.yard_orders = on_order.into();
-    for (measure, value) in [
+    let figures = [
         (Measure::Range(ours[0]), 132_727.2),
         (Measure::Range(ours[1]), 132_727.2),
         (Measure::Power(ours[0]), 250.0),
         (Measure::Materials(on_order[0].id), 1.0),
         (Measure::Progress(on_order[0].id), 1.0),
-    ] {
-        let terms = Vec::new();
-        snapshot.figures.insert(measure, Figure { value, terms });
-    }
+    ];
+    put(&mut snapshot, figures);
     snapshot
 }
 
@@ -206,16 +203,14 @@ fn great_war() -> Snapshot {
         phase: WarPhase::Fought { since: 0 },
         asked: Vec::new(),
     });
-    for (measure, value) in [
+    let figures = [
         (Measure::WarScore { war, side: 0 }, -100.0),
         (
             Measure::Crisis(CrisisMeasure::Exhaustion { war, leader }),
             21.3,
         ),
-    ] {
-        let terms = Vec::new();
-        snapshot.figures.insert(measure, Figure { value, terms });
-    }
+    ];
+    put(&mut snapshot, figures);
     snapshot
 }
 

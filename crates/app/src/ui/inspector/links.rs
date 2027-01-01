@@ -202,7 +202,7 @@ fn node(facts: Facts<'_>, id: NodeId) -> Vec<(&'static str, Vec<Row>)> {
 /// Whose goods were for sale at the last market, wherever they were made.
 fn suppliers(facts: Facts<'_>, node: NodeId, good: GoodId) -> Vec<Row> {
     let supply = facts.figure(Measure::Supply(node, good));
-    let terms = supply.into_iter().flat_map(|figure| &figure.terms);
+    let terms = supply.iter().flat_map(|figure| figure.terms.iter());
     let makers = terms.filter_map(|term| match term.cause {
         Cause::Building(id) => Some(Subject::Building(id)),
         _ => None,

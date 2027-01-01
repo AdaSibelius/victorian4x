@@ -174,7 +174,7 @@ fn every_number_of_the_console_opens_terms_that_add_up_to_it() {
             let chosen = window.shell.selection.expect("it opens a derivation");
             let facts = window.facts();
             let figure = match (chosen.measure, chosen.subject) {
-                (Some(measure), _) => facts.figure(measure).expect("listed").clone(),
+                (Some(measure), _) => facts.figure(measure).expect("listed"),
                 (None, Subject::Draft(draft)) => facts.answer_to(draft).expect("possible").1,
                 (None, other) => panic!("{number:?} opens {other:?}, which is no number"),
             };

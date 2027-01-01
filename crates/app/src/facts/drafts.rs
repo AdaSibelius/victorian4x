@@ -38,7 +38,7 @@ impl Draft {
     }
 }
 
-impl Facts<'_> {
+impl<'a> Facts<'a> {
     pub fn draft(self, draft: Draft) -> String {
         match draft {
             Draft::Demands(draft) => format!("Draft — Demands on {}", self.country(draft.target)),
@@ -50,7 +50,7 @@ impl Facts<'_> {
     }
 
     /// The answer, which is yes from 0 on, and a number in the same unit.
-    pub fn answer_to(self, draft: Draft) -> Option<(Measure, Figure)> {
+    pub fn answer_to(self, draft: Draft) -> Option<(Measure, Figure<'a>)> {
         match draft {
             Draft::Demands(draft) => self.answer_to_demands(draft),
             Draft::Deal(draft) => self.answer_to_deal(draft),
@@ -58,7 +58,7 @@ impl Facts<'_> {
     }
 
     /// The same number as before anything is demanded, less the cost of each demand.
-    fn answer_to_demands(self, draft: DraftDemands) -> Option<(Measure, Figure)> {
+    fn answer_to_demands(self, draft: DraftDemands) -> Option<(Measure, Figure<'a>)> {
         let (country, target) = (self.player()?, draft.target);
         let before = match draft.war {
             Some(war) => Measure::PeaceAcceptance {
@@ -67,7 +67,7 @@ impl Facts<'_> {
             },
             None => Measure::Submission { country, target },
         };
-        let mut answer = self.figure(before)?.clone();
+        let mut answer = self.figure(before)?;
         for demand in draft.demands.iter() {
             let cost = Measure::DemandCost {
                 country,
@@ -80,13 +80,13 @@ impl Facts<'_> {
     }
 
     /// The same number as for a deal without gains, with what each demand is worth.
-    fn answer_to_deal(self, draft: DraftDeal) -> Option<(Measure, Figure)> {
+    fn answer_to_deal(self, draft: DraftDeal) -> Option<(Measure, Figure<'a>)> {
         let (war, seen_by) = (draft.war, draft.seen_by);
         let before = Measure::Crisis(CrisisMeasure::Settlement {
             war,
             leader: self.leader(war, seen_by),
         });
-        let mut answer = self.figure(before)?.clone();
+        let mut answer = self.figure(before)?;
         for (side, sign) in [(seen_by, 1.0), (1 - seen_by, -1.0)] {
             for demand in draft.gains[side].iter() {
                 let worth = self.stake(war, side, demand)?;
@@ -107,9 +107,9 @@ impl Facts<'_> {
     }
 }
 
-fn add(answer: &mut Figure, cause: Cause, amount: f64) {
+fn add(answer: &mut Figure<'_>, cause: Cause, amount: f64) {
     answer.value += amount;
-    answer.terms.push(Term {
+    answer.terms.to_mut().push(Term {
         cause,
         factor: None,
         amount,

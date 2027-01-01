@@ -5,6 +5,7 @@ use std::sync::Arc;
 use defs::{Cause, Command, CountryId, Defs, Interrupt, Measure, Posting, Rate, WorldCommand};
 use sim::World;
 
+use super::figures::set;
 use super::{campaign, watched, Window, CAMPAIGN, CHANNEL_1836, QUIET_1836};
 use crate::facts::numbers::rounded;
 use crate::shell::{Screen, ShellState};
@@ -169,11 +170,7 @@ fn a_bankrupt_state_sees_until_when_nobody_lends_and_no_rate() {
 fn a_state_too_deep_in_debt_sees_that_nobody_lends_and_no_rate() {
     let mut window = treasury(&[]);
     let owe = |window: &mut Window, years: f64| {
-        let owed = window
-            .snapshot
-            .figures
-            .get_mut(&Measure::DebtYears(BRITAIN));
-        owed.expect("Britain is played").value = years;
+        set(&mut window.snapshot, Measure::DebtYears(BRITAIN), years);
     };
     // `most_years` of the budget rules is 20.
     owe(&mut window, 19.9);
@@ -201,7 +198,8 @@ fn an_excise_leads_to_the_rate_that_took_the_most() {
         let orders = [set(Rate::Necessities, needs), set(Rate::Comforts, comforts)];
         let snapshot = campaign(&orders);
         let paid = |id: &defs::PopId| {
-            let terms = &snapshot.figures[&Measure::Wealth(*id)].terms;
+            let wealth = snapshot.figures.get(Measure::Wealth(*id));
+            let terms = wealth.expect("it is projected").terms;
             let paid = |cause| {
                 terms
                     .iter()

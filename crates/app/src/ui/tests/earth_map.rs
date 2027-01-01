@@ -9,6 +9,7 @@ use egui::{pos2, Rect};
 use runner::Projector;
 use sim::World;
 
+use super::figures::revalue;
 use super::Window;
 use crate::shell::{MapCamera, MapLens, ShellState};
 use crate::ui::map::spatial::{index_for, Lod, MapIndex};
@@ -26,11 +27,10 @@ pub(in crate::ui) static EARTH_SNAPSHOT: LazyLock<Snapshot> = LazyLock::new(|| {
 /// The same on a day on which every place `is_trading` wants some of every good.
 pub(in crate::ui) fn earth_with_trade(is_trading: impl Fn(NodeId) -> bool) -> Snapshot {
     let mut snapshot = EARTH_SNAPSHOT.clone();
-    for (measure, figure) in &mut snapshot.figures {
-        if matches!(measure, Measure::Demand(node, _) if is_trading(*node)) {
-            figure.value = 1.0;
-        }
-    }
+    revalue(&mut snapshot, |measure, value| match measure {
+        Measure::Demand(node, _) if is_trading(node) => 1.0,
+        _ => value,
+    });
     snapshot
 }
 

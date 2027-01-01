@@ -7,6 +7,7 @@ use defs::{
 };
 use sim::World;
 
+use super::super::figures::{put, remove};
 use super::super::watched;
 use super::{console, console_against, run_until, BRITAIN, CAMPAIGN, FRANCE, THREATENED, WAR};
 use crate::alerts::{alerts, problems};
@@ -56,9 +57,9 @@ fn attacks_and_blockades_of_the_enemy_are_alerts_and_our_own_are_not() {
     assert!(found.contains(&("Blockaded", Measure::Blockade(lane))));
 
     // The same attack and the same fleets, but ours.
-    let figures = &mut window.snapshot.figures;
-    let theirs = figures.remove(&attack(front, 0)).expect("listed above");
-    figures.insert(attack(front, 1), theirs);
+    let theirs = value(&window, attack(front, 0));
+    remove(&mut window.snapshot, &[attack(front, 0)]);
+    put(&mut window.snapshot, [(attack(front, 1), theirs)]);
     for row in window.snapshot.formations.iter_mut() {
         row.country = BRITAIN;
     }

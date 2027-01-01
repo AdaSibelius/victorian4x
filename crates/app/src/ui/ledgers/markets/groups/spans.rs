@@ -125,7 +125,9 @@ mod tests {
     use defs::Id;
 
     use super::*;
+
     use crate::ui::tests::earth_map::{earth_with_trade, EARTH_1836};
+    use crate::ui::tests::figures::{revalue, set};
 
     /// The World has more places than one thread looks at. A plain search finds the same.
     #[test]
@@ -137,13 +139,12 @@ mod tests {
         // at the first of them.
         for (node, price) in [(3, 900.0), (1_300, 900.0), (2_400, 0.001), (2_450, 0.001)] {
             let price_there = Measure::Price(NodeId(node), GoodId(node as u16 % 2));
-            let figure = snapshot.figures.get_mut(&price_there);
-            figure.expect("every good has a price").value = price;
+            set(&mut snapshot, price_there, price);
         }
-        for node in (0..2_500).step_by(7) {
-            let rise = Measure::PriceOverNormal(NodeId(node), GoodId(0));
-            snapshot.figures.get_mut(&rise).expect("as above").value = DEAR;
-        }
+        revalue(&mut snapshot, |measure, value| match measure {
+            Measure::PriceOverNormal(node, GoodId(0)) if node.0.is_multiple_of(7) => DEAR,
+            _ => value,
+        });
         let facts = Facts {
             defs: &EARTH_1836,
             snapshot: &snapshot,

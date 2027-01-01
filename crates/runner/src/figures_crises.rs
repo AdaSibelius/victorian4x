@@ -1,9 +1,7 @@
 //! Figures of great powers and of conflicts.
 
-use defs::{CrisisMeasure, Demands, Figure, Measure, WarPhase};
+use defs::{CrisisMeasure, Demands, Measure, Term, WarPhase};
 use sim::Overview;
-
-use crate::figures::Detail;
 
 pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     let state = world.state();
@@ -63,10 +61,9 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     }
 }
 
-pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Option<Figure> {
+pub(crate) fn explain(world: &Overview, measure: Measure, terms: &mut Vec<Term>) -> Option<f64> {
     let side_of = |war, country| world.state().diplomacy.wars[war].side_of(country);
-    let mut terms = Vec::new();
-    let out = (detail == Detail::Terms).then_some(&mut terms);
+    let out = Some(&mut *terms);
     let value = match measure {
         Measure::Standing(country) => world.explain_standing(country, out),
         Measure::Stake {
@@ -95,7 +92,7 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
             }
             CrisisMeasure::AnswerDays { war } => {
                 let deal = world.state().diplomacy.wars[war].deal.as_ref()?;
-                return Some(crate::figures_diplomacy::days_until(world, deal.until));
+                crate::figures_diplomacy::days_until(world, deal.until, terms)
             }
             CrisisMeasure::Exhaustion { war, leader } => {
                 world.explain_exhaustion(war, side_of(war, leader)?, out)
@@ -104,5 +101,5 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
         },
         _ => return None,
     };
-    Some(Figure { value, terms })
+    Some(value)
 }

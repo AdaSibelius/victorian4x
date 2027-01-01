@@ -1,9 +1,7 @@
 //! Figures of what a country decided to tax and spend, of its bonds, and of its bank.
 
-use defs::{Figure, Measure, Rate};
+use defs::{Measure, Rate, Term};
 use sim::Overview;
-
-use crate::figures::Detail;
 
 pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
     let countries = &world.state().countries;
@@ -31,9 +29,8 @@ pub(crate) fn measures(world: &Overview, all: &mut Vec<Measure>) {
 }
 
 /// `None` if the measure is about something else.
-pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Option<Figure> {
-    let mut terms = Vec::new();
-    let out = (detail == Detail::Terms).then_some(&mut terms);
+pub(crate) fn explain(world: &Overview, measure: Measure, terms: &mut Vec<Term>) -> Option<f64> {
+    let out = Some(&mut *terms);
     let value = match measure {
         Measure::Debt(country) => world.explain_debt(country, out),
         Measure::DebtYears(country) => world.explain_debt_years(country, out),
@@ -52,5 +49,5 @@ pub(crate) fn figure(world: &Overview, measure: Measure, detail: Detail) -> Opti
         Measure::Rate(country, rate) => world.explain_rate(country, rate, out),
         _ => return None,
     };
-    Some(Figure { value, terms })
+    Some(value)
 }

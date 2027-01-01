@@ -18,7 +18,7 @@ fn count_key(facts: Facts<'_>) -> CountKey {
     (
         facts.snapshot as *const defs::Snapshot as usize,
         facts.snapshot.days_elapsed,
-        facts.snapshot.figures.len(),
+        facts.snapshot.figures.count(),
     )
 }
 
@@ -34,10 +34,8 @@ fn ensure_shortage_table(facts: Facts<'_>) -> (Vec<Option<(GoodId, f64)>>, usize
     let n = facts.defs.scenario.nodes.len();
     let mut table: Vec<Option<(GoodId, f64)>> = vec![None; n];
     let start = Measure::PriceOverNormal(NodeId(0), GoodId(0));
-    let end = Measure::PriceOverNormal(NodeId(u32::MAX), GoodId(u16::MAX));
-    for (measure, figure) in facts.snapshot.figures.range(start..=end) {
-        if let Measure::PriceOverNormal(node, good) = *measure {
-            let val = figure.value;
+    for (measure, val) in facts.snapshot.figures.values_from(start) {
+        if let Measure::PriceOverNormal(node, good) = measure {
             if !val.is_finite() {
                 continue;
             }
@@ -118,24 +116,20 @@ pub fn congested_count(facts: Facts<'_>) -> usize {
 }
 
 fn count_congested(facts: Facts<'_>) -> usize {
-    let start = Measure::LinkLoad(defs::LinkId(0));
-    let end = Measure::LinkLoad(defs::LinkId(u32::MAX));
-    facts
+    let loads = facts
         .snapshot
         .figures
-        .range(start..=end)
-        .filter(|(m, fig)| matches!(m, Measure::LinkLoad(_)) && fig.value >= CONGESTION_THRESHOLD)
+        .values_from(Measure::LinkLoad(defs::LinkId(0)));
+    loads
+        .filter(|(_, load)| *load >= CONGESTION_THRESHOLD)
         .count()
 }
 
 /// Count sea lanes with a positive blockade figure using a contiguous range scan.
 pub(super) fn closed_sea_lanes_count(facts: Facts<'_>) -> usize {
-    let start = Measure::Blockade(defs::LinkId(0));
-    let end = Measure::Blockade(defs::LinkId(u32::MAX));
-    facts
+    let blockades = facts
         .snapshot
         .figures
-        .range(start..=end)
-        .filter(|(m, fig)| matches!(m, Measure::Blockade(_)) && fig.value > 0.0)
-        .count()
+        .values_from(Measure::Blockade(defs::LinkId(0)));
+    blockades.filter(|(_, share)| *share > 0.0).count()
 }

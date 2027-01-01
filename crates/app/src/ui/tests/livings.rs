@@ -121,7 +121,8 @@ fn serfs_and_enslaved_people_are_named_as_what_they_are_until_they_are_free() {
     for label in ["Serfs", "Enslaved", "Enslaved laborers"] {
         assert!(drawn.shows(label), "{label}");
     }
-    let mut unpaid = window.snapshot.figures.iter();
+    let figures = Arc::clone(&window.snapshot.figures);
+    let mut unpaid = figures.iter();
     let unpaid = unpaid.find(|(measure, _)| matches!(measure, Measure::UnpaidWork(_)));
     let (_, figure) = unpaid.expect("the enslaved laborers have the figure");
     let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();

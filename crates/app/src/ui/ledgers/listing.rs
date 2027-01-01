@@ -134,8 +134,11 @@ fn listed<L: Listing>(
     let id = egui::Id::new((L::NAME, "listed"));
     kept::once(ui, facts, id, (scope, by, open), || {
         let rows = L::rows(facts, scope);
-        let rows = rows.filter(|row| open.is_none() || L::group_of(facts, by, row) == open);
-        let rows: Vec<_> = rows.collect();
+        let listed = rows.filter(|row| open.is_none() || L::group_of(facts, by, row) == open);
+        // Without it, a list of all markets is copied again and again while it grows.
+        let most = listed.size_hint().1;
+        let mut rows = Vec::with_capacity(most.unwrap_or_default());
+        rows.extend(listed);
         let note = open.map_or_else(String::new, |open| L::note(facts, open, &rows));
         Listed { rows, note }
     })

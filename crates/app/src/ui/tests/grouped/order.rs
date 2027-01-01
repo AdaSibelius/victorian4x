@@ -2,7 +2,7 @@
 
 use defs::{BuildingId, CompanyId, IndustryId, LinkId, Measure, PopId, Snapshot};
 
-use super::{first_column_on, ledger, set, title_on};
+use super::{first_column_on, ledger, revalue, set, title_on};
 use crate::facts::Facts;
 use crate::shell::{BuildingsBy, Groups, PopsBy, Scope, Screen};
 use crate::ui::tests::{Window, CAMPAIGN, CHANNEL_1836};
@@ -47,12 +47,10 @@ fn professions_are_ordered_by_how_many_they_are_and_by_how_many_go_hungry() {
 #[test]
 fn an_order_within_one_place_holds_for_the_next_place_too() {
     let mut snapshot = CAMPAIGN.clone();
-    let measures: Vec<Measure> = snapshot.figures.keys().copied().collect();
-    for measure in measures {
-        if let Measure::Wealth(_) | Measure::Workers(_) = measure {
-            set(&mut snapshot, measure, 1.0);
-        }
-    }
+    revalue(&mut snapshot, |measure, value| match measure {
+        Measure::Wealth(_) | Measure::Workers(_) => 1.0,
+        _ => value,
+    });
     let nodes: Vec<_> = snapshot.owners.ids().collect();
     let name = |node| CHANNEL_1836.scenario.nodes[node].name.clone();
     // The last of each place is the richest, and the last building has the most workers.

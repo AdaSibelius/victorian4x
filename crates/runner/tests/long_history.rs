@@ -6,13 +6,13 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
 use defs::{
-    load_defs, BuildingId, CountryId, Date, Demand, Figure, GoodId, History, IgId, Measure, NodeId,
-    PopId, Posting, TickSpeed,
+    load_defs, Batch, BuildingId, CountryId, Date, Demand, Figures, GoodId, History, IgId, Measure,
+    NodeId, PopId, Posting, TickSpeed,
 };
 use runner::Projector;
 use sim::World;
@@ -127,15 +127,18 @@ fn of_building(building: BuildingId) -> [Measure; 4] {
     ]
 }
 
-fn figure() -> Figure {
-    Figure {
-        value: 1.0,
-        terms: Vec::new(),
+/// Each with the value 1.
+fn figures_of(measures: &BTreeSet<Measure>) -> Figures {
+    let measures: Vec<_> = measures.iter().copied().collect();
+    let mut batch = Batch::default();
+    for _ in &measures {
+        batch.push(|_| 1.0);
     }
+    Figures::new(&measures, vec![batch])
 }
 
-/// As many figures as the shipped Earth has, and its largest kinds.
-fn figures_of_full_size() -> BTreeMap<Measure, Figure> {
+/// As many measures as the shipped Earth has, and its largest kinds.
+fn measures_of_full_size() -> BTreeSet<Measure> {
     let mut all = Vec::new();
     let of_markets = [
         Measure::Price,
@@ -166,7 +169,7 @@ fn figures_of_full_size() -> BTreeMap<Measure, Figure> {
     }
     all.extend((0..POPS).map(PopId).flat_map(of_pop));
     all.extend((0..BUILDINGS).map(BuildingId).flat_map(of_building));
-    all.into_iter().map(|measure| (measure, figure())).collect()
+    all.into_iter().collect()
 }
 
 /// In every week, one pop and one building make way for new ones: more than on the shipped Earth,
@@ -174,9 +177,9 @@ fn figures_of_full_size() -> BTreeMap<Measure, Figure> {
 #[test]
 #[ignore = "perf: the stage `perf-runner` of the perf tier runs it"]
 fn ten_years_of_a_world_of_full_size_fit_into_the_memory_worked_out_by_hand() {
-    let mut figures = figures_of_full_size();
+    let mut all = measures_of_full_size();
     let count = LASTING + CHANGING;
-    assert_eq!(figures.len(), count);
+    assert_eq!(all.len(), count);
     // 8 bytes for a number of a week, 9 for one of a quarter, and 16 for a measure: each is listed
     // once, and those of the changing kinds again in every slot.
     let values = count * (WEEKS * 8 + QUARTERS * 9);
@@ -193,13 +196,14 @@ fn ten_years_of_a_world_of_full_size_fit_into_the_memory_worked_out_by_hand() {
             .iter()
             .chain(&of_building(BuildingId(week)))
         {
-            figures.remove(gone);
+            all.remove(gone);
         }
         let (pop, building) = (PopId(POPS + week), BuildingId(BUILDINGS + week));
         let new = of_pop(pop).into_iter().chain(of_building(building));
-        figures.extend(new.map(|measure| (measure, figure())));
+        all.extend(new);
         let before = HELD.get();
-        history = history.with_week(week.into(), Date::CAMPAIGN_START, &figures);
+        // The figures are gone again at the end, and the history may keep their lists of measures.
+        history = history.with_week(week.into(), Date::CAMPAIGN_START, &figures_of(&all));
         held += HELD.get() - before;
         most = most.max(held);
     }

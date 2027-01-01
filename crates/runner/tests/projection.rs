@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use defs::{
-    load_defs, Cause, CountryId, Defs, Measure, NodeId, Pact, Posting, Snapshot, TickSpeed,
+    load_defs, Cause, CountryId, Defs, Figure, Measure, NodeId, Pact, Posting, Snapshot, TickSpeed,
     WorldCommand,
 };
 use runner::Projector;
@@ -107,12 +107,12 @@ fn every_displayed_number_is_the_sum_of_its_terms_and_true_to_the_world() {
     // The first day, market days, days between them, a month's turn, and later years.
     for days in [0, 1, 6, 3, 21, 1, 334, 5, 400] {
         let snapshot = run(&mut world, &mut projector, days);
-        for (measure, figure) in &snapshot.figures {
+        for (measure, figure) in snapshot.figures.iter() {
             let value = figure.value;
             assert!(value.is_finite(), "{measure:?}: {value}");
             let sum: f64 = figure.terms.iter().map(|term| term.amount).sum();
             assert!((sum - value).abs() < 0.01, "{measure:?}: {figure:?}");
-            if let Some(stored) = stored(&world, *measure) {
+            if let Some(stored) = stored(&world, measure) {
                 assert!((stored - value).abs() < 0.01, "{measure:?}: {stored}");
                 compared += 1;
             }
@@ -124,14 +124,17 @@ fn every_displayed_number_is_the_sum_of_its_terms_and_true_to_the_world() {
 #[test]
 fn the_year_adds_up_its_weeks_including_costs_between_two_settlements() {
     let (mut world, mut projector) = (busy_world(), Projector::default());
-    let year = |snapshot: &Snapshot, posting| {
-        snapshot.figures[&Measure::YearPosted(BRITAIN, posting)].clone()
-    };
+    fn year(snapshot: &Snapshot, posting: Posting) -> Figure<'_> {
+        snapshot
+            .figures
+            .get(Measure::YearPosted(BRITAIN, posting))
+            .unwrap()
+    }
     // Everything posted since the start, from the treasury alone: no settlement can hide any.
     let start = world.state().countries.treasury[BRITAIN];
     for days in [0, 5, 1, 1, 90, 200] {
         let snapshot = run(&mut world, &mut projector, days);
-        let net = &snapshot.figures[&Measure::YearNet(BRITAIN)];
+        let net = snapshot.figures.get(Measure::YearNet(BRITAIN)).unwrap();
         let change = world.state().countries.treasury[BRITAIN] - start;
         assert!((net.value - change).abs() < 0.01, "{}: {change}", net.value);
     }
@@ -179,6 +182,24 @@ fn history_changes_once_a_week_and_keeps_what_each_week_ended_with() {
     }
 }
 
+/// A full-size world has a million of them, which take long to work out twice (ADR-054).
+#[test]
+fn the_last_day_of_a_week_shares_its_figures_with_the_history_and_no_other_day_does() {
+    let (mut world, mut projector) = (busy_world(), Projector::default());
+    run(&mut world, &mut projector, 0);
+    for day in 1..=15 {
+        let first = run(&mut world, &mut projector, 1);
+        let again = projector.snapshot(&world, TickSpeed::Pause, None);
+        let is_shared = Arc::ptr_eq(&first.figures, &again.figures);
+        assert_eq!(is_shared, day % 7 == 6, "day {day}");
+        // Whoever has seen no day before works them out from the world alone.
+        let treasury = Measure::Treasury(BRITAIN);
+        let anew = Projector::default().snapshot(&world, TickSpeed::Pause, None);
+        let [shared, anew] = [&again, &anew].map(|it| it.figures.get(treasury).unwrap());
+        assert_eq!(shared, anew, "day {day}");
+    }
+}
+
 #[test]
 fn a_published_snapshot_does_not_change_when_the_world_moves_on() {
     let mut world = World::new(scenario(), 42);
@@ -205,14 +226,20 @@ fn node_sol_price_index_and_national_freight_load_match_their_weighted_definitio
     let mut sol_weighted = 0.0;
     for pop in snapshot.pops.ids() {
         if snapshot.pops[pop].node == london {
-            let size = snapshot.figures[&Measure::PopSize(pop)].value;
-            let sol = snapshot.figures[&Measure::StandardOfLiving(pop)].value;
+            let size = snapshot.figures.value(Measure::PopSize(pop)).unwrap();
+            let sol = snapshot
+                .figures
+                .value(Measure::StandardOfLiving(pop))
+                .unwrap();
             pop_total += size;
             sol_weighted += size * sol;
         }
     }
     let expected_node_sol = sol_weighted / pop_total;
-    let node_fig = &snapshot.figures[&Measure::NodeStandardOfLiving(london)];
+    let node_fig = snapshot
+        .figures
+        .get(Measure::NodeStandardOfLiving(london))
+        .unwrap();
     assert!(
         (node_fig.value - expected_node_sol).abs() < 0.01,
         "{} != {expected_node_sol}",
@@ -224,12 +251,15 @@ fn node_sol_price_index_and_national_freight_load_match_their_weighted_definitio
     let mut market_count = 0.0;
     for row in &snapshot.markets {
         if snapshot.owners[row.node] == Some(BRITAIN) {
-            market_sum += snapshot.figures[&Measure::PriceOverNormal(row.node, row.good)].value;
+            market_sum += snapshot
+                .figures
+                .value(Measure::PriceOverNormal(row.node, row.good))
+                .unwrap();
             market_count += 1.0;
         }
     }
     let expected_price_idx = market_sum / market_count;
-    let price_fig = &snapshot.figures[&Measure::PriceIndex(BRITAIN)];
+    let price_fig = snapshot.figures.get(Measure::PriceIndex(BRITAIN)).unwrap();
     assert!(
         (price_fig.value - expected_price_idx).abs() < 0.01,
         "{} != {expected_price_idx}",
@@ -243,14 +273,17 @@ fn node_sol_price_index_and_national_freight_load_match_their_weighted_definitio
     for link in snapshot.links.ids() {
         let def = &defs.scenario.links[link];
         if snapshot.owners[def.from] == Some(BRITAIN) || snapshot.owners[def.to] == Some(BRITAIN) {
-            let cap = snapshot.figures[&Measure::LinkCapacity(link)].value;
-            let load = snapshot.figures[&Measure::LinkLoad(link)].value;
+            let cap = snapshot.figures.value(Measure::LinkCapacity(link)).unwrap();
+            let load = snapshot.figures.value(Measure::LinkLoad(link)).unwrap();
             cap_total += cap;
             load_weighted += cap * load;
         }
     }
     let expected_freight = load_weighted / cap_total;
-    let freight_fig = &snapshot.figures[&Measure::NationalFreightLoad(BRITAIN)];
+    let freight_fig = snapshot
+        .figures
+        .get(Measure::NationalFreightLoad(BRITAIN))
+        .unwrap();
     assert!(
         (freight_fig.value - expected_freight).abs() < 0.01,
         "{} != {expected_freight}",

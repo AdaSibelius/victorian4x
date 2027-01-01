@@ -5,7 +5,7 @@ use defs::{CountryId, Figure, Measure, Snapshot, Term};
 use sim::World;
 
 /// `None` for figures that a snapshot works out in this way as well.
-pub fn searched(world: &World, measure: Measure) -> Option<Figure> {
+pub fn searched(world: &World, measure: Measure) -> Option<Figure<'static>> {
     let mut terms: Vec<Term> = Vec::new();
     let out = Some(&mut terms);
     let value = match measure {
@@ -50,6 +50,7 @@ pub fn searched(world: &World, measure: Measure) -> Option<Figure> {
         } => world.explain_demand_cost(country, target, demand, out),
         _ => return None,
     };
+    let terms = terms.into();
     Some(Figure { value, terms })
 }
 
@@ -57,9 +58,9 @@ pub fn searched(world: &World, measure: Measure) -> Option<Figure> {
 pub fn assert_same_as_searched(world: &World, snapshot: &Snapshot, step: usize) -> usize {
     let mut compared = 0;
     for (measure, figure) in snapshot.figures.iter().step_by(step) {
-        if let Some(expected) = searched(world, *measure) {
+        if let Some(expected) = searched(world, measure) {
             let day = world.state().date;
-            assert_eq!(*figure, expected, "{measure:?} on {day}");
+            assert_eq!(figure, expected, "{measure:?} on {day}");
             compared += 1;
         }
     }
@@ -68,9 +69,9 @@ pub fn assert_same_as_searched(world: &World, snapshot: &Snapshot, step: usize) 
 
 /// What the snapshot says that one country can demand of another, and what a search finds.
 pub fn assert_same_demands(world: &World, snapshot: &Snapshot, [country, target]: [CountryId; 2]) {
-    let all = snapshot.figures.keys();
+    let all = snapshot.figures.measures();
     let mut listed: Vec<_> = all
-        .filter_map(|measure| match *measure {
+        .filter_map(|measure| match measure {
             Measure::DemandCost {
                 country: c,
                 target: t,

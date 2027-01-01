@@ -11,6 +11,7 @@ mod widths;
 use defs::{GoodId, Measure, NodeId, Snapshot};
 use egui::Pos2;
 
+use super::figures::{revalue, set};
 use super::ledgers::pane;
 use super::{Drawn, Text, Window, CAMPAIGN, CHANNEL_1836};
 use crate::facts::Facts;
@@ -106,21 +107,14 @@ fn ledger(snapshot: Snapshot, screen: Screen, groups: Groups, scope: Scope) -> W
     window
 }
 
-pub fn set(snapshot: &mut Snapshot, measure: Measure, value: f64) {
-    let figure = snapshot.figures.get_mut(&measure);
-    figure.expect("it is projected").value = value;
-}
-
 /// Prices at their normal level everywhere.
 pub fn calm() -> Snapshot {
     let mut snapshot = CAMPAIGN.clone();
-    for (measure, figure) in &mut snapshot.figures {
-        match measure {
-            Measure::Price(..) => figure.value = 10.0,
-            Measure::PriceOverNormal(..) => figure.value = 0.0,
-            _ => {}
-        }
-    }
+    revalue(&mut snapshot, |measure, value| match measure {
+        Measure::Price(..) => 10.0,
+        Measure::PriceOverNormal(..) => 0.0,
+        _ => value,
+    });
     snapshot
 }
 
