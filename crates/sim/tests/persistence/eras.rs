@@ -18,8 +18,10 @@ pub fn era_campaign() -> World {
     if defs.techs.len() > 1 {
         defs.techs[TechId(1)].era = 2;
     }
-    // A built-in number of that time.
+    // Built-in numbers of that time.
     defs.ai.statecraft.peace_years = 5.0;
+    defs.diplomacy.pacts.trade.relations = 10.0;
+    defs.budget.bank.normal_prices = 0.8;
     let mut world = World::new(Arc::new(defs), 42);
     run(&mut world, 30);
     world

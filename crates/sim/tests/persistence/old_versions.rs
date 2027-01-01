@@ -49,8 +49,9 @@ fn a_version_1_save_gains_a_working_economy() {
     let mut world = World::load(SAVE_V1).expect("version 1 saves stay readable");
     let state = world.state();
     // The coal mine at Paris: 500 laborers a week for four weeks, at the wage that pays for
-    // 3 grain and 0.5 coal per 1,000 people when 12% of them work (the built-in economy).
-    let wage = (3.0 * 20.0 + 0.5 * 10.0) / 1000.0 / 0.12;
+    // 3 grain and 0.5 coal per 1,000 people when 12% of them work (the built-in economy), one and a
+    // quarter times over at 90% of base prices (the built-in budget, ADR-088).
+    let wage = (3.0 * 20.0 + 0.5 * 10.0) / 1000.0 / 0.12 * 0.9 * 1.25;
     let cash = state.buildings.cash[BuildingId(2)];
     assert!((cash - 4.0 * 500.0 * wage).abs() < 1e-6, "{cash}");
     assert_eq!(state.pops.size[PopId(2)], 90_000.0);

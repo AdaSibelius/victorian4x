@@ -89,7 +89,7 @@
         // What prices are compared with their base when supply and demand are usually balanced, and
         // the share of the gap to it by which normal prices, wages, and freight costs follow each
         // month.
-        normal_prices: 0.8,
+        normal_prices: 0.9,
         price_level_speed: 0.03,
         // Months over which the prices that people pay are averaged.
         average_months: 6.0,

@@ -4,8 +4,10 @@ use defs::Cause;
 
 use super::*;
 
-/// Demands would follow on the first of February if they were worth 30 points of risk.
+/// Demands follow on the first of February if they are worth 30 points of risk: nobody waits for a
+/// better day.
 fn bold(defs: &mut Defs) {
+    defs.ai.statecraft.proposal_months = 1;
     defs.ai.statecraft.risk_of_war = 30.0;
     defs.ai.statecraft.peace_weight = 0.0;
 }

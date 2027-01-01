@@ -78,11 +78,12 @@ fn a_derivation_names_each_cause_with_its_amount() {
     let mut terms = Vec::new();
     world.explain_price(WIGAN, COAL, Some(&mut terms));
     let amounts: Vec<_> = terms.iter().map(|term| (term.cause, term.amount)).collect();
-    // Half of 0.75 * (44 - 150) / 150 of the base price of 10.
+    // Of 150 for sale, 22 are the usual reserve, half a week of demand (ADR-088).
+    // Half of 0.75 * (44 - 128) / 128 of the base price of 10.
     assert_eq!(amounts[0], (Cause::BasePrice, 10.0));
     assert_eq!(amounts[1], (Cause::CarriedOver, 0.0));
     assert_eq!(amounts[2].0, Cause::Scarcity);
-    assert_close(amounts[2].1, -2.65);
+    assert_close(amounts[2].1, -3.75 * 84.0 / 128.0);
 
     terms.clear();
     world.explain_output(WIGAN_MINE, COAL, Some(&mut terms));

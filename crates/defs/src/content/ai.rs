@@ -46,7 +46,8 @@ pub struct ColonialPlans {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StatecraftRules {
-    /// Months between looking for new treaties.
+    /// Months between looking for new treaties, and until a tempting target faces demands: both on
+    /// average, since the seed decides when a country gets to it.
     pub proposal_months: u32,
     /// Points by which a country must want a pact more than when it was refused before it offers it
     /// again.

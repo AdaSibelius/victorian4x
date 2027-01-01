@@ -46,7 +46,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Single source of truth for simulation math and UI explanations; prevents formula drift between ledger display and simulation rules.
 
 ## ADR-006: Unified Physical Freight Graph & Locked Vertical-Slice Simulation Math
-- **Status:** Accepted; the price target follows the price level of ADR-063 instead of the base price
+- **Status:** Accepted; the price target follows the price level of ADR-063 instead of the base price, and leaves out the usual reserve of ADR-088
 - **Context:** Pillar `D2` requires trade, colonial extraction, and military/naval supply to run on one physical network with consistent, inspectable equations.
 - **Decision:** Lock these core vertical-slice equations (`docs/DESIGN_BRIEF.md` section 4):
   1. **Production:** `output = level * base_output * throughput(level) * staffing * input_fill * equipment_factor`.
@@ -165,7 +165,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** A project whose goods never arrive blocks the queue behind it. ADR-025 lets the player move or cancel it.
 
 ## ADR-020: Pops, Wages, Harvest, and Command Logs of Older Rules
-- **Status:** Accepted (`#4`); item 4 superseded by ADR-055
+- **Status:** Accepted (`#4`); item 1 amended by ADR-088, item 4 superseded by ADR-055
 - **Decision:**
   1. The reference wage buys all needs of a pop once at base prices when its whole workforce has a job. Wages move toward `reference * (1 + 0.5 * scarcity)`, where scarcity compares jobs with workers the way prices compare demand with supply.
   2. Standard of living runs from 0 to 20: ten points for basic needs met and ten for luxuries bought, each weighted by cost at base prices.
@@ -378,7 +378,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Saves of older versions get rivals that act from the day they are loaded.
 
 ## ADR-044: When Rivals Threaten, Give In, and Make Peace
-- **Status:** Accepted (`#13`; the operator chose the temper "opportunistic"); items 1 and 2 amended by ADR-075 and ADR-077, item 4 by ADR-074
+- **Status:** Accepted (`#13`; the operator chose the temper "opportunistic"); items 1 and 2 amended by ADR-075 and ADR-077, item 4 by ADR-074 and ADR-088
 - **Decision:**
   1. `threat = 40 * advantage - 1.5 * relations - 60 + 3 * years of peace (up to 5)`. From 0 on, a country makes demands. `advantage` runs from -1 to 1 and compares the fighting power of both sides with their allies, so a player without forces is a target sooner or later.
   2. `submission = 40 * advantage - 20 - the cost of each demand`. From 0 on, a country gives in without a war. The costs are those of a peace treaty (ADR-041).
@@ -458,7 +458,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** All Phase 1 UI/UX pillars are verified in code and headless tests; final macOS visual checks stay tracked in `docs/STATE.md` under `awaiting_operator`.
 
 ## ADR-053: Markets Call for Their Cheapest Suppliers
-- **Status:** Accepted (`#16`); supersedes ADR-007
+- **Status:** Accepted (`#16`); supersedes ADR-007; how much a market wants at a price is amended by ADR-088
 - **Context:** Phase 2 needs about 2,500 nodes, 6,000 links, and 50 goods. Floyd-Warshall grows with the cube of the nodes, and trying every seller for every market with their square. Blockades, upgrades, wars, pacts, and occupation change ways at any time.
 - **Decision:**
   1. For each good, one search (Dijkstra) starts from all sellers at once, at the prices they ask, and finds the cheapest goods at every node. Goods that may go on through a country (ADR-038) are kept apart by origin; all others share one place per node, since they can only serve its country.
@@ -612,7 +612,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Without a year of debt as the aim, treasuries would drain the economy again. If every country keeps the rates of 1836, Britain goes bankrupt in 19 of 20 seeds, and France and Prussia in all of them.
 
 ## ADR-063: Price Levels, and Banks That Create Money
-- **Status:** Accepted (`#46`; the operator asked for central banks that create money, and approved the rules); amends ADR-006 and ADR-018 item 2
+- **Status:** Accepted (`#46`; the operator asked for central banks that create money, and approved the rules); amends ADR-006 and ADR-018 item 2; item 1 amended by ADR-088
 - **Context:** People and output grow, and coin does not. More money moved no price for long either, because every price returned to its base.
 - **Decision:**
   1. **Price level:** the normal price of a good in a country is its base price times the level. Every month the level closes 3% of the gap between what people pay (weighted by sales, averaged over six months) and 80% of base prices, where markets usually settle. Usual wages and freight costs follow it. A link has the mean of its ends, and a frontier that of all countries.
@@ -796,7 +796,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** A bloc moves trade at the next market day, because freight compares prices after duties. A test follows goods into a union and out of it. On the Earth map, France leads Belgium, Bavaria, and Tunisia by 1843, and Austria leads Tuscany and Serbia.
 
 ## ADR-077: Pressure: Partitions, Debt, Gunboats, Exhaustion, and Naval Rivalry
-- **Status:** Accepted (`#19`; the operator chose all four); amends ADR-041 item 3, ADR-043 item 4, and ADR-044 item 1
+- **Status:** Accepted (`#19`; the operator chose all four); amends ADR-041 item 3, ADR-043 item 4, and ADR-044 item 1; its consequences are out of date since ADR-088
 - **Decision:**
   1. **Partition:** two countries that both have a way to free frontiers can divide them. Each goes to the nearer one on the map. Claiming one that was left to the other breaks the pact, with the cost of ADR-038. Others are not bound.
   2. **Debt:** a lender can demand `DebtService` of a country that has stopped paying it. Half of its tariffs then go to that lender every week, until nothing is owed. Rivals ask for this before any land.
@@ -952,3 +952,49 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:**
   - Unchanged 1-year Earth CLI hashes (`cargo run --release -p cli -- --years 1 --seed 42`): state `c75e355e63da3de8a785a6f595d5d46b44506eafc5e6180bd1cfdcfc3b8b8c5e`, data `c42f9dcc982ef8af502f8feac36cec4ebb431c16c72dc48157683a2a82637620`.
   - No save-format, `data/`, `crates/defs`, or `crates/app` changes; zero cross-week route caching; `Pacer::ticked` absorbs slow market-day overruns across quiet days without starving UI frames.
+
+## ADR-088: Rivals Act by the Seed, a Usual Reserve Is No Glut, and Trade Pacts Allow Crises
+- **Status:** Accepted (`#79`; the operator approved the reserve of half a week and normal prices of 90% on 31 Dec 2026); amends ADR-006 item 2, ADR-020 item 1, ADR-044 item 4, ADR-053, ADR-063 item 1, and ADR-077
+- **Context:** Three faults that `#50` would otherwise have tuned `data/` around.
+  - Rivals looked for treaties in fixed months and made demands as soon as a score allowed it, so every seed had the same first crisis on the same day.
+  - Sellers stock two weeks of what a market uses in one (ADR-053), and the price of ADR-006 took all of it for a glut: `1 - 0.75 * 1/2` = 62.5% of the normal price in a market that lacks nothing.
+  - On Earth nearly everyone trades with everyone, and 10 points of relations for each trade pact kept every threat below zero for five years.
+- **Decision:**
+  1. **When, not whether:** each month a country looks for treaties, and faces each tempting target, by a chance of one in `proposal_months`, drawn from the `ChaCha8Rng` in the state. The most tempting target comes first. Scores stay free of chance, as ADR-075 wants, so the player can still read them.
+  2. **Usual reserve:** half of what sellers stock beyond this week, `demand * (stock_weeks - 1) / 2`, does not weigh on the price. That is half a week, which is there on average as it sells and comes back. The constants 0.75 and 0.5 of ADR-006 stay. Freight asks for that much more at a price.
+  3. **Normal prices** are 90% of base prices instead of 80%, because that is where markets now settle.
+  4. **Wages:** the reference wage buys all needs one and a quarter times at normal prices, which is what it bought at 80%. It had been tied to base prices, so item 3 alone took 11% off every real wage.
+  5. **Trade pacts** give 2 points of relations instead of 10. The lower tariffs they bring count on their own.
+- **Rejected:**
+  - *Ignoring a full week* with normal prices of 95%, which the operator had approved first: 9 of 80 campaigns missed a budget target (0.93: 14, 0.97: 5, and 1.0: 18, of 40), and Le Havre traded with the country it had left, since prices were the same between one and two weeks of stock.
+  - *Weighing the reserve by half:* 3 misses at 90%, 22 at 95%.
+  - *Stocks of 1.5 or 1 week* and the old price: still 82% and 83% of normal prices, and short of goods in up to 20% of sales.
+  - *Items 2 and 3 without 4:* over 20 idle campaigns of 78 years the French grew 4% less and the Prussians 9%, four seeds fell below the target of 2.2 times the French of 1836, and in one of 40 money piled up with landowners who spent none of it until prices were a tenth of the base.
+  - *Trade pacts of 5 points:* first crisis on Earth in June 1839. With 10 there was none in five years even with item 1.
+- **Measured:** `scripts/compare.py 093cc5e 6d16da9`.
+  | small map, 78 years, Britain, France, and Prussia idle in turn, 60 seeds each | before | after |
+  |---|---|---|
+  | dates of the first crisis among 20 seeds (among 60) | 1 (1) | 7 (11), Sep 1840 to Oct 1841 |
+  | crises in a campaign, by who is idle | 28, 16, 16 | 25.4, 14.8, 14.8 |
+  | prices paid, share of base, 1906–1914 | 0.72–0.83 | 0.81–0.92 |
+  | campaigns that miss a budget target, of 180 | 5 | 2 |
+
+  | Earth, nobody played, 1836–1840, 20 seeds | before | after |
+  |---|---|---|
+  | first crisis | none before 1841 | Sep 1836 to Sep 1838, on 9 different dates |
+  | crises in a campaign | 0 | 7.9 (6 to 10), at most 3 on one day |
+  | wars, bankruptcies | 0, 0 | 0, 0 |
+
+  | small map, nobody played, 20 years, 3 seeds, weighted by sales | before | after |
+  |---|---|---|
+  | median price, share of normal | 0.79 | 0.96 |
+  | sales at 60% to 80% of normal | 41% | 25% |
+  | sales whose price moved by over 20% of normal in a week | 3.3% | 2.0% |
+  | sales in markets with less than a week of supply | 13.0% | 14.8% |
+- **Consequences:**
+  - New 1-year Earth CLI hashes (`cargo run --release -p cli -- --years 1 --seed 42`), changed on purpose: state `f291ca1a986599f447fd2f50faeb0f35f1690875a19e6cef524a240d778aeca6`, data `9eb1f52de8aa2f6ffc4cf4ee41f58e30b795ea2fa8c5b31745a55de27bd22632`. A repeat and a replay give the same.
+  - Rivals build a little later on the small map (5.0 instead of 6.6 new levels in Prussia after eight years, with bold rivals), and as much or more by 1914.
+  - The first five weeks of Britain on Earth have the same jumps on the same days as before. State wages are higher, so it loses £15k to £18k a week instead of £13k to £16k, and unrest at its first count on 1 February is 19.5% instead of 25.4%.
+  - `earth_war` sets `proposal_months` to 1: rivals who wait for a chance had no large war within the year.
+  - No shape of `State` or `Defs` changed, so saves stay at version 14. A campaign that was saved with normal prices of 80% keeps that number and its wages. Its price level then drifts up until money is scarce, and its people grow 6% to 16% less by 1914 (40 seeds). Nobody has one yet: there is no screen to save on.
+  - The Inspector's line on demand and supply shows no effect while stock is within the reserve.

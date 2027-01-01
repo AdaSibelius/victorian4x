@@ -14,8 +14,9 @@
     pacts: (
         proposal_days: 60,
         // `appeal` is what a country makes of the pact with a stranger; `relations` is what the
-        // pact does for relations.
-        trade: (appeal: 5.0, relations: 10.0),
+        // pact does for relations. Trade counts little there: nearly everyone trades with everyone,
+        // and the tariffs that a trade pact takes off count for relations on their own.
+        trade: (appeal: 5.0, relations: 2.0),
         transit: (appeal: -5.0, relations: 5.0),
         defense: (appeal: -15.0, relations: 20.0),
         alliance: (appeal: -30.0, relations: 35.0),

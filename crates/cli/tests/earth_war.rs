@@ -15,8 +15,8 @@ const LONGEST_DAY: Duration = Duration::from_secs(12);
 /// From here on, the ways of armies are what takes the time.
 const MANY: usize = 5;
 
-/// Rivals settle among themselves, but a player who never answers gets a war. These want one, and
-/// join those of others.
+/// Rivals settle among themselves, but a player who never answers gets a war. These want one, join
+/// those of others, and take every chance to make demands (ADR-088).
 fn bold_rivals() -> World {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     let mut defs = defs::load_defs(&data).expect("the Earth map is valid");
@@ -24,6 +24,7 @@ fn bold_rivals() -> World {
     chosen.expect("it is on the map");
     defs.ai.statecraft.risk_of_war = 0.0;
     defs.ai.crises.staying_out = 0.0;
+    defs.ai.statecraft.proposal_months = 1;
     World::new(Arc::new(defs), 42)
 }
 

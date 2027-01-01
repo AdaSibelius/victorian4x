@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use defs::{Arm, CountryId, Defs, Demand, Demands, NodeId, TreatyTerms, WarId, WorldCommand};
 
 use super::order;
+use crate::dice;
 use crate::diplomacy::explain_relations;
 use crate::state::State;
 use crate::war::{Reach, Standoff};
@@ -48,7 +49,8 @@ fn threat(state: &State, defs: &Defs, reach: &Reach, country: CountryId, target:
     war::explain_threat_in(state, defs, country, &standoff, None)
 }
 
-/// Make demands of the country that is the most tempting, if any is tempting enough.
+/// Make demands of a country that is tempting enough. The most tempting comes first, but a chance has
+/// to come for each one: only when it acts is up to the dice, never what the scores say (ADR-075).
 pub(super) fn demand(state: &mut State, defs: &Defs, reach: &Reach, country: CountryId) {
     if !has_army(state, defs, country) {
         return;
@@ -62,6 +64,9 @@ pub(super) fn demand(state: &mut State, defs: &Defs, reach: &Reach, country: Cou
     }
     let around = Surroundings::new(state, defs, country);
     for (_, target) in tempting {
+        if !dice::once_in(&mut state.rng, defs.ai.statecraft.proposal_months) {
+            continue;
+        }
         let Some(demands) = aims(state, defs, &around, target) else {
             continue;
         };

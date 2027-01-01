@@ -82,7 +82,7 @@ fn numbers_outside_their_range_are_rejected() {
 fn every_pact_has_terms_of_its_own() {
     let rules = DiplomacyDef::standard();
     let bonds = Pact::ALL.map(|pact| rules.terms(pact).relations);
-    assert_eq!(bonds, [10.0, 5.0, 20.0, 35.0, 10.0, 10.0, 5.0]);
+    assert_eq!(bonds, [2.0, 5.0, 20.0, 35.0, 10.0, 10.0, 5.0]);
 }
 
 #[test]

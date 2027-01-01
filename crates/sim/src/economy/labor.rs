@@ -231,8 +231,18 @@ pub(super) fn workers(state: &State, defs: &Defs, pop: PopId) -> f64 {
     state.pops.size[pop] * defs.economy.labor.workforce_share
 }
 
-/// The wage at which a fully employed pop can buy all its needs once at base prices.
+/// How many times over the reference wage buys all needs of a fully employed pop at the prices that
+/// people usually pay. Those moved from 80% to 90% of base prices, and wages with them (ADR-088):
+/// otherwise workers buy less, and what they lack piles up with owners who do not spend it.
+const NEEDS_BOUGHT: f64 = 1.25;
+
+/// The usual wage of a profession at the price level of 1836.
 pub(crate) fn reference_wage(defs: &Defs, profession: ProfessionId) -> f64 {
+    needs_at_base(defs, profession) * (defs.budget.bank.normal_prices * NEEDS_BOUGHT)
+}
+
+/// What a worker of a fully employed pop has to earn to buy all its needs once at base prices.
+pub(super) fn needs_at_base(defs: &Defs, profession: ProfessionId) -> f64 {
     let def = &defs.professions[profession];
     let base = defs.goods.iter().map(|good| good.base_price).collect();
     let per_person =
