@@ -24,12 +24,14 @@ from verify import ROOT, content_ids, git
 
 WORK = ROOT / "target" / "compare"
 # What measures: it has to be the same on both sides.
-MEASURING = ["crates/cli", "crates/sim/tests/common/budget_targets.rs"]
+MEASURING = ["crates/cli", "crates/sim/tests/common/budget_targets.rs",
+             "crates/sim/tests/common/living_targets.rs"]
 DEFAULT = ["--data", "data/north_atlantic", "--years", "78", "--seeds", "0-59",
            "--play", "britain", "--play", "france", "--play", "prussia"]
-FIGURES = ["treasury_weeks", "debt_years", "interest_share", "prices_paid"]
+FIGURES = {"budgets": ["treasury_weeks", "debt_years", "interest_share", "prices_paid"],
+           "livings": ["on_land", "in_industry", "without_living", "living_standard", "people"]}
 ENOUGH = 60
-# About a hundred figures are compared, so at two standard errors some would move by chance alone.
+# Hundreds of figures are compared, so at two standard errors some would move by chance alone.
 STANDARD_ERRORS = 3
 
 
@@ -75,10 +77,13 @@ def measure(side, options):
 def figures(campaign):
     """Every number that is compared, by name."""
     found = {"crises": len(campaign["crises"]), "wars": campaign["wars"],
-             "bankruptcies": sum(campaign["bankruptcies"].values())}
-    for budget in campaign["budgets"]:
-        period = f"{budget['from'][:4]}-{budget['until'][:4]}"
-        found.update({f"{budget['country']} {period} {name}": budget[name] for name in FIGURES})
+             "bankruptcies": sum(campaign["bankruptcies"].values()),
+             "laws of bondage ended": campaign["bondage_ended"][0]}
+    found.update({f"armies received {good}": share for good, share in campaign["supplies_received"].items()})
+    for kind, names in FIGURES.items():
+        for row in campaign[kind]:
+            period = f"{row['from'][:4]}-{row['until'][:4]}"
+            found.update({f"{row['country']} {period} {name}": row[name] for name in names})
     return {name: value for name, value in found.items() if value is not None}
 
 

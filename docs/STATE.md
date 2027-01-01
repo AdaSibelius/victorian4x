@@ -1,10 +1,10 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#80 is complete except for starting debts, which are #86 now. The balance pass goes on with #81 and #82. Beside it #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
+focus: "#81 is in progress on `claude/cool-ritchie-pt6qq6`: rules, measuring, and data are in, ADR-091, hashes, and the final comparison are not. Beside it #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
 phase: Phase 2 — World Scale & Depth (active)
-active_locks: "none"
+active_locks: "#81: `data/`, `docs/`, `scripts/earth/`, `crates/cli`, `crates/sim/tests/stability`, and the two approved rules in `crates/sim`"
 next_issue: "#81 — Balance Pass (#50), Part B: Employment, Living Standards, Prices & Terms of Work. #86 (starting debts, save v15) comes before #82. #87 (armies) and #88 (navies) wait for a design decision."
-next_step: "#81 starts with what the operator has to approve. #86 needs the operator to choose how much of the historical debts counts. #76 (`crates/app`, `crates/runner`) needs mockups approved before code; #78 awaits operator approval on ADR-054 on-demand snapshots."
+next_step: "#81 waits for two decisions. (1) Transport from 1906 on (ADR-058, per seed): 6 of 20 seeds miss it by up to 1.4 points while the averages hold (Britain 4.1%, France 5.2%, Prussia 6.8%); judge it by averages like the other targets? (2) On 8 January the Netherlands replaces Egypt as a great power for a week, and `first_five_weeks` fails; `stock_weeks: 1.75` in `data/economy.ron`, so stores open with three quarters of a week, mends it and keeps every other target. #86 needs the operator to choose how much of the historical debts counts. #76 (`crates/app`, `crates/runner`) needs mockups approved before code; #78 awaits operator approval on ADR-054 on-demand snapshots."
 awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has \"–\" under No living and `F3` has \"untraded\" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
 
 ## Last Completed

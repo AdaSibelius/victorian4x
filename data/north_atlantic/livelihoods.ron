@@ -65,7 +65,7 @@
         rescue_share: 0.25,
         // Once a month, the owners of a country together build what pays for itself the soonest, for
         // at most this share of their savings, unless so many projects are under way there.
-        investment_share: 0.5,
+        investment_share: 0.75,
         projects: 3,
         payback_weeks: 104.0,
     ),

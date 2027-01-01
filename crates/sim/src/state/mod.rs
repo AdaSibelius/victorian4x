@@ -11,6 +11,7 @@ mod people;
 mod places;
 mod shipments;
 mod start;
+mod works;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

@@ -13,7 +13,9 @@ use sim::{defs_hash, World};
 
 use super::budgets::{Budget, Budgets};
 use super::iso;
+use super::livings::{in_bondage, Living, Livings};
 use super::options::{Options, SaveOn};
+use super::supplies::Supplies;
 
 #[derive(Serialize)]
 pub struct Campaign {
@@ -33,6 +35,11 @@ pub struct Campaign {
     /// How many of them came to war.
     wars: usize,
     budgets: Vec<Budget>,
+    livings: Vec<Living>,
+    /// Laws on serfdom and slavery that gave way, of all that were in force at the start.
+    bondage_ended: [usize; 2],
+    /// The part of what armies needed of each good that they got.
+    supplies_received: std::collections::BTreeMap<String, f64>,
     /// By name of the country, of those that had any.
     bankruptcies: std::collections::BTreeMap<String, u32>,
     missed_targets: Vec<String>,
@@ -71,6 +78,9 @@ pub fn run(
     let slow = options.slow_ms.map(|ms| Duration::from_millis(ms.into()));
     let (mut slow_days, mut crises, mut save) = (Vec::new(), Vec::new(), None);
     let mut budgets = Budgets::default();
+    let mut livings = Livings::new(&world, end);
+    let mut supplies = Supplies::new(defs);
+    let bound = in_bondage(&world);
     loop {
         let date = world.state().date;
         if let Some(on) = options.save.as_ref().filter(|on| on.date == date) {
@@ -95,6 +105,8 @@ pub fn run(
         }
         follow(&mut crises, &world);
         budgets.day_passed(&world, date);
+        livings.day_passed(&world, date);
+        supplies.day_passed(&world);
     }
     let state = world.state();
     let countries = &defs.scenario.countries;
@@ -102,7 +114,9 @@ pub fn run(
         let times = state.countries.debt[country].bankruptcies;
         (countries[country].key.clone(), times)
     });
-    let (budgets, missed_targets) = budgets.finish(&defs.scenario, end);
+    let (budgets, mut missed_targets) = budgets.finish(&defs.scenario, end);
+    let (livings, missed) = livings.finish(&world, played);
+    missed_targets.extend(missed);
     Ok(Campaign {
         played: played.to_owned(),
         seed,
@@ -116,6 +130,9 @@ pub fn run(
         wars: crises.iter().filter(|c| c.war_on.is_some()).count(),
         crises,
         budgets,
+        livings,
+        bondage_ended: [bound.saturating_sub(in_bondage(&world)), bound],
+        supplies_received: supplies.finish(defs),
         bankruptcies: bankruptcies.filter(|(_, times)| *times > 0).collect(),
         missed_targets,
         save,

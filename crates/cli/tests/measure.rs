@@ -193,3 +193,52 @@ fn crises_and_wars_are_those_of_the_campaign() {
     // Whether a target is missed takes whole periods to tell.
     assert_eq!(campaign["missed_targets"], Value::Array(Vec::new()));
 }
+
+/// Short campaigns tell it year by year.
+#[test]
+fn livings_are_averages_over_the_weeks_of_each_year() {
+    let report = measure(SMALL_MAP, "--years 2 --seeds 4 --play nobody");
+    let campaign = &campaigns(&report)[0];
+    let livings = campaign["livings"].as_array().expect("a list");
+    let of_prussia = livings.iter().filter(|row| row["country"] == "prussia");
+    let of_prussia: Vec<_> = of_prussia.collect();
+
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join(SMALL_MAP);
+    let mut defs: Defs = defs::load_defs(&data).expect("the small map is valid");
+    defs.scenario.player = None;
+    let mut countries = defs.scenario.countries.ids();
+    let found = countries.find(|id| defs.scenario.countries[*id].key == "prussia");
+    let prussia = found.expect("the small map has it");
+    let share = defs.economy.labor.workforce_share;
+    let mut world = World::new(Arc::new(defs), 4);
+    // Weeks, people, and workers on plots, by year.
+    let mut years = [[0.0; 3]; 2];
+    for (year, days) in [366, 365].into_iter().enumerate() {
+        for _ in 0..days {
+            world.tick_day();
+            let state = world.state();
+            if state.days_elapsed % 7 != 6 {
+                continue;
+            }
+            years[year][0] += 1.0;
+            let pops = &state.pops;
+            let ours = |pop: &defs::PopId| state.nodes.owner[pops.node[*pop]] == Some(prussia);
+            for pop in pops.node.ids().filter(ours) {
+                years[year][1] += pops.size[pop];
+                years[year][2] += pops.livings[pop].land;
+            }
+        }
+    }
+    assert_eq!(campaign["state_hash"], world.state_hash().to_string());
+    assert_eq!(of_prussia.len(), years.len());
+    for (row, [weeks, people, on_plots]) in of_prussia.into_iter().zip(years) {
+        let figure = |name: &str| row[name].as_f64().expect("a number");
+        assert!((figure("people") / (people / weeks) - 1.0).abs() < 1e-9);
+        // Farms hire people on top of those on plots.
+        let (land, industry) = (figure("on_land"), figure("in_industry"));
+        assert!(land > on_plots / (people * share), "{row}");
+        assert!(industry > 0.0 && land + industry + figure("without_living") < 1.0);
+    }
+    // Nobody on the small map holds serfs or slaves.
+    assert_eq!(campaign["bondage_ended"], serde_json::json!([0, 0]));
+}

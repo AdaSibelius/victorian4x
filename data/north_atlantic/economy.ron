@@ -24,9 +24,9 @@
     ),
     population: (
         savings_weeks: 4.0,
-        luxury_spending: 0.25,
+        luxury_spending: 0.2,
         luxury_baskets_max: 15.0,
-        births_per_year: 0.035,
+        births_per_year: 0.031,
         deaths_per_year: 0.022,
         hunger_deaths_per_year: 0.03,
         migration_per_month: 0.02,

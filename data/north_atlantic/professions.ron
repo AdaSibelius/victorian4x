@@ -9,7 +9,7 @@
             (good: "clothing", amount: 0.25),
         ],
         luxury_needs: [
-            (good: "coal", amount: 0.4),
+            (good: "coal", amount: 0.6),
         ],
     ),
     (
@@ -20,7 +20,7 @@
             (good: "timber", amount: 0.3),
         ],
         luxury_needs: [
-            (good: "clothing", amount: 0.35),
+            (good: "clothing", amount: 0.525),
         ],
     ),
     (
@@ -32,7 +32,7 @@
             (good: "coal", amount: 0.5),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 0.15),
+            (good: "fine_goods", amount: 0.225),
         ],
     ),
     (
@@ -44,7 +44,7 @@
             (good: "coal", amount: 0.6),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 0.2),
+            (good: "fine_goods", amount: 0.3),
         ],
     ),
     (
@@ -56,7 +56,7 @@
             (good: "coal", amount: 0.5),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 0.25),
+            (good: "fine_goods", amount: 0.375),
         ],
     ),
     (
@@ -68,7 +68,7 @@
             (good: "coal", amount: 0.6),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 0.45),
+            (good: "fine_goods", amount: 0.675),
         ],
     ),
     (
@@ -80,8 +80,8 @@
             (good: "coal", amount: 1.0),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 2.0),
-            (good: "clothing", amount: 0.8),
+            (good: "fine_goods", amount: 3.0),
+            (good: "clothing", amount: 1.2),
         ],
     ),
     (
@@ -93,8 +93,8 @@
             (good: "coal", amount: 0.9),
         ],
         luxury_needs: [
-            (good: "fine_goods", amount: 1.6),
-            (good: "clothing", amount: 0.6),
+            (good: "fine_goods", amount: 2.4),
+            (good: "clothing", amount: 0.9),
         ],
     ),
 ]

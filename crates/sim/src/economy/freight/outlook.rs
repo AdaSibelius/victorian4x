@@ -219,7 +219,10 @@ mod tests {
     #[test]
     fn the_origin_keeps_what_its_buyers_need_beyond_next_weeks_output() {
         let defs = fixture();
-        let mut world = World::new(defs.clone(), 42);
+        // Full stores would leave the mine little to do in its first week.
+        let mut empty = (*defs).clone();
+        empty.economy.freight.stock_weeks = 1.0;
+        let mut world = World::new(Arc::new(empty), 42);
         for _ in 0..7 {
             world.tick_day();
         }

@@ -4,8 +4,12 @@
 mod budget_targets;
 mod budgets;
 mod campaign;
+#[path = "../../../sim/tests/common/living_targets.rs"]
+mod living_targets;
+mod livings;
 pub mod options;
 mod overrides;
+mod supplies;
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -1,5 +1,6 @@
 //! The operator's targets for how well people live from 1836 to 1914 (issue #41): each country has
-//! to meet its own, whatever the average of all.
+//! to meet its own, whatever the average of all. Those of ADR-091, in `livings`, replace the ones for
+//! people without a living from 1906 on and for growth.
 
 use std::sync::Arc;
 
@@ -13,35 +14,25 @@ struct Targets {
     country: &'static str,
     /// The most workers without any living, owners not counted, from 1836 to 1845.
     without_living_at_first: f64,
-    /// The same from 1906 to 1914.
-    without_living_at_last: f64,
     /// The least of their basic needs, by cost at base prices, that people get from 1906 to 1914.
     needs_met_at_last: f64,
-    /// The least people under its rule in 1914 for each that it started with.
-    growth: f64,
 }
 
 const TARGETS: [Targets; 3] = [
     Targets {
         country: "britain",
         without_living_at_first: 0.10,
-        without_living_at_last: 0.25,
         needs_met_at_last: 0.60,
-        growth: 1.20,
     },
     Targets {
         country: "france",
         without_living_at_first: 0.05,
-        without_living_at_last: 0.20,
         needs_met_at_last: 0.75,
-        growth: 2.20,
     },
     Targets {
         country: "prussia",
         without_living_at_first: 0.05,
-        without_living_at_last: 0.25,
         needs_met_at_last: 0.70,
-        growth: 1.75,
     },
 ];
 
@@ -93,13 +84,6 @@ fn needs_met(state: &State, defs: &Defs, pop: PopId) -> f64 {
     met / all
 }
 
-/// People under the rule of a country today.
-fn subjects(state: &State, country: CountryId) -> f64 {
-    let ours = |pop: &PopId| state.nodes.owner[state.pops.node[*pop]] == Some(country);
-    let pops = state.pops.node.ids().filter(ours);
-    pops.map(|pop| state.pops.size[pop]).sum()
-}
-
 /// Britain is played by somebody who does nothing.
 pub fn check(seed: u64) {
     let defs = Arc::clone(&CHANNEL_1836);
@@ -112,7 +96,6 @@ pub fn check(seed: u64) {
     assert_eq!(defs.scenario.player, Some(countries[0]));
 
     let mut world = World::new(Arc::clone(&defs), seed);
-    let start = countries.map(|country| subjects(world.state(), country));
     let [until_1846, from_1906, end] =
         [1846, 1906, 1914].map(|year| Date::new(year, 1, 1).expect("New Year's Day"));
     // The first and the last decade of each country, with the years between them.
@@ -145,9 +128,7 @@ pub fn check(seed: u64) {
     let mut missed = Vec::new();
     for (place, targets) in TARGETS.iter().enumerate() {
         let [first, _, last] = &lives[place];
-        let growth = subjects(world.state(), countries[place]) / start[place];
         let at_first = first.without_living / first.workers;
-        let at_last = last.without_living / last.workers;
         let met = last.fed / last.people;
         let debt = -poorest[place];
         let results = [
@@ -156,17 +137,7 @@ pub fn check(seed: u64) {
                 at_first,
                 at_first <= targets.without_living_at_first,
             ),
-            (
-                "no living from 1906",
-                at_last,
-                at_last <= targets.without_living_at_last,
-            ),
             ("needs met from 1906", met, met >= targets.needs_met_at_last),
-            (
-                "people in 1914 for each in 1836",
-                growth,
-                growth >= targets.growth,
-            ),
             ("pounds of debt", debt, debt <= 0.0),
         ];
         let failed = results.into_iter().filter(|(_, _, is_met)| !is_met);

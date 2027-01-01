@@ -17,9 +17,9 @@
         key: "steam_threshing",
         name: "Steam Threshing",
         inputs: [(good: "coal", amount: 4.0)],
-        outputs: [(good: "grain", amount: 95.0)],
+        outputs: [(good: "grain", amount: 140.0)],
         workforce: [
-            (profession: "farmers", workers: 900),
+            (profession: "farmers", workers: 500),
             (profession: "machinists", workers: 100),
         ],
         equipment: [(good: "machinery", amount: 4.0)],

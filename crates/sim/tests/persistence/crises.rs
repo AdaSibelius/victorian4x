@@ -55,6 +55,8 @@ pub fn crisis_campaign() -> World {
     defs.diplomacy.crises.great_powers = 2;
     // A built-in number of that time.
     defs.diplomacy.pacts.trade.relations = 10.0;
+    // Every store was empty on the first day, as without a reserve today (ADR-091).
+    defs.economy.freight.stock_weeks = 1.0;
     let mut world = World::new(Arc::new(defs), 42);
     let propose = |country, partner, pact| WorldCommand::ProposePact {
         country,
@@ -124,7 +126,9 @@ fn order(world: &mut World, command: WorldCommand) {
 fn a_version_14_save_loads_in_the_middle_of_a_crisis() {
     let world = World::load(SAVE_V14).expect("version 14 saves stay readable");
     let rerun = crisis_campaign();
-    assert_eq!(world.defs(), rerun.defs());
+    let mut defs = (**rerun.defs()).clone();
+    defs.economy.freight.stock_weeks = world.defs().economy.freight.stock_weeks;
+    assert_eq!(**world.defs(), defs);
     let state = world.state();
     // Prices count less of what is in store since ADR-088, and so does the money that changed hands.
     let mut expected = rerun.state().clone();

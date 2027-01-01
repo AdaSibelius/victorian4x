@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use defs::{
-    BudgetDef, BuildingId, BuildingTypeId, Control, CountryDef, CountryId, Defs, IdVec, IgId,
-    MethodId, NodeId, PopId, ProfessionId, Rate, Rates, Scenario, TechId,
+    BudgetDef, Control, CountryDef, CountryId, Defs, IdVec, IgId, NodeId, PopId, ProfessionId,
+    Rate, Rates, Scenario, TechId,
 };
 use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
@@ -72,6 +72,7 @@ impl State {
                 start.level,
             );
         }
+        state.buildings.fill_stores(defs);
         for start in pops {
             state
                 .pops
@@ -158,56 +159,6 @@ impl Nodes {
     }
 }
 
-impl Buildings {
-    /// A building that has been running for a while: equipped, supplied, and solvent.
-    pub(crate) fn add_running(
-        &mut self,
-        defs: &Defs,
-        node: NodeId,
-        building_type: BuildingTypeId,
-        method: MethodId,
-        level: u32,
-    ) {
-        let id = self.add_empty(defs, node, building_type, method, level);
-        let (def, levels) = (&defs.methods[method], f64::from(level));
-        let throughput = economy::throughput(defs, level);
-        for input in &def.inputs {
-            self.inputs[id][input.good] =
-                input.amount * levels * throughput * defs.economy.industry.input_weeks;
-        }
-        for item in &def.equipment {
-            self.equipment[id][item.good] = item.amount * levels;
-        }
-        if !def.outputs.is_empty() {
-            let wage = |profession| economy::reference_wage(defs, profession);
-            let weekly = economy::running_cost(defs, method, &base_prices(defs), wage);
-            self.cash[id] = weekly * levels * defs.economy.industry.working_capital_weeks;
-        }
-    }
-
-    /// A building with no money, goods, or equipment.
-    pub(crate) fn add_empty(
-        &mut self,
-        defs: &Defs,
-        node: NodeId,
-        building_type: BuildingTypeId,
-        method: MethodId,
-        level: u32,
-    ) -> BuildingId {
-        self.node.push(node);
-        self.building_type.push(building_type);
-        self.method.push(method);
-        self.level.push(level);
-        self.cash.push(0.0);
-        self.inputs.push(no_goods(defs));
-        self.outputs.push(no_goods(defs));
-        self.equipment.push(no_goods(defs));
-        self.buffer.push(no_goods(defs));
-        self.pending.push(None);
-        self.last_run.push(None)
-    }
-}
-
 impl Pops {
     /// A pop with its usual savings and its basic needs met.
     pub(crate) fn add_settled(
@@ -286,6 +237,6 @@ pub(crate) fn starting_tariffs(defs: &Defs) -> IdVec<CountryId, IdVec<CountryId,
     countries.iter().map(|_| on_everyone.clone()).collect()
 }
 
-fn base_prices(defs: &Defs) -> Goods {
+pub(super) fn base_prices(defs: &Defs) -> Goods {
     defs.goods.iter().map(|good| good.base_price).collect()
 }

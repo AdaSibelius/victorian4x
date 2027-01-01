@@ -11,11 +11,12 @@ use budget_targets::{money, Figures, Sums, PERIODS, TARGETS};
 use defs::Date;
 use sim::World;
 
+use crate::livings::{self, Courses};
 use crate::CHANNEL_1836;
 
 /// Whose player does nothing.
-const PLAYED: [&str; 4] = ["britain", "france", "prussia", "nobody"];
-const SEEDS: usize = 20;
+pub const PLAYED: [&str; 4] = ["britain", "france", "prussia", "nobody"];
+pub const SEEDS: usize = 20;
 /// Campaigns that may miss a target, of all of them.
 const MOST_MISSES: usize = 2;
 /// By how much of a bound they may miss it.
@@ -26,8 +27,8 @@ const MOST_IN_A_TREASURY: f64 = 0.10;
 /// By period and country.
 type Results = [[Figures; 3]; 3];
 
-/// Every campaign runs once, for the test of its seed and for the one of all.
-static CAMPAIGNS: [[OnceLock<Results>; SEEDS]; PLAYED.len()] =
+/// Every campaign runs once, for the test of its seed and for those of all, here and in `livings`.
+static CAMPAIGNS: [[OnceLock<(Results, Courses)>; SEEDS]; PLAYED.len()] =
     [const { [const { OnceLock::new() }; SEEDS] }; PLAYED.len()];
 
 /// Every target that a country with a `leeway` misses by more than that share of its bound.
@@ -43,7 +44,7 @@ fn missed(results: &Results, leeway: impl Fn(&str) -> Option<f64>) -> Vec<String
     missed
 }
 
-fn results(played: &str, seed: usize) -> &'static Results {
+pub fn campaign(played: &str, seed: usize) -> &'static (Results, Courses) {
     let row = PLAYED.iter().position(|name| *name == played);
     let row = row.expect("it is one of those played");
     CAMPAIGNS[row][seed].get_or_init(|| run(played, seed as u64))
@@ -53,7 +54,7 @@ fn results(played: &str, seed: usize) -> &'static Results {
 /// 1914, so its own results only count in [`check_all`].
 pub fn check(played: &str, seed: usize) {
     let leeway = |country: &str| (country != played).then_some(LEEWAY);
-    let missed = missed(results(played, seed), leeway);
+    let missed = missed(&campaign(played, seed).0, leeway);
     assert!(missed.is_empty(), "seed {seed}: {}", missed.join("; "));
 }
 
@@ -64,7 +65,7 @@ pub fn check_all() {
     for played in PLAYED {
         let mut averages = Results::default();
         for seed in 0..SEEDS {
-            let results = results(played, seed);
+            let (results, _) = campaign(played, seed);
             let sums = averages.iter_mut().flatten().flatten();
             for (sum, value) in sums.zip(results.iter().flatten().flatten()) {
                 *sum += value / SEEDS as f64;
@@ -83,7 +84,7 @@ pub fn check_all() {
 }
 
 /// `played` is a country whose player does nothing, or nobody.
-fn run(played: &str, seed: u64) -> Results {
+fn run(played: &str, seed: u64) -> (Results, Courses) {
     let mut defs = (**CHANNEL_1836).clone();
     let chosen = defs.scenario.choose_player(played);
     chosen.expect("it is a country, or nobody");
@@ -93,6 +94,7 @@ fn run(played: &str, seed: u64) -> Results {
         found.expect("the scenario has it")
     });
     let mut world = World::new(Arc::new(defs), seed);
+    let mut lives = livings::Watch::new(&world);
     let mut results = Results::default();
     for (results, until) in results.iter_mut().zip(&PERIODS[1..]) {
         let end = Date::new(*until, 1, 1).expect("New Year's Day");
@@ -104,6 +106,7 @@ fn run(played: &str, seed: u64) -> Results {
             if state.days_elapsed % 7 != 6 {
                 continue;
             }
+            lives.add_week(&world);
             let money = money(state);
             for (sums, country) in sums.iter_mut().zip(countries) {
                 sums.add_week(&world, country, money);
@@ -124,5 +127,5 @@ fn run(played: &str, seed: u64) -> Results {
     }
     let debts = countries.map(|country| world.state().countries.debt[country].bankruptcies);
     assert_eq!(debts, [0; 3], "seed {seed}: bankruptcies");
-    results
+    (results, lives.finish(&world))
 }

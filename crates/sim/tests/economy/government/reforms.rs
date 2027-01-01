@@ -1,5 +1,7 @@
-//! How serfdom and slavery end in countries that nobody plays (ADR-059), and what they decide about
-//! companies (ADR-069).
+//! How serfdom and slavery end in countries that nobody plays (ADR-059, ADR-091), and what they
+//! decide about companies (ADR-069).
+
+use std::sync::Arc;
 
 use defs::StartPop;
 
@@ -37,8 +39,9 @@ fn in_force(world: &World) -> [LawId; 2] {
 }
 
 #[test]
-fn a_rival_ends_bondage_at_new_year_once_those_against_it_outweigh_those_for_it() {
-    let mut world = bondage(-1.0, true);
+fn a_rival_ends_bondage_at_new_year_if_those_against_it_outweigh_those_for_it_by_enough() {
+    // 2% for each of 50 points: certain.
+    let mut world = bondage(-50.0, true);
     // To 31 December 1836, a leap year.
     run(&mut world, 365);
     assert_eq!(in_force(&world), [SERFDOM, SLAVERY]);
@@ -48,6 +51,25 @@ fn a_rival_ends_bondage_at_new_year_once_those_against_it_outweigh_those_for_it(
     let pops = &world.state().pops;
     let mut held = pops.node.ids().filter(|pop| pops.enslaved[*pop]);
     assert!(held.all(|pop| pops.size[pop] == 0.0));
+}
+
+#[test]
+fn how_soon_bondage_ends_is_up_to_the_seed_and_to_how_much_it_is_hated() {
+    let ended = |approval: f64| {
+        let ended = (0..40).map(|seed| {
+            let defs = Arc::clone(bondage(approval, true).defs());
+            let mut world = World::new(defs, seed);
+            run(&mut world, 367);
+            let [land, labor] = in_force(&world);
+            usize::from(land != SERFDOM) + usize::from(labor != SLAVERY)
+        });
+        ended.sum::<usize>()
+    };
+    // Of 80 laws, 2% for each of 25 points end half at the first New Year, 40 with a standard
+    // deviation of 4.5, and 2% for each of 5 points a tenth, 8 with one of 2.7.
+    let (hated, disliked) = (ended(-25.0), ended(-5.0));
+    assert!((27..=53).contains(&hated), "{hated}");
+    assert!((1..=16).contains(&disliked), "{disliked}");
 }
 
 #[test]

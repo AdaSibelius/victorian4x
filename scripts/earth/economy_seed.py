@@ -371,6 +371,13 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
         ("lille", "chemical_works", "nitrate_fertilizer", 2),
         ("berlin", "machine_works", "artisan_foundry", 2),
         ("berlin", "chemical_works", "black_powder_mill", 2),
+        ("essex", "chemical_works", "black_powder_mill", 4),
+        ("wilmington_de", "chemical_works", "black_powder_mill", 3),
+        ("versailles", "chemical_works", "black_powder_mill", 3),
+        ("ghent", "chemical_works", "black_powder_mill", 2),
+        ("bautzen", "chemical_works", "black_powder_mill", 1),
+        ("st_petersburg", "chemical_works", "black_powder_mill", 2),
+        ("vienna", "chemical_works", "black_powder_mill", 2),
         ("ruhr", "coal_mine", "hand_mining", 4),
         ("ruhr", "ironworks", "coke_smelting", 3),
         ("ruhr", "steelworks", "crucible_steel", 2),
@@ -408,6 +415,7 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
         ("rio_de_janeiro", "coffee_plantation", "coffee_harvest", 4),
         ("salvador", "palm_rubber_estate", "wild_rubber_tapping", 3),
         ("lima", "salt_mineral_works", "nitrate_digging", 3),
+        ("budapest", "salt_mineral_works", "nitrate_digging", 2),
         ("santiago", "metal_mine", "copper_mining", 3),
         ("buenos_aires", "livestock_ranch", "pastoral_herding", 4),
         ("calcutta", "dye_plantation", "indigo_vats", 4),
@@ -428,9 +436,9 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
     node_owner_map = {n.key: n.owner for n in nodes}
     for nkey, bkey, mkey, lvl in iconic_anchors:
         if nkey in node_owner_map:
-            owner = node_owner_map[nkey]
-            techs = set(COUNTRY_BY_KEY[owner]["techs"]) if owner else set()
-            add_b(nkey, bkey, _best_method(bkey, mkey, techs), lvl)
+            # A landmark works as the list says, whatever the rules above put into the same place.
+            level = max(lvl, buildings_map.get((nkey, bkey), ("", 0))[1])
+            buildings_map[nkey, bkey] = (mkey, level)
 
     # Every garrison and naval base has an arsenal of its own, so that its forces find arms there.
     for places in FORCES.values():

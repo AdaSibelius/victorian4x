@@ -76,7 +76,7 @@ impl Budgets {
     }
 }
 
-fn new_year(year: i32) -> Date {
+pub fn new_year(year: i32) -> Date {
     Date::new(year, 1, 1).expect("every year has a first day")
 }
 

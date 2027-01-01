@@ -32,7 +32,7 @@
         ),
     ],
     // `plots` is how many workers can live off a piece of land: 29% of those there at the start in
-    // Britain, 60% in France, 66% in Prussia, and 70% at the frontiers.
+    // Britain, 57% in France, 59% in Prussia, and 70% at the frontiers.
     nodes: [
         // Britain (4 nodes)
         (key: "london", name: "London", position: (0.0, 0.0), control: Country("britain"), plots: 2260),
@@ -40,11 +40,11 @@
         (key: "liverpool", name: "Liverpool", position: (-22.0, -16.0), control: Country("britain"), plots: 1300),
         (key: "wigan", name: "Wigan", position: (-18.0, -22.0), control: Country("britain"), plots: 1350),
         // France (3 nodes)
-        (key: "paris", name: "Paris", position: (18.0, 24.0), control: Country("france"), plots: 5490),
+        (key: "paris", name: "Paris", position: (18.0, 24.0), control: Country("france"), plots: 4900),
         (key: "le_havre", name: "Le Havre", position: (4.0, 18.0), control: Country("france"), plots: 1960),
         (key: "lille", name: "Lille", position: (20.0, 10.0), control: Country("france"), plots: 3990),
         // Prussia (3 nodes)
-        (key: "berlin", name: "Berlin", position: (68.0, -8.0), control: Country("prussia"), plots: 5680),
+        (key: "berlin", name: "Berlin", position: (68.0, -8.0), control: Country("prussia"), plots: 4500),
         (key: "hamburg", name: "Hamburg", position: (48.0, -16.0), control: Country("prussia"), plots: 2150),
         (key: "ruhr", name: "Ruhr", position: (40.0, 2.0), control: Country("prussia"), plots: 3310),
         // Uncolonized Frontiers (2 nodes)

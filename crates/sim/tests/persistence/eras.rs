@@ -22,6 +22,8 @@ pub fn era_campaign() -> World {
     defs.ai.statecraft.peace_years = 5.0;
     defs.diplomacy.pacts.trade.relations = 10.0;
     defs.budget.bank.normal_prices = 0.8;
+    // Every store was empty on the first day, as without a reserve today (ADR-091).
+    defs.economy.freight.stock_weeks = 1.0;
     let mut world = World::new(Arc::new(defs), 42);
     run(&mut world, 30);
     world
@@ -42,5 +44,9 @@ fn a_version_13_save_loads_with_its_tech_eras() {
     assert_eq!(world.state().days_elapsed, 30);
     assert_eq!(world.defs().techs[TechId(0)].era, 1);
     assert_eq!(world.defs().techs[TechId(1)].era, 2);
-    assert_eq!(era_campaign(), world);
+    let rerun = era_campaign();
+    assert_eq!(rerun.state(), world.state());
+    let mut defs = (**rerun.defs()).clone();
+    defs.economy.freight.stock_weeks = world.defs().economy.freight.stock_weeks;
+    assert_eq!(defs, **world.defs());
 }

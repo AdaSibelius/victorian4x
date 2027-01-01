@@ -7,12 +7,11 @@ fn a_price_moves_halfway_to_the_target_set_by_the_shortage() {
     let mut world = world(staff_the_ironworks);
     weeks(&mut world, 1);
     let market = &world.state().nodes.market[WIGAN];
-    // The mine offers 150 coal and the ironworks replaces the 44 it used:
-    // 22 are the usual reserve (ADR-088), so 128 count, ratio (44 - 128) / 128,
-    // target 10 * (1 + 0.75 * ratio) = 5.08, halfway from 10: 7.54.
+    // The mine offers 150 coal and the ironworks replaces the 44 it used: ratio (44 - 150) / 150,
+    // target 10 * (1 + 0.75 * ratio) = 4.7, halfway from 10: 7.35.
     assert_close(market.supply[COAL], 150.0);
     assert_close(market.demand[COAL], 44.0);
-    assert_close(market.price[COAL], 10.0 - 3.75 * 84.0 / 128.0);
+    assert_close(market.price[COAL], 7.35);
     // Everyone wants grain and there is none: 20 -> halfway to 35.
     assert_close(market.price[GRAIN], 27.5);
     weeks(&mut world, 1);
@@ -30,9 +29,9 @@ fn buyers_and_sellers_settle_at_the_new_price() {
     assert_close(before[WIGAN_IRONWORKS], 2672.0);
     weeks(&mut world, 1);
     let after = &world.state().buildings.cash;
-    // 44 coal at the new 7.54 (see above), not at the old 10. Neither firm has cash above its reserve,
+    // 44 coal at the new 7.35 (see above), not at the old 10. Neither firm has cash above its reserve,
     // so no dividend is paid.
-    let coal = 44.0 * (10.0 - 3.75 * 84.0 / 128.0);
+    let coal = 44.0 * 7.35;
     assert_close(after[WIGAN_MINE], 2600.0 + coal - 2000.0 * 0.325);
     assert_close(after[WIGAN_IRONWORKS], 2672.0 - coal - 268.0);
 }

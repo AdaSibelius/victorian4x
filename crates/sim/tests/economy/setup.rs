@@ -30,9 +30,11 @@ pub const PARIS_MINE: BuildingId = BuildingId(2);
 pub const WIGAN_LABORERS: PopId = PopId(1);
 pub const PARIS_LABORERS: PopId = PopId(2);
 
-/// The fixture campaign after `change`.
+/// The fixture campaign after `change`. Sellers keep no reserve, so every store starts empty and the
+/// first market has just what was made that week, as most of these tests calculate.
 pub fn world(change: impl FnOnce(&mut Defs)) -> World {
     let mut defs = (*fixture_defs()).clone();
+    defs.economy.freight.stock_weeks = 1.0;
     change(&mut defs);
     World::new(Arc::new(defs), 42)
 }

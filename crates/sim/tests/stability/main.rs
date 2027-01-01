@@ -7,7 +7,9 @@
 mod budgets;
 mod companies;
 mod earth;
+mod earth_opening;
 mod earth_targets;
+mod livings;
 mod occupations;
 mod player;
 mod prosperity;
@@ -111,6 +113,12 @@ macro_rules! seeds {
 #[test]
 fn budgets_hold_until_1914_on_average() {
     budgets::check_all();
+}
+
+/// Shares them too.
+#[test]
+fn people_keep_their_work_and_their_standard_of_living_until_1914_on_average() {
+    livings::check_all();
 }
 
 seeds! {

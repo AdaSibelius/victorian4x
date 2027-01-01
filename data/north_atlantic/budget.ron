@@ -1,0 +1,109 @@
+// How states tax, spend, and borrow, and how banks create money, in place of the rules built into
+// `crates/defs`. Only the `speed` of the treasury differs: slower growth of the people leaves debts
+// further apart between campaigns (ADR-091).
+(
+    // What every government decides on: `start` holds on the first day unless the scenario says
+    // otherwise for a country, and it has to stay between `least` and `most`. Laws limit the income
+    // tax further.
+    rates: (
+        // Shares of an income, of what a plot yields, and of the price of what people buy.
+        income_tax: (start: 0.05, least: 0.0, most: 1.0),
+        land_tax: (start: 0.06, least: 0.0, most: 1.0),
+        comforts: (start: 0.04, least: 0.0, most: 1.0),
+        necessities: (start: 0.0, least: 0.0, most: 1.0),
+        // Pounds for each ton that a ship loads or lands.
+        port_dues: (start: 0.2, least: 0.0, most: 5.0),
+        // Share of the basic needs of people without a living.
+        poor_relief: (start: 0.25, least: 0.0, most: 1.0),
+        // Teachers for every 1,000 people.
+        schools: (start: 0.5, least: 0.0, most: 5.0),
+        // How much prices are to rise in a year.
+        price_goal: (start: 0.0, least: -0.01, most: 0.03),
+        // Share of what private businesses pass on to those they belong to.
+        profit_tax: (start: 0.0, least: 0.0, most: 1.0),
+        // Share of the cost of what companies build.
+        subsidy: (start: 0.0, least: 0.0, most: 0.5),
+    ),
+    // How the treasury of a country sets its own rates, once a month.
+    automation: (
+        // Whether it does so in every country at the start.
+        at_start: true,
+        // The debt that it aims for, in years of revenue.
+        debt_years: 1.0,
+        // Share of the way there that it wants to cover in a year, at most this share of revenue.
+        speed: 0.2,
+        most_surplus: 0.15,
+        // How far the surplus may be from the wanted one before it does anything.
+        tolerance: 0.02,
+        // It moves the tax that is the furthest from its end by one step.
+        taxes: [
+            (rate: IncomeTax, least: 0.02, most: 0.25, step: 0.01),
+            (rate: LandTax, least: 0.0, most: 0.25, step: 0.01),
+            (rate: Comforts, least: 0.0, most: 0.25, step: 0.01),
+            (rate: PortDues, least: 0.0, most: 0.6, step: 0.02),
+            (rate: ProfitTax, least: 0.0, most: 0.25, step: 0.01),
+        ],
+        // Once all of them are at their ends, it gives more to the poor, or less. What it gives
+        // less than usual comes back before any tax falls.
+        relief: (rate: PoorRelief, least: 0.0, most: 0.5, step: 0.05),
+        usual_relief: 0.25,
+    ),
+    reserve: (
+        // Weeks of regular spending that a state wants to have at hand, and over how many weeks
+        // revenue and spending are averaged.
+        weeks: 13.0,
+        average_weeks: 26.0,
+        // Below this share of the reserve it sells bonds to fill it up. Above that share, it buys
+        // back bonds for a part of what it has too much, every week.
+        borrow_below: 0.5,
+        repay_above: 1.5,
+        repay_share: 0.05,
+    ),
+    bonds: (
+        // Yearly interest: for a state without debt, more for each year of revenue owed and for
+        // each bankruptcy, of which so many count, and never more than the last number.
+        interest: 0.03,
+        interest_per_year_owed: 0.0025,
+        interest_per_bankruptcy: 0.02,
+        bankruptcies_that_count: 2,
+        most_interest: 0.12,
+        // Nobody lends to a state that owes more years of revenue than this.
+        most_years: 20.0,
+        // Share of their savings that owners lend in a week.
+        lending_share: 0.2,
+        // Months in a row without full interest that make a state bankrupt. It then owes only this
+        // share of its debt, and nobody lends to it for so many years.
+        patience_months: 6,
+        kept_after_bankruptcy: 0.5,
+        years_without_loans: 5,
+        // Points of relations that it costs with every country whose people lent to it.
+        relations: 20.0,
+        // Pounds. Smaller debts are paid off at once.
+        smallest: 1.0,
+    ),
+    schools: (
+        // How much faster people learn a trade for each teacher among 1,000 people, as a share.
+        learning: 0.5,
+    ),
+    bank: (
+        // What prices are compared with their base when supply and demand are usually balanced, and
+        // the share of the gap to it by which normal prices, wages, and freight costs follow each
+        // month.
+        normal_prices: 0.9,
+        price_level_speed: 0.03,
+        // Months over which the prices that people pay are averaged.
+        average_months: 6.0,
+        // Months from the start of the campaign before banks issue notes.
+        opens_after_months: 12,
+        // Share of the gap between wanted and actual prices, times all money in the country, that a
+        // bank lends or calls in each month, and the most of that money in a month.
+        speed: 0.05,
+        most_change: 0.01,
+        // Notes are at most this share of all money in a country. The rest is coin.
+        most_notes: 0.5,
+        // Share of their savings that owners can pay back in a month.
+        repay_share: 0.2,
+        // What owners pay for a loan in a year. It goes to the state.
+        interest: 0.03,
+    ),
+)

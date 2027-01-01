@@ -1,4 +1,5 @@
 //! The operator's targets for how people make a living from 1836 to 1914 (issue #45, ADR-058).
+//! What becomes of the land is up to those of ADR-091, in `livings`.
 
 use std::ops::RangeInclusive;
 
@@ -10,8 +11,6 @@ use sim::State;
 pub struct Targets {
     /// On a plot, a farm, a plantation, or a logging camp, from 1836 to 1845: at least.
     land_at_first: f64,
-    /// The same from 1906 to 1914: at most.
-    land_at_last: f64,
     transport_at_first: RangeInclusive<f64>,
     transport_at_last: RangeInclusive<f64>,
 }
@@ -23,19 +22,16 @@ const EMIGRANTS: f64 = 0.003;
 pub const TARGETS: [Targets; 3] = [
     Targets {
         land_at_first: 0.18,
-        land_at_last: 0.33,
         transport_at_first: 0.04..=0.09,
         transport_at_last: 0.025..=0.07,
     },
     Targets {
         land_at_first: 0.28,
-        land_at_last: 0.45,
         transport_at_first: 0.03..=0.07,
         transport_at_last: 0.02..=0.09,
     },
     Targets {
         land_at_first: 0.40,
-        land_at_last: 0.48,
         transport_at_first: 0.05..=0.11,
         transport_at_last: 0.025..=0.09,
     },
@@ -94,20 +90,15 @@ impl Decade {
 /// years between them.
 pub fn missed(targets: &Targets, decades: &[Decade; 3]) -> Vec<(&'static str, f64)> {
     let share = |of: fn(&Decade) -> f64| [0, 2].map(|at| of(&decades[at]) / decades[at].workers);
-    let land = share(|decade| decade.on_land);
+    let land = decades[0].on_land / decades[0].workers;
     let transport = share(|decade| decade.transport);
     let emigrants = decades.iter().map(Decade::emigrants_a_year);
     let emigrants = emigrants.fold(0.0, f64::max);
     let results = [
         (
             "on the land until 1845",
-            land[0],
-            land[0] >= targets.land_at_first,
-        ),
-        (
-            "on the land from 1906",
-            land[1],
-            land[1] <= targets.land_at_last,
+            land,
+            land >= targets.land_at_first,
         ),
         (
             "in transport until 1845",
