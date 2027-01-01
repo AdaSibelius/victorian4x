@@ -168,7 +168,10 @@ fn assert_all_fit(size: egui::Vec2, tables: Vec<(Screen, Groups, &str)>) {
                 center.x > title.x.min && (title.center.y..below).contains(&center.y)
             });
             let texts: Vec<_> = texts.collect();
-            assert!(texts.iter().any(|text| text.text == last), "{name}");
+            // Foreign buildings have no such button, and the first of the world may all be foreign.
+            let may_lack_it = scope == Scope::World && last == "Expand";
+            let is_there = texts.iter().any(|text| text.text == last);
+            assert!(is_there || may_lack_it, "{name}");
             for text in texts {
                 assert!(!text.is_cut_off, "{name}: {text:?}");
                 // Also those with words, such as "3 of 20 links".

@@ -148,7 +148,7 @@
     (
         key: "musket_smithing",
         name: "Musket Smithing",
-        inputs: [(good: "iron", amount: 8.00), (good: "timber", amount: 6.00), (good: "coal", amount: 4.00)],
+        inputs: [(good: "iron", amount: 4.00), (good: "timber", amount: 10.00)],
         outputs: [(good: "arms_munitions", amount: 18.00)],
         workforce: [(profession: "artisans", workers: 480), (profession: "laborers", workers: 320), (profession: "officers", workers: 40)],
         equipment: [(good: "iron", amount: 4.00)],

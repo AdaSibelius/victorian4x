@@ -1008,5 +1008,27 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   3. **Judgment calls:** Prussia counts the first call of its Landwehr as standing. With its 134,000 regulars alone it would not be a great power. Russia counts the mean of 1835 to 1837, since 1836 alone is a spike. Armies without a modern train of field guns are infantry alone, which has three tenths of the power.
   4. **Ships are judgment calls within the sources,** about one for three ships of the line fit for sea. Sources count too differently for a rule, and eight fleets have no figure.
 - **Rejected:** *Seven great powers,* which would have avoided a close eighth place, but ADR-075 wants eight. *Egypt with two armies:* eighth place changed hands from 30 January.
-- **Measured:** the scratch probe, 20 seeds, first 35 days: the great powers are Britain, Qing China, Russia, France, Austria, the Ottoman Empire, Prussia, and Egypt, without a change. Japan is 12th. The closest that the ninth comes to Egypt is 0.08 points.
+- **Measured:** the scratch probe, 20 seeds, first 35 days: the great powers are Britain, Qing China, Russia, France, Austria, the Ottoman Empire, Prussia, and Egypt, without a change. Japan is 12th. The closest that the ninth comes to Egypt is 0.08 points, and 0.05 with the yards of ADR-090.
 - **Consequences:** New 1-year Earth CLI hashes, changed on purpose: state `2085400ca2095bb72de005f69531260af74a0e268443c472d45cd430472203b4`, data `c83e0f488edc969417fc1cb0a6c2918b48c5874ef726e926fde4607aac4bbe10`. Saves keep their own definitions, so none changes.
+
+## ADR-090: Workers for the Yards of 1836
+- **Status:** Accepted (operator approval 1 January 2027, issue #80).
+- **Context:** Shipyards had 5% and arsenals 7% of their staff in the first week. Every building at a node gets the same share of each trade it wants, and yard towns had up to ten times more jobs for artisans than artisans: Berlin 2,664 for 277. Artisans elsewhere had no work.
+- **Decision** (`scripts/earth/yards.py`):
+  1. **Workshops for everyday goods move,** about 400 levels, from towns with a yard to towns of the same country without one, until 60% of the jobs for artisans and laborers in the yard town can be filled, or none is left to move. Famous places keep theirs, and ironworks and the like stay beside their mines.
+  2. **Arsenals start with one level.** All of them together need far fewer hands than they had jobs.
+  3. **Muskets are forged with charcoal:** `musket_smithing` takes 4 iron and 10 timber instead of 8 iron, 6 timber, and 4 coal. Halving the iron is tuning, without a source.
+- **Rejected:** *Moving ironworks too,* and *moving workshops without item 3:* arsenals and shipyards ran out of coal and iron after three months, and armies got 75% to 84% of their arms after a year.
+- **Measured:** the scratch probe on Earth. Before is the data of ADR-088. Staffing in the first five weeks was the same in all 20 seeds.
+  | | before | after |
+  |---|---|---|
+  | shipyards, day 7, day 35 (20 seeds) | 5%, 6% | 17%, 20% |
+  | arsenals, day 7, day 35 (20 seeds) | 7%, 8% | 20%, 15% |
+  | shipyards, after a year (seeds 3, 7, 42; before: 7, 42) | 8%, 9% | 23% to 28% |
+  | arsenals, after a year (same seeds) | 4% | 4% |
+  | arms that armies get, after a year (seeds 7, 42) | 89%, 89% | 95%, 90% |
+- **Consequences:**
+  - Arsenals fall back to 4%, since there are more of them than armies need. Employment in cities stays low, which is for #81.
+  - Shipyards now lack materials at times: they get about 70% after a year, and got all while they stood nearly empty.
+  - New 1-year Earth CLI hashes, changed on purpose: state `edce2f7bf9a6e490691cf465d33c0660c61eb01b23f0f5f17a2ac810c87e9abc`, data `360fcaf753bf673021b5269d454203492fe53554fe8944ae7f5ac60045eb3c4d`. A replay gives the same.
+  - The test of column widths asks for "Expand" only in lists of our own buildings. The list of the world starts with the first places in the alphabet, which are all foreign now.

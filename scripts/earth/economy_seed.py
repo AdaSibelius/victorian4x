@@ -16,6 +16,7 @@ from scripts.earth.economy_defs import (
 from scripts.earth.forces import FORCES
 from scripts.earth.geography import NodeSpec
 from scripts.earth.network import LinkSpec
+from scripts.earth.yards import free_hands_for_yards
 
 METHOD_BY_KEY = {m["key"]: m for m in METHODS}
 BUILDING_BY_KEY = {b["key"]: b for b in BUILDINGS}
@@ -264,7 +265,7 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
         # Capitals & major hubs: public/strategic institutions + core consumer industries
         if is_cap:
             add_b(n.key, "university", "classical_academy", 2 if ind >= 3 else 1)
-            add_b(n.key, "arsenal", "musket_smithing", 2 if ind >= 3 else 1)
+            add_b(n.key, "arsenal", "musket_smithing", 1)
             if n.key in sea_nodes:
                 add_b(n.key, "shipyard", "wooden_slips", 2 if ind >= 3 else 1)
             # Every country capital produces basic clothing & fine goods
@@ -495,6 +496,11 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
                 k = (target.key, "textile_mill")
                 old_m, old_l = buildings_map.get(k, (cloth_m, 0))
                 buildings_map[k] = (old_m, old_l + 1)
+
+    # 4c) Leave shipyards and arsenals the workers they need.
+    landmarks = {(nkey, bkey) for nkey, bkey, _, _ in iconic_anchors}
+    towns = {c: [n.key for n in cnodes] for c, cnodes in nodes_by_country.items()}
+    free_hands_for_yards(buildings_map, pops, towns, landmarks)
 
     buildings = [(nk, bk, mk, lvl) for (nk, bk), (mk, lvl) in sorted(buildings_map.items())]
 

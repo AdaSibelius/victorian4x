@@ -90,7 +90,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 | `#77` | Earth Speed, Part A: Transit-Pact Market-Day Optimization & Pacer Catch-Up | done | `crates/sim`, `crates/runner`, `docs/` | None *(parallel with `#71`)* | **Claude** (high-reasoning) |
 | `#78` | Earth Speed, Part B: On-Demand Snapshot Figures (`ADR-054`) | open | `crates/defs`, `crates/runner`, `crates/app`, `docs/` | `#71`, `#77` | **Claude** (high-reasoning) |
 | `#79` | Pre-Balance Sim & AI Fixes: Seed Variance, Price Formula & Earth Crisis Timing | done | `crates/sim`, `crates/defs`, `docs/` | None *(serial with `#77`)* | **Claude** (high-reasoning) |
-| `#50` | Balance Pass (Parent Epic): `#80` (Part A), `#81` (Part B), `#82` (Part C) | open | `data/`, `scripts/earth/`, `crates/sim`, `docs/` | `#79` | **Claude** (high-reasoning) |
+| `#50` | Balance Pass (Parent Epic): `#80` (Part A, done), `#81` (Part B), `#86` (starting debts, save v15), `#82` (Part C) | open | `data/`, `scripts/earth/`, `crates/sim`, `docs/` | `#79` | **Claude** (high-reasoning) |
 
 ### Completed Phase 2 Foundations
 - **`#16` (done; ADR-053):** One Dijkstra search per good from all sellers at once, repaired only where capacity/prices changed, replaces Floyd-Warshall at 2,500-node / 6,000-link / 50-good scale.

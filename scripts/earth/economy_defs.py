@@ -639,7 +639,8 @@ METHODS: list[dict] = [
     {
         "key": "musket_smithing",
         "name": "Musket Smithing",
-        "inputs": [("iron", 8.0), ("timber", 6.0), ("coal", 4.0)],
+        # Forged with charcoal, so that arms do not wait for coal in the many places that have none.
+        "inputs": [("iron", 4.0), ("timber", 10.0)],
         "outputs": [("arms_munitions", 18.0)],
         "workforce": [("artisans", 480), ("laborers", 320), ("officers", 40)],
         "equipment": [("iron", 4.0)],
