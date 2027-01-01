@@ -1,11 +1,11 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#76 is built: start screen, saving, loading, and autosaves. Next is #78 (Earth Speed Part B)."
+focus: "#76 is complete: start screen, saving, loading, and autosaves. Next is #78 (Earth Speed Part B)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
 next_issue: "#78 — On-demand snapshot figures (`crates/defs`, `crates/runner`, `crates/app`). #87 (armies) and #88 (navies) wait for a design decision."
 next_step: "Get the operator's approval of on-demand snapshots (ADR-054) before any code for #78."
-awaiting_operator: "Built, run on Linux with a software GPU, but not yet seen on macOS. In one session, with `cargo run --release -p app`: (1) click France, type 7 under Seed, `Start as France`: the map opens on 1 Jan 1836, and the top bar has two rows in the smallest window. (2) `+1 day`, `⌘S`, Return: \"Saved as “France 2 Jan 1836”.\"; `Game` > `Show saves in Finder` opens the folder with that file. (3) `+1 day`, `⌘Q`, start again: Continue says \"France, 3 Jan 1836\" and \"autosave of today\", and its button opens that day. (4) Put a text file renamed to `x.ironledger` into the folder, `⌘O`, click x: it says \"Not a save of Iron Ledger\" and `Load` is gray; Escape, then `⌘K` opens the palette. (5) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open, which shows its panels without overlaps; until 7 January `F6` has \"–\" under No living and `F3` \"untraded\" for every price, afterwards both have numbers. Send a screenshot of whatever differs, and what the terminal printed. Also the decision on ADR-054 on-demand snapshots (#78)."
+awaiting_operator: "The decision on ADR-054 on-demand snapshots (#78). Nothing else: on 1 January 2027 the operator went through the macOS checks of #76 and the older ones (`F12` frame times, two rows of the top bar, `F9`, and `F6` and `F3` before 7 January) and reported that all look good."
 
 ## Last Completed
 - #76 (ADR-095): start screen with map, country, and seed; saving, loading, and autosaves into a folder of the player; `--seed` in `app`. Loading and going on ends with the same state hash as playing on, tested through the code of the window on both maps. Save v16, rules, `data/`, and hashes unchanged. `⌘K`, `⌘[`, and `⌘]` could not work on a Mac before.
