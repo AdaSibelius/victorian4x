@@ -1289,7 +1289,8 @@ def render_economy_ron() -> str:
         // Locked by ADR-006: above 90% load, cost * (1 + 2 * (load - 0.9) / 0.1).
         free_load: 0.9,
         full_surcharge: 2.0,
-        stock_weeks: 2.0,
+        // Stores open with what this is above one week (ADR-091).
+        stock_weeks: 1.75,
         smallest_shipment: 0.1,
         starting_tariff: 0.1,
         link_upgrade_days: 90,

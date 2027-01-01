@@ -1,5 +1,5 @@
 //! The operator's targets for how people make a living from 1836 to 1914 (issue #45, ADR-058).
-//! What becomes of the land is up to those of ADR-091, in `livings`.
+//! What becomes of the land, and of transport from 1906 on, is up to those of ADR-091, in `livings`.
 
 use std::ops::RangeInclusive;
 
@@ -12,7 +12,6 @@ pub struct Targets {
     /// On a plot, a farm, a plantation, or a logging camp, from 1836 to 1845: at least.
     land_at_first: f64,
     transport_at_first: RangeInclusive<f64>,
-    transport_at_last: RangeInclusive<f64>,
 }
 
 /// The most people who leave their country in a year, for each of those living there.
@@ -23,17 +22,14 @@ pub const TARGETS: [Targets; 3] = [
     Targets {
         land_at_first: 0.18,
         transport_at_first: 0.04..=0.09,
-        transport_at_last: 0.025..=0.07,
     },
     Targets {
         land_at_first: 0.28,
         transport_at_first: 0.03..=0.07,
-        transport_at_last: 0.02..=0.09,
     },
     Targets {
         land_at_first: 0.40,
         transport_at_first: 0.05..=0.11,
-        transport_at_last: 0.025..=0.09,
     },
 ];
 
@@ -89,9 +85,8 @@ impl Decade {
 /// What a country missed, with the value it had instead, in the first decade, the last one, and all
 /// years between them.
 pub fn missed(targets: &Targets, decades: &[Decade; 3]) -> Vec<(&'static str, f64)> {
-    let share = |of: fn(&Decade) -> f64| [0, 2].map(|at| of(&decades[at]) / decades[at].workers);
     let land = decades[0].on_land / decades[0].workers;
-    let transport = share(|decade| decade.transport);
+    let transport = decades[0].transport / decades[0].workers;
     let emigrants = decades.iter().map(Decade::emigrants_a_year);
     let emigrants = emigrants.fold(0.0, f64::max);
     let results = [
@@ -102,13 +97,8 @@ pub fn missed(targets: &Targets, decades: &[Decade; 3]) -> Vec<(&'static str, f6
         ),
         (
             "in transport until 1845",
-            transport[0],
-            targets.transport_at_first.contains(&transport[0]),
-        ),
-        (
-            "in transport from 1906",
-            transport[1],
-            targets.transport_at_last.contains(&transport[1]),
+            transport,
+            targets.transport_at_first.contains(&transport),
         ),
         ("emigrants a year", emigrants, emigrants <= EMIGRANTS),
     ];

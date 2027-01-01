@@ -29,7 +29,7 @@ MEASURING = ["crates/cli", "crates/sim/tests/common/budget_targets.rs",
 DEFAULT = ["--data", "data/north_atlantic", "--years", "78", "--seeds", "0-59",
            "--play", "britain", "--play", "france", "--play", "prussia"]
 FIGURES = {"budgets": ["treasury_weeks", "debt_years", "interest_share", "prices_paid"],
-           "livings": ["on_land", "in_industry", "without_living", "living_standard", "people"]}
+           "livings": ["on_land", "in_industry", "in_transport", "without_living", "living_standard", "people"]}
 ENOUGH = 60
 # Hundreds of figures are compared, so at two standard errors some would move by chance alone.
 STANDARD_ERRORS = 3

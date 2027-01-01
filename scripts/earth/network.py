@@ -274,6 +274,10 @@ EXPLICIT_LAND_LINKS: list[tuple[str, str, str, int]] = [
     ("st_petersburg", "moscow", "canal", 2),
     ("moscow", "kazan", "canal", 2),
     ("moscow", "kharkov", "road", 2),
+    ("moscow", "warsaw", "road", 2),
+    ("kiev", "odessa", "road", 2),
+    # Down the Chusovaya and the Kama went the iron of the Urals
+    ("yekaterinburg", "kazan", "canal", 2),
     # The way into Siberia: the Great Siberian Road, and the rivers between Tyumen and Tomsk
     ("yekaterinburg", "tyumen", "road", 2),
     ("tyumen", "tomsk", "canal", 2),

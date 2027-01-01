@@ -82,6 +82,7 @@ fn average(courses: &[Course]) -> Course {
     let figures = |period: fn(&Course) -> &Figures| Figures {
         land: of(&|course| period(course).land),
         industry: of(&|course| period(course).industry),
+        transport: of(&|course| period(course).transport),
         without_living: of(&|course| period(course).without_living),
         living_standard: of(&|course| period(course).living_standard),
         people: of(&|course| period(course).people),

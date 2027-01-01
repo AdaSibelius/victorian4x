@@ -2,6 +2,8 @@
 //! (issue #81, ADR-091), and how a campaign is measured against them. The `stability` tests and
 //! `cli --measure` share it, so that both mean the same by a miss.
 
+use std::ops::RangeInclusive;
+
 use defs::{CountryId, PopId};
 use sim::{State, World};
 
@@ -12,6 +14,8 @@ pub struct Targets {
     land: f64,
     /// The least in mines, mills, and yards from 1906 to 1913.
     industry: f64,
+    /// At work on roads, rails, and ships from 1906 to 1913.
+    transport: RangeInclusive<f64>,
     /// The least people in 1914 for each that it started with. Nothing binds one that loses provinces.
     growth: f64,
 }
@@ -21,18 +25,21 @@ pub const TARGETS: [Targets; 3] = [
         country: "britain",
         land: 0.24,
         industry: 0.38,
+        transport: 0.025..=0.07,
         growth: 1.20,
     },
     Targets {
         country: "france",
         land: 1.0,
         industry: 0.30,
+        transport: 0.02..=0.09,
         growth: 1.20,
     },
     Targets {
         country: "prussia",
         land: 0.38,
         industry: 0.22,
+        transport: 0.025..=0.09,
         growth: 1.50,
     },
 ];
@@ -77,6 +84,7 @@ const SERVICES: [&str; 2] = ["port", "university"];
 pub struct Figures {
     pub land: f64,
     pub industry: f64,
+    pub transport: f64,
     /// Owners have no need of one, and enslaved people get their keep.
     pub without_living: f64,
     pub living_standard: f64,
@@ -103,6 +111,11 @@ impl Targets {
             last,
             growth,
         } = course;
+        let transport = if last.transport < *self.transport.start() {
+            self.transport.start()
+        } else {
+            self.transport.end()
+        };
         let (land, industry, without_living, living_kept) = if loses {
             (
                 LOSING_LAND,
@@ -122,6 +135,12 @@ impl Targets {
                 last.industry,
                 last.industry >= industry,
                 industry,
+            ),
+            (
+                "in transport",
+                last.transport,
+                loses || self.transport.contains(&last.transport),
+                *transport,
             ),
             (
                 "without a living",
@@ -158,6 +177,7 @@ pub struct Sums {
     people: f64,
     land: f64,
     industry: f64,
+    transport: f64,
     without_living: f64,
     living_standard: f64,
 }
@@ -199,6 +219,7 @@ impl Sums {
         Figures {
             land: self.land / self.workers,
             industry: self.industry / self.workers,
+            transport: self.transport / self.workers,
             without_living: self.without_living / self.workers,
             living_standard: self.living_standard / self.people,
             people: self.people / self.weeks,
@@ -215,6 +236,7 @@ impl Sums {
         self.workers += workers;
         self.people += people;
         self.land += livings.land;
+        self.transport += livings.transport;
         self.living_standard += people * world.explain_standard_of_living(pop, None);
         let owners = &defs.economy.population.owners;
         if !owners.contains(&pops.profession[pop]) && !pops.enslaved[pop] {

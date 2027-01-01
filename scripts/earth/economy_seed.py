@@ -395,6 +395,8 @@ def seed_economy(nodes: list[NodeSpec], links: list[LinkSpec]) -> SeededWorld:
         ("moscow", "textile_mill", "woollen_looms", 4),
         ("moscow", "ironworks", "charcoal_smelting", 3),
         ("yekaterinburg", "ironworks", "charcoal_smelting", 4),
+        # The fields of Krivoy Rog opened in 1881, so the ironworks of Moscow need a mine nearby.
+        ("lipetsk", "iron_mine", "open_pit_ore", 1),
         ("tiflis", "oil_well", "hand_dug_wells", 3),
         ("constantinople", "ironworks", "charcoal_smelting", 2),
         ("vienna", "ironworks", "coke_smelting", 2),
