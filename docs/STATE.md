@@ -28,6 +28,7 @@ awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` st
 | No save/load, country picker, or seed picker UI | Requires `--play` CLI flag; start screen needs operator approval | `crates/app/src/app.rs` |
 | 3 balance-pass items (AI subsidies/charters, Prussia debt, small-map crises) | Tracked under `#50` balance pass, for #82 | https://github.com/AdaSibelius/victorian4x/issues/50#issuecomment-8257279966 |
 | Every country on Earth has far more ore mines than its smelters need (one mine feeds six levels), and idle arsenals, which the operator accepted | Mines hire in the first months only to fill their stores | ADR-091; mended for Russia only |
+| Where serfdom ends, employment doubles within 15 months (Russia, seed 4, from 17% to 37%) | A reform in one country outweighs years of growth | ADR-091; for #82 |
 | "Living std" opens at 10.0, which assumes that all basic needs are met, and the first count on 8 January says 2.3, since no freight has run yet | It looks like a collapse in the first week | ADR-091; needs a word or a "–" in `crates/app` |
 
 ## Deferred

@@ -1056,7 +1056,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   |---|---|---|---|
   | Unrest of Britain on 1 February (seed 42) | ≤ 5% | 20.2% | 2.7% |
   | Most that a living standard falls in a week of January or February | ≤ 1 point, from the first count on | – | met (4 seeds) |
-  | Industry in the third year for each in the first, lowest great powers on average | ≥ 90% | United States 62%, France 72%, Britain 91% | Austria 103%, Russia 110% (93% at the least), United States 119% |
+  | Industry in the third year for each in the first, lowest great powers on average | ≥ 90% | United States 62%, France 72%, Britain 91% | Russia 93% (7 of 8 seeds, see below), Austria 103%, United States 119% |
   | Arms that armies get | ≥ 90% | 93% | 99% |
   | Laws on serfdom and slavery that end, of 33 | ≤ 6 on average | 33 | 3.4 (1–7) |
 - **Data, small map:** steam threshing takes 500 farmers instead of 900 for 140 grain instead of 95; 4,900 plots in Paris (5,490) and 4,500 in Berlin (5,680); three quarters of profits are invested (half); comforts half as large again; 31 births for 1,000 people a year (35). `budget.ron` is new there: treasuries move twice as fast towards their goal, which keeps debts within ADR-064. All of this is tuning.
@@ -1071,9 +1071,9 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Prussia: agriculture [54.6% in 1849](https://www.nber.org/system/files/chapters/c7434/c7434.pdf); 35%, and industry 40%, in 1907, from [German History in Documents and Images](https://germanhistorydocs.org). Both are for all of Germany.
   - Real wages: [Feinstein 1998](https://econpapers.repec.org/RePEc:cup:jechis:v:58:y:1998:i:03:p:625-658_02), [Allen 2001](http://piketty.pse.ens.fr/files/Allen2001.pdf).
   - Abolition: Austria 1848, Russia 1861, Dutch West Indies 1863, United States 1865, Cuba 1886, Brazil 1888 (Wikipedia).
-  - Sulfur, nitrates, and powder: [Sicily](https://en.wikipedia.org/wiki/Sulphur_Crisis_of_1840), [Waltham Abbey in Essex](https://en.wikipedia.org/wiki/Waltham_Abbey_Royal_Gunpowder_Mills), [Okhta in St. Petersburg](https://encspb.ru/object/2803999987), [Hungarian saltpeter](https://www.zobodat.at/pdf/JbGeolReichsanst_001_0324-0342.pdf); nitrate of Peru was exported from 1830 on.
+  - Sulfur, nitrates, and powder: [Sicily](https://en.wikipedia.org/wiki/Sulphur_Crisis_of_1840), [Waltham Abbey in Essex](https://en.wikipedia.org/wiki/Waltham_Abbey_Royal_Gunpowder_Mills), [Okhta in St. Petersburg](https://encspb.ru/object/2803999987), du Pont on the Brandywine near Wilmington (landmark 221 of the American Society of Mechanical Engineers), [Hungarian saltpeter](https://www.zobodat.at/pdf/JbGeolReichsanst_001_0324-0342.pdf); nitrate of Peru was exported from 1830 on.
   - Russia: [Volga to Neva](https://en.wikipedia.org/wiki/Vyshny_Volochyok_Waterway), [charcoal in the Urals](https://en.wikipedia.org/wiki/History_of_metallurgy_in_the_Urals), [Krivoy Rog from 1881](https://en.wikipedia.org/wiki/Alexander_Pol), [Yuzovka from 1872](https://en.wikipedia.org/wiki/Donetsk_Metallurgical_Plant).
-  - **Without a source, by judgment:** powder mills at Versailles, Ghent, Bautzen, and Vienna; the canals of Prussia and the Danube, the Kama, the roads Moscow–Kharkov, Moscow–Warsaw, and Kiev–Odessa, and the way into Siberia; the sea lanes to Antwerp, Amsterdam, and Königsberg; the mine at Lipetsk.
+  - **Without a source, by judgment:** powder mills at Versailles, Ghent, Bautzen, and Vienna, and the size of all seven; the canals of Prussia and the Danube, the Kama, the roads Moscow–Kharkov, Moscow–Warsaw, and Kiev–Odessa, and the way into Siberia; the sea lanes London–St. Petersburg and Valparaiso–Liverpool and all of those from Naples but to London; the mine at Lipetsk.
 - **Rejected:** *Fixed dates for abolition* contradict D6. *A full week in the stores of Earth with larger stores* kept Egypt among the great powers, but Russia kept only 83% of its industry. *Mills, ports, or looms for Egypt, and fewer works in the Dutch Indies:* no more than a tie on 8 January. *More ironworks or workshops in Russia:* no effect.
 - **The first five weeks as Britain** (`first_five_weeks`, seed 42):
   - **Living standard 10.0, 2.3, 7.0, 7.7, 7.8:** the start assumes that all basic needs are met. The first market, on 8 January, sells only what was made on the spot, since no freight has run. People have the money, and a week later goods have come. It was 1.6 on 8 January before. The target for weekly falls counts from this first figure on.
@@ -1082,6 +1082,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - **Unrest 2.7%** on 1 February, the first count, against 20.2% before.
 - **Consequences:**
   - The target for unrest is for the player's country. On 1 February Austria, Russia, and the United States have 31%, 36%, and 12%, of which 26, 30, and 10 points are a grievance about serfdom and slavery that stands from the first day.
+  - Where serfdom ends, works find hands at once: in seed 4 Russia ends it on 1 January 1837, and 37% of its workers have a job 15 months later instead of 17%. History was slower.
   - `cli --measure` reports what people live on, arms, and laws on bondage, and `scripts/compare.py` compares them.
   - Three quarters of a week in store also means that prices on Earth ignore three eighths of a week of stock instead of half a week (ADR-088).
   - New 1-year Earth CLI hashes, changed on purpose: state `32e19cfd5c16a1f30970c73ca1347dfcd2534e43800a36b992054c246ff3163b`, data `8c30e2273cb02d8c31dbe244d8fa579e7e91f982d44eeb839b640d4263ab4547`. A repeat gives the same. No change to the save format.

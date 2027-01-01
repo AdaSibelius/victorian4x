@@ -239,6 +239,55 @@ fn livings_are_averages_over_the_weeks_of_each_year() {
         assert!(land > on_plots / (people * share), "{row}");
         assert!(industry > 0.0 && land + industry + figure("without_living") < 1.0);
     }
-    // Nobody on the small map holds serfs or slaves.
-    assert_eq!(campaign["bondage_ended"], serde_json::json!([0, 0]));
+}
+
+#[test]
+fn what_armies_got_and_the_laws_on_bondage_that_ended_are_those_of_the_campaign() {
+    let dir = empty_dir("measured_bondage");
+    fs::create_dir_all(&dir).expect("a directory of this test");
+    let small_map = Path::new(env!("CARGO_MANIFEST_DIR")).join(SMALL_MAP);
+    for file in fs::read_dir(small_map).expect("the small map is there") {
+        let file = file.expect("a file");
+        let text = fs::read_to_string(file.path()).expect("RON");
+        // Prussia starts with serfdom, which a few of the seeds end.
+        let text = text.replace(
+            "\"central_statistics\"],\n            laws: [\"tenancy\"]",
+            "\"central_statistics\"],\n            laws: [\"serfdom\"]",
+        );
+        fs::write(dir.join(file.file_name()), text).expect("it can write there");
+    }
+    let report = measure(
+        dir.to_str().expect("a plain path"),
+        "--years 2 --seeds 0-9 --play nobody",
+    );
+    let mut defs = defs::load_defs(&dir).expect("serfdom is a law");
+    defs.scenario.player = None;
+    let defs = Arc::new(defs);
+    let mut countries = defs.scenario.countries.ids();
+    let found = countries.find(|id| defs.scenario.countries[*id].key == "prussia");
+    let prussia = found.expect("the small map has it");
+    let mut goods = defs.goods.ids();
+    let arms = goods.find(|id| defs.goods[*id].key == "arms_munitions");
+    let arms = arms.expect("the small map has them");
+
+    let mut all_ended = 0;
+    for (seed, campaign) in (0..).zip(campaigns(&report)) {
+        let mut world = World::new(Arc::clone(&defs), seed);
+        let (mut needed, mut used) = (0.0, 0.0);
+        while world.state().date.to_string() != "1 Jan 1838" {
+            world.tick_day();
+            for day in world.state().forces.formations.last_day.iter().flatten() {
+                needed += day.needed[arms];
+                used += day.used[arms];
+            }
+        }
+        let mut laws = world.state().countries.laws[prussia].each().into_iter();
+        let ended = usize::from(!laws.any(|law| defs.governance.laws[law].key == "serfdom"));
+        assert_eq!(campaign["bondage_ended"], serde_json::json!([ended, 1]));
+        all_ended += ended;
+        let received = &campaign["supplies_received"]["arms_munitions"];
+        let received = received.as_f64().expect("armies need arms");
+        assert!(needed > 0.0 && (received - used / needed).abs() < 1e-9);
+    }
+    assert!((1..10).contains(&all_ended), "{all_ended} of 10");
 }

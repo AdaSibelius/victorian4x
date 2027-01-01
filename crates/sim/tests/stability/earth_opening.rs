@@ -5,7 +5,7 @@ use defs::{CountryId, Defs, GoodId};
 use sim::World;
 
 use crate::earth_targets::GREAT_POWERS;
-use crate::livings::living_targets::Sums;
+use crate::livings::living_targets::{in_bondage, Sums};
 
 /// The most unrest on 1 February of the first year in the country of the player.
 const UNREST: f64 = 0.05;
@@ -16,7 +16,8 @@ const WEEKLY_FALL: f64 = 1.0;
 const INDUSTRY_KEPT: f64 = 0.90;
 /// The least that armies and fleets get of the arms they need.
 const ARMS: f64 = 0.90;
-/// The most laws on serfdom and slavery that end within three years.
+/// The most laws on serfdom and slavery that end within three years. The target is for the average,
+/// which `cli --measure` shows, and the one campaign of three years keeps to it too.
 const LAWS_ENDED: usize = 6;
 
 pub struct Opening {
@@ -127,12 +128,4 @@ impl Opening {
 
 fn key(defs: &Defs, country: CountryId) -> &str {
     &defs.scenario.countries[country].key
-}
-
-/// Serfdom and slavery that are still the law, one for each country and kind.
-fn in_bondage(world: &World) -> usize {
-    let (laws, defs) = (&world.state().countries.laws, world.defs());
-    let laws = laws.iter().flat_map(|laws| laws.each());
-    let bondage = laws.filter(|law| defs.governance.laws[*law].effect.is_bondage());
-    bondage.count()
 }

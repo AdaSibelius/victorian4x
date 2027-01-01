@@ -13,7 +13,8 @@ use sim::{defs_hash, World};
 
 use super::budgets::{Budget, Budgets};
 use super::iso;
-use super::livings::{in_bondage, Living, Livings};
+use super::living_targets::in_bondage;
+use super::livings::{Living, Livings};
 use super::options::{Options, SaveOn};
 use super::supplies::Supplies;
 

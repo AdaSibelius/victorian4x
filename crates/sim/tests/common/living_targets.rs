@@ -252,6 +252,14 @@ pub fn people(state: &State, country: CountryId) -> f64 {
     pops.map(|pop| state.pops.size[pop]).sum()
 }
 
+/// Serfdom and slavery that are still the law, one for each country and kind.
+pub fn in_bondage(world: &World) -> usize {
+    let (laws, defs) = (&world.state().countries.laws, world.defs());
+    let laws = laws.iter().flat_map(|laws| laws.each());
+    let bondage = laws.filter(|law| defs.governance.laws[*law].effect.is_bondage());
+    bondage.count()
+}
+
 /// Workers of a pop who live on anything.
 fn living(state: &State, pop: PopId) -> f64 {
     let livings = &state.pops.livings[pop];
