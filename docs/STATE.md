@@ -1,11 +1,11 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#80 is built and passes the full gate, and waits for one answer before it lands: whether the United States and Brazil keep one army each. Starting debts are #86 now. Then #81 and #82; beside them #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
+focus: "#80 is complete except for starting debts, which are #86 now. The balance pass goes on with #81 and #82. Beside it #76 (Start Screen and Save/Load) and #78 (Earth Speed Part B)."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
 next_issue: "#81 — Balance Pass (#50), Part B: Employment, Living Standards, Prices & Terms of Work. #86 (starting debts, save v15) comes before #82. #87 (armies) and #88 (navies) wait for a design decision."
 next_step: "#81 starts with what the operator has to approve. #86 needs the operator to choose how much of the historical debts counts. #76 (`crates/app`, `crates/runner`) needs mockups approved before code; #78 awaits operator approval on ADR-054 on-demand snapshots."
-awaiting_operator: "#80: the United States (17,000 men) and Brazil (15,000) start with one army, which stands for 50,000. Keep it, or none? Also whether the forces of ADR-089 stay before #87 and #88 are designed. On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has \"–\" under No living and `F3` has \"untraded\" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
+awaiting_operator: "On macOS, built but not yet seen running there: (1) `F12` stays at or below 8.3 ms with `F2` open on World, and with `F9` open; (2) the top bar has two rows in the smallest window; (3) `F9` shows designer, saved designs, yards, and fleets without overlaps; (4) on 1 January `F6` has \"–\" under No living and `F3` has \"untraded\" for every price, and both have numbers from 7 January on. Also the decision on ADR-054 on-demand snapshots (#78)."
 
 ## Last Completed
 - #80 (ADR-089, ADR-090): armies of 1836 follow a table of sourced head counts (`scripts/earth/sources/`), Prussia is a great power, and Spain no longer replaces Japan in January 1836 (20 seeds). Shipyards have 17% of their staff in the first week instead of 5%, arsenals 20% instead of 7%. 1-year Earth CLI hashes (changed on purpose): state `edce2f7bf9a6e490691cf465d33c0660c61eb01b23f0f5f17a2ac810c87e9abc`, data `360fcaf753bf673021b5269d454203492fe53554fe8944ae7f5ac60045eb3c4d`. No change to saves.

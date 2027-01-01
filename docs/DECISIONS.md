@@ -1000,11 +1000,11 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - The Inspector's line on demand and supply shows no effect while stock is within the reserve.
 
 ## ADR-089: Armies of 1836 From a Table of Sourced Head Counts
-- **Status:** Provisional (issue #80). The operator asked to keep the raw figures and may still move the forces themselves to #87 and #88; commit "start with the armies and fleets that sources give" can be reverted alone. Replaces the rounded forces of ADR-075. Starting debts moved to #86, deeper armies to #87, deeper navies to #88.
+- **Status:** Accepted (operator approval 1 January 2027, issue #80). Replaces the rounded forces of ADR-075. Starting debts moved to #86, deeper armies to #87, deeper navies to #88.
 - **Context:** Forces were rounded from common knowledge. Japan and Spain had nearly the same score, so Spain became a great power in Japan's place on 29 January 1836 in 20 of 20 seeds, and Prussia was 12th.
 - **Decision:**
   1. **Raw figures stay:** `scripts/earth/sources/forces_1836.csv` keeps men and ships by country, year, and source, in the units of the source. `README.md` beside it has the links, and which figures were only read in the summary of a search.
-  2. **Armies follow from it** by the scale of the population, 56,000 men with a battery and 50,000 without. The generator refuses a country that is off by more than half an army. The United States and Brazil are named exceptions: they get one army although theirs were smaller than half of one. The Dutch army of the East Indies has no figure, so it is not checked.
+  2. **Armies follow from it** by the scale of the population, 56,000 men with a battery and 50,000 without. The generator refuses a country that is off by more than half an army. The United States and Brazil are named exceptions: they get one army although theirs were smaller than half of one, which the operator accepted so that both can defend themselves. The Dutch army of the East Indies has no figure, so it is not checked.
   3. **Judgment calls:** Prussia counts the first call of its Landwehr as standing. With its 134,000 regulars alone it would not be a great power. Russia counts the mean of 1835 to 1837, since 1836 alone is a spike. Armies without a modern train of field guns are infantry alone, which has three tenths of the power.
   4. **Ships are judgment calls within the sources,** about one for three ships of the line fit for sea. Sources count too differently for a rule, and eight fleets have no figure.
 - **Rejected:** *Seven great powers,* which would have avoided a close eighth place, but ADR-075 wants eight. *Egypt with two armies:* eighth place changed hands from 30 January.
