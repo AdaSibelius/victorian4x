@@ -477,7 +477,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
   - Shipments that arrived over a week ago leave the state on market days, not daily. No saved type changed, so saves stay at version 8. The hash of a campaign changes.
 
 ## ADR-054: One Look at the World for All Figures
-- **Status:** Accepted (`#17`, first step); amends ADR-024 item 2. The time limits are proposed to the operator with the pull request
+- **Status:** Accepted (`#17`, first step); amends ADR-024 item 2; items 2 to 4 amended by ADR-096. The time limits are proposed to the operator with the pull request
 - **Context:** A snapshot of the made-up full-size world (ADR-053) has 1.18 million figures, and working them out took 227 s in a Linux container. About 200 s of that went into listing them: for every node that a country could demand of another, `demandable` looked up all buildings and people anew to see whether it has a port. Net flows took 34 to 44 s, link loads 8 to 13 s, stocks 4 to 10 s, and the costs of demands 2.5 s, because each figure searched all shipments, buildings, or people.
 - **Decision:**
   1. `sim::Overview` looks once at everything and remembers what is where, whose it is, what moved this week, and how any two countries stand to each other. Its `explain_*` hand that to the same derivations that `World` feeds by a search, and all other derivations are those of the world. It lives as long as one set of figures.
@@ -1199,3 +1199,32 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **New dependency:** `chrono` with the feature `clock` only, for the local time of day when a file was saved. The standard library has no time zones.
 - **Also fixed:** `⌘K`, `⌘[`, and `⌘]` compared the keys held with `==`. On a Mac `⌘` sets two fields, so they could not match there.
 - **Consequences:** A save of Earth has 32 MB on the first day and 42 MB after eight months, where it stays; writing and loading take less than 0.3 s in the container. Figures on the start screen and about files belong to no running campaign, so they are plain text without a derivation. No change to rules, `data/`, saves, or hashes.
+
+## ADR-096: Every Figure of a Day, Packed
+- **Status:** Accepted (`#78`; the operator chose it from three contracts on 1 January 2027); amends ADR-054 items 2 to 4, and ADR-082 item 4
+- **Context:** A snapshot of Earth took 315 ms in the container and another 60 to 85 ms to free, in whichever thread let go of it last. Only 70 to 120 ms of that went into working out its 1.31 million figures. The rest went into a `BTreeMap` in which each figure had a list of terms of its own, the index of ADR-054 (63 ms), and the list of measures (46 ms). The history then worked out every figure of the last day of a week once more, in 306 ms.
+- **Decision:**
+  1. `Snapshot::figures` is an `Arc<Figures>`: sorted measures in one list a kind, all values in one array, and all terms in a few. It can only be read, through `value`, `get` (with the terms), `values_from` (along one kind), `iter`, and `measures`. Nobody outside of `crates/defs` sees how it is kept.
+  2. Threads fill one `Batch` for each 5,000 measures. Derivations write their terms one behind the other.
+  3. Values are always worked out with their terms. To leave those out saved only 12 ms, and now the history takes its values from the figures that the snapshot of the same day shares.
+  4. Every good has a market at every place, so `Figures` finds a market by its place in that grid and looks whether it is the right one. All other measures are searched for in the list of their kind.
+  5. A table sorts each share of its rows in the thread that reads it, and then joins the shares.
+- **Alternatives, for the operator:**
+  - *A frozen copy of the world, from which the window works out what a screen asks for:* about 100 ms a snapshot, but `sim::Overview` would have to own its world, and each kind of measure would need its own check for what is gone. **To be taken up when a full-size week at speed 3 misses its 0.7 s on the operator's Mac.** Screens would hardly change, since they know only the calls of item 1.
+  - *Only the figures that the open screens have asked for:* cheaper still, but a screen just opened would wait for the simulation, up to a whole market day, against `D4`.
+  - *Tried and dropped:* sorting the measures kind by kind in several threads took as long as one plain sort.
+- **Measured before and after** (container with 4 cores, release build, Earth on day 34, median of 9):
+
+  | | before | after |
+  |---|---|---|
+  | build a snapshot | 315 ms | 209 ms |
+  | free it | 59 to 85 ms | 1.6 ms |
+  | a week of history | 306 ms | 204 ms, and the snapshot of that day then takes 4 ms |
+  | seven snapshots and the history, added up | 2.5 s | 1.5 s |
+  | memory of one more snapshot | 282 MB | 181 MB |
+  | `F3`, World, not grouped, by price: first frame of a day | 23 ms | 9 ms |
+
+- **Consequences:**
+  - All 1.31 million figures of Earth on five days, all those of a war on the small map on six days up to its tenth year, and the weeks of their histories are the same as before, bit by bit, terms included. Rules, `data/`, saves, and both hashes did not change.
+  - The flat list of World by price takes a little more than the 8.3 ms of a frame in the container. By stock it takes 7 ms.
+  - Tests that need other numbers pack them anew with the helpers in `crates/app/src/ui/tests/figures.rs`.

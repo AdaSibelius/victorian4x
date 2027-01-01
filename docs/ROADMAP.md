@@ -103,7 +103,7 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 
 ### Remaining Phase 2 Scope
 - **`#76` (done; ADR-095):** Start screen with map, country, and seed, saves in a folder of the player, and autosaves; save v16 unchanged.
-- **`#77` (done; ADR-087) & `#78` (Earth Speed):** Part A (`#77`) optimized 150-transit-pact market days and added `Pacer::ticked` catch-up with unchanged 1-year state hash; Part B (`#78`) implements on-demand snapshot figures (`ADR-054`) and fixes the 25 ms flat-World `F3` first-frame sort (requires `Snapshot` contract approval before coding).
+- **`#77` & `#78` (done; ADR-087, ADR-096), Earth Speed:** Part A (`#77`) optimized 150-transit-pact market days and added `Pacer::ticked` catch-up with unchanged 1-year state hash; Part B (`#78`) packed the figures of a snapshot into flat arrays, so that it takes a third less time and next to none to free, and cut the first frame of a day on flat-World `F3` from 23 to 9 ms.
 - **`#79` (done; ADR-088):** The seed decides when rivals act, a usual reserve of half a week no longer lowers prices, wages follow the new normal prices, and trade pacts leave room for crises on Earth from 1836 on.
 - **`#50` Balance Pass (`#80` Part A → `#81` Part B → `#82` Part C → `#89` Part D):** Settled policy (31 Dec 2026): evaluate targets on **20-seed averages** (`ADR-064`) using **78 years on `data/north_atlantic/`** plus **1–3 years on Earth** (`ADR-066` item 7 — no 78-year Earth runs in `stability`). Operator approves historical sources and target ranges before each part edits `data/`:
   - **`#80` (Part A):** Sourced 1836 forces (`scripts/earth/forces.py`), Earth yard/arsenal staffing, and month-1 Great-Power order.

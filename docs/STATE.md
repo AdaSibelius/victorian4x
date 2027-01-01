@@ -1,13 +1,14 @@
 # STATE — snapshot, not a log. Overwrite fields; history is in git.
 
-focus: "#76 is complete: start screen, saving, loading, and autosaves. Next is #78 (Earth Speed Part B)."
+focus: "#78 is complete: snapshots of packed figures (ADR-096), which ends Earth Speed. What is left are #87 (armies) and #88 (navies), and both wait for a design decision."
 phase: Phase 2 — World Scale & Depth (active)
 active_locks: "none"
-next_issue: "#78 — On-demand snapshot figures (`crates/defs`, `crates/runner`, `crates/app`). #87 (armies) and #88 (navies) wait for a design decision."
-next_step: "Get the operator's approval of on-demand snapshots (ADR-054) before any code for #78."
-awaiting_operator: "The decision on ADR-054 on-demand snapshots (#78). Nothing else: on 1 January 2027 the operator went through the macOS checks of #76 and the older ones (`F12` frame times, two rows of the top bar, `F9`, and `F6` and `F3` before 7 January) and reported that all look good."
+next_issue: "#87 — Armies: decide their depth (the design first, then `data/` and `crates/sim`). #88 (navies) after it."
+next_step: "Show the operator 2-3 designs for armies (#87): size of a unit, cavalry, reserves, obsolete armies. No code before one is approved."
+awaiting_operator: "#78 on the Mac (M5 Pro), in one session, built and not yet seen running there: (1) `cargo run --release -p app`, start a new campaign on Earth as Britain, press `3`, and time it from 1 February to 1 April 1836: 60 days, so about 6 s. (2) Press `F12`, then `F3`, choose World and group by Nothing, click the title Price, and let it run at speed `3` for 20 s: CPU p95 stays at or below 8.3 ms. One frame in twelve is the first of a day, so p95 shows them. (3) Press `Space`, then click a price in that list: the Inspector lists terms that add up to its Total, and a line over the weeks. Send the time of step 1 and a screenshot of step 2. If step 1 takes more than 7 s, the frozen world of ADR-096 is next."
 
 ## Last Completed
+- #78 (ADR-096): a snapshot keeps its 1.31 million figures of Earth in a few flat arrays. In the container it takes 209 ms instead of 315, freeing it 1.6 ms instead of 59 to 85, and its memory is 181 MB instead of 282. The history shares the figures of its last day. First frame of a day on `F3`, World, not grouped, by price: 9 ms instead of 23. All figures and terms are the same bit by bit. Save v16, rules, `data/`, and hashes unchanged.
 - #76 (ADR-095): start screen with map, country, and seed; saving, loading, and autosaves into a folder of the player; `--seed` in `app`. Loading and going on ends with the same state hash as playing on, tested through the code of the window on both maps. Save v16, rules, `data/`, and hashes unchanged. `⌘K`, `⌘[`, and `⌘]` could not work on a Mac before.
 - #89 (ADR-094): rivals use subsidies and charters, every country on Earth starts with its measured weekly revenue and spending, and Earth has targets for debts, all met (20 seeds, three years: Britain owes 1.42 years of revenue, interest at most 9.6%, no bankruptcies). The operator raised three limits of tests that it broke. Save v16: older campaigns load and get the new rules for rivals. 1-year Earth CLI hashes (changed on purpose): state `6136c9a509b0ba075a0097290b719fd0d0a3da64ea501c1a29f242404dac9ae8`, data `9d9d724bfc7fe4ef8304c0be2a8cc8fb03450f5691783fb126a5f4457d3111fc`.
 - #82 (ADR-093): tighter targets for budgets on the small map, held by the average of the seeds, and wider limits for single campaigns. Rivals there have crises when nobody is played, the first in December 1849 or later. `cli --measure` and `compare.py` say whether all seeds together meet the targets. Only `data/north_atlantic/` changed, so the 1-year Earth CLI hashes are those of #86. No change to saves.
@@ -24,10 +25,10 @@ awaiting_operator: "The decision on ADR-054 on-demand snapshots (#78). Nothing e
 | problem | impact | evidence |
 |---|---|---|
 | A full-size week takes `1.384 s` on Linux (`2.539 s` with 150 transit pacts; was `2.049 s` / `3.912 s`) | Speeds 4–5 still run slower than labeled on full Earth map | ADR-053, ADR-087; `cli --years 1` (`41.0 s` on Linux) |
-| A full-size snapshot still holds ~1.31M figures | Speed 3 drops behind; dropping last Arc copy costs ~50 ms in container | ADR-054; awaits operator decision on on-demand snapshots |
+| A full-size snapshot takes 209 ms in the container: 63 for the index in `sim::Overview`, 46 to list and sort what there is to measure, 75 for the figures | About 1.5 s of every week there, beside 1.4 s for the simulation | ADR-096; a frozen world would take 100 ms, if the Mac needs it |
 | Japan, closed to the world, threatens Hawaii in every campaign, and no crisis on Earth became a war | Implausible target; other targets are plausible | `cli --measure --years 3 --seeds 0-7 --play nobody`: first crisis Sep 1836 to Apr 1838, 4 to 6 a campaign; the same with the data before ADR-089 |
 | The Inspector shows "Demand against supply" without effect while stock is within the usual reserve | A player may wonder why stock does not lower the price | ADR-088; needs a word in `crates/app/src/facts/` |
-| `F3` on World, grouped by nothing and sorted, takes 14 ms in the first frame of each game day, and 29 ms by price, which also looks up whether each good is traded | One late frame a day | ADR-082, ADR-086; optimized build in the container |
+| `F3` on World, grouped by nothing, takes 9 ms by price in the first frame of each game day | Just over a frame of 8.3 ms in the container | ADR-096; optimized build |
 | A rival that loses provinces keeps its whole debt | In about 1 of 200 campaigns on the small map Prussia owes 4.2 years of revenue by 1906 | ADR-094; the limit for single campaigns is 4.5 |
 | Every country on Earth has far more ore mines than its smelters need (one mine feeds six levels), and idle arsenals, which the operator accepted | Mines hire in the first months only to fill their stores | ADR-091; mended for Russia only |
 | Where serfdom ends, employment doubles within 15 months (Russia, seed 4, from 17% to 37%) | A reform in one country outweighs years of growth | ADR-091 |
@@ -37,7 +38,6 @@ awaiting_operator: "The decision on ADR-054 on-demand snapshots (#78). Nothing e
 | item | reason |
 |---|---|
 | Move optional `economy/governance/military/diplomacy/ai.ron` to required | Needs `crates/defs` fallback removal |
-| On-demand snapshot figures (only on-screen measures) | Awaits operator approval (changes `crates/defs`, `crates/app`) |
 | Build time per link mode | `Cargo.toml` tuning outside `#77` scope |
 | Full-Earth 1914 balance | No campaigns of 78 years on Earth (ADR-066) |
 | Debts of New Granada, Venezuela, Greece, and others | `debts_1836.csv` has figures, but no total or no revenue (ADR-092) |
