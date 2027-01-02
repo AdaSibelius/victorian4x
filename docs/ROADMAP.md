@@ -7,8 +7,8 @@ Exit criteria are observable by the operator. Canonical product spec: `docs/DESI
 |---|---|---|---|
 | **Phase 0** | Governance, Roadmap & Workspace Scaffold | `Cargo.toml` 5-crate skeleton present; `AGENTS.md`, `CLAUDE.md`, `docs/ROADMAP.md`, `docs/STATE.md`, and `docs/DECISIONS.md` committed; GitHub labels & issues `#1`–`#19` created; full gate passes | done |
 | **Phase 1** | Vertical Slice — North Atlantic & Channel 1836 (`M0`–`M9`, 3 Great Powers + 2 Frontiers, ~12 nodes, 10 goods) | All 7 key acceptance gates below pass across `#1`–`#15`, including `< 1s` cold start, `<= 8.3 ms` p95 frame work time, deterministic `cli` hash & replay, economic/political/tech/ship/diplomacy/conquest tests, and 50-year / 20-seed stability | merged; macOS checks done |
-| **Phase 2** | World Scale & Depth (`#16`–`#19`, `#41`–`#47`, `#61`, `#50`, `#75`–`#82`) | Full Earth map (~2,500 nodes, ~6,000 links, 50 goods), 1836–1914 tech & Great-Power diplomacy (`#16`–`#19` done); UI consistency & bugfixes (`#71`, `#75` done); playable Start Screen & Save/Load (`#76` done); Earth Speed (`#77` done, `#78`); pre-balance sim fixes (`#79` done) and split `#50` balance pass (`#80`–`#82`) passing `ADR-064` 20-seed averages (`north_atlantic` 78 yr + Earth 1–3 yr) | active |
-| **Phase 3** | Deeper Governance & Polish (Planned) | Expanded Victoria-3-style law categories (tax limits, poor relief, schools, central bank) and `crates/defs` optional `.ron` fallback removal; starts only after operator approval (`AGENTS.md` §6) | planned |
+| **Phase 2** | World Scale & Depth (`#16`–`#19`, `#41`–`#47`, `#61`, `#50`, `#75`–`#82`, `#86`–`#95`) | Full Earth map (~2,500 nodes, ~6,000 links, 50 goods), 1836–1914 tech & Great-Power diplomacy (`#16`–`#19` done); UI consistency & bugfixes (`#71`, `#75` done); playable Start Screen & Save/Load (`#76` done); Earth Speed (`#77`, `#78` done); balance pass (`#79`–`#82`, `#86`, `#89` done); remaining military depth (`#87`, `#88`) and Earth-scale perf, ergonomics & sim-invariant follow-ups (`#90`–`#95`) | active |
+| **Phase 3** | Deeper Governance & Polish (Planned) | Expanded Victoria-3-style law categories, governance/rail/save-v17 design decisions (`#96`–`#98`), and `crates/defs` optional `.ron` fallback removal; starts only after operator approval (`AGENTS.md` §6) | planned |
 
 ---
 
@@ -88,9 +88,17 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 | `#75` | UI Honesty & Edge-Case Bugfixes (`F8`, `F10`, Map, Day-1 Display) | done | `crates/app`, `docs/` | `#71` | **Gemini** (balanced) |
 | `#76` | Playability: Start Screen, Country/Seed Picker & Save/Load UI | done | `crates/app`, `crates/runner`, `docs/` | `#71` | **Claude** (high-reasoning) |
 | `#77` | Earth Speed, Part A: Transit-Pact Market-Day Optimization & Pacer Catch-Up | done | `crates/sim`, `crates/runner`, `docs/` | None *(parallel with `#71`)* | **Claude** (high-reasoning) |
-| `#78` | Earth Speed, Part B: On-Demand Snapshot Figures (`ADR-054`) | open | `crates/defs`, `crates/runner`, `crates/app`, `docs/` | `#71`, `#77` | **Claude** (high-reasoning) |
+| `#78` | Earth Speed, Part B: Packed Snapshot Figures (`ADR-096`) | done | `crates/defs`, `crates/runner`, `crates/app`, `docs/` | `#71`, `#77` | **Claude** (high-reasoning) |
 | `#79` | Pre-Balance Sim & AI Fixes: Seed Variance, Price Formula & Earth Crisis Timing | done | `crates/sim`, `crates/defs`, `docs/` | None *(serial with `#77`)* | **Claude** (high-reasoning) |
-| `#50` | Balance Pass (Parent Epic): `#80` (Part A, done), `#81` (Part B), `#86` (starting debts, save v15), `#82` (Part C), `#89` (Part D, save v16) | done | `data/`, `scripts/earth/`, `crates/sim`, `docs/` | `#79` | **Claude** (high-reasoning) |
+| `#50` | Balance Pass (Parent Epic): `#80` (Part A, done), `#81` (Part B, done), `#86` (starting debts, save v15, done), `#82` (Part C, done), `#89` (Part D, save v16, done) | done | `data/`, `scripts/earth/`, `crates/sim`, `docs/` | `#79` | **Claude** (high-reasoning) |
+| `#87` | Armies: Decide Their Depth, Then Start 1836 From the Raw Table | open *(design)* | `crates/sim`, `data/` | `#80` | **Claude** (high-reasoning) |
+| `#88` | Navies: Decide Their Depth, Then Start 1836 From the Raw Table | open *(design)* | `crates/sim`, `data/` | `#87` | **Claude** (high-reasoning) |
+| `#90` | Runner Snapshot Caching, Command Draining, Stuck Refusals & Background Drop | open | `crates/runner`, `crates/app` | None | **Claude** (high-reasoning) |
+| `#91` | Earth-Scale UI Frame-Budget Hotspots & ABA-Safe Caches | open | `crates/app`, `crates/defs` | `#90` *(serial on `app`)* | **Claude** (high-reasoning) |
+| `#92` | Earth-Scale Ledger Ergonomics: Searchable Construction, Bulk Methods & Grouped Tariffs | open | `crates/app` | `#91` *(serial on `app`)* | **Gemini** (balanced) |
+| `#93` | Map Navigation, LOD Visibility & Feedback-Loop Honesty | open | `crates/app`, `docs/` | `#91` *(serial on `app`)* | **Gemini** (balanced) |
+| `#94` | Sovereign Debt, Same-Day Command Invariants, Cession & Schema Validation Fixes | open | `crates/sim`, `crates/defs`, `docs/` | None *(parallel with `app`)* | **Claude** (high-reasoning) |
+| `#95` | Earth Plausibility Fixes: Maritime Threat Range, Serfdom Shock & Port/Shipyard Methods | open | `crates/sim`, `data/`, `docs/` | `#94` *(serial on `sim`)* | **Claude** (high-reasoning) |
 
 ### Completed Phase 2 Foundations
 - **`#16` (done; ADR-053):** One Dijkstra search per good from all sellers at once, repaired only where capacity/prices changed, replaces Floyd-Warshall at 2,500-node / 6,000-link / 50-good scale.
@@ -100,23 +108,22 @@ Theater: **Britain** (London, Manchester, Liverpool, Wigan), **France** (Paris, 
 - **`#61` parts `#69` & `#70` (done; ADR-082–083), plus gate/perf refactor (PR `#74`; ADR-084):** Shared grouped tables across `F1`–`F6` with cached per-snapshot ordering, scoped per-stage gate `inputs` (`--if-changed`), and a dedicated `--perf` tier.
 - **`#71` (done, finishes `#61`; ADR-085):** One set of widths, words ("Place", never "Node"), and colors on all screens, `F9` and `F10` Concert without overlaps, and a top bar in two rows at 1280×720.
 - **`#75` (done; ADR-086):** Six UI honesty bugs: `F8` bankruptcy and lender rate, necessities `Excise` link, living display before day 7, price of untraded goods, map labels just outside the view, and the give-in button for whoever started a crisis.
+- **`#76` (done; ADR-095):** Start screen with map, country, and seed, saves in a folder of the player, and autosaves; save v16 unchanged.
+- **`#77` & `#78` (done; ADR-087, ADR-096), Earth Speed:** Part A (`#77`) optimized 150-transit-pact market days and added `Pacer::ticked` catch-up with unchanged 1-year state hash; Part B (`#78`) packed the figures of a snapshot into flat arrays, cutting build time by a third, free time to ~1.6 ms, and flat-World `F3` first frame from 23 to 9 ms.
+- **`#79` (done; ADR-088):** The seed decides when rivals act, a usual reserve of half a week no longer lowers prices, wages follow the new normal prices, and trade pacts leave room for crises on Earth from 1836 on.
+- **`#50` Balance Pass (`#80`, `#81`, `#86`, `#82`, `#89` — all done; ADR-089–094):** 20-seed average targets (`ADR-064`) across 78-year `data/north_atlantic/` and 1–3 year Earth: sourced 1836 forces & yard staffing (`#80`), employment/SoL/unrest/abolition (`#81`), sourced 1836 starting debts (`#86`, save v15), slice budget & crisis targets (`#82`), and rival subsidies/charters plus Earth debt targets (`#89`, save v16).
 
 ### Remaining Phase 2 Scope
-- **`#76` (done; ADR-095):** Start screen with map, country, and seed, saves in a folder of the player, and autosaves; save v16 unchanged.
-- **`#77` & `#78` (done; ADR-087, ADR-096), Earth Speed:** Part A (`#77`) optimized 150-transit-pact market days and added `Pacer::ticked` catch-up with unchanged 1-year state hash; Part B (`#78`) packed the figures of a snapshot into flat arrays, so that it takes a third less time and next to none to free, and cut the first frame of a day on flat-World `F3` from 23 to 9 ms.
-- **`#79` (done; ADR-088):** The seed decides when rivals act, a usual reserve of half a week no longer lowers prices, wages follow the new normal prices, and trade pacts leave room for crises on Earth from 1836 on.
-- **`#50` Balance Pass (`#80` Part A → `#81` Part B → `#82` Part C → `#89` Part D):** Settled policy (31 Dec 2026): evaluate targets on **20-seed averages** (`ADR-064`) using **78 years on `data/north_atlantic/`** plus **1–3 years on Earth** (`ADR-066` item 7 — no 78-year Earth runs in `stability`). Operator approves historical sources and target ranges before each part edits `data/`:
-  - **`#80` (Part A):** Sourced 1836 forces (`scripts/earth/forces.py`), Earth yard/arsenal staffing, and month-1 Great-Power order.
-  - **`#81` (Part B):** 1836–1914 employment share transitions (reversing rising land share), early-campaign SoL/unrest stability (`first_five_weeks`), idle Britain/France/Prussia slice targets, and serfdom/slavery abolition timing.
-  - **`#86` (done; ADR-092):** 14 countries start with a tenth of their sourced debts of 1836, save v15, and the chance of abolition in `ai.ron`.
-  - **`#82` (Part C, done; ADR-093):** Tighter budget targets for the small map, and crises there when nobody is played.
-  - **`#89` (Part D, done; ADR-094):** Rivals use company subsidies and charters, countries start with their real average revenue, and Earth has targets for debts (save v16). Closes `#50`.
+- **Military & Naval Depth (`#87`, `#88`):** Awaiting operator design approval before code or `data/` edits.
+- **Earth Perf, Ergonomics & Sim-Invariant Follow-Ups (`#90`–`#95`):** Zero-save-bump fixes for runner snapshot caching & stuck refusals (`#90`), Earth Inspector/Map/Palette frame-budget hotspots (`#91`), searchable construction/bulk methods/grouped tariffs (`#92`), Map navigation/LOD/feedback honesty (`#93`), sovereign debt/cession/schema validation invariants (`#94`), and Earth plausibility fixes (`#95`).
 
 ---
 
 ## Phase 3 — Deeper Governance & Polish (Planned)
 
 Starts only after Phase 2 exit criteria are met and operator approves (`AGENTS.md` §6):
-- **Categories of laws with variations:** Victoria-3-style variations per category (trade, taxation, colonies, land, labor, business, plus tax limits, poor relief, schools, and note-issuing central bank). Deferred from Phase 2 so `#50` balances cleanly against the current law set.
-- **Schema & workspace hygiene:** Move optional `economy/governance/military/diplomacy/ai.ron` to required in `crates/defs` (removing built-in fallbacks) and evaluate splitting `crates/sim` only if fast checks exceed budget or crate locks frequently collide.
+- **Governance depth & expanded law categories (`#96`):** Victoria-3-style variations per category (trade, taxation, colonies, land, labor, business, plus tax limits, poor relief, schools, and note-issuing central bank) and concrete mechanics for unrest, funded-official bureaucracy, and schools.
+- **Dynamic infrastructure (`#97`):** New railway link construction and era-gated Suez/Panama canal projects.
+- **Save `v17` infrastructure batch (`#98`):** Lightweight save headers for fast Load-dialog listing, immutable Event Log entries (plus tech/law/construction milestones), and post-load `History` / RAM diet.
+- **Schema & workspace hygiene:** Move all 8 optional `.ron` files (`economy`, `governance`, `military`, `diplomacy`, `ai`, `livelihoods`, `budget`, `companies`) to required in `crates/defs` (removing built-in fallbacks), and evaluate splitting `crates/sim` only if fast checks exceed budget or crate locks frequently collide.
 
