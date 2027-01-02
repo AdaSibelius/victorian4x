@@ -36,7 +36,7 @@ awaiting_operator: "Nothing. All three checks of #78 passed on the Mac on 1 Janu
 ## Deferred
 | item | reason |
 |---|---|
-| Move optional `economy/governance/military/diplomacy/ai.ron` to required | Needs `crates/defs` fallback removal |
+| Move optional `economy/governance/military/diplomacy/ai/livelihoods/budget/companies.ron` to required | Needs `crates/defs` fallback removal |
 | Build time per link mode | `Cargo.toml` tuning outside `#77` scope |
 | Full-Earth 1914 balance | No campaigns of 78 years on Earth (ADR-066) |
 | Debts of New Granada, Venezuela, Greece, and others | `debts_1836.csv` has figures, but no total or no revenue (ADR-092) |

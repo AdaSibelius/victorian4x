@@ -63,7 +63,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Delivers M3 freight arbitrage quickly and deterministically while clearly bounding technical debt with a tracked epic.
 
 ## ADR-008: Aurora-Inspired Hybrid Console UI (`F1`–`F11`) & Mutable Audio Cues
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-070 (`F2` is Companies, `M` is Map Focus)
 - **Context:** Pillar `D3` and `D7` specify high analytical density without OS window sprawl or intrusive audio.
 - **Decision:** Persistent schematic network map sits beneath a compact top bar; ledgers/designers (`F1`, `F3`–`F11`) open inside a toggleable docked split-pane (`F2` collapses to full-screen map); right-hand Inspector drawer collapses with `Esc`; bottom Event Log strip is collapsible and filterable; `⌘K` palette and `⌘[`/`⌘]` history navigate a single unified `Selection` model. Audio cues for key alerts/interrupts are unobtrusive and mutable (`D7`).
 - **Consequences:** Preserves border/front/sea-lane spatial context while editing tables or designing warships.
@@ -75,7 +75,7 @@ grep -oE '.{0,80}ADR-024.{0,80}' docs/DECISIONS.md
 - **Consequences:** Fast `.ron`-only balance tuning (accessible to Gemini/Antigravity while Claude works in Rust crates) and crisp strategic pacing.
 
 ## ADR-010: Multi-Agent Governance, Strict Crate Locks & `docs/` Canonical Paths
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-084 (`build` dropped; `--perf` tier and per-stage input hashing added)
 - **Context:** The Phase 0 task prompt referenced `iron_ledger_design_brief_v2.md` and root-level governance docs, whereas the initialized repository contains the evolved v3 brief at `docs/DESIGN_BRIEF.md` and enforces doc paths/budgets under `docs/` via `scripts/gate.json` and `scripts/verify.py`.
 - **Decision:** Treat `docs/DESIGN_BRIEF.md` (v3) as the single source of truth superseding `iron_ledger_design_brief_v2.md`. Maintain a single set of governance docs aligned with `scripts/gate.json`: root `AGENTS.md` and `CLAUDE.md` (combined `<= 200` lines), `ARCHITECTURE.md` (`<= 150` lines), `docs/STATE.md` (`<= 60` lines), `docs/ROADMAP.md`, `docs/DECISIONS.md`, and `docs/DESIGN_INTENT.md`. Enforce strict per-issue crate locks, mandatory full gate (`fmt`, `clippy -D warnings`, `test`, `build`), and the 4-item Next-Step Handoff Block (`AGENTS.md` section 11).
 - **Consequences:** Zero duplicate/drifting governance files, full compatibility with `scripts/verify.py` and `stop_verify.py`, and unambiguous multi-agent handoffs.
